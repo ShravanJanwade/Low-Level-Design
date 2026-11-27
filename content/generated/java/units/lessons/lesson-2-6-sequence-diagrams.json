@@ -1,0 +1,214 @@
+{
+  "units": {
+    "lessons/lesson-2-6-sequence-diagrams/after": {
+      "files": [
+        {
+          "path": "dailygrind/ordering/CardTerminal.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Charges cards, and nothing else. */\npublic final class CardTerminal {\n    private final List<String> charges = new ArrayList<>();\n\n    public void charge(String customer, long cents) {\n        charges.add(customer + \" \" + cents);\n    }\n\n    public List<String> charges() {\n        return List.copyOf(charges);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Kitchen.java",
+          "source": "package dailygrind.ordering;\n\n/** Makes drinks. It knows nothing about stock or payment. */\npublic final class Kitchen {\n    public String prepare(String customer, String drink) {\n        return drink + \" for \" + customer;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/OrderService.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.Objects;\n\n/** Places an order by calling each collaborator in turn. The whole sequence lives in one method. */\npublic final class OrderService {\n    private final StockRoom stock;\n    private final CardTerminal terminal;\n    private final Kitchen kitchen;\n\n    public OrderService(StockRoom stock, CardTerminal terminal, Kitchen kitchen) {\n        this.stock = Objects.requireNonNull(stock, \"stock\");\n        this.terminal = Objects.requireNonNull(terminal, \"terminal\");\n        this.kitchen = Objects.requireNonNull(kitchen, \"kitchen\");\n    }\n\n    public String placeOrder(String customer, String drink, long cents) {\n        terminal.charge(customer, cents);\n        if (!stock.take(drink)) {\n            return \"Out of \" + drink + \", but \" + customer + \" was already charged\";\n        }\n        return kitchen.prepare(customer, drink);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/OrderServiceTest.java",
+          "source": "package dailygrind.ordering;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport java.util.Map;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"OrderService\")\nclass OrderServiceTest {\n    @Test\n    @DisplayName(\"charges the card, and the kitchen makes the drink\")\n    void placesAnOrder() {\n        StockRoom stock = new StockRoom(Map.of(\"latte\", 1));\n        CardTerminal terminal = new CardTerminal();\n        OrderService service = new OrderService(stock, terminal, new Kitchen());\n        assertEquals(\"latte for Ana\", service.placeOrder(\"Ana\", \"latte\", 450));\n        assertEquals(List.of(\"Ana 450\"), terminal.charges());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/StockRoom.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** Counts how many portions of each drink the café can still make. */\npublic final class StockRoom {\n    private final Map<String, Integer> portions = new HashMap<>();\n\n    public StockRoom(Map<String, Integer> portions) {\n        this.portions.putAll(portions);\n    }\n\n    public boolean take(String drink) {\n        int left = portions.getOrDefault(drink, 0);\n        if (left == 0) {\n            return false;\n        }\n        portions.put(drink, left - 1);\n        return true;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 1,
+        "passed": 1
+      }
+    },
+    "lessons/lesson-2-6-sequence-diagrams/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/ordering/CardTerminal.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Charges cards, and nothing else. */\npublic final class CardTerminal {\n    private final List<String> charges = new ArrayList<>();\n\n    public void charge(String customer, long cents) {\n        charges.add(customer + \" \" + cents);\n    }\n\n    public List<String> charges() {\n        return List.copyOf(charges);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Kitchen.java",
+          "source": "package dailygrind.ordering;\n\n/** Makes drinks. It knows nothing about stock or payment. */\npublic final class Kitchen {\n    public String prepare(String customer, String drink) {\n        return drink + \" for \" + customer;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/OrderService.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.Objects;\n\n/** Places an order by calling each collaborator in turn. The whole sequence lives in one method. */\npublic final class OrderService {\n    private final StockRoom stock;\n    private final CardTerminal terminal;\n    private final Kitchen kitchen;\n\n    public OrderService(StockRoom stock, CardTerminal terminal, Kitchen kitchen) {\n        this.stock = Objects.requireNonNull(stock, \"stock\");\n        this.terminal = Objects.requireNonNull(terminal, \"terminal\");\n        this.kitchen = Objects.requireNonNull(kitchen, \"kitchen\");\n    }\n\n    public String placeOrder(String customer, String drink, long cents) {\n        if (!stock.take(drink)) {\n            return \"Out of \" + drink + \"; \" + customer + \" was not charged\";\n        }\n        terminal.charge(customer, cents);\n        return kitchen.prepare(customer, drink);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/OrderServiceTest.java",
+          "source": "package dailygrind.ordering;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport java.util.Map;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"OrderService\")\nclass OrderServiceTest {\n    @Test\n    @DisplayName(\"charges the card, and the kitchen makes the drink\")\n    void placesAnOrder() {\n        StockRoom stock = new StockRoom(Map.of(\"latte\", 1));\n        CardTerminal terminal = new CardTerminal();\n        OrderService service = new OrderService(stock, terminal, new Kitchen());\n        assertEquals(\"latte for Ana\", service.placeOrder(\"Ana\", \"latte\", 450));\n        assertEquals(List.of(\"Ana 450\"), terminal.charges());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/OutOfStockTest.java",
+          "source": "package dailygrind.ordering;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport java.util.Map;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"A sold-out drink\")\nclass OutOfStockTest {\n    @Test\n    @DisplayName(\"is refused before the card is charged\")\n    void refusedBeforeCharging() {\n        StockRoom stock = new StockRoom(Map.of(\"latte\", 0));\n        CardTerminal terminal = new CardTerminal();\n        OrderService service = new OrderService(stock, terminal, new Kitchen());\n        assertEquals(\"Out of latte; Ana was not charged\", service.placeOrder(\"Ana\", \"latte\", 450));\n        assertEquals(List.of(), terminal.charges());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/StockRoom.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** Counts how many portions of each drink the café can still make. */\npublic final class StockRoom {\n    private final Map<String, Integer> portions = new HashMap<>();\n\n    public StockRoom(Map<String, Integer> portions) {\n        this.portions.putAll(portions);\n    }\n\n    public boolean take(String drink) {\n        int left = portions.getOrDefault(drink, 0);\n        if (left == 0) {\n            return false;\n        }\n        portions.put(drink, left - 1);\n        return true;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-2-6-sequence-diagrams/before": {
+      "files": [
+        {
+          "path": "dailygrind/ordering/CardTerminal.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Charges the card, then passes the order on to the kitchen. */\npublic final class CardTerminal {\n    private final Kitchen kitchen;\n    private final List<String> charges = new ArrayList<>();\n\n    public CardTerminal(Kitchen kitchen) {\n        this.kitchen = kitchen;\n    }\n\n    public String charge(String customer, String drink, long cents) {\n        charges.add(customer + \" \" + cents);\n        return kitchen.prepare(customer, drink);\n    }\n\n    public List<String> charges() {\n        return List.copyOf(charges);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Kitchen.java",
+          "source": "package dailygrind.ordering;\n\n/** Makes drinks. It takes stock as it goes, and is the last link in the chain. */\npublic final class Kitchen {\n    private final StockRoom stock;\n\n    public Kitchen(StockRoom stock) {\n        this.stock = stock;\n    }\n\n    public String prepare(String customer, String drink) {\n        if (!stock.take(drink)) {\n            return \"Out of \" + drink + \", but \" + customer + \" was already charged\";\n        }\n        return drink + \" for \" + customer;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/StockRoom.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** Counts how many portions of each drink the café can still make. */\npublic final class StockRoom {\n    private final Map<String, Integer> portions = new HashMap<>();\n\n    public StockRoom(Map<String, Integer> portions) {\n        this.portions.putAll(portions);\n    }\n\n    public boolean take(String drink) {\n        int left = portions.getOrDefault(drink, 0);\n        if (left == 0) {\n            return false;\n        }\n        portions.put(drink, left - 1);\n        return true;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Till.java",
+          "source": "package dailygrind.ordering;\n\n/** Takes orders at the counter. Everything after the first call happens further down the chain. */\npublic final class Till {\n    private final CardTerminal terminal;\n\n    public Till(CardTerminal terminal) {\n        this.terminal = terminal;\n    }\n\n    public String placeOrder(String customer, String drink, long cents) {\n        return terminal.charge(customer, drink, cents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/TillTest.java",
+          "source": "package dailygrind.ordering;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport java.util.Map;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Till\")\nclass TillTest {\n    @Test\n    @DisplayName(\"charges the card, and the kitchen makes the drink\")\n    void placesAnOrder() {\n        StockRoom stock = new StockRoom(Map.of(\"latte\", 1));\n        CardTerminal terminal = new CardTerminal(new Kitchen(stock));\n        assertEquals(\"latte for Ana\", new Till(terminal).placeOrder(\"Ana\", \"latte\", 450));\n        assertEquals(List.of(\"Ana 450\"), terminal.charges());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 1,
+        "passed": 1
+      }
+    },
+    "lessons/lesson-2-6-sequence-diagrams/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/ordering/CardTerminal.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Charges the card, then passes the order on to the kitchen. */\npublic final class CardTerminal {\n    private final Kitchen kitchen;\n    private final List<String> charges = new ArrayList<>();\n\n    public CardTerminal(Kitchen kitchen) {\n        this.kitchen = kitchen;\n    }\n\n    public String charge(String customer, String drink, long cents) {\n        charges.add(customer + \" \" + cents);\n        return kitchen.prepare(customer, drink);\n    }\n\n    public List<String> charges() {\n        return List.copyOf(charges);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Kitchen.java",
+          "source": "package dailygrind.ordering;\n\n/** Makes drinks. Stock is now checked before the order reaches the kitchen. */\npublic final class Kitchen {\n    public String prepare(String customer, String drink) {\n        return drink + \" for \" + customer;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/OutOfStockTest.java",
+          "source": "package dailygrind.ordering;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport java.util.Map;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"A sold-out drink\")\nclass OutOfStockTest {\n    @Test\n    @DisplayName(\"is refused before the card is charged\")\n    void refusedBeforeCharging() {\n        StockRoom stock = new StockRoom(Map.of(\"latte\", 0));\n        CardTerminal terminal = new CardTerminal(new Kitchen());\n        Till till = new Till(stock, terminal);\n        assertEquals(\"Out of latte; Ana was not charged\", till.placeOrder(\"Ana\", \"latte\", 450));\n        assertEquals(List.of(), terminal.charges());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/StockRoom.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** Counts how many portions of each drink the café can still make. */\npublic final class StockRoom {\n    private final Map<String, Integer> portions = new HashMap<>();\n\n    public StockRoom(Map<String, Integer> portions) {\n        this.portions.putAll(portions);\n    }\n\n    public boolean take(String drink) {\n        int left = portions.getOrDefault(drink, 0);\n        if (left == 0) {\n            return false;\n        }\n        portions.put(drink, left - 1);\n        return true;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Till.java",
+          "source": "package dailygrind.ordering;\n\n/** Takes orders at the counter. It checks stock, then hands the order down the chain. */\npublic final class Till {\n    private final StockRoom stock;\n    private final CardTerminal terminal;\n\n    public Till(StockRoom stock, CardTerminal terminal) {\n        this.stock = stock;\n        this.terminal = terminal;\n    }\n\n    public String placeOrder(String customer, String drink, long cents) {\n        if (!stock.take(drink)) {\n            return \"Out of \" + drink + \"; \" + customer + \" was not charged\";\n        }\n        return terminal.charge(customer, drink, cents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/TillTest.java",
+          "source": "package dailygrind.ordering;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport java.util.Map;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Till\")\nclass TillTest {\n    @Test\n    @DisplayName(\"charges the card, and the kitchen makes the drink\")\n    void placesAnOrder() {\n        StockRoom stock = new StockRoom(Map.of(\"latte\", 1));\n        CardTerminal terminal = new CardTerminal(new Kitchen());\n        assertEquals(\"latte for Ana\", new Till(stock, terminal).placeOrder(\"Ana\", \"latte\", 450));\n        assertEquals(List.of(\"Ana 450\"), terminal.charges());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-2-6-sequence-diagrams/deeper-async": {
+      "files": [
+        {
+          "path": "dailygrind/ordering/AsyncTexts.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.Objects;\nimport java.util.concurrent.CompletableFuture;\nimport java.util.concurrent.Executor;\n\n/** Sends order texts on an executor, so orderPlaced returns before the text goes out. */\npublic final class AsyncTexts {\n    private final TextSender sender;\n    private final Executor executor;\n\n    public AsyncTexts(TextSender sender, Executor executor) {\n        this.sender = Objects.requireNonNull(sender, \"sender\");\n        this.executor = Objects.requireNonNull(executor, \"executor\");\n    }\n\n    public CompletableFuture<Void> orderPlaced(String customer, String drink) {\n        String text = \"Your \" + drink + \" is being made\";\n        return CompletableFuture.runAsync(() -> sender.send(customer, text), executor);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/TextSender.java",
+          "source": "package dailygrind.ordering;\n\n/** Sends one text message, perhaps slowly, through an outside provider. */\npublic interface TextSender {\n    void send(String customer, String text);\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-2-6-sequence-diagrams/example": {
+      "files": [
+        {
+          "path": "dailygrind/ordering/Inventory.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** Counts how many portions of each drink the café can still make. */\npublic final class Inventory {\n    private final Map<String, Integer> portions = new HashMap<>();\n\n    public Inventory(Map<String, Integer> portions) {\n        this.portions.putAll(portions);\n    }\n\n    public boolean reserve(String drink) {\n        int left = portions.getOrDefault(drink, 0);\n        if (left == 0) {\n            return false;\n        }\n        portions.put(drink, left - 1);\n        return true;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/KitchenScreen.java",
+          "source": "package dailygrind.ordering;\n\n/** The screen above the bar that shows baristas what to make next. */\npublic final class KitchenScreen {\n    public void queue(String drink, String customer) {\n        System.out.println(\"Kitchen screen: \" + drink + \" for \" + customer);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Main.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.Map;\n\n/** Places two orders at the till, then lets the text outbox catch up. */\npublic class Main {\n    public static void main(String[] args) {\n        TextOutbox texts = new TextOutbox();\n        OrderService service = new OrderService(\n                new Inventory(Map.of(\"latte\", 1)), new PaymentGateway(), new KitchenScreen(), texts);\n\n        System.out.println(\"Till: \" + service.placeOrder(\"Ana\", \"latte\", 450));\n        System.out.println(\"Till: \" + service.placeOrder(\"Ben\", \"mocha\", 500));\n        texts.deliverAll();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/OrderService.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.Objects;\n\n/** The place order use case. Its one method reads top to bottom like the sequence diagram. */\npublic final class OrderService {\n    private final Inventory inventory;\n    private final PaymentGateway payments;\n    private final KitchenScreen kitchen;\n    private final TextOutbox texts;\n\n    public OrderService(Inventory inventory, PaymentGateway payments, KitchenScreen kitchen, TextOutbox texts) {\n        this.inventory = Objects.requireNonNull(inventory, \"inventory\");\n        this.payments = Objects.requireNonNull(payments, \"payments\");\n        this.kitchen = Objects.requireNonNull(kitchen, \"kitchen\");\n        this.texts = Objects.requireNonNull(texts, \"texts\");\n    }\n\n    public String placeOrder(String customer, String drink, long cents) {\n        if (!inventory.reserve(drink)) {\n            return \"Sorry, \" + drink + \" is sold out\";\n        }\n        String receipt = payments.charge(customer, cents);\n        kitchen.queue(drink, customer);\n        texts.orderPlaced(customer, drink);\n        return \"Order placed: \" + drink + \" for \" + customer + \", receipt \" + receipt;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/PaymentGateway.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.Objects;\n\n/** Charges cards and hands back a receipt number. */\npublic final class PaymentGateway {\n    private int nextReceipt = 1;\n\n    public String charge(String customer, long cents) {\n        Objects.requireNonNull(customer, \"customer\");\n        if (cents <= 0) {\n            throw new IllegalArgumentException(\"amount must be positive\");\n        }\n        return \"R-\" + nextReceipt++;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/TextOutbox.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.ArrayDeque;\nimport java.util.Queue;\n\n/** Texts customers. Messages wait in an outbox and go out later, so callers never wait for them. */\npublic final class TextOutbox {\n    private final Queue<String> waiting = new ArrayDeque<>();\n\n    public void orderPlaced(String customer, String drink) {\n        waiting.add(\"Text to \" + customer + \": your \" + drink + \" is being made\");\n    }\n\n    public void deliverAll() {\n        while (!waiting.isEmpty()) {\n            System.out.println(waiting.poll());\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.ordering.Main",
+      "stdout": "Kitchen screen: latte for Ana\nTill: Order placed: latte for Ana, receipt R-1\nTill: Sorry, mocha is sold out\nText to Ana: your latte is being made\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-2-6-sequence-diagrams/pain": {
+      "files": [
+        {
+          "path": "dailygrind/ordering/CardTerminal.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Charges the card, then passes the order on to the kitchen. */\npublic final class CardTerminal {\n    private final Kitchen kitchen;\n    private final List<String> charges = new ArrayList<>();\n\n    public CardTerminal(Kitchen kitchen) {\n        this.kitchen = kitchen;\n    }\n\n    public String charge(String customer, String drink, long cents) {\n        charges.add(customer + \" \" + cents);\n        return kitchen.prepare(customer, drink);\n    }\n\n    public List<String> charges() {\n        return List.copyOf(charges);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Kitchen.java",
+          "source": "package dailygrind.ordering;\n\n/** Makes drinks. It takes stock as it goes, and is the last link in the chain. */\npublic final class Kitchen {\n    private final StockRoom stock;\n\n    public Kitchen(StockRoom stock) {\n        this.stock = stock;\n    }\n\n    public String prepare(String customer, String drink) {\n        if (!stock.take(drink)) {\n            return \"Out of \" + drink + \", but \" + customer + \" was already charged\";\n        }\n        return drink + \" for \" + customer;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Main.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.Map;\n\n/** One latte left. Ana gets it; Ben pays for a drink the café no longer has. */\npublic class Main {\n    public static void main(String[] args) {\n        StockRoom stock = new StockRoom(Map.of(\"latte\", 1));\n        CardTerminal terminal = new CardTerminal(new Kitchen(stock));\n        Till till = new Till(terminal);\n        System.out.println(till.placeOrder(\"Ana\", \"latte\", 450));\n        System.out.println(till.placeOrder(\"Ben\", \"latte\", 450));\n        System.out.println(\"Charges: \" + terminal.charges());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/StockRoom.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** Counts how many portions of each drink the café can still make. */\npublic final class StockRoom {\n    private final Map<String, Integer> portions = new HashMap<>();\n\n    public StockRoom(Map<String, Integer> portions) {\n        this.portions.putAll(portions);\n    }\n\n    public boolean take(String drink) {\n        int left = portions.getOrDefault(drink, 0);\n        if (left == 0) {\n            return false;\n        }\n        portions.put(drink, left - 1);\n        return true;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Till.java",
+          "source": "package dailygrind.ordering;\n\n/** Takes orders at the counter. Everything after the first call happens further down the chain. */\npublic final class Till {\n    private final CardTerminal terminal;\n\n    public Till(CardTerminal terminal) {\n        this.terminal = terminal;\n    }\n\n    public String placeOrder(String customer, String drink, long cents) {\n        return terminal.charge(customer, drink, cents);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.ordering.Main",
+      "stdout": "latte for Ana\nOut of latte, but Ben was already charged\nCharges: [Ana 450, Ben 450]\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,196 @@
+{
+  "units": {
+    "lessons/lesson-1-8-enums-with-behavior/after": {
+      "files": [
+        {
+          "path": "dailygrind/orders/BaristaQueue.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The orders baristas still have to make. The status decides which those are. */\npublic class BaristaQueue {\n    public List<Order> toMake(List<Order> orders) {\n        List<Order> result = new ArrayList<>();\n        for (Order order : orders) {\n            if (order.status().needsBarista()) {\n                result.add(order);\n            }\n        }\n        return result;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\n/** An order that asks its status which moves are allowed. */\npublic class Order {\n    private OrderStatus status = OrderStatus.PLACED;\n\n    public OrderStatus status() {\n        return status;\n    }\n\n    public void moveTo(OrderStatus next) {\n        if (!status.canMoveTo(next)) {\n            throw new IllegalStateException(status + \" cannot move to \" + next);\n        }\n        status = next;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderStatus.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.EnumSet;\nimport java.util.Set;\n\n/** Every status an order can have, with its label, its next steps and whether baristas work on it. */\npublic enum OrderStatus {\n    PLACED(\"Order received\"),\n    PAID(\"In the queue\"),\n    READY(\"Ready to collect\"),\n    COLLECTED(\"Collected\");\n\n    private static final Set<OrderStatus> FOR_BARISTAS = EnumSet.of(PAID);\n\n    private final String label;\n\n    OrderStatus(String label) {\n        this.label = label;\n    }\n\n    public String label() {\n        return label;\n    }\n\n    public boolean needsBarista() {\n        return FOR_BARISTAS.contains(this);\n    }\n\n    public Set<OrderStatus> allowedNext() {\n        return switch (this) {\n            case PLACED -> EnumSet.of(PAID);\n            case PAID -> EnumSet.of(READY);\n            case READY -> EnumSet.of(COLLECTED);\n            case COLLECTED -> EnumSet.noneOf(OrderStatus.class);\n        };\n    }\n\n    public boolean canMoveTo(OrderStatus next) {\n        return allowedNext().contains(next);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Order status\")\nclass OrderTest {\n    @Test\n    @DisplayName(\"an order walks from placed to collected\")\n    void happyPath() {\n        Order order = new Order();\n        order.moveTo(OrderStatus.PAID);\n        order.moveTo(OrderStatus.READY);\n        order.moveTo(OrderStatus.COLLECTED);\n        assertEquals(OrderStatus.COLLECTED, order.status());\n    }\n\n    @Test\n    @DisplayName(\"an order cannot skip a step\")\n    void cannotSkip() {\n        Order order = new Order();\n        assertThrows(IllegalStateException.class, () -> order.moveTo(OrderStatus.READY));\n    }\n\n    @Test\n    @DisplayName(\"the pickup screen shows a friendly label\")\n    void label() {\n        assertEquals(\"In the queue\", new PickupScreen().label(OrderStatus.PAID));\n    }\n\n    @Test\n    @DisplayName(\"baristas see only the paid orders\")\n    void baristaQueue() {\n        Order paid = new Order();\n        paid.moveTo(OrderStatus.PAID);\n        assertEquals(List.of(paid), new BaristaQueue().toMake(List.of(new Order(), paid)));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/PickupScreen.java",
+          "source": "package dailygrind.orders;\n\n/** The screen above the counter. Each status brings its own label. */\npublic class PickupScreen {\n    public String label(OrderStatus status) {\n        return status.label();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-1-8-enums-with-behavior/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/orders/BaristaQueue.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The orders baristas still have to make. The status decides which those are. */\npublic class BaristaQueue {\n    public List<Order> toMake(List<Order> orders) {\n        List<Order> result = new ArrayList<>();\n        for (Order order : orders) {\n            if (order.status().needsBarista()) {\n                result.add(order);\n            }\n        }\n        return result;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\n/** An order that asks its status which moves are allowed. */\npublic class Order {\n    private OrderStatus status = OrderStatus.PLACED;\n\n    public OrderStatus status() {\n        return status;\n    }\n\n    public void moveTo(OrderStatus next) {\n        if (!status.canMoveTo(next)) {\n            throw new IllegalStateException(status + \" cannot move to \" + next);\n        }\n        status = next;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderStatus.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.EnumSet;\nimport java.util.Set;\n\n/** Every status an order can have, with its label, its next steps and whether baristas work on it. */\npublic enum OrderStatus {\n    PLACED(\"Order received\"),\n    PAID(\"In the queue\"),\n    BREWING(\"Being made\"),\n    READY(\"Ready to collect\"),\n    COLLECTED(\"Collected\");\n\n    private static final Set<OrderStatus> FOR_BARISTAS = EnumSet.of(PAID, BREWING);\n\n    private final String label;\n\n    OrderStatus(String label) {\n        this.label = label;\n    }\n\n    public String label() {\n        return label;\n    }\n\n    public boolean needsBarista() {\n        return FOR_BARISTAS.contains(this);\n    }\n\n    public Set<OrderStatus> allowedNext() {\n        return switch (this) {\n            case PLACED -> EnumSet.of(PAID);\n            case PAID -> EnumSet.of(BREWING);\n            case BREWING -> EnumSet.of(READY);\n            case READY -> EnumSet.of(COLLECTED);\n            case COLLECTED -> EnumSet.noneOf(OrderStatus.class);\n        };\n    }\n\n    public boolean canMoveTo(OrderStatus next) {\n        return allowedNext().contains(next);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Order status\")\nclass OrderTest {\n    @Test\n    @DisplayName(\"an order walks from placed to collected\")\n    void happyPath() {\n        Order order = new Order();\n        order.moveTo(OrderStatus.PAID);\n        order.moveTo(OrderStatus.BREWING);\n        order.moveTo(OrderStatus.READY);\n        order.moveTo(OrderStatus.COLLECTED);\n        assertEquals(OrderStatus.COLLECTED, order.status());\n    }\n\n    @Test\n    @DisplayName(\"an order cannot skip a step\")\n    void cannotSkip() {\n        Order order = new Order();\n        assertThrows(IllegalStateException.class, () -> order.moveTo(OrderStatus.READY));\n    }\n\n    @Test\n    @DisplayName(\"the pickup screen shows a friendly label\")\n    void label() {\n        assertEquals(\"In the queue\", new PickupScreen().label(OrderStatus.PAID));\n    }\n\n    @Test\n    @DisplayName(\"the pickup screen says a brewing drink is being made\")\n    void brewingLabel() {\n        assertEquals(\"Being made\", new PickupScreen().label(OrderStatus.BREWING));\n    }\n\n    @Test\n    @DisplayName(\"baristas see only the paid orders\")\n    void baristaQueue() {\n        Order paid = new Order();\n        paid.moveTo(OrderStatus.PAID);\n        assertEquals(List.of(paid), new BaristaQueue().toMake(List.of(new Order(), paid)));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/PickupScreen.java",
+          "source": "package dailygrind.orders;\n\n/** The screen above the counter. Each status brings its own label. */\npublic class PickupScreen {\n    public String label(OrderStatus status) {\n        return status.label();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-1-8-enums-with-behavior/before": {
+      "files": [
+        {
+          "path": "dailygrind/orders/BaristaQueue.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The orders baristas still have to make: paid, but not ready yet. */\npublic class BaristaQueue {\n    public List<Order> toMake(List<Order> orders) {\n        List<Order> result = new ArrayList<>();\n        for (Order order : orders) {\n            if (order.status().equals(\"PAID\")) {\n                result.add(order);\n            }\n        }\n        return result;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\n/** An order whose status is plain text; the rules for changing it are an if/else chain. */\npublic class Order {\n    private String status = \"PLACED\";\n\n    public String status() {\n        return status;\n    }\n\n    public void moveTo(String next) {\n        boolean allowed =\n                (status.equals(\"PLACED\") && next.equals(\"PAID\"))\n                        || (status.equals(\"PAID\") && next.equals(\"READY\"))\n                        || (status.equals(\"READY\") && next.equals(\"COLLECTED\"));\n        if (!allowed) {\n            throw new IllegalStateException(status + \" cannot move to \" + next);\n        }\n        status = next;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Order status\")\nclass OrderTest {\n    @Test\n    @DisplayName(\"an order walks from placed to collected\")\n    void happyPath() {\n        Order order = new Order();\n        order.moveTo(\"PAID\");\n        order.moveTo(\"READY\");\n        order.moveTo(\"COLLECTED\");\n        assertEquals(\"COLLECTED\", order.status());\n    }\n\n    @Test\n    @DisplayName(\"an order cannot skip a step\")\n    void cannotSkip() {\n        Order order = new Order();\n        assertThrows(IllegalStateException.class, () -> order.moveTo(\"READY\"));\n    }\n\n    @Test\n    @DisplayName(\"the pickup screen shows a friendly label\")\n    void label() {\n        assertEquals(\"In the queue\", new PickupScreen().label(\"PAID\"));\n    }\n\n    @Test\n    @DisplayName(\"baristas see only the paid orders\")\n    void baristaQueue() {\n        Order paid = new Order();\n        paid.moveTo(\"PAID\");\n        assertEquals(List.of(paid), new BaristaQueue().toMake(List.of(new Order(), paid)));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/PickupScreen.java",
+          "source": "package dailygrind.orders;\n\n/** The screen above the counter, with its own copy of every status name. */\npublic class PickupScreen {\n    public String label(String status) {\n        switch (status) {\n            case \"PLACED\":\n                return \"Order received\";\n            case \"PAID\":\n                return \"In the queue\";\n            case \"READY\":\n                return \"Ready to collect\";\n            case \"COLLECTED\":\n                return \"Collected\";\n            default:\n                return \"Unknown status\";\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-1-8-enums-with-behavior/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/orders/BaristaQueue.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The orders baristas still have to make: paid, but not ready yet. */\npublic class BaristaQueue {\n    public List<Order> toMake(List<Order> orders) {\n        List<Order> result = new ArrayList<>();\n        for (Order order : orders) {\n            if (order.status().equals(\"PAID\") || order.status().equals(\"BREWING\")) {\n                result.add(order);\n            }\n        }\n        return result;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\n/** An order whose status is plain text; the rules for changing it are an if/else chain. */\npublic class Order {\n    private String status = \"PLACED\";\n\n    public String status() {\n        return status;\n    }\n\n    public void moveTo(String next) {\n        boolean allowed =\n                (status.equals(\"PLACED\") && next.equals(\"PAID\"))\n                        || (status.equals(\"PAID\") && next.equals(\"BREWING\"))\n                        || (status.equals(\"BREWING\") && next.equals(\"READY\"))\n                        || (status.equals(\"READY\") && next.equals(\"COLLECTED\"));\n        if (!allowed) {\n            throw new IllegalStateException(status + \" cannot move to \" + next);\n        }\n        status = next;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Order status\")\nclass OrderTest {\n    @Test\n    @DisplayName(\"an order walks from placed to collected\")\n    void happyPath() {\n        Order order = new Order();\n        order.moveTo(\"PAID\");\n        order.moveTo(\"BREWING\");\n        order.moveTo(\"READY\");\n        order.moveTo(\"COLLECTED\");\n        assertEquals(\"COLLECTED\", order.status());\n    }\n\n    @Test\n    @DisplayName(\"an order cannot skip a step\")\n    void cannotSkip() {\n        Order order = new Order();\n        assertThrows(IllegalStateException.class, () -> order.moveTo(\"READY\"));\n    }\n\n    @Test\n    @DisplayName(\"the pickup screen shows a friendly label\")\n    void label() {\n        assertEquals(\"In the queue\", new PickupScreen().label(\"PAID\"));\n    }\n\n    @Test\n    @DisplayName(\"the pickup screen says a brewing drink is being made\")\n    void brewingLabel() {\n        assertEquals(\"Being made\", new PickupScreen().label(\"BREWING\"));\n    }\n\n    @Test\n    @DisplayName(\"baristas see only the paid orders\")\n    void baristaQueue() {\n        Order paid = new Order();\n        paid.moveTo(\"PAID\");\n        assertEquals(List.of(paid), new BaristaQueue().toMake(List.of(new Order(), paid)));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/PickupScreen.java",
+          "source": "package dailygrind.orders;\n\n/** The screen above the counter, with its own copy of every status name. */\npublic class PickupScreen {\n    public String label(String status) {\n        switch (status) {\n            case \"PLACED\":\n                return \"Order received\";\n            case \"PAID\":\n                return \"In the queue\";\n            case \"BREWING\":\n                return \"Being made\";\n            case \"READY\":\n                return \"Ready to collect\";\n            case \"COLLECTED\":\n                return \"Collected\";\n            default:\n                return \"Unknown status\";\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-1-8-enums-with-behavior/deeper-bodies": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\n/** Constant-specific bodies behave like the switch version, with one surprise about getClass. */\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(OrderStatus.PLACED.allowedNext());\n        System.out.println(OrderStatus.PAID.canMoveTo(OrderStatus.COLLECTED));\n        System.out.println(OrderStatus.READY.getClass() == OrderStatus.class);\n        System.out.println(OrderStatus.READY.getDeclaringClass() == OrderStatus.class);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderStatus.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.EnumSet;\nimport java.util.Set;\n\n/** The same statuses with constant-specific bodies: each constant overrides allowedNext itself. */\npublic enum OrderStatus {\n    PLACED(\"Order received\") {\n        @Override\n        public Set<OrderStatus> allowedNext() {\n            return EnumSet.of(PAID, CANCELLED);\n        }\n    },\n    PAID(\"In the queue\") {\n        @Override\n        public Set<OrderStatus> allowedNext() {\n            return EnumSet.of(READY);\n        }\n    },\n    READY(\"Ready to collect\") {\n        @Override\n        public Set<OrderStatus> allowedNext() {\n            return EnumSet.of(COLLECTED);\n        }\n    },\n    COLLECTED(\"Collected\") {\n        @Override\n        public Set<OrderStatus> allowedNext() {\n            return EnumSet.noneOf(OrderStatus.class);\n        }\n    },\n    CANCELLED(\"Cancelled\") {\n        @Override\n        public Set<OrderStatus> allowedNext() {\n            return EnumSet.noneOf(OrderStatus.class);\n        }\n    };\n\n    private final String label;\n\n    OrderStatus(String label) {\n        this.label = label;\n    }\n\n    public String label() {\n        return label;\n    }\n\n    /** No body here: every constant must provide one, or the enum does not compile. */\n    public abstract Set<OrderStatus> allowedNext();\n\n    public boolean canMoveTo(OrderStatus next) {\n        return allowedNext().contains(next);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "[PAID, CANCELLED]\nfalse\nfalse\ntrue\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-8-enums-with-behavior/deeper-classic": {
+      "files": [
+        {
+          "path": "dailygrind/orders/OrderStatus.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.EnumSet;\nimport java.util.Set;\n\n/** allowedNext as a classic switch statement, the only form before Java 14. */\npublic enum OrderStatus {\n    PLACED,\n    PAID,\n    READY,\n    COLLECTED,\n    CANCELLED;\n\n    public Set<OrderStatus> allowedNext() {\n        switch (this) {\n            case PLACED:\n                return EnumSet.of(PAID, CANCELLED);\n            case PAID:\n                return EnumSet.of(READY);\n            case READY:\n                return EnumSet.of(COLLECTED);\n            case COLLECTED:\n            case CANCELLED:\n                return EnumSet.noneOf(OrderStatus.class);\n            default:\n                throw new AssertionError(\"Unknown status \" + this);\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-8-enums-with-behavior/example": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.List;\n\n/** Walks three orders through their statuses, then shows the board above the counter. */\npublic class Main {\n    public static void main(String[] args) {\n        Order latte = new Order(\"A-17\");\n        latte.moveTo(OrderStatus.PAID);\n        latte.moveTo(OrderStatus.READY);\n        System.out.println(latte.id() + \": \" + latte.status().label());\n\n        try {\n            latte.moveTo(OrderStatus.PAID);\n        } catch (IllegalStateException e) {\n            System.out.println(\"Rejected: \" + e.getMessage());\n        }\n\n        Order mocha = new Order(\"A-18\");\n        mocha.moveTo(OrderStatus.CANCELLED);\n        Order tea = new Order(\"A-19\");\n\n        System.out.println(\"After PLACED: \" + OrderStatus.PLACED.allowedNext());\n        System.out.println(new StatusBoard().countByStatus(List.of(latte, mocha, tea)));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** A Daily Grind order. It asks its status which moves are allowed instead of deciding itself. */\npublic final class Order {\n    private final String id;\n    private OrderStatus status = OrderStatus.PLACED;\n\n    public Order(String id) {\n        this.id = Objects.requireNonNull(id, \"id\");\n    }\n\n    public String id() {\n        return id;\n    }\n\n    public OrderStatus status() {\n        return status;\n    }\n\n    public void moveTo(OrderStatus next) {\n        if (!status.canMoveTo(next)) {\n            throw new IllegalStateException(status + \" cannot move to \" + next);\n        }\n        status = next;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderStatus.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.EnumSet;\nimport java.util.Set;\n\n/** The statuses a Daily Grind order moves through. Each one knows its label and what may follow it. */\npublic enum OrderStatus {\n    PLACED(\"Order received\"),\n    PAID(\"In the queue\"),\n    READY(\"Ready to collect\"),\n    COLLECTED(\"Collected\"),\n    CANCELLED(\"Cancelled\");\n\n    private final String label;\n\n    OrderStatus(String label) {\n        this.label = label;\n    }\n\n    public String label() {\n        return label;\n    }\n\n    public Set<OrderStatus> allowedNext() {\n        return switch (this) {\n            case PLACED -> EnumSet.of(PAID, CANCELLED);\n            case PAID -> EnumSet.of(READY);\n            case READY -> EnumSet.of(COLLECTED);\n            case COLLECTED, CANCELLED -> EnumSet.noneOf(OrderStatus.class);\n        };\n    }\n\n    public boolean canMoveTo(OrderStatus next) {\n        return allowedNext().contains(next);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/StatusBoard.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.EnumMap;\nimport java.util.List;\nimport java.util.Map;\n\n/** The board above the counter: how many orders are in each status right now. */\npublic final class StatusBoard {\n    public Map<OrderStatus, Integer> countByStatus(List<Order> orders) {\n        Map<OrderStatus, Integer> counts = new EnumMap<>(OrderStatus.class);\n        for (Order order : orders) {\n            counts.merge(order.status(), 1, Integer::sum);\n        }\n        return counts;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "A-17: Ready to collect\nRejected: READY cannot move to PAID\nAfter PLACED: [PAID, CANCELLED]\n{PLACED=1, READY=1, CANCELLED=1}\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-8-enums-with-behavior/pain": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\n/** A barista marks a paid latte as ready, with one typo. */\npublic class Main {\n    public static void main(String[] args) {\n        Order latte = new Order();\n        PickupScreen screen = new PickupScreen();\n\n        System.out.println(latte.moveTo(\"PAID\"));\n        System.out.println(latte.moveTo(\"REDY\")); // a typo, and it compiles\n        System.out.println(screen.label(latte.status()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\n/** A Daily Grind order. Its status is plain text, and the rules for changing it are an if/else chain. */\npublic class Order {\n    private String status = \"PLACED\";\n\n    public String status() {\n        return status;\n    }\n\n    /** Moves to the next status if the rules allow it; returns false otherwise. */\n    public boolean moveTo(String next) {\n        boolean allowed =\n                (status.equals(\"PLACED\") && (next.equals(\"PAID\") || next.equals(\"CANCELLED\")))\n                        || (status.equals(\"PAID\") && next.equals(\"READY\"))\n                        || (status.equals(\"READY\") && next.equals(\"COLLECTED\"));\n        if (allowed) {\n            status = next;\n        }\n        return allowed;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/PickupScreen.java",
+          "source": "package dailygrind.orders;\n\n/** The screen above the counter. It keeps its own copy of every status name. */\npublic class PickupScreen {\n    public String label(String status) {\n        switch (status) {\n            case \"PLACED\":\n                return \"Order received\";\n            case \"PAID\":\n                return \"In the queue\";\n            case \"READY\":\n                return \"Ready to collect\";\n            case \"COLLECTED\":\n                return \"Collected\";\n            case \"CANCELLED\":\n                return \"Cancelled\";\n            default:\n                return \"Unknown status\";\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "true\nfalse\nIn the queue\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

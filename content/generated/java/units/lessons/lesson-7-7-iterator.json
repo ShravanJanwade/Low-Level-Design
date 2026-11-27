@@ -1,0 +1,176 @@
+{
+  "units": {
+    "lessons/lesson-7-7-iterator/after": {
+      "files": [
+        {
+          "path": "dailygrind/rail/KitchenScreen.java",
+          "source": "package dailygrind.rail;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The barista's screen: every ticket on the rail, oldest first. */\npublic final class KitchenScreen {\n    public List<String> lines(TicketRail rail) {\n        List<String> lines = new ArrayList<>();\n        for (Ticket ticket : rail) {\n            lines.add(\"#\" + ticket.number() + \" \" + ticket.drink());\n        }\n        return lines;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rail/PickupBoard.java",
+          "source": "package dailygrind.rail;\n\nimport java.util.StringJoiner;\n\n/** The board customers watch: ticket numbers in the order they will be called. */\npublic final class PickupBoard {\n    public String line(TicketRail rail) {\n        StringJoiner numbers = new StringJoiner(\", \", \"Next up: \", \"\");\n        for (Ticket ticket : rail) {\n            numbers.add(String.valueOf(ticket.number()));\n        }\n        return numbers.toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rail/RailTest.java",
+          "source": "package dailygrind.rail;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Ticket rail screens\")\nclass RailTest {\n    @Test\n    @DisplayName(\"the kitchen screen lists tickets oldest first, across the end of the ring\")\n    void kitchenScreenWrapsAround() {\n        assertEquals(List.of(\"#12 mocha\", \"#13 americano\", \"#14 flat white\", \"#15 tea\"), new KitchenScreen().lines(wrappedRail()));\n    }\n\n    @Test\n    @DisplayName(\"the pickup board shows ticket numbers in calling order\")\n    void pickupBoardInCallingOrder() {\n        assertEquals(\"Next up: 12, 13, 14, 15\", new PickupBoard().line(wrappedRail()));\n    }\n\n    @Test\n    @DisplayName(\"a full rail refuses another ticket\")\n    void fullRailRefuses() {\n        TicketRail rail = wrappedRail();\n        assertThrows(IllegalStateException.class, () -> rail.add(new Ticket(16, \"chai\")));\n    }\n\n    /** Four tickets on a four-slot rail, the newest wrapped into slot 0. */\n    private static TicketRail wrappedRail() {\n        TicketRail rail = new TicketRail(4);\n        rail.add(new Ticket(11, \"latte\"));\n        rail.add(new Ticket(12, \"mocha\"));\n        rail.add(new Ticket(13, \"americano\"));\n        rail.takeNext();\n        rail.add(new Ticket(14, \"flat white\"));\n        rail.add(new Ticket(15, \"tea\"));\n        return rail;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rail/Ticket.java",
+          "source": "package dailygrind.rail;\n\nimport java.util.Objects;\n\n/** One order ticket on the rail above the bar. */\npublic record Ticket(int number, String drink) {\n    public Ticket {\n        Objects.requireNonNull(drink, \"drink\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rail/TicketRail.java",
+          "source": "package dailygrind.rail;\n\nimport java.util.ConcurrentModificationException;\nimport java.util.Iterator;\nimport java.util.NoSuchElementException;\nimport java.util.Objects;\n\n/** The order rail above the bar: a fixed ring of slots, walked oldest ticket first. */\npublic final class TicketRail implements Iterable<Ticket> {\n    private final Ticket[] slots;\n    private int head;\n    private int count;\n    private int changes; // bumped by every add and take, so iterators can fail fast\n\n    public TicketRail(int capacity) {\n        if (capacity <= 0) {\n            throw new IllegalArgumentException(\"capacity must be positive\");\n        }\n        this.slots = new Ticket[capacity];\n    }\n\n    public void add(Ticket ticket) {\n        Objects.requireNonNull(ticket, \"ticket\");\n        if (count == slots.length) {\n            throw new IllegalStateException(\"the rail is full\");\n        }\n        slots[(head + count) % slots.length] = ticket;\n        count++;\n        changes++;\n    }\n\n    public Ticket takeNext() {\n        if (count == 0) {\n            throw new NoSuchElementException(\"the rail is empty\");\n        }\n        Ticket oldest = slots[head];\n        slots[head] = null;\n        head = (head + 1) % slots.length;\n        count--;\n        changes++;\n        return oldest;\n    }\n\n    @Override\n    public Iterator<Ticket> iterator() {\n        return new RailIterator();\n    }\n\n    /** The cursor: walks the ring from the oldest ticket, wrapping past the end of the array. */\n    private final class RailIterator implements Iterator<Ticket> {\n        private final int expectedChanges = changes;\n        private int visited;\n\n        @Override\n        public boolean hasNext() {\n            return visited < count;\n        }\n\n        @Override\n        public Ticket next() {\n            if (changes != expectedChanges) {\n                throw new ConcurrentModificationException(\"the rail changed during iteration\");\n            }\n            if (!hasNext()) {\n                throw new NoSuchElementException(\"no more tickets\");\n            }\n            Ticket ticket = slots[(head + visited) % slots.length];\n            visited++;\n            return ticket;\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-7-7-iterator/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/rail/KitchenScreen.java",
+          "source": "package dailygrind.rail;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The barista's screen: every ticket on the rail, oldest first. */\npublic final class KitchenScreen {\n    public List<String> lines(TicketRail rail) {\n        List<String> lines = new ArrayList<>();\n        for (Ticket ticket : rail) {\n            lines.add(\"#\" + ticket.number() + \" \" + ticket.drink());\n        }\n        return lines;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rail/PickupBoard.java",
+          "source": "package dailygrind.rail;\n\nimport java.util.StringJoiner;\n\n/** The board customers watch: ticket numbers in the order they will be called. */\npublic final class PickupBoard {\n    public String line(TicketRail rail) {\n        StringJoiner numbers = new StringJoiner(\", \", \"Next up: \", \"\");\n        for (Ticket ticket : rail) {\n            numbers.add(String.valueOf(ticket.number()));\n        }\n        return numbers.toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rail/RailTest.java",
+          "source": "package dailygrind.rail;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Ticket rail screens\")\nclass RailTest {\n    @Test\n    @DisplayName(\"the kitchen screen lists tickets oldest first, across the end of the ring\")\n    void kitchenScreenWrapsAround() {\n        assertEquals(List.of(\"#12 mocha\", \"#13 americano\", \"#14 flat white\", \"#15 tea\"), new KitchenScreen().lines(wrappedRail()));\n    }\n\n    @Test\n    @DisplayName(\"the pickup board shows ticket numbers in calling order\")\n    void pickupBoardInCallingOrder() {\n        assertEquals(\"Next up: 12, 13, 14, 15\", new PickupBoard().line(wrappedRail()));\n    }\n\n    @Test\n    @DisplayName(\"a full rail grows to take another ticket\")\n    void fullRailGrows() {\n        TicketRail rail = wrappedRail();\n        rail.add(new Ticket(16, \"chai\"));\n        assertEquals(\"Next up: 12, 13, 14, 15, 16\", new PickupBoard().line(rail));\n    }\n\n    /** Four tickets on a four-slot rail, the newest wrapped into slot 0. */\n    private static TicketRail wrappedRail() {\n        TicketRail rail = new TicketRail(4);\n        rail.add(new Ticket(11, \"latte\"));\n        rail.add(new Ticket(12, \"mocha\"));\n        rail.add(new Ticket(13, \"americano\"));\n        rail.takeNext();\n        rail.add(new Ticket(14, \"flat white\"));\n        rail.add(new Ticket(15, \"tea\"));\n        return rail;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rail/Ticket.java",
+          "source": "package dailygrind.rail;\n\nimport java.util.Objects;\n\n/** One order ticket on the rail above the bar. */\npublic record Ticket(int number, String drink) {\n    public Ticket {\n        Objects.requireNonNull(drink, \"drink\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rail/TicketRail.java",
+          "source": "package dailygrind.rail;\n\nimport java.util.ArrayDeque;\nimport java.util.Collections;\nimport java.util.Iterator;\nimport java.util.NoSuchElementException;\nimport java.util.Objects;\n\n/** The order rail above the bar. It now grows; callers still just walk it, oldest ticket first. */\npublic final class TicketRail implements Iterable<Ticket> {\n    private final ArrayDeque<Ticket> tickets;\n\n    public TicketRail(int capacity) {\n        if (capacity <= 0) {\n            throw new IllegalArgumentException(\"capacity must be positive\");\n        }\n        this.tickets = new ArrayDeque<>(capacity);\n    }\n\n    public void add(Ticket ticket) {\n        tickets.addLast(Objects.requireNonNull(ticket, \"ticket\"));\n    }\n\n    public Ticket takeNext() {\n        if (tickets.isEmpty()) {\n            throw new NoSuchElementException(\"the rail is empty\");\n        }\n        return tickets.removeFirst();\n    }\n\n    @Override\n    public Iterator<Ticket> iterator() {\n        return Collections.unmodifiableCollection(tickets).iterator();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-7-7-iterator/before": {
+      "files": [
+        {
+          "path": "dailygrind/rail/KitchenScreen.java",
+          "source": "package dailygrind.rail;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The barista's screen: every ticket on the rail, oldest first. */\npublic final class KitchenScreen {\n    public List<String> lines(TicketRail rail) {\n        List<String> lines = new ArrayList<>();\n        Ticket[] slots = rail.slots();\n        for (int i = 0; i < rail.count(); i++) {\n            Ticket ticket = slots[(rail.head() + i) % slots.length];\n            lines.add(\"#\" + ticket.number() + \" \" + ticket.drink());\n        }\n        return lines;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rail/PickupBoard.java",
+          "source": "package dailygrind.rail;\n\nimport java.util.StringJoiner;\n\n/** The board customers watch: ticket numbers in the order they will be called. */\npublic final class PickupBoard {\n    public String line(TicketRail rail) {\n        StringJoiner numbers = new StringJoiner(\", \", \"Next up: \", \"\");\n        Ticket[] slots = rail.slots();\n        for (int i = 0; i < rail.count(); i++) {\n            numbers.add(String.valueOf(slots[(rail.head() + i) % slots.length].number()));\n        }\n        return numbers.toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rail/RailTest.java",
+          "source": "package dailygrind.rail;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Ticket rail screens\")\nclass RailTest {\n    @Test\n    @DisplayName(\"the kitchen screen lists tickets oldest first, across the end of the ring\")\n    void kitchenScreenWrapsAround() {\n        assertEquals(List.of(\"#12 mocha\", \"#13 americano\", \"#14 flat white\", \"#15 tea\"), new KitchenScreen().lines(wrappedRail()));\n    }\n\n    @Test\n    @DisplayName(\"the pickup board shows ticket numbers in calling order\")\n    void pickupBoardInCallingOrder() {\n        assertEquals(\"Next up: 12, 13, 14, 15\", new PickupBoard().line(wrappedRail()));\n    }\n\n    @Test\n    @DisplayName(\"a full rail refuses another ticket\")\n    void fullRailRefuses() {\n        TicketRail rail = wrappedRail();\n        assertThrows(IllegalStateException.class, () -> rail.add(new Ticket(16, \"chai\")));\n    }\n\n    /** Four tickets on a four-slot rail, the newest wrapped into slot 0. */\n    private static TicketRail wrappedRail() {\n        TicketRail rail = new TicketRail(4);\n        rail.add(new Ticket(11, \"latte\"));\n        rail.add(new Ticket(12, \"mocha\"));\n        rail.add(new Ticket(13, \"americano\"));\n        rail.takeNext();\n        rail.add(new Ticket(14, \"flat white\"));\n        rail.add(new Ticket(15, \"tea\"));\n        return rail;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rail/Ticket.java",
+          "source": "package dailygrind.rail;\n\nimport java.util.Objects;\n\n/** One order ticket on the rail above the bar. */\npublic record Ticket(int number, String drink) {\n    public Ticket {\n        Objects.requireNonNull(drink, \"drink\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rail/TicketRail.java",
+          "source": "package dailygrind.rail;\n\nimport java.util.NoSuchElementException;\nimport java.util.Objects;\n\n/** The order rail above the bar: a fixed ring of slots. It hands its insides to anyone who asks. */\npublic final class TicketRail {\n    private final Ticket[] slots;\n    private int head;\n    private int count;\n\n    public TicketRail(int capacity) {\n        if (capacity <= 0) {\n            throw new IllegalArgumentException(\"capacity must be positive\");\n        }\n        this.slots = new Ticket[capacity];\n    }\n\n    public void add(Ticket ticket) {\n        Objects.requireNonNull(ticket, \"ticket\");\n        if (count == slots.length) {\n            throw new IllegalStateException(\"the rail is full\");\n        }\n        slots[(head + count) % slots.length] = ticket;\n        count++;\n    }\n\n    public Ticket takeNext() {\n        if (count == 0) {\n            throw new NoSuchElementException(\"the rail is empty\");\n        }\n        Ticket oldest = slots[head];\n        slots[head] = null;\n        head = (head + 1) % slots.length;\n        count--;\n        return oldest;\n    }\n\n    public Ticket[] slots() {\n        return slots;\n    }\n\n    public int head() {\n        return head;\n    }\n\n    public int count() {\n        return count;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-7-7-iterator/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/rail/KitchenScreen.java",
+          "source": "package dailygrind.rail;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The barista's screen: every ticket on the rail, oldest first. */\npublic final class KitchenScreen {\n    public List<String> lines(TicketRail rail) {\n        List<String> lines = new ArrayList<>();\n        for (Ticket ticket : rail.tickets()) {\n            lines.add(\"#\" + ticket.number() + \" \" + ticket.drink());\n        }\n        return lines;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rail/PickupBoard.java",
+          "source": "package dailygrind.rail;\n\nimport java.util.StringJoiner;\n\n/** The board customers watch: ticket numbers in the order they will be called. */\npublic final class PickupBoard {\n    public String line(TicketRail rail) {\n        StringJoiner numbers = new StringJoiner(\", \", \"Next up: \", \"\");\n        for (Ticket ticket : rail.tickets()) {\n            numbers.add(String.valueOf(ticket.number()));\n        }\n        return numbers.toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rail/RailTest.java",
+          "source": "package dailygrind.rail;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Ticket rail screens\")\nclass RailTest {\n    @Test\n    @DisplayName(\"the kitchen screen lists tickets oldest first, across the end of the ring\")\n    void kitchenScreenWrapsAround() {\n        assertEquals(List.of(\"#12 mocha\", \"#13 americano\", \"#14 flat white\", \"#15 tea\"), new KitchenScreen().lines(wrappedRail()));\n    }\n\n    @Test\n    @DisplayName(\"the pickup board shows ticket numbers in calling order\")\n    void pickupBoardInCallingOrder() {\n        assertEquals(\"Next up: 12, 13, 14, 15\", new PickupBoard().line(wrappedRail()));\n    }\n\n    @Test\n    @DisplayName(\"a full rail grows to take another ticket\")\n    void fullRailGrows() {\n        TicketRail rail = wrappedRail();\n        rail.add(new Ticket(16, \"chai\"));\n        assertEquals(\"Next up: 12, 13, 14, 15, 16\", new PickupBoard().line(rail));\n    }\n\n    /** Four tickets on a four-slot rail, the newest wrapped into slot 0. */\n    private static TicketRail wrappedRail() {\n        TicketRail rail = new TicketRail(4);\n        rail.add(new Ticket(11, \"latte\"));\n        rail.add(new Ticket(12, \"mocha\"));\n        rail.add(new Ticket(13, \"americano\"));\n        rail.takeNext();\n        rail.add(new Ticket(14, \"flat white\"));\n        rail.add(new Ticket(15, \"tea\"));\n        return rail;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rail/Ticket.java",
+          "source": "package dailygrind.rail;\n\nimport java.util.Objects;\n\n/** One order ticket on the rail above the bar. */\npublic record Ticket(int number, String drink) {\n    public Ticket {\n        Objects.requireNonNull(drink, \"drink\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rail/TicketRail.java",
+          "source": "package dailygrind.rail;\n\nimport java.util.ArrayDeque;\nimport java.util.List;\nimport java.util.NoSuchElementException;\nimport java.util.Objects;\n\n/** The order rail above the bar. It now grows, so callers get a list instead of its slots. */\npublic final class TicketRail {\n    private final ArrayDeque<Ticket> tickets;\n\n    public TicketRail(int capacity) {\n        if (capacity <= 0) {\n            throw new IllegalArgumentException(\"capacity must be positive\");\n        }\n        this.tickets = new ArrayDeque<>(capacity);\n    }\n\n    public void add(Ticket ticket) {\n        tickets.addLast(Objects.requireNonNull(ticket, \"ticket\"));\n    }\n\n    public Ticket takeNext() {\n        if (tickets.isEmpty()) {\n            throw new NoSuchElementException(\"the rail is empty\");\n        }\n        return tickets.removeFirst();\n    }\n\n    public List<Ticket> tickets() {\n        return List.copyOf(tickets);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-7-7-iterator/example": {
+      "files": [
+        {
+          "path": "dailygrind/rail/Main.java",
+          "source": "package dailygrind.rail;\n\nimport java.util.ConcurrentModificationException;\n\n/** Walks a rail whose newest ticket has wrapped around, then changes it during a loop. */\npublic class Main {\n    public static void main(String[] args) {\n        TicketRail rail = new TicketRail(4);\n        rail.add(new Ticket(11, \"latte\"));\n        rail.add(new Ticket(12, \"mocha\"));\n        rail.add(new Ticket(13, \"americano\"));\n        rail.takeNext();\n        rail.add(new Ticket(14, \"flat white\"));\n        rail.add(new Ticket(15, \"tea\"));\n\n        for (Ticket ticket : rail) {\n            System.out.println(\"#\" + ticket.number() + \" \" + ticket.drink());\n        }\n\n        try {\n            for (Ticket ticket : rail) {\n                if (ticket.number() == 12) {\n                    rail.takeNext();\n                }\n            }\n        } catch (ConcurrentModificationException e) {\n            System.out.println(\"Stopped: \" + e.getMessage());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rail/Ticket.java",
+          "source": "package dailygrind.rail;\n\nimport java.util.Objects;\n\n/** One order ticket on the rail above the bar. */\npublic record Ticket(int number, String drink) {\n    public Ticket {\n        Objects.requireNonNull(drink, \"drink\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rail/TicketRail.java",
+          "source": "package dailygrind.rail;\n\nimport java.util.ConcurrentModificationException;\nimport java.util.Iterator;\nimport java.util.NoSuchElementException;\nimport java.util.Objects;\n\n/** The order rail above the bar: a fixed ring of slots, walked oldest ticket first. */\npublic final class TicketRail implements Iterable<Ticket> {\n    private final Ticket[] slots;\n    private int head;\n    private int count;\n    private int changes; // bumped by every add and take, so iterators can fail fast\n\n    public TicketRail(int capacity) {\n        if (capacity <= 0) {\n            throw new IllegalArgumentException(\"capacity must be positive\");\n        }\n        this.slots = new Ticket[capacity];\n    }\n\n    public void add(Ticket ticket) {\n        Objects.requireNonNull(ticket, \"ticket\");\n        if (count == slots.length) {\n            throw new IllegalStateException(\"the rail is full\");\n        }\n        slots[(head + count) % slots.length] = ticket;\n        count++;\n        changes++;\n    }\n\n    public Ticket takeNext() {\n        if (count == 0) {\n            throw new NoSuchElementException(\"the rail is empty\");\n        }\n        Ticket oldest = slots[head];\n        slots[head] = null;\n        head = (head + 1) % slots.length;\n        count--;\n        changes++;\n        return oldest;\n    }\n\n    @Override\n    public Iterator<Ticket> iterator() {\n        return new RailIterator();\n    }\n\n    /** The cursor: walks the ring from the oldest ticket, wrapping past the end of the array. */\n    private final class RailIterator implements Iterator<Ticket> {\n        private final int expectedChanges = changes;\n        private int visited;\n\n        @Override\n        public boolean hasNext() {\n            return visited < count;\n        }\n\n        @Override\n        public Ticket next() {\n            if (changes != expectedChanges) {\n                throw new ConcurrentModificationException(\"the rail changed during iteration\");\n            }\n            if (!hasNext()) {\n                throw new NoSuchElementException(\"no more tickets\");\n            }\n            Ticket ticket = slots[(head + visited) % slots.length];\n            visited++;\n            return ticket;\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.rail.Main",
+      "stdout": "#12 mocha\n#13 americano\n#14 flat white\n#15 tea\nStopped: the rail changed during iteration\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-7-7-iterator/pain": {
+      "files": [
+        {
+          "path": "dailygrind/rail/KitchenScreen.java",
+          "source": "package dailygrind.rail;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The barista's screen: every ticket on the rail, oldest first. */\npublic final class KitchenScreen {\n    public List<String> lines(TicketRail rail) {\n        List<String> lines = new ArrayList<>();\n        Ticket[] slots = rail.slots();\n        for (int i = 0; i < rail.count(); i++) {\n            Ticket ticket = slots[(rail.head() + i) % slots.length];\n            lines.add(\"#\" + ticket.number() + \" \" + ticket.drink());\n        }\n        return lines;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rail/Main.java",
+          "source": "package dailygrind.rail;\n\n/** Fills the rail until a ticket wraps around the ring, then shows both screens. */\npublic class Main {\n    public static void main(String[] args) {\n        TicketRail rail = new TicketRail(4);\n        rail.add(new Ticket(11, \"latte\"));\n        rail.add(new Ticket(12, \"mocha\"));\n        rail.add(new Ticket(13, \"americano\"));\n        rail.takeNext();\n        rail.add(new Ticket(14, \"flat white\"));\n        rail.add(new Ticket(15, \"tea\"));\n\n        new KitchenScreen().lines(rail).forEach(System.out::println);\n        System.out.println(new PickupBoard().line(rail));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rail/PickupBoard.java",
+          "source": "package dailygrind.rail;\n\nimport java.util.StringJoiner;\n\n/** The board customers watch: ticket numbers in the order they will be called. */\npublic final class PickupBoard {\n    public String line(TicketRail rail) {\n        StringJoiner numbers = new StringJoiner(\", \", \"Next up: \", \"\");\n        Ticket[] slots = rail.slots();\n        for (int i = 0; i < rail.count(); i++) {\n            numbers.add(String.valueOf(slots[i].number()));\n        }\n        return numbers.toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rail/Ticket.java",
+          "source": "package dailygrind.rail;\n\nimport java.util.Objects;\n\n/** One order ticket on the rail above the bar. */\npublic record Ticket(int number, String drink) {\n    public Ticket {\n        Objects.requireNonNull(drink, \"drink\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rail/TicketRail.java",
+          "source": "package dailygrind.rail;\n\nimport java.util.NoSuchElementException;\nimport java.util.Objects;\n\n/** The order rail above the bar: a fixed ring of slots. It hands its insides to anyone who asks. */\npublic final class TicketRail {\n    private final Ticket[] slots;\n    private int head;\n    private int count;\n\n    public TicketRail(int capacity) {\n        if (capacity <= 0) {\n            throw new IllegalArgumentException(\"capacity must be positive\");\n        }\n        this.slots = new Ticket[capacity];\n    }\n\n    public void add(Ticket ticket) {\n        Objects.requireNonNull(ticket, \"ticket\");\n        if (count == slots.length) {\n            throw new IllegalStateException(\"the rail is full\");\n        }\n        slots[(head + count) % slots.length] = ticket;\n        count++;\n    }\n\n    public Ticket takeNext() {\n        if (count == 0) {\n            throw new NoSuchElementException(\"the rail is empty\");\n        }\n        Ticket oldest = slots[head];\n        slots[head] = null;\n        head = (head + 1) % slots.length;\n        count--;\n        return oldest;\n    }\n\n    public Ticket[] slots() {\n        return slots;\n    }\n\n    public int head() {\n        return head;\n    }\n\n    public int count() {\n        return count;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.rail.Main",
+      "stdout": "#12 mocha\n#13 americano\n#14 flat white\n#15 tea\nNext up: 15, 12, 13, 14\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

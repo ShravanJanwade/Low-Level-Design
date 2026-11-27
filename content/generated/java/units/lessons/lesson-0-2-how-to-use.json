@@ -1,0 +1,22 @@
+{
+  "units": {
+    "lessons/lesson-0-2-how-to-use/leitner": {
+      "files": [
+        {
+          "path": "dailygrind/training/Main.java",
+          "source": "package dailygrind.training;\n\n/** Reviews one card six times, with one miss, and prints when it comes back each time. */\npublic class Main {\n    public static void main(String[] args) {\n        RecipeCard card = new RecipeCard(\"How many espresso shots go in a flat white?\");\n        boolean[] answers = {true, true, false, true, true, true};\n\n        for (boolean knewIt : answers) {\n            int days = card.review(knewIt);\n            String result = knewIt ? \"Knew it\" : \"Missed it\";\n            System.out.println(result + \": back in \" + days + (days == 1 ? \" day\" : \" days\"));\n        }\n        System.out.println(\"Reached a week: \" + card.reachedAWeek());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/training/RecipeCard.java",
+          "source": "package dailygrind.training;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** A recipe flashcard for new baristas, scheduled with a Leitner box like Blueprint's own cards. */\npublic final class RecipeCard {\n    private static final List<Integer> INTERVAL_DAYS = List.of(1, 2, 4, 7, 15, 30);\n    private static final int A_WEEK = 7;\n\n    private final String front;\n    private int box = 1;\n\n    public RecipeCard(String front) {\n        this.front = Objects.requireNonNull(front, \"front\");\n    }\n\n    /** Records one review and returns the number of days until the card comes back. */\n    public int review(boolean knewIt) {\n        box = knewIt ? Math.min(box + 1, INTERVAL_DAYS.size()) : 1;\n        return intervalDays();\n    }\n\n    public int intervalDays() {\n        return INTERVAL_DAYS.get(box - 1);\n    }\n\n    public boolean reachedAWeek() {\n        return intervalDays() >= A_WEEK;\n    }\n\n    public String front() {\n        return front;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.training.Main",
+      "stdout": "Knew it: back in 2 days\nKnew it: back in 4 days\nMissed it: back in 1 day\nKnew it: back in 2 days\nKnew it: back in 4 days\nKnew it: back in 7 days\nReached a week: true\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

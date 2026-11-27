@@ -1,0 +1,9 @@
+{
+  "mainClass": "qasite.Main",
+  "unchangedFiles": [
+    "qasite/ManualClock.java",
+    "qasite/model/ReputationEvent.java",
+    "qasite/strategy/ReputationPolicy.java",
+    "qasite/model/SortOrder.java"
+  ]
+}

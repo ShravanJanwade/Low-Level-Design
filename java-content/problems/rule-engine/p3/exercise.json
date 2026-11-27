@@ -1,0 +1,7 @@
+{
+  "mainClass": "ruleengine.Main",
+  "unchangedFiles": [
+    "ruleengine/rule/Rule.java",
+    "ruleengine/engine/RuleEngine.java"
+  ]
+}

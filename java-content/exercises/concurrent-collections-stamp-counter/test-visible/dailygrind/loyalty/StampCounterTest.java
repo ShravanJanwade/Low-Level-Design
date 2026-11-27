@@ -1,0 +1,232 @@
+package dailygrind.loyalty;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+@DisplayName("StampCounter")
+class StampCounterTest {
+    static final String TILL_THREAD = "stamp-counter-till";
+    static final String STUCK_THREAD = TILL_THREAD + "-stuck";
+
+    /** Fails at once, starting no threads, if a till from an earlier test is still stuck. */
+    @BeforeEach
+    void noTillStillStuck() throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(500);
+        for (Thread thread : Thread.getAllStackTraces().keySet()) {
+            String name = thread.getName();
+            if (name.equals(TILL_THREAD)) {
+                thread.join(Math.max(1, TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())));
+            }
+            if ((name.equals(TILL_THREAD) || name.equals(STUCK_THREAD)) && thread.isAlive()) {
+                thread.setName(STUCK_THREAD);
+                fail("A till from an earlier test is still stuck inside StampCounter, so this test"
+                        + " starts no more tills. Fix the first failing test first.");
+            }
+        }
+    }
+    @Test
+    @DisplayName("a customer's stamps add up, one per drink")
+    void stampsAddUp() {
+        StampCounter<String> counter = new StampCounter<>();
+
+        assertEquals(1, counter.stamp("Maya"));
+        assertEquals(2, counter.stamp("Maya"));
+        assertEquals(3, counter.stamp("Maya"));
+
+        assertEquals(3, counter.stamps("Maya"));
+    }
+
+    @Test
+    @DisplayName("a customer with no stamps has 0")
+    void noStamps() {
+        assertEquals(0, new StampCounter<String>().stamps("Sam"));
+    }
+
+    @Tag("concurrency")
+    @Test
+    @DisplayName("a till stamping one customer never waits for a till stamping another")
+    void differentCustomersDoNotWait() throws InterruptedException {
+        StampCounter<Customer> counter = new StampCounter<>();
+        Customer maya = new Customer("Maya");
+        Customer sam = new Customer("Sam");
+
+        maya.stallNextLookup();
+        TillThread<Integer> stalled = TillThread.start(() -> counter.stamp(maya), null);
+        try {
+            maya.awaitStalled();
+            TillThread<Integer> other = TillThread.start(() -> counter.stamp(sam), null);
+            waitUntil(other::settled, "the second till should either finish or wait");
+            assertTrue(
+                    other.finished(),
+                    "Stamping Sam waited for a till that was stamping Maya. A synchronized map locks"
+                            + " every call; a ConcurrentHashMap lets different customers go at once.");
+            assertEquals(1, other.result());
+        } finally {
+            maya.carryOn();
+        }
+
+        assertEquals(1, stalled.result());
+    }
+
+    @Tag("concurrency")
+    @Test
+    @DisplayName("eight tills stamping the same card 1,000 times each lose no stamp")
+    void noLostStamps() throws InterruptedException {
+        StampCounter<String> counter = new StampCounter<>();
+        CountDownLatch start = new CountDownLatch(1);
+        List<TillThread<Integer>> tills = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            tills.add(TillThread.start(() -> stampMany(counter, "Lee", 1_000), start));
+        }
+
+        start.countDown();
+        for (TillThread<Integer> till : tills) {
+            till.result();
+        }
+
+        assertEquals(8_000, counter.stamps("Lee"), "stamps were lost between reading a count and writing it back");
+    }
+
+    static int stampMany(StampCounter<String> counter, String customer, int times) {
+        int last = 0;
+        for (int i = 0; i < times; i++) {
+            last = counter.stamp(customer);
+        }
+        return last;
+    }
+
+    static void waitUntil(BooleanSupplier condition, String message) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+        while (!condition.getAsBoolean()) {
+            if (System.nanoTime() > deadline) {
+                fail(message);
+            }
+            Thread.sleep(1);
+        }
+    }
+
+    /** A customer whose hashCode() can make the calling till stall, so a test can pause a till inside the map. */
+    static final class Customer {
+        private final String name;
+        private final AtomicBoolean stallNext = new AtomicBoolean();
+        private final CountDownLatch stalled = new CountDownLatch(1);
+        private final CountDownLatch carryOn = new CountDownLatch(1);
+
+        Customer(String name) {
+            this.name = name;
+        }
+
+        void stallNextLookup() {
+            stallNext.set(true);
+        }
+
+        void awaitStalled() throws InterruptedException {
+            if (!stalled.await(2, TimeUnit.SECONDS)) {
+                fail("The till never looked the customer up in the map");
+            }
+        }
+
+        void carryOn() {
+            carryOn.countDown();
+        }
+
+        @Override
+        public int hashCode() {
+            if (stallNext.compareAndSet(true, false)) {
+                stalled.countDown();
+                try {
+                    carryOn.await(2, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+            return name.hashCode();
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof Customer customer && customer.name.equals(name);
+        }
+
+        @Override
+        public String toString() {
+            return name;
+        }
+    }
+
+    /** One call, which may throw. */
+    interface Call<T> {
+        T run() throws Exception;
+    }
+
+    /** A till on its own daemon thread, making one call. */
+    static final class TillThread<T> {
+        private final Thread thread;
+        private final AtomicReference<T> result = new AtomicReference<>();
+        private final AtomicReference<Throwable> problem = new AtomicReference<>();
+        private volatile boolean asking;
+
+        private TillThread(Call<T> call, CountDownLatch start) {
+            thread =
+                    new Thread(
+                            () -> {
+                                try {
+                                    if (start != null) {
+                                        start.await();
+                                    }
+                                    asking = true;
+                                    result.set(call.run());
+                                } catch (Throwable t) {
+                                    problem.set(t);
+                                }
+                            },
+                            TILL_THREAD);
+            thread.setDaemon(true);
+        }
+
+        static <T> TillThread<T> start(Call<T> call, CountDownLatch start) {
+            TillThread<T> till = new TillThread<>(call, start);
+            till.thread.start();
+            return till;
+        }
+
+        /** True once the call has returned, or the till is parked waiting inside it. */
+        boolean settled() {
+            Thread.State state = thread.getState();
+            boolean parked =
+                    state == Thread.State.BLOCKED
+                            || state == Thread.State.WAITING
+                            || state == Thread.State.TIMED_WAITING;
+            return finished() || (asking && parked);
+        }
+
+        boolean finished() {
+            return thread.getState() == Thread.State.TERMINATED;
+        }
+
+        T result() throws InterruptedException {
+            thread.join(2_000);
+            if (thread.isAlive()) {
+                thread.setName(STUCK_THREAD);
+                fail("A till is stuck. Is it waiting for a lock that is never released?");
+            }
+            if (problem.get() != null) {
+                fail("A till's call threw " + problem.get());
+            }
+            return result.get();
+        }
+    }
+}

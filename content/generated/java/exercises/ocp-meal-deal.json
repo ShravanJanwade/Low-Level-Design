@@ -1,0 +1,116 @@
+{
+  "exercises": {
+    "ocp-meal-deal": {
+      "meta": {
+        "mainClass": "dailygrind.discounts.Main",
+        "unchangedFiles": [
+          "dailygrind/discounts/Category.java",
+          "dailygrind/discounts/OrderLine.java",
+          "dailygrind/discounts/Order.java",
+          "dailygrind/discounts/Discount.java",
+          "dailygrind/discounts/StaffDiscount.java",
+          "dailygrind/discounts/HappyHourDiscount.java",
+          "dailygrind/discounts/Checkout.java"
+        ]
+      },
+      "starter": [
+        {
+          "path": "dailygrind/discounts/Category.java",
+          "source": "package dailygrind.discounts;\n\n/** What kind of thing a menu item is. Discounts often care about this. */\npublic enum Category {\n    DRINK,\n    PASTRY,\n    MERCH\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/Checkout.java",
+          "source": "package dailygrind.discounts;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Totals an order and applies every discount it was given. New discounts need no edits here. */\npublic class Checkout {\n    private final List<Discount> discounts;\n\n    public Checkout(List<Discount> discounts) {\n        this.discounts = List.copyOf(discounts);\n    }\n\n    /** The subtotal minus every discount, and never below zero. */\n    public long totalCents(Order order) {\n        long off = 0;\n        for (Discount discount : discounts) {\n            off += discount.amountOffCents(order);\n        }\n        return Math.max(0, order.subtotalCents() - off);\n    }\n\n    /** One receipt line for each discount that applies, such as \"staff -122\". */\n    public List<String> discountLines(Order order) {\n        List<String> lines = new ArrayList<>();\n        for (Discount discount : discounts) {\n            long off = discount.amountOffCents(order);\n            if (off > 0) {\n                lines.add(discount.name() + \" -\" + off);\n            }\n        }\n        return lines;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/Discount.java",
+          "source": "package dailygrind.discounts;\n\n/** One kind of discount. Checkout applies every discount it is given, whatever its class. */\npublic interface Discount {\n    /** The name printed on the receipt, such as \"staff\". */\n    String name();\n\n    /** How much this discount takes off the order, in cents: 0 when it does not apply. */\n    long amountOffCents(Order order);\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/HappyHourDiscount.java",
+          "source": "package dailygrind.discounts;\n\n/** Happy hour: 50 cents off every drink. */\npublic final class HappyHourDiscount implements Discount {\n    private static final long CENTS_OFF_PER_DRINK = 50;\n\n    @Override\n    public String name() {\n        return \"happy hour\";\n    }\n\n    @Override\n    public long amountOffCents(Order order) {\n        return order.quantityOf(Category.DRINK) * CENTS_OFF_PER_DRINK;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/Main.java",
+          "source": "package dailygrind.discounts;\n\nimport java.util.List;\n\n/** The composition root: the one place that decides which discounts the checkout uses. */\npublic class Main {\n    public static void main(String[] args) {\n        Order order =\n                new Order(\n                        List.of(\n                                new OrderLine(\"latte\", Category.DRINK, 450, 2),\n                                new OrderLine(\"croissant\", Category.PASTRY, 325, 1)));\n        Checkout checkout = new Checkout(List.of(new StaffDiscount(), new HappyHourDiscount()));\n\n        checkout.discountLines(order).forEach(System.out::println);\n        System.out.println(\"total: \" + checkout.totalCents(order));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/Order.java",
+          "source": "package dailygrind.discounts;\n\nimport java.util.List;\n\n/** A customer's order, with the questions a discount is allowed to ask about it. */\npublic final class Order {\n    private final List<OrderLine> lines;\n\n    public Order(List<OrderLine> lines) {\n        this.lines = List.copyOf(lines);\n    }\n\n    public List<OrderLine> lines() {\n        return lines;\n    }\n\n    public long subtotalCents() {\n        return lines.stream().mapToLong(OrderLine::amountCents).sum();\n    }\n\n    /** How many items of this category the order holds, counting quantities, not lines. */\n    public int quantityOf(Category category) {\n        return lines.stream()\n                .filter(line -> line.category() == category)\n                .mapToInt(OrderLine::quantity)\n                .sum();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/OrderLine.java",
+          "source": "package dailygrind.discounts;\n\nimport java.util.Objects;\n\n/** One line of an order: an item, its category, its price in cents and how many were ordered. */\npublic record OrderLine(String item, Category category, long priceCents, int quantity) {\n    public OrderLine {\n        Objects.requireNonNull(item, \"item\");\n        Objects.requireNonNull(category, \"category\");\n        if (priceCents < 0 || quantity < 1) {\n            throw new IllegalArgumentException(\"Price must be 0 or more, quantity at least 1\");\n        }\n    }\n\n    public long amountCents() {\n        return priceCents * quantity;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/StaffDiscount.java",
+          "source": "package dailygrind.discounts;\n\n/** Staff get 10% off the whole order, rounded down. */\npublic final class StaffDiscount implements Discount {\n    private static final int PERCENT_OFF = 10;\n\n    @Override\n    public String name() {\n        return \"staff\";\n    }\n\n    @Override\n    public long amountOffCents(Order order) {\n        return order.subtotalCents() * PERCENT_OFF / 100;\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/discounts/Category.java",
+          "source": "package dailygrind.discounts;\n\n/** What kind of thing a menu item is. Discounts often care about this. */\npublic enum Category {\n    DRINK,\n    PASTRY,\n    MERCH\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/Checkout.java",
+          "source": "package dailygrind.discounts;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Totals an order and applies every discount it was given. New discounts need no edits here. */\npublic class Checkout {\n    private final List<Discount> discounts;\n\n    public Checkout(List<Discount> discounts) {\n        this.discounts = List.copyOf(discounts);\n    }\n\n    /** The subtotal minus every discount, and never below zero. */\n    public long totalCents(Order order) {\n        long off = 0;\n        for (Discount discount : discounts) {\n            off += discount.amountOffCents(order);\n        }\n        return Math.max(0, order.subtotalCents() - off);\n    }\n\n    /** One receipt line for each discount that applies, such as \"staff -122\". */\n    public List<String> discountLines(Order order) {\n        List<String> lines = new ArrayList<>();\n        for (Discount discount : discounts) {\n            long off = discount.amountOffCents(order);\n            if (off > 0) {\n                lines.add(discount.name() + \" -\" + off);\n            }\n        }\n        return lines;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/Discount.java",
+          "source": "package dailygrind.discounts;\n\n/** One kind of discount. Checkout applies every discount it is given, whatever its class. */\npublic interface Discount {\n    /** The name printed on the receipt, such as \"staff\". */\n    String name();\n\n    /** How much this discount takes off the order, in cents: 0 when it does not apply. */\n    long amountOffCents(Order order);\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/HappyHourDiscount.java",
+          "source": "package dailygrind.discounts;\n\n/** Happy hour: 50 cents off every drink. */\npublic final class HappyHourDiscount implements Discount {\n    private static final long CENTS_OFF_PER_DRINK = 50;\n\n    @Override\n    public String name() {\n        return \"happy hour\";\n    }\n\n    @Override\n    public long amountOffCents(Order order) {\n        return order.quantityOf(Category.DRINK) * CENTS_OFF_PER_DRINK;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/Main.java",
+          "source": "package dailygrind.discounts;\n\nimport java.util.List;\n\n/** The composition root: the one place that decides which discounts the checkout uses. */\npublic class Main {\n    public static void main(String[] args) {\n        Order order =\n                new Order(\n                        List.of(\n                                new OrderLine(\"latte\", Category.DRINK, 450, 2),\n                                new OrderLine(\"croissant\", Category.PASTRY, 325, 1)));\n        Checkout checkout =\n                new Checkout(List.of(new StaffDiscount(), new HappyHourDiscount(), new MealDealDiscount()));\n\n        checkout.discountLines(order).forEach(System.out::println);\n        System.out.println(\"total: \" + checkout.totalCents(order));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/MealDealDiscount.java",
+          "source": "package dailygrind.discounts;\n\n/** A drink with a pastry is a meal deal: 100 cents off for every drink-and-pastry pair. */\npublic final class MealDealDiscount implements Discount {\n    private static final long CENTS_OFF_PER_DEAL = 100;\n\n    @Override\n    public String name() {\n        return \"meal deal\";\n    }\n\n    @Override\n    public long amountOffCents(Order order) {\n        int deals = Math.min(order.quantityOf(Category.DRINK), order.quantityOf(Category.PASTRY));\n        return deals * CENTS_OFF_PER_DEAL;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/Order.java",
+          "source": "package dailygrind.discounts;\n\nimport java.util.List;\n\n/** A customer's order, with the questions a discount is allowed to ask about it. */\npublic final class Order {\n    private final List<OrderLine> lines;\n\n    public Order(List<OrderLine> lines) {\n        this.lines = List.copyOf(lines);\n    }\n\n    public List<OrderLine> lines() {\n        return lines;\n    }\n\n    public long subtotalCents() {\n        return lines.stream().mapToLong(OrderLine::amountCents).sum();\n    }\n\n    /** How many items of this category the order holds, counting quantities, not lines. */\n    public int quantityOf(Category category) {\n        return lines.stream()\n                .filter(line -> line.category() == category)\n                .mapToInt(OrderLine::quantity)\n                .sum();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/OrderLine.java",
+          "source": "package dailygrind.discounts;\n\nimport java.util.Objects;\n\n/** One line of an order: an item, its category, its price in cents and how many were ordered. */\npublic record OrderLine(String item, Category category, long priceCents, int quantity) {\n    public OrderLine {\n        Objects.requireNonNull(item, \"item\");\n        Objects.requireNonNull(category, \"category\");\n        if (priceCents < 0 || quantity < 1) {\n            throw new IllegalArgumentException(\"Price must be 0 or more, quantity at least 1\");\n        }\n    }\n\n    public long amountCents() {\n        return priceCents * quantity;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/StaffDiscount.java",
+          "source": "package dailygrind.discounts;\n\n/** Staff get 10% off the whole order, rounded down. */\npublic final class StaffDiscount implements Discount {\n    private static final int PERCENT_OFF = 10;\n\n    @Override\n    public String name() {\n        return \"staff\";\n    }\n\n    @Override\n    public long amountOffCents(Order order) {\n        return order.subtotalCents() * PERCENT_OFF / 100;\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/discounts/MealDealDiscountTest.java",
+          "source": "package dailygrind.discounts;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"MealDealDiscount\")\nclass MealDealDiscountTest {\n    private static final OrderLine LATTE = new OrderLine(\"latte\", Category.DRINK, 450, 1);\n    private static final OrderLine CROISSANT = new OrderLine(\"croissant\", Category.PASTRY, 325, 1);\n\n    @Test\n    @DisplayName(\"takes 100 cents off a drink with a pastry\")\n    void oneDeal() {\n        assertEquals(100, mealDeal().amountOffCents(new Order(List.of(LATTE, CROISSANT))));\n    }\n\n    @Test\n    @DisplayName(\"needs a pair: two drinks and one pastry make one deal\")\n    void countsPairs() {\n        Order order = new Order(List.of(new OrderLine(\"latte\", Category.DRINK, 450, 2), CROISSANT));\n        assertEquals(100, mealDeal().amountOffCents(order));\n    }\n\n    @Test\n    @DisplayName(\"counts quantities, not lines: two lattes and two croissants make two deals\")\n    void countsQuantities() {\n        Order order =\n                new Order(\n                        List.of(\n                                new OrderLine(\"latte\", Category.DRINK, 450, 2),\n                                new OrderLine(\"croissant\", Category.PASTRY, 325, 2)));\n        assertEquals(200, mealDeal().amountOffCents(order));\n    }\n\n    @Test\n    @DisplayName(\"takes nothing off when there is no pastry\")\n    void noPastry() {\n        assertEquals(0, mealDeal().amountOffCents(new Order(List.of(LATTE))));\n    }\n\n    @Test\n    @DisplayName(\"Checkout applies the meal deal along with the discounts it already had\")\n    void stacksInCheckout() {\n        Checkout checkout = new Checkout(List.of(new HappyHourDiscount(), mealDeal()));\n        Order order = new Order(List.of(LATTE, CROISSANT));\n        assertEquals(775 - 50 - 100, checkout.totalCents(order));\n        assertEquals(List.of(\"happy hour -50\", \"meal deal -100\"), checkout.discountLines(order));\n    }\n\n    /** Creates your MealDealDiscount by name, so these tests compile before the class exists. */\n    private static Discount mealDeal() {\n        try {\n            Object discount = Class.forName(\"dailygrind.discounts.MealDealDiscount\")\n                    .getDeclaredConstructor()\n                    .newInstance();\n            if (discount instanceof Discount mealDeal) {\n                return mealDeal;\n            }\n            return fail(\"MealDealDiscount must implement Discount\");\n        } catch (ClassNotFoundException e) {\n            return fail(\"Create a class named MealDealDiscount in the dailygrind.discounts package\");\n        } catch (ReflectiveOperationException e) {\n            return fail(\"MealDealDiscount needs a public constructor that takes no arguments\");\n        }\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/discounts/MealDealDiscountHiddenTest.java",
+          "source": "package dailygrind.discounts;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"MealDealDiscount, hidden cases\")\nclass MealDealDiscountHiddenTest {\n    @Test\n    @DisplayName(\"an empty order gets nothing off\")\n    void emptyOrder() {\n        assertEquals(0, mealDeal().amountOffCents(new Order(List.of())));\n    }\n\n    @Test\n    @DisplayName(\"three drinks and five pastries make three deals\")\n    void limitedByDrinks() {\n        Order order =\n                new Order(\n                        List.of(\n                                new OrderLine(\"mocha\", Category.DRINK, 500, 3),\n                                new OrderLine(\"muffin\", Category.PASTRY, 300, 5)));\n        assertEquals(300, mealDeal().amountOffCents(order));\n    }\n\n    @Test\n    @DisplayName(\"merchandise never counts toward a deal\")\n    void merchDoesNotCount() {\n        Order order =\n                new Order(\n                        List.of(\n                                new OrderLine(\"mug\", Category.MERCH, 1200, 1),\n                                new OrderLine(\"latte\", Category.DRINK, 450, 1)));\n        assertEquals(0, mealDeal().amountOffCents(order));\n    }\n\n    @Test\n    @DisplayName(\"the checkout total never drops below zero\")\n    void neverBelowZero() {\n        Order order =\n                new Order(\n                        List.of(\n                                new OrderLine(\"espresso\", Category.DRINK, 60, 1),\n                                new OrderLine(\"biscuit\", Category.PASTRY, 30, 1)));\n        assertEquals(0, new Checkout(List.of(mealDeal())).totalCents(order));\n    }\n\n    @Test\n    @DisplayName(\"the receipt calls it a meal deal\")\n    void name() {\n        assertEquals(\"meal deal\", mealDeal().name());\n    }\n\n    private static Discount mealDeal() {\n        try {\n            Object discount = Class.forName(\"dailygrind.discounts.MealDealDiscount\")\n                    .getDeclaredConstructor()\n                    .newInstance();\n            if (discount instanceof Discount mealDeal) {\n                return mealDeal;\n            }\n            return fail(\"MealDealDiscount must implement Discount\");\n        } catch (ClassNotFoundException e) {\n            return fail(\"Create a class named MealDealDiscount in the dailygrind.discounts package\");\n        } catch (ReflectiveOperationException e) {\n            return fail(\"MealDealDiscount needs a public constructor that takes no arguments\");\n        }\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/discounts/MealDealDesignTest.java",
+          "source": "package dailygrind.discounts;\n\nimport static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport java.lang.reflect.Field;\nimport java.lang.reflect.Modifier;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass MealDealDesignTest {\n    @Test\n    @DisplayName(\"MealDealDiscount implements Discount, so Checkout can use it without knowing it exists\")\n    void implementsDiscount() {\n        assertTrue(\n                Discount.class.isAssignableFrom(mealDealClass()),\n                \"MealDealDiscount must implement the Discount interface\");\n    }\n\n    @Test\n    @DisplayName(\"Checkout depends on the Discount interface, not on concrete discounts\")\n    void checkoutDependsOnTheInterface() {\n        JavaClasses classes = new ClassFileImporter().importPackagesOf(Checkout.class);\n        noClasses().that().haveSimpleName(\"Checkout\")\n                .should().dependOnClassesThat().implement(Discount.class)\n                .because(\"Checkout should work with any discount, including ones written later\")\n                .check(classes);\n    }\n\n    @Test\n    @DisplayName(\"MealDealDiscount keeps no mutable state\")\n    void keepsNoMutableState() {\n        for (Field field : mealDealClass().getDeclaredFields()) {\n            assertTrue(\n                    Modifier.isFinal(field.getModifiers()),\n                    \"Make the field '\" + field.getName() + \"' final: one discount object serves every order\");\n        }\n    }\n\n    private static Class<?> mealDealClass() {\n        try {\n            return Class.forName(\"dailygrind.discounts.MealDealDiscount\");\n        } catch (ClassNotFoundException e) {\n            return fail(\"Create a class named MealDealDiscount in the dailygrind.discounts package\");\n        }\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.discounts.Main",
+      "solutionStdout": "staff -122\nhappy hour -100\nmeal deal -100\ntotal: 903\n",
+      "verified": true,
+      "starterFailures": 12,
+      "solutionTests": {
+        "total": 13,
+        "passed": 13
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "units": {
+    "lessons/lesson-0-1-what-is-lld/ordering-lld": {
+      "files": [
+        {
+          "path": "dailygrind/ordering/CashPayment.java",
+          "source": "package dailygrind.ordering;\n\n/** Cash handed over at the counter; declined when it doesn't cover the total. */\npublic final class CashPayment implements PaymentMethod {\n    private final long handedOverCents;\n\n    public CashPayment(long handedOverCents) {\n        this.handedOverCents = handedOverCents;\n    }\n\n    @Override\n    public boolean charge(long cents) {\n        return handedOverCents >= cents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/LineItem.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.Objects;\n\n/** One line on an order: a drink, its price per cup, and how many cups. */\npublic final class LineItem {\n    private final String drink;\n    private final long unitPriceCents;\n    private final int quantity;\n\n    public LineItem(String drink, long unitPriceCents, int quantity) {\n        if (unitPriceCents < 0) {\n            throw new IllegalArgumentException(\"price must not be negative\");\n        }\n        if (quantity < 1) {\n            throw new IllegalArgumentException(\"quantity must be at least 1\");\n        }\n        this.drink = Objects.requireNonNull(drink, \"drink\");\n        this.unitPriceCents = unitPriceCents;\n        this.quantity = quantity;\n    }\n\n    public String drink() {\n        return drink;\n    }\n\n    public long totalCents() {\n        return unitPriceCents * quantity;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Main.java",
+          "source": "package dailygrind.ordering;\n\n/** The core flow, end to end: build an order, total it, pay in cash. */\npublic class Main {\n    public static void main(String[] args) {\n        Order order = new Order(42);\n        order.add(new LineItem(\"latte\", 450, 2));\n        order.add(new LineItem(\"croissant\", 325, 1));\n        System.out.println(\"Ticket \" + order.ticket() + \" total: \" + order.totalCents() + \" cents\");\n\n        boolean paid = order.pay(new CashPayment(1_500));\n        System.out.println(\"Paid: \" + paid);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Order.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** One customer's order: its lines, its total, and whether it has been paid. */\npublic final class Order {\n    private final int ticket;\n    private final List<LineItem> lines = new ArrayList<>();\n    private boolean paid;\n\n    public Order(int ticket) {\n        this.ticket = ticket;\n    }\n\n    public void add(LineItem line) {\n        if (paid) {\n            throw new IllegalStateException(\"order \" + ticket + \" is already paid\");\n        }\n        lines.add(Objects.requireNonNull(line, \"line\"));\n    }\n\n    public long totalCents() {\n        long total = 0;\n        for (LineItem line : lines) {\n            total += line.totalCents();\n        }\n        return total;\n    }\n\n    public boolean pay(PaymentMethod method) {\n        if (paid) {\n            throw new IllegalStateException(\"order \" + ticket + \" is already paid\");\n        }\n        paid = method.charge(totalCents());\n        return paid;\n    }\n\n    public int ticket() {\n        return ticket;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/PaymentMethod.java",
+          "source": "package dailygrind.ordering;\n\n/** A way to pay for an order. Cash, cards and app wallets each implement it. */\npublic interface PaymentMethod {\n    /** Takes the money and returns true, or returns false when the payment is declined. */\n    boolean charge(long cents);\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.ordering.Main",
+      "stdout": "Ticket 42 total: 1225 cents\nPaid: true\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

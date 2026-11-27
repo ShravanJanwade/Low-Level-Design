@@ -1,0 +1,282 @@
+{
+  "units": {
+    "lessons/lesson-8-6-extension-points/after": {
+      "files": [
+        {
+          "path": "dailygrind/receipts/EmailReceipt.java",
+          "source": "package dailygrind.receipts;\n\n/** A receipt sent by email: a subject line, the items, then the total. */\npublic final class EmailReceipt implements ReceiptWriter {\n    private final StringBuilder text = new StringBuilder(\"Subject: Your Daily Grind receipt\\n\");\n    private long totalCents;\n\n    @Override\n    public void addLine(String item, long priceCents) {\n        text.append(item).append(\": \").append(priceCents).append(\" cents\\n\");\n        totalCents += priceCents;\n    }\n\n    @Override\n    public String finish() {\n        return text + \"Total: \" + totalCents + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/Kiosk.java",
+          "source": "package dailygrind.receipts;\n\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.function.Supplier;\n\n/** Rings up sales and builds each receipt with a fresh writer from the format it was given. */\npublic final class Kiosk {\n    private final Map<String, Long> prices;\n    private final Supplier<ReceiptWriter> receipts;\n\n    public Kiosk(Map<String, Long> prices, Supplier<ReceiptWriter> receipts) {\n        this.prices = Map.copyOf(prices);\n        this.receipts = Objects.requireNonNull(receipts, \"receipts\");\n    }\n\n    /** Sells the items and returns the receipt. */\n    public String sell(List<String> items) {\n        ReceiptWriter receipt = receipts.get();\n        for (String item : items) {\n            receipt.addLine(item, priceOf(item));\n        }\n        return receipt.finish();\n    }\n\n    private long priceOf(String item) {\n        Long price = prices.get(item);\n        if (price == null) {\n            throw new IllegalArgumentException(\"Not on the menu: \" + item);\n        }\n        return price;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/KioskTest.java",
+          "source": "package dailygrind.receipts;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport java.util.Map;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Kiosk\")\nclass KioskTest {\n    private final Kiosk kiosk = new Kiosk(Map.of(\"latte\", 450L, \"muffin\", 300L), PaperReceipt::new);\n\n    @Test\n    @DisplayName(\"prints each item and the total\")\n    void itemsAndTotal() {\n        assertEquals(\"latte 450\\nmuffin 300\\nTOTAL 750\", kiosk.sell(List.of(\"latte\", \"muffin\")));\n    }\n\n    @Test\n    @DisplayName(\"starts a fresh receipt for every sale\")\n    void freshReceipt() {\n        kiosk.sell(List.of(\"muffin\"));\n\n        assertEquals(\"latte 450\\nTOTAL 450\", kiosk.sell(List.of(\"latte\")));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/Main.java",
+          "source": "package dailygrind.receipts;\n\nimport java.io.IOException;\nimport java.io.StringReader;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Properties;\nimport java.util.function.Supplier;\n\n/** The composition root: registers the formats, then rings up one sale in the configured one. */\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        ReceiptFormats formats = new ReceiptFormats();\n        formats.register(\"paper\", PaperReceipt::new);\n        formats.register(\"email\", EmailReceipt::new);\n\n        Properties config = new Properties();\n        config.load(new StringReader(\"receipt.format=email\\n\")); // stands in for kiosk.properties\n\n        Supplier<ReceiptWriter> format = formats.maker(config.getProperty(\"receipt.format\", \"paper\"));\n        Kiosk kiosk = new Kiosk(Map.of(\"latte\", 450L, \"muffin\", 300L), format);\n        System.out.println(kiosk.sell(List.of(\"latte\", \"muffin\")));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/PaperReceipt.java",
+          "source": "package dailygrind.receipts;\n\n/** A receipt for the till printer: one item per line, then the total. */\npublic final class PaperReceipt implements ReceiptWriter {\n    private final StringBuilder text = new StringBuilder();\n    private long totalCents;\n\n    @Override\n    public void addLine(String item, long priceCents) {\n        text.append(item).append(' ').append(priceCents).append('\\n');\n        totalCents += priceCents;\n    }\n\n    @Override\n    public String finish() {\n        return text + \"TOTAL \" + totalCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/ReceiptFormats.java",
+          "source": "package dailygrind.receipts;\n\nimport java.util.Collections;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Set;\nimport java.util.TreeMap;\nimport java.util.function.Supplier;\n\n/** The receipt formats the café knows, by name. Formats register here; this class never changes. */\npublic final class ReceiptFormats {\n    private final Map<String, Supplier<ReceiptWriter>> makers = new TreeMap<>();\n\n    /** Adds a format. Every call to the maker must return a new writer. */\n    public void register(String name, Supplier<ReceiptWriter> maker) {\n        Objects.requireNonNull(name, \"name\");\n        Objects.requireNonNull(maker, \"maker\");\n        if (makers.putIfAbsent(name, maker) != null) {\n            throw new IllegalArgumentException(\"Format \" + name + \" is already registered\");\n        }\n    }\n\n    /** The maker for a format name, or an error that lists every name it knows. */\n    public Supplier<ReceiptWriter> maker(String name) {\n        Supplier<ReceiptWriter> maker = makers.get(name);\n        if (maker == null) {\n            throw new IllegalArgumentException(\n                    \"Unknown receipt format: \" + name + \". Known formats: \" + names());\n        }\n        return maker;\n    }\n\n    /** The registered names, in alphabetical order. */\n    public Set<String> names() {\n        return Collections.unmodifiableSet(makers.keySet());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/ReceiptFormatsTest.java",
+          "source": "package dailygrind.receipts;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertNotSame;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.function.Supplier;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"ReceiptFormats\")\nclass ReceiptFormatsTest {\n    private final ReceiptFormats formats = new ReceiptFormats();\n\n    @Test\n    @DisplayName(\"hands out a new writer every time the maker is called\")\n    void freshWriters() {\n        formats.register(\"paper\", PaperReceipt::new);\n\n        Supplier<ReceiptWriter> maker = formats.maker(\"paper\");\n\n        assertNotSame(maker.get(), maker.get());\n    }\n\n    @Test\n    @DisplayName(\"rejects an unknown format and names the known ones\")\n    void unknownFormat() {\n        formats.register(\"paper\", PaperReceipt::new);\n        formats.register(\"email\", EmailReceipt::new);\n\n        IllegalArgumentException e =\n                assertThrows(IllegalArgumentException.class, () -> formats.maker(\"fax\"));\n\n        assertEquals(\"Unknown receipt format: fax. Known formats: [email, paper]\", e.getMessage());\n    }\n\n    @Test\n    @DisplayName(\"refuses to register the same name twice\")\n    void duplicateName() {\n        formats.register(\"paper\", PaperReceipt::new);\n\n        assertThrows(\n                IllegalArgumentException.class, () -> formats.register(\"paper\", EmailReceipt::new));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/ReceiptWriter.java",
+          "source": "package dailygrind.receipts;\n\n/** Builds one receipt in one format, line by line. A writer is used for a single sale. */\npublic interface ReceiptWriter {\n    void addLine(String item, long priceCents);\n\n    String finish();\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.receipts.Main",
+      "stdout": "Subject: Your Daily Grind receipt\nlatte: 450 cents\nmuffin: 300 cents\nTotal: 750 cents\n",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-8-6-extension-points/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/receipts/EmailReceipt.java",
+          "source": "package dailygrind.receipts;\n\n/** A receipt sent by email: a subject line, the items, then the total. */\npublic final class EmailReceipt implements ReceiptWriter {\n    private final StringBuilder text = new StringBuilder(\"Subject: Your Daily Grind receipt\\n\");\n    private long totalCents;\n\n    @Override\n    public void addLine(String item, long priceCents) {\n        text.append(item).append(\": \").append(priceCents).append(\" cents\\n\");\n        totalCents += priceCents;\n    }\n\n    @Override\n    public String finish() {\n        return text + \"Total: \" + totalCents + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/Kiosk.java",
+          "source": "package dailygrind.receipts;\n\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.function.Supplier;\n\n/** Rings up sales and builds each receipt with a fresh writer from the format it was given. */\npublic final class Kiosk {\n    private final Map<String, Long> prices;\n    private final Supplier<ReceiptWriter> receipts;\n\n    public Kiosk(Map<String, Long> prices, Supplier<ReceiptWriter> receipts) {\n        this.prices = Map.copyOf(prices);\n        this.receipts = Objects.requireNonNull(receipts, \"receipts\");\n    }\n\n    /** Sells the items and returns the receipt. */\n    public String sell(List<String> items) {\n        ReceiptWriter receipt = receipts.get();\n        for (String item : items) {\n            receipt.addLine(item, priceOf(item));\n        }\n        return receipt.finish();\n    }\n\n    private long priceOf(String item) {\n        Long price = prices.get(item);\n        if (price == null) {\n            throw new IllegalArgumentException(\"Not on the menu: \" + item);\n        }\n        return price;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/KioskTest.java",
+          "source": "package dailygrind.receipts;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport java.util.Map;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Kiosk\")\nclass KioskTest {\n    private final Kiosk kiosk = new Kiosk(Map.of(\"latte\", 450L, \"muffin\", 300L), PaperReceipt::new);\n\n    @Test\n    @DisplayName(\"prints each item and the total\")\n    void itemsAndTotal() {\n        assertEquals(\"latte 450\\nmuffin 300\\nTOTAL 750\", kiosk.sell(List.of(\"latte\", \"muffin\")));\n    }\n\n    @Test\n    @DisplayName(\"starts a fresh receipt for every sale\")\n    void freshReceipt() {\n        kiosk.sell(List.of(\"muffin\"));\n\n        assertEquals(\"latte 450\\nTOTAL 450\", kiosk.sell(List.of(\"latte\")));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/Main.java",
+          "source": "package dailygrind.receipts;\n\nimport java.io.IOException;\nimport java.io.StringReader;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Properties;\nimport java.util.function.Supplier;\n\n/** The composition root: registers the formats, then rings up one sale in the configured one. */\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        ReceiptFormats formats = new ReceiptFormats();\n        formats.register(\"paper\", PaperReceipt::new);\n        formats.register(\"email\", EmailReceipt::new);\n        formats.register(\"sms\", SmsReceipt::new);\n\n        Properties config = new Properties();\n        config.load(new StringReader(\"receipt.format=email\\n\")); // stands in for kiosk.properties\n\n        Supplier<ReceiptWriter> format = formats.maker(config.getProperty(\"receipt.format\", \"paper\"));\n        Kiosk kiosk = new Kiosk(Map.of(\"latte\", 450L, \"muffin\", 300L), format);\n        System.out.println(kiosk.sell(List.of(\"latte\", \"muffin\")));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/PaperReceipt.java",
+          "source": "package dailygrind.receipts;\n\n/** A receipt for the till printer: one item per line, then the total. */\npublic final class PaperReceipt implements ReceiptWriter {\n    private final StringBuilder text = new StringBuilder();\n    private long totalCents;\n\n    @Override\n    public void addLine(String item, long priceCents) {\n        text.append(item).append(' ').append(priceCents).append('\\n');\n        totalCents += priceCents;\n    }\n\n    @Override\n    public String finish() {\n        return text + \"TOTAL \" + totalCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/ReceiptFormats.java",
+          "source": "package dailygrind.receipts;\n\nimport java.util.Collections;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Set;\nimport java.util.TreeMap;\nimport java.util.function.Supplier;\n\n/** The receipt formats the café knows, by name. Formats register here; this class never changes. */\npublic final class ReceiptFormats {\n    private final Map<String, Supplier<ReceiptWriter>> makers = new TreeMap<>();\n\n    /** Adds a format. Every call to the maker must return a new writer. */\n    public void register(String name, Supplier<ReceiptWriter> maker) {\n        Objects.requireNonNull(name, \"name\");\n        Objects.requireNonNull(maker, \"maker\");\n        if (makers.putIfAbsent(name, maker) != null) {\n            throw new IllegalArgumentException(\"Format \" + name + \" is already registered\");\n        }\n    }\n\n    /** The maker for a format name, or an error that lists every name it knows. */\n    public Supplier<ReceiptWriter> maker(String name) {\n        Supplier<ReceiptWriter> maker = makers.get(name);\n        if (maker == null) {\n            throw new IllegalArgumentException(\n                    \"Unknown receipt format: \" + name + \". Known formats: \" + names());\n        }\n        return maker;\n    }\n\n    /** The registered names, in alphabetical order. */\n    public Set<String> names() {\n        return Collections.unmodifiableSet(makers.keySet());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/ReceiptFormatsTest.java",
+          "source": "package dailygrind.receipts;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertNotSame;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.function.Supplier;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"ReceiptFormats\")\nclass ReceiptFormatsTest {\n    private final ReceiptFormats formats = new ReceiptFormats();\n\n    @Test\n    @DisplayName(\"hands out a new writer every time the maker is called\")\n    void freshWriters() {\n        formats.register(\"paper\", PaperReceipt::new);\n\n        Supplier<ReceiptWriter> maker = formats.maker(\"paper\");\n\n        assertNotSame(maker.get(), maker.get());\n    }\n\n    @Test\n    @DisplayName(\"rejects an unknown format and names the known ones\")\n    void unknownFormat() {\n        formats.register(\"paper\", PaperReceipt::new);\n        formats.register(\"email\", EmailReceipt::new);\n\n        IllegalArgumentException e =\n                assertThrows(IllegalArgumentException.class, () -> formats.maker(\"fax\"));\n\n        assertEquals(\"Unknown receipt format: fax. Known formats: [email, paper]\", e.getMessage());\n    }\n\n    @Test\n    @DisplayName(\"refuses to register the same name twice\")\n    void duplicateName() {\n        formats.register(\"paper\", PaperReceipt::new);\n\n        assertThrows(\n                IllegalArgumentException.class, () -> formats.register(\"paper\", EmailReceipt::new));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/ReceiptWriter.java",
+          "source": "package dailygrind.receipts;\n\n/** Builds one receipt in one format, line by line. A writer is used for a single sale. */\npublic interface ReceiptWriter {\n    void addLine(String item, long priceCents);\n\n    String finish();\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/SmsReceipt.java",
+          "source": "package dailygrind.receipts;\n\n/** A one-line receipt for a text message: how many items, and the total. */\npublic final class SmsReceipt implements ReceiptWriter {\n    private int items;\n    private long totalCents;\n\n    @Override\n    public void addLine(String item, long priceCents) {\n        items++;\n        totalCents += priceCents;\n    }\n\n    @Override\n    public String finish() {\n        return \"Daily Grind: \" + items + \" items, \" + totalCents + \" cents. Thank you.\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/SmsReceiptTest.java",
+          "source": "package dailygrind.receipts;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"SmsReceipt\")\nclass SmsReceiptTest {\n    @Test\n    @DisplayName(\"fits the whole sale on one line\")\n    void oneLine() {\n        SmsReceipt receipt = new SmsReceipt();\n        receipt.addLine(\"latte\", 450);\n        receipt.addLine(\"muffin\", 300);\n\n        assertEquals(\"Daily Grind: 2 items, 750 cents. Thank you.\", receipt.finish());\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.receipts.Main",
+      "stdout": "Subject: Your Daily Grind receipt\nlatte: 450 cents\nmuffin: 300 cents\nTotal: 750 cents\n",
+      "tests": {
+        "total": 6,
+        "passed": 6
+      }
+    },
+    "lessons/lesson-8-6-extension-points/before": {
+      "files": [
+        {
+          "path": "dailygrind/receipts/EmailReceipt.java",
+          "source": "package dailygrind.receipts;\n\n/** A receipt sent by email: a subject line, the items, then the total. */\npublic final class EmailReceipt implements ReceiptWriter {\n    private final StringBuilder text = new StringBuilder(\"Subject: Your Daily Grind receipt\\n\");\n    private long totalCents;\n\n    @Override\n    public void addLine(String item, long priceCents) {\n        text.append(item).append(\": \").append(priceCents).append(\" cents\\n\");\n        totalCents += priceCents;\n    }\n\n    @Override\n    public String finish() {\n        return text + \"Total: \" + totalCents + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/Kiosk.java",
+          "source": "package dailygrind.receipts;\n\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Set;\n\n/** Rings up sales and builds each receipt in the format the kiosk was set up with. */\npublic final class Kiosk {\n    private static final Set<String> FORMATS = Set.of(\"paper\", \"email\");\n\n    private final Map<String, Long> prices;\n    private final String format;\n\n    public Kiosk(Map<String, Long> prices, String format) {\n        if (!FORMATS.contains(format)) {\n            throw new IllegalArgumentException(\"Unknown receipt format: \" + format);\n        }\n        this.prices = Map.copyOf(prices);\n        this.format = format;\n    }\n\n    /** Sells the items and returns the receipt. */\n    public String sell(List<String> items) {\n        ReceiptWriter receipt = ReceiptFactory.create(format);\n        for (String item : items) {\n            receipt.addLine(item, priceOf(item));\n        }\n        return receipt.finish();\n    }\n\n    private long priceOf(String item) {\n        Long price = prices.get(item);\n        if (price == null) {\n            throw new IllegalArgumentException(\"Not on the menu: \" + item);\n        }\n        return price;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/KioskTest.java",
+          "source": "package dailygrind.receipts;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport java.util.Map;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Kiosk\")\nclass KioskTest {\n    private final Kiosk kiosk = new Kiosk(Map.of(\"latte\", 450L, \"muffin\", 300L), \"paper\");\n\n    @Test\n    @DisplayName(\"prints each item and the total\")\n    void itemsAndTotal() {\n        assertEquals(\"latte 450\\nmuffin 300\\nTOTAL 750\", kiosk.sell(List.of(\"latte\", \"muffin\")));\n    }\n\n    @Test\n    @DisplayName(\"starts a fresh receipt for every sale\")\n    void freshReceipt() {\n        kiosk.sell(List.of(\"muffin\"));\n\n        assertEquals(\"latte 450\\nTOTAL 450\", kiosk.sell(List.of(\"latte\")));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/Main.java",
+          "source": "package dailygrind.receipts;\n\nimport java.io.IOException;\nimport java.io.StringReader;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Properties;\n\n/** Reads the kiosk's receipt format from its settings and rings up one sale. */\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        Properties config = new Properties();\n        config.load(new StringReader(\"receipt.format=email\\n\")); // stands in for kiosk.properties\n\n        String format = config.getProperty(\"receipt.format\", \"paper\");\n        Kiosk kiosk = new Kiosk(Map.of(\"latte\", 450L, \"muffin\", 300L), format);\n        System.out.println(kiosk.sell(List.of(\"latte\", \"muffin\")));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/PaperReceipt.java",
+          "source": "package dailygrind.receipts;\n\n/** A receipt for the till printer: one item per line, then the total. */\npublic final class PaperReceipt implements ReceiptWriter {\n    private final StringBuilder text = new StringBuilder();\n    private long totalCents;\n\n    @Override\n    public void addLine(String item, long priceCents) {\n        text.append(item).append(' ').append(priceCents).append('\\n');\n        totalCents += priceCents;\n    }\n\n    @Override\n    public String finish() {\n        return text + \"TOTAL \" + totalCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/ReceiptFactory.java",
+          "source": "package dailygrind.receipts;\n\n/** Makes a receipt writer for a format name. Every format the café has is listed here. */\npublic final class ReceiptFactory {\n    private ReceiptFactory() {}\n\n    public static ReceiptWriter create(String format) {\n        return switch (format) {\n            case \"paper\" -> new PaperReceipt();\n            case \"email\" -> new EmailReceipt();\n            default -> throw new IllegalArgumentException(\"Unknown receipt format: \" + format);\n        };\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/ReceiptFactoryTest.java",
+          "source": "package dailygrind.receipts;\n\nimport static org.junit.jupiter.api.Assertions.assertInstanceOf;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"ReceiptFactory\")\nclass ReceiptFactoryTest {\n    @Test\n    @DisplayName(\"makes a paper receipt for \\\"paper\\\"\")\n    void paper() {\n        assertInstanceOf(PaperReceipt.class, ReceiptFactory.create(\"paper\"));\n    }\n\n    @Test\n    @DisplayName(\"makes an email receipt for \\\"email\\\"\")\n    void email() {\n        assertInstanceOf(EmailReceipt.class, ReceiptFactory.create(\"email\"));\n    }\n\n    @Test\n    @DisplayName(\"rejects a format it does not know\")\n    void unknown() {\n        assertThrows(IllegalArgumentException.class, () -> ReceiptFactory.create(\"fax\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/ReceiptWriter.java",
+          "source": "package dailygrind.receipts;\n\n/** Builds one receipt in one format, line by line. A writer is used for a single sale. */\npublic interface ReceiptWriter {\n    void addLine(String item, long priceCents);\n\n    String finish();\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.receipts.Main",
+      "stdout": "Subject: Your Daily Grind receipt\nlatte: 450 cents\nmuffin: 300 cents\nTotal: 750 cents\n",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-8-6-extension-points/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/receipts/EmailReceipt.java",
+          "source": "package dailygrind.receipts;\n\n/** A receipt sent by email: a subject line, the items, then the total. */\npublic final class EmailReceipt implements ReceiptWriter {\n    private final StringBuilder text = new StringBuilder(\"Subject: Your Daily Grind receipt\\n\");\n    private long totalCents;\n\n    @Override\n    public void addLine(String item, long priceCents) {\n        text.append(item).append(\": \").append(priceCents).append(\" cents\\n\");\n        totalCents += priceCents;\n    }\n\n    @Override\n    public String finish() {\n        return text + \"Total: \" + totalCents + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/Kiosk.java",
+          "source": "package dailygrind.receipts;\n\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Set;\n\n/** Rings up sales and builds each receipt in the format the kiosk was set up with. */\npublic final class Kiosk {\n    private static final Set<String> FORMATS = Set.of(\"paper\", \"email\", \"sms\");\n\n    private final Map<String, Long> prices;\n    private final String format;\n\n    public Kiosk(Map<String, Long> prices, String format) {\n        if (!FORMATS.contains(format)) {\n            throw new IllegalArgumentException(\"Unknown receipt format: \" + format);\n        }\n        this.prices = Map.copyOf(prices);\n        this.format = format;\n    }\n\n    /** Sells the items and returns the receipt. */\n    public String sell(List<String> items) {\n        ReceiptWriter receipt = ReceiptFactory.create(format);\n        for (String item : items) {\n            receipt.addLine(item, priceOf(item));\n        }\n        return receipt.finish();\n    }\n\n    private long priceOf(String item) {\n        Long price = prices.get(item);\n        if (price == null) {\n            throw new IllegalArgumentException(\"Not on the menu: \" + item);\n        }\n        return price;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/KioskTest.java",
+          "source": "package dailygrind.receipts;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport java.util.Map;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Kiosk\")\nclass KioskTest {\n    private final Kiosk kiosk = new Kiosk(Map.of(\"latte\", 450L, \"muffin\", 300L), \"paper\");\n\n    @Test\n    @DisplayName(\"prints each item and the total\")\n    void itemsAndTotal() {\n        assertEquals(\"latte 450\\nmuffin 300\\nTOTAL 750\", kiosk.sell(List.of(\"latte\", \"muffin\")));\n    }\n\n    @Test\n    @DisplayName(\"starts a fresh receipt for every sale\")\n    void freshReceipt() {\n        kiosk.sell(List.of(\"muffin\"));\n\n        assertEquals(\"latte 450\\nTOTAL 450\", kiosk.sell(List.of(\"latte\")));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/Main.java",
+          "source": "package dailygrind.receipts;\n\nimport java.io.IOException;\nimport java.io.StringReader;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Properties;\n\n/** Reads the kiosk's receipt format from its settings and rings up one sale. */\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        Properties config = new Properties();\n        config.load(new StringReader(\"receipt.format=email\\n\")); // stands in for kiosk.properties\n\n        String format = config.getProperty(\"receipt.format\", \"paper\");\n        Kiosk kiosk = new Kiosk(Map.of(\"latte\", 450L, \"muffin\", 300L), format);\n        System.out.println(kiosk.sell(List.of(\"latte\", \"muffin\")));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/PaperReceipt.java",
+          "source": "package dailygrind.receipts;\n\n/** A receipt for the till printer: one item per line, then the total. */\npublic final class PaperReceipt implements ReceiptWriter {\n    private final StringBuilder text = new StringBuilder();\n    private long totalCents;\n\n    @Override\n    public void addLine(String item, long priceCents) {\n        text.append(item).append(' ').append(priceCents).append('\\n');\n        totalCents += priceCents;\n    }\n\n    @Override\n    public String finish() {\n        return text + \"TOTAL \" + totalCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/ReceiptFactory.java",
+          "source": "package dailygrind.receipts;\n\n/** Makes a receipt writer for a format name. Every format the café has is listed here. */\npublic final class ReceiptFactory {\n    private ReceiptFactory() {}\n\n    public static ReceiptWriter create(String format) {\n        return switch (format) {\n            case \"paper\" -> new PaperReceipt();\n            case \"email\" -> new EmailReceipt();\n            case \"sms\" -> new SmsReceipt();\n            default -> throw new IllegalArgumentException(\"Unknown receipt format: \" + format);\n        };\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/ReceiptFactoryTest.java",
+          "source": "package dailygrind.receipts;\n\nimport static org.junit.jupiter.api.Assertions.assertInstanceOf;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"ReceiptFactory\")\nclass ReceiptFactoryTest {\n    @Test\n    @DisplayName(\"makes a paper receipt for \\\"paper\\\"\")\n    void paper() {\n        assertInstanceOf(PaperReceipt.class, ReceiptFactory.create(\"paper\"));\n    }\n\n    @Test\n    @DisplayName(\"makes an email receipt for \\\"email\\\"\")\n    void email() {\n        assertInstanceOf(EmailReceipt.class, ReceiptFactory.create(\"email\"));\n    }\n\n    @Test\n    @DisplayName(\"makes a text-message receipt for \\\"sms\\\"\")\n    void sms() {\n        assertInstanceOf(SmsReceipt.class, ReceiptFactory.create(\"sms\"));\n    }\n\n    @Test\n    @DisplayName(\"rejects a format it does not know\")\n    void unknown() {\n        assertThrows(IllegalArgumentException.class, () -> ReceiptFactory.create(\"fax\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/ReceiptWriter.java",
+          "source": "package dailygrind.receipts;\n\n/** Builds one receipt in one format, line by line. A writer is used for a single sale. */\npublic interface ReceiptWriter {\n    void addLine(String item, long priceCents);\n\n    String finish();\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/SmsReceipt.java",
+          "source": "package dailygrind.receipts;\n\n/** A one-line receipt for a text message: how many items, and the total. */\npublic final class SmsReceipt implements ReceiptWriter {\n    private int items;\n    private long totalCents;\n\n    @Override\n    public void addLine(String item, long priceCents) {\n        items++;\n        totalCents += priceCents;\n    }\n\n    @Override\n    public String finish() {\n        return \"Daily Grind: \" + items + \" items, \" + totalCents + \" cents. Thank you.\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.receipts.Main",
+      "stdout": "Subject: Your Daily Grind receipt\nlatte: 450 cents\nmuffin: 300 cents\nTotal: 750 cents\n",
+      "tests": {
+        "total": 6,
+        "passed": 6
+      }
+    },
+    "lessons/lesson-8-6-extension-points/example": {
+      "files": [
+        {
+          "path": "dailygrind/receipts/EmailReceipt.java",
+          "source": "package dailygrind.receipts;\n\n/** A receipt sent by email: a subject line, the items, then the total. */\npublic final class EmailReceipt implements ReceiptWriter {\n    private final StringBuilder text = new StringBuilder(\"Subject: Your Daily Grind receipt\\n\");\n    private long totalCents;\n\n    @Override\n    public void addLine(String item, long priceCents) {\n        text.append(item).append(\": \").append(priceCents).append(\" cents\\n\");\n        totalCents += priceCents;\n    }\n\n    @Override\n    public String finish() {\n        return text + \"Total: \" + totalCents + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/Kiosk.java",
+          "source": "package dailygrind.receipts;\n\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.function.Supplier;\n\n/** Rings up sales and builds each receipt with a fresh writer from the format it was given. */\npublic final class Kiosk {\n    private final Map<String, Long> prices;\n    private final Supplier<ReceiptWriter> receipts;\n\n    public Kiosk(Map<String, Long> prices, Supplier<ReceiptWriter> receipts) {\n        this.prices = Map.copyOf(prices);\n        this.receipts = Objects.requireNonNull(receipts, \"receipts\");\n    }\n\n    /** Sells the items and returns the receipt. */\n    public String sell(List<String> items) {\n        ReceiptWriter receipt = receipts.get();\n        for (String item : items) {\n            receipt.addLine(item, priceOf(item));\n        }\n        return receipt.finish();\n    }\n\n    private long priceOf(String item) {\n        Long price = prices.get(item);\n        if (price == null) {\n            throw new IllegalArgumentException(\"Not on the menu: \" + item);\n        }\n        return price;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/Main.java",
+          "source": "package dailygrind.receipts;\n\nimport java.io.IOException;\nimport java.io.StringReader;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Properties;\nimport java.util.function.Supplier;\n\n/** The composition root: registers formats, reads the kiosk's setting, rings up two sales. */\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        ReceiptFormats formats = new ReceiptFormats();\n        formats.register(\"paper\", PaperReceipt::new);\n        formats.register(\"email\", EmailReceipt::new);\n\n        Properties config = new Properties();\n        config.load(new StringReader(\"receipt.format=email\\n\")); // stands in for kiosk.properties\n        Supplier<ReceiptWriter> format = formats.maker(config.getProperty(\"receipt.format\", \"paper\"));\n\n        Kiosk kiosk = new Kiosk(Map.of(\"latte\", 450L, \"muffin\", 300L), format);\n        System.out.println(kiosk.sell(List.of(\"latte\", \"muffin\")));\n        System.out.println();\n        System.out.println(kiosk.sell(List.of(\"latte\")));\n        System.out.println();\n\n        try {\n            formats.maker(\"emial\");\n        } catch (IllegalArgumentException e) {\n            System.out.println(e.getMessage());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/PaperReceipt.java",
+          "source": "package dailygrind.receipts;\n\n/** A receipt for the till printer: one item per line, then the total. */\npublic final class PaperReceipt implements ReceiptWriter {\n    private final StringBuilder text = new StringBuilder();\n    private long totalCents;\n\n    @Override\n    public void addLine(String item, long priceCents) {\n        text.append(item).append(' ').append(priceCents).append('\\n');\n        totalCents += priceCents;\n    }\n\n    @Override\n    public String finish() {\n        return text + \"TOTAL \" + totalCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/ReceiptFormats.java",
+          "source": "package dailygrind.receipts;\n\nimport java.util.Collections;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Set;\nimport java.util.TreeMap;\nimport java.util.function.Supplier;\n\n/** The receipt formats the café knows, by name. Formats register here; this class never changes. */\npublic final class ReceiptFormats {\n    private final Map<String, Supplier<ReceiptWriter>> makers = new TreeMap<>();\n\n    /** Adds a format. Every call to the maker must return a new writer. */\n    public void register(String name, Supplier<ReceiptWriter> maker) {\n        Objects.requireNonNull(name, \"name\");\n        Objects.requireNonNull(maker, \"maker\");\n        if (makers.putIfAbsent(name, maker) != null) {\n            throw new IllegalArgumentException(\"Format \" + name + \" is already registered\");\n        }\n    }\n\n    /** The maker for a format name, or an error that lists every name it knows. */\n    public Supplier<ReceiptWriter> maker(String name) {\n        Supplier<ReceiptWriter> maker = makers.get(name);\n        if (maker == null) {\n            throw new IllegalArgumentException(\n                    \"Unknown receipt format: \" + name + \". Known formats: \" + names());\n        }\n        return maker;\n    }\n\n    /** The registered names, in alphabetical order. */\n    public Set<String> names() {\n        return Collections.unmodifiableSet(makers.keySet());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/ReceiptWriter.java",
+          "source": "package dailygrind.receipts;\n\n/** Builds one receipt in one format, line by line. A writer is used for a single sale. */\npublic interface ReceiptWriter {\n    void addLine(String item, long priceCents);\n\n    String finish();\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.receipts.Main",
+      "stdout": "Subject: Your Daily Grind receipt\nlatte: 450 cents\nmuffin: 300 cents\nTotal: 750 cents\n\nSubject: Your Daily Grind receipt\nlatte: 450 cents\nTotal: 450 cents\n\nUnknown receipt format: emial. Known formats: [email, paper]\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-8-6-extension-points/pain": {
+      "files": [
+        {
+          "path": "dailygrind/receipts/EmailReceipt.java",
+          "source": "package dailygrind.receipts;\n\n/** A receipt sent by email: a subject line, the items, then the total. */\npublic final class EmailReceipt implements ReceiptWriter {\n    private final StringBuilder text = new StringBuilder(\"Subject: Your Daily Grind receipt\\n\");\n    private long totalCents;\n\n    @Override\n    public void addLine(String item, long priceCents) {\n        text.append(item).append(\": \").append(priceCents).append(\" cents\\n\");\n        totalCents += priceCents;\n    }\n\n    @Override\n    public String finish() {\n        return text + \"Total: \" + totalCents + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/Kiosk.java",
+          "source": "package dailygrind.receipts;\n\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Set;\n\n/** Rings up sales and builds each receipt in the format the kiosk was set up with. */\npublic final class Kiosk {\n    private static final Set<String> FORMATS = Set.of(\"paper\", \"email\");\n\n    private final Map<String, Long> prices;\n    private final String format;\n\n    public Kiosk(Map<String, Long> prices, String format) {\n        if (!FORMATS.contains(format)) {\n            throw new IllegalArgumentException(\"Unknown receipt format: \" + format);\n        }\n        this.prices = Map.copyOf(prices);\n        this.format = format;\n    }\n\n    /** Sells the items and returns the receipt. */\n    public String sell(List<String> items) {\n        ReceiptWriter receipt = ReceiptFactory.create(format);\n        for (String item : items) {\n            receipt.addLine(item, priceOf(item));\n        }\n        return receipt.finish();\n    }\n\n    private long priceOf(String item) {\n        Long price = prices.get(item);\n        if (price == null) {\n            throw new IllegalArgumentException(\"Not on the menu: \" + item);\n        }\n        return price;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/Main.java",
+          "source": "package dailygrind.receipts;\n\nimport java.io.IOException;\nimport java.io.StringReader;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Properties;\n\n/** Reads the kiosk's receipt format from its settings and rings up one sale. */\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        Properties config = new Properties();\n        config.load(new StringReader(\"receipt.format=email\\n\")); // stands in for kiosk.properties\n\n        String format = config.getProperty(\"receipt.format\", \"paper\");\n        Kiosk kiosk = new Kiosk(Map.of(\"latte\", 450L, \"muffin\", 300L), format);\n        System.out.println(kiosk.sell(List.of(\"latte\", \"muffin\")));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/PaperReceipt.java",
+          "source": "package dailygrind.receipts;\n\n/** A receipt for the till printer: one item per line, then the total. */\npublic final class PaperReceipt implements ReceiptWriter {\n    private final StringBuilder text = new StringBuilder();\n    private long totalCents;\n\n    @Override\n    public void addLine(String item, long priceCents) {\n        text.append(item).append(' ').append(priceCents).append('\\n');\n        totalCents += priceCents;\n    }\n\n    @Override\n    public String finish() {\n        return text + \"TOTAL \" + totalCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/ReceiptFactory.java",
+          "source": "package dailygrind.receipts;\n\n/** Makes a receipt writer for a format name. Every format the café has is listed here. */\npublic final class ReceiptFactory {\n    private ReceiptFactory() {}\n\n    public static ReceiptWriter create(String format) {\n        return switch (format) {\n            case \"paper\" -> new PaperReceipt();\n            case \"email\" -> new EmailReceipt();\n            default -> throw new IllegalArgumentException(\"Unknown receipt format: \" + format);\n        };\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/ReceiptWriter.java",
+          "source": "package dailygrind.receipts;\n\n/** Builds one receipt in one format, line by line. A writer is used for a single sale. */\npublic interface ReceiptWriter {\n    void addLine(String item, long priceCents);\n\n    String finish();\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.receipts.Main",
+      "stdout": "Subject: Your Daily Grind receipt\nlatte: 450 cents\nmuffin: 300 cents\nTotal: 750 cents\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-8-6-extension-points/quiz-spot": {
+      "files": [
+        {
+          "path": "dailygrind/receipts/EmailReceipt.java",
+          "source": "package dailygrind.receipts;\n\n/** A receipt sent by email: a subject line, the items, then the total. */\npublic final class EmailReceipt implements ReceiptWriter {\n    private final StringBuilder text = new StringBuilder(\"Subject: Your Daily Grind receipt\\n\");\n    private long totalCents;\n\n    @Override\n    public void addLine(String item, long priceCents) {\n        text.append(item).append(\": \").append(priceCents).append(\" cents\\n\");\n        totalCents += priceCents;\n    }\n\n    @Override\n    public String finish() {\n        return text + \"Total: \" + totalCents + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/PaperReceipt.java",
+          "source": "package dailygrind.receipts;\n\n/** A receipt for the till printer: one item per line, then the total. */\npublic final class PaperReceipt implements ReceiptWriter {\n    private final StringBuilder text = new StringBuilder();\n    private long totalCents;\n\n    @Override\n    public void addLine(String item, long priceCents) {\n        text.append(item).append(' ').append(priceCents).append('\\n');\n        totalCents += priceCents;\n    }\n\n    @Override\n    public String finish() {\n        return text + \"TOTAL \" + totalCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/ReceiptFormats.java",
+          "source": "package dailygrind.receipts;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.function.Supplier;\n\n/** Receipt formats by name. */\npublic final class ReceiptFormats {\n    private final Map<String, ReceiptWriter> writers = new HashMap<>();\n\n    public void register(String name, Supplier<ReceiptWriter> maker) {\n        writers.put(name, maker.get());\n    }\n\n    public ReceiptWriter writerFor(String name) {\n        if (name.equals(\"sms\")) {\n            return new SmsReceipt();\n        }\n        return writers.getOrDefault(name, new PaperReceipt());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/ReceiptWriter.java",
+          "source": "package dailygrind.receipts;\n\n/** Builds one receipt in one format, line by line. A writer is used for a single sale. */\npublic interface ReceiptWriter {\n    void addLine(String item, long priceCents);\n\n    String finish();\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/SmsReceipt.java",
+          "source": "package dailygrind.receipts;\n\n/** A one-line receipt for a text message: how many items, and the total. */\npublic final class SmsReceipt implements ReceiptWriter {\n    private int items;\n    private long totalCents;\n\n    @Override\n    public void addLine(String item, long priceCents) {\n        items++;\n        totalCents += priceCents;\n    }\n\n    @Override\n    public String finish() {\n        return \"Daily Grind: \" + items + \" items, \" + totalCents + \" cents. Thank you.\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

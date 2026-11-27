@@ -1,0 +1,200 @@
+{
+  "units": {
+    "lessons/lesson-3-5-dip/after": {
+      "files": [
+        {
+          "path": "dailygrind/orders/DailyReport.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** Totals the day's sales from whatever OrderRepository it is given. */\npublic class DailyReport {\n    private final OrderRepository repository;\n\n    public DailyReport(OrderRepository repository) {\n        this.repository = Objects.requireNonNull(repository, \"repository\");\n    }\n\n    public int orderCount() {\n        return repository.findAll().size();\n    }\n\n    public long totalCents() {\n        long total = 0;\n        for (Order order : repository.findAll()) {\n            total += order.priceCents();\n        }\n        return total;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** One café order: an id such as A-1, a drink and its price in cents. */\npublic record Order(String id, String drink, long priceCents) {\n    public Order {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(drink, \"drink\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderRepository.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.List;\n\n/** What the order code needs from storage, in its own words. Storage classes implement it. */\npublic interface OrderRepository {\n    void save(Order order);\n\n    List<Order> findAll();\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderService.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** Places café orders. It knows the ordering rules, and storage only as an OrderRepository. */\npublic class OrderService {\n    private final OrderRepository repository;\n    private int nextNumber = 1;\n\n    public OrderService(OrderRepository repository) {\n        this.repository = Objects.requireNonNull(repository, \"repository\");\n    }\n\n    public String placeOrder(String drink, long priceCents) {\n        if (priceCents <= 0) {\n            throw new IllegalArgumentException(\"A drink must cost something\");\n        }\n        String id = \"A-\" + nextNumber++;\n        repository.save(new Order(id, drink, priceCents));\n        return id;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderServiceTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Orders and the daily report\")\nclass OrderServiceTest {\n    private final OrderRepository repository = new SqlOrderRepository();\n    private final OrderService orders = new OrderService(repository);\n    private final DailyReport report = new DailyReport(repository);\n\n    @Test\n    @DisplayName(\"each order gets the next number\")\n    void numbersOrders() {\n        orders.placeOrder(\"latte\", 450);\n        assertEquals(\"A-2\", orders.placeOrder(\"mocha\", 500));\n    }\n\n    @Test\n    @DisplayName(\"the report totals every order\")\n    void reportTotals() {\n        orders.placeOrder(\"latte\", 450);\n        orders.placeOrder(\"mocha\", 500);\n        assertEquals(950, report.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"a free drink is refused\")\n    void refusesFreeDrinks() {\n        assertThrows(IllegalArgumentException.class, () -> orders.placeOrder(\"water\", 0));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/SqlOrderRepository.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Saves orders as rows of text in the café's SQL database, simulated in memory. */\npublic final class SqlOrderRepository implements OrderRepository {\n    private static final int ID = 0;\n    private static final int DRINK = 1;\n    private static final int PRICE = 2;\n    private final List<List<String>> orderRows = new ArrayList<>();\n\n    @Override\n    public void save(Order order) {\n        orderRows.add(List.of(order.id(), order.drink(), Long.toString(order.priceCents())));\n    }\n\n    @Override\n    public List<Order> findAll() {\n        List<Order> orders = new ArrayList<>();\n        for (List<String> row : orderRows) {\n            orders.add(new Order(row.get(ID), row.get(DRINK), Long.parseLong(row.get(PRICE))));\n        }\n        return orders;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-3-5-dip/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/orders/DailyReport.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** Totals the day's sales from whatever OrderRepository it is given. */\npublic class DailyReport {\n    private final OrderRepository repository;\n\n    public DailyReport(OrderRepository repository) {\n        this.repository = Objects.requireNonNull(repository, \"repository\");\n    }\n\n    public int orderCount() {\n        return repository.findAll().size();\n    }\n\n    public long totalCents() {\n        long total = 0;\n        for (Order order : repository.findAll()) {\n            total += order.priceCents();\n        }\n        return total;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/InMemoryOrderRepository.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** Keeps orders in a list. The market stall uses it, because the stall has no network. */\npublic final class InMemoryOrderRepository implements OrderRepository {\n    private final List<Order> orders = new ArrayList<>();\n\n    @Override\n    public void save(Order order) {\n        orders.add(Objects.requireNonNull(order, \"order\"));\n    }\n\n    @Override\n    public List<Order> findAll() {\n        return List.copyOf(orders);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/InMemoryOrderRepositoryTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"The market stall's orders\")\nclass InMemoryOrderRepositoryTest {\n    @Test\n    @DisplayName(\"the market stall keeps its orders in memory\")\n    void stallKeepsOrdersInMemory() {\n        OrderRepository stall = new InMemoryOrderRepository();\n        new OrderService(stall).placeOrder(\"flat white\", 400);\n        assertEquals(400, new DailyReport(stall).totalCents());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** One café order: an id such as A-1, a drink and its price in cents. */\npublic record Order(String id, String drink, long priceCents) {\n    public Order {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(drink, \"drink\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderRepository.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.List;\n\n/** What the order code needs from storage, in its own words. Storage classes implement it. */\npublic interface OrderRepository {\n    void save(Order order);\n\n    List<Order> findAll();\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderService.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** Places café orders. It knows the ordering rules, and storage only as an OrderRepository. */\npublic class OrderService {\n    private final OrderRepository repository;\n    private int nextNumber = 1;\n\n    public OrderService(OrderRepository repository) {\n        this.repository = Objects.requireNonNull(repository, \"repository\");\n    }\n\n    public String placeOrder(String drink, long priceCents) {\n        if (priceCents <= 0) {\n            throw new IllegalArgumentException(\"A drink must cost something\");\n        }\n        String id = \"A-\" + nextNumber++;\n        repository.save(new Order(id, drink, priceCents));\n        return id;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderServiceTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Orders and the daily report\")\nclass OrderServiceTest {\n    private final OrderRepository repository = new SqlOrderRepository();\n    private final OrderService orders = new OrderService(repository);\n    private final DailyReport report = new DailyReport(repository);\n\n    @Test\n    @DisplayName(\"each order gets the next number\")\n    void numbersOrders() {\n        orders.placeOrder(\"latte\", 450);\n        assertEquals(\"A-2\", orders.placeOrder(\"mocha\", 500));\n    }\n\n    @Test\n    @DisplayName(\"the report totals every order\")\n    void reportTotals() {\n        orders.placeOrder(\"latte\", 450);\n        orders.placeOrder(\"mocha\", 500);\n        assertEquals(950, report.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"a free drink is refused\")\n    void refusesFreeDrinks() {\n        assertThrows(IllegalArgumentException.class, () -> orders.placeOrder(\"water\", 0));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/SqlOrderRepository.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Saves orders as rows of text in the café's SQL database, simulated in memory. */\npublic final class SqlOrderRepository implements OrderRepository {\n    private static final int ID = 0;\n    private static final int DRINK = 1;\n    private static final int PRICE = 2;\n    private final List<List<String>> orderRows = new ArrayList<>();\n\n    @Override\n    public void save(Order order) {\n        orderRows.add(List.of(order.id(), order.drink(), Long.toString(order.priceCents())));\n    }\n\n    @Override\n    public List<Order> findAll() {\n        List<Order> orders = new ArrayList<>();\n        for (List<String> row : orderRows) {\n            orders.add(new Order(row.get(ID), row.get(DRINK), Long.parseLong(row.get(PRICE))));\n        }\n        return orders;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-3-5-dip/before": {
+      "files": [
+        {
+          "path": "dailygrind/orders/DailyReport.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.List;\n\n/** Totals the day's sales by reading order rows from the SQL database. */\npublic class DailyReport {\n    private final SqlOrderDatabase database;\n\n    public DailyReport(SqlOrderDatabase database) {\n        this.database = database;\n    }\n\n    public int orderCount() {\n        return database.selectRows(\"orders\").size();\n    }\n\n    public long totalCents() {\n        long total = 0;\n        for (List<String> row : database.selectRows(\"orders\")) {\n            total += Long.parseLong(row.get(2));\n        }\n        return total;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderService.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.List;\n\n/** Places café orders and writes each one as a row in the SQL database. */\npublic class OrderService {\n    private final SqlOrderDatabase database;\n    private int nextNumber = 1;\n\n    public OrderService(SqlOrderDatabase database) {\n        this.database = database;\n    }\n\n    public String placeOrder(String drink, long priceCents) {\n        if (priceCents <= 0) {\n            throw new IllegalArgumentException(\"A drink must cost something\");\n        }\n        String id = \"A-\" + nextNumber++;\n        database.insertRow(\"orders\", List.of(id, drink, Long.toString(priceCents)));\n        return id;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderServiceTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Orders and the daily report\")\nclass OrderServiceTest {\n    private final SqlOrderDatabase database = new SqlOrderDatabase(\"jdbc:mysql://grind-db/test\");\n    private final OrderService orders = new OrderService(database);\n    private final DailyReport report = new DailyReport(database);\n\n    @Test\n    @DisplayName(\"each order gets the next number\")\n    void numbersOrders() {\n        orders.placeOrder(\"latte\", 450);\n        assertEquals(\"A-2\", orders.placeOrder(\"mocha\", 500));\n    }\n\n    @Test\n    @DisplayName(\"the report totals every order\")\n    void reportTotals() {\n        orders.placeOrder(\"latte\", 450);\n        orders.placeOrder(\"mocha\", 500);\n        assertEquals(950, report.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"a free drink is refused\")\n    void refusesFreeDrinks() {\n        assertThrows(IllegalArgumentException.class, () -> orders.placeOrder(\"water\", 0));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/SqlOrderDatabase.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The café's SQL database, simulated in memory: each order is a row of text in the \"orders\" table. */\npublic class SqlOrderDatabase {\n    private final String url;\n    private final List<List<String>> orderRows = new ArrayList<>();\n\n    public SqlOrderDatabase(String url) {\n        this.url = url;\n    }\n\n    public void insertRow(String table, List<String> values) {\n        checkTable(table);\n        orderRows.add(List.copyOf(values));\n    }\n\n    public List<List<String>> selectRows(String table) {\n        checkTable(table);\n        return List.copyOf(orderRows);\n    }\n\n    private void checkTable(String table) {\n        if (!table.equals(\"orders\")) {\n            throw new IllegalArgumentException(\"No table named \" + table + \" at \" + url);\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-3-5-dip/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/orders/DailyReport.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.List;\n\n/** Totals the day's sales from the SQL database, or from memory at the market stall. */\npublic class DailyReport {\n    private final SqlOrderDatabase database;\n    private final MemoryOrderStore memory;\n\n    public DailyReport(SqlOrderDatabase database) {\n        this.database = database;\n        this.memory = null;\n    }\n\n    public DailyReport(MemoryOrderStore memory) {\n        this.database = null;\n        this.memory = memory;\n    }\n\n    public int orderCount() {\n        if (database != null) {\n            return database.selectRows(\"orders\").size();\n        }\n        return memory.count();\n    }\n\n    public long totalCents() {\n        long total = 0;\n        if (database != null) {\n            for (List<String> row : database.selectRows(\"orders\")) {\n                total += Long.parseLong(row.get(2));\n            }\n        } else {\n            for (long price : memory.pricesCents()) {\n                total += price;\n            }\n        }\n        return total;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/MemoryOrderStore.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Keeps the market stall's orders in memory, because the stall has no network. */\npublic class MemoryOrderStore {\n    private final List<String> ids = new ArrayList<>();\n    private final List<Long> pricesCents = new ArrayList<>();\n\n    public void add(String id, long priceCents) {\n        ids.add(id);\n        pricesCents.add(priceCents);\n    }\n\n    public int count() {\n        return ids.size();\n    }\n\n    public List<Long> pricesCents() {\n        return List.copyOf(pricesCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderService.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.List;\n\n/** Places café orders in the SQL database, or in memory at the market stall. */\npublic class OrderService {\n    private final SqlOrderDatabase database;\n    private final MemoryOrderStore memory;\n    private int nextNumber = 1;\n\n    public OrderService(SqlOrderDatabase database) {\n        this.database = database;\n        this.memory = null;\n    }\n\n    public OrderService(MemoryOrderStore memory) {\n        this.database = null;\n        this.memory = memory;\n    }\n\n    public String placeOrder(String drink, long priceCents) {\n        if (priceCents <= 0) {\n            throw new IllegalArgumentException(\"A drink must cost something\");\n        }\n        String id = \"A-\" + nextNumber++;\n        if (database != null) {\n            database.insertRow(\"orders\", List.of(id, drink, Long.toString(priceCents)));\n        } else {\n            memory.add(id, priceCents);\n        }\n        return id;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderServiceTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Orders and the daily report\")\nclass OrderServiceTest {\n    private final SqlOrderDatabase database = new SqlOrderDatabase(\"jdbc:mysql://grind-db/test\");\n    private final OrderService orders = new OrderService(database);\n    private final DailyReport report = new DailyReport(database);\n\n    @Test\n    @DisplayName(\"each order gets the next number\")\n    void numbersOrders() {\n        orders.placeOrder(\"latte\", 450);\n        assertEquals(\"A-2\", orders.placeOrder(\"mocha\", 500));\n    }\n\n    @Test\n    @DisplayName(\"the report totals every order\")\n    void reportTotals() {\n        orders.placeOrder(\"latte\", 450);\n        orders.placeOrder(\"mocha\", 500);\n        assertEquals(950, report.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"a free drink is refused\")\n    void refusesFreeDrinks() {\n        assertThrows(IllegalArgumentException.class, () -> orders.placeOrder(\"water\", 0));\n    }\n\n    @Test\n    @DisplayName(\"the market stall keeps its orders in memory\")\n    void stallKeepsOrdersInMemory() {\n        MemoryOrderStore stall = new MemoryOrderStore();\n        new OrderService(stall).placeOrder(\"flat white\", 400);\n        assertEquals(400, new DailyReport(stall).totalCents());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/SqlOrderDatabase.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The café's SQL database, simulated in memory: each order is a row of text in the \"orders\" table. */\npublic class SqlOrderDatabase {\n    private final String url;\n    private final List<List<String>> orderRows = new ArrayList<>();\n\n    public SqlOrderDatabase(String url) {\n        this.url = url;\n    }\n\n    public void insertRow(String table, List<String> values) {\n        checkTable(table);\n        orderRows.add(List.copyOf(values));\n    }\n\n    public List<List<String>> selectRows(String table) {\n        checkTable(table);\n        return List.copyOf(orderRows);\n    }\n\n    private void checkTable(String table) {\n        if (!table.equals(\"orders\")) {\n            throw new IllegalArgumentException(\"No table named \" + table + \" at \" + url);\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-3-5-dip/example": {
+      "files": [
+        {
+          "path": "dailygrind/orders/DailyReport.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** Totals the day's sales from whatever OrderRepository it is given. */\npublic class DailyReport {\n    private final OrderRepository repository;\n\n    public DailyReport(OrderRepository repository) {\n        this.repository = Objects.requireNonNull(repository, \"repository\");\n    }\n\n    public int orderCount() {\n        return repository.findAll().size();\n    }\n\n    public long totalCents() {\n        long total = 0;\n        for (Order order : repository.findAll()) {\n            total += order.priceCents();\n        }\n        return total;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/InMemoryOrderRepository.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** Keeps orders in a list. The market stall uses it, because the stall has no network. */\npublic final class InMemoryOrderRepository implements OrderRepository {\n    private final List<Order> orders = new ArrayList<>();\n\n    @Override\n    public void save(Order order) {\n        orders.add(Objects.requireNonNull(order, \"order\"));\n    }\n\n    @Override\n    public List<Order> findAll() {\n        return List.copyOf(orders);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\n/** Runs the same order code on two kinds of storage: the café's database and the stall's memory. */\npublic class Main {\n    public static void main(String[] args) {\n        OrderRepository cafeDatabase = new SqlOrderRepository();\n        OrderService cafe = new OrderService(cafeDatabase);\n        cafe.placeOrder(\"latte\", 450);\n        cafe.placeOrder(\"mocha\", 500);\n        print(\"Cafe\", new DailyReport(cafeDatabase));\n\n        OrderRepository stallMemory = new InMemoryOrderRepository();\n        OrderService stall = new OrderService(stallMemory);\n        stall.placeOrder(\"flat white\", 400);\n        print(\"Stall\", new DailyReport(stallMemory));\n    }\n\n    private static void print(String place, DailyReport report) {\n        System.out.println(place + \" orders: \" + report.orderCount() + \", total \" + report.totalCents() + \" cents\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** One café order: an id such as A-1, a drink and its price in cents. */\npublic record Order(String id, String drink, long priceCents) {\n    public Order {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(drink, \"drink\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderRepository.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.List;\n\n/** What the order code needs from storage, in its own words. Storage classes implement it. */\npublic interface OrderRepository {\n    void save(Order order);\n\n    List<Order> findAll();\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderService.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** Places café orders. It knows the ordering rules, and storage only as an OrderRepository. */\npublic class OrderService {\n    private final OrderRepository repository;\n    private int nextNumber = 1;\n\n    public OrderService(OrderRepository repository) {\n        this.repository = Objects.requireNonNull(repository, \"repository\");\n    }\n\n    public String placeOrder(String drink, long priceCents) {\n        if (priceCents <= 0) {\n            throw new IllegalArgumentException(\"A drink must cost something\");\n        }\n        String id = \"A-\" + nextNumber++;\n        repository.save(new Order(id, drink, priceCents));\n        return id;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/SqlOrderRepository.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Saves orders as rows of text in the café's SQL database, simulated in memory. */\npublic final class SqlOrderRepository implements OrderRepository {\n    private static final int ID = 0;\n    private static final int DRINK = 1;\n    private static final int PRICE = 2;\n    private final List<List<String>> orderRows = new ArrayList<>();\n\n    @Override\n    public void save(Order order) {\n        orderRows.add(List.of(order.id(), order.drink(), Long.toString(order.priceCents())));\n    }\n\n    @Override\n    public List<Order> findAll() {\n        List<Order> orders = new ArrayList<>();\n        for (List<String> row : orderRows) {\n            orders.add(new Order(row.get(ID), row.get(DRINK), Long.parseLong(row.get(PRICE))));\n        }\n        return orders;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "Cafe orders: 2, total 950 cents\nStall orders: 1, total 400 cents\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-3-5-dip/pain": {
+      "files": [
+        {
+          "path": "dailygrind/orders/DailyReport.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.List;\n\n/** Totals the day's sales by reading order rows from the SQL database. */\npublic class DailyReport {\n    private final SqlOrderDatabase database;\n\n    public DailyReport(SqlOrderDatabase database) {\n        this.database = database;\n    }\n\n    public int orderCount() {\n        return database.selectRows(\"orders\").size();\n    }\n\n    public long totalCents() {\n        long total = 0;\n        for (List<String> row : database.selectRows(\"orders\")) {\n            total += Long.parseLong(row.get(2));\n        }\n        return total;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\n/** Places two orders and prints the day's report. */\npublic class Main {\n    public static void main(String[] args) {\n        SqlOrderDatabase database = new SqlOrderDatabase(\"jdbc:mysql://grind-db/cafe\");\n        OrderService orders = new OrderService(database);\n        DailyReport report = new DailyReport(database);\n\n        orders.placeOrder(\"latte\", 450);\n        orders.placeOrder(\"mocha\", 500);\n        System.out.println(report.orderCount() + \" orders, \" + report.totalCents() + \" cents\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderService.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.List;\n\n/** Places café orders and writes each one as a row in the SQL database. */\npublic class OrderService {\n    private final SqlOrderDatabase database;\n    private int nextNumber = 1;\n\n    public OrderService(SqlOrderDatabase database) {\n        this.database = database;\n    }\n\n    public String placeOrder(String drink, long priceCents) {\n        if (priceCents <= 0) {\n            throw new IllegalArgumentException(\"A drink must cost something\");\n        }\n        String id = \"A-\" + nextNumber++;\n        database.insertRow(\"orders\", List.of(id, drink, Long.toString(priceCents)));\n        return id;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/SqlOrderDatabase.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The café's SQL database, simulated in memory: each order is a row of text in the \"orders\" table. */\npublic class SqlOrderDatabase {\n    private final String url;\n    private final List<List<String>> orderRows = new ArrayList<>();\n\n    public SqlOrderDatabase(String url) {\n        this.url = url;\n    }\n\n    public void insertRow(String table, List<String> values) {\n        checkTable(table);\n        orderRows.add(List.copyOf(values));\n    }\n\n    public List<List<String>> selectRows(String table) {\n        checkTable(table);\n        return List.copyOf(orderRows);\n    }\n\n    private void checkTable(String table) {\n        if (!table.equals(\"orders\")) {\n            throw new IllegalArgumentException(\"No table named \" + table + \" at \" + url);\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "2 orders, 950 cents\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

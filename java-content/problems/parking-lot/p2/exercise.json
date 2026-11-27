@@ -1,0 +1,8 @@
+{
+  "mainClass": "parkinglot.Main",
+  "unchangedFiles": [
+    "parkinglot/ManualClock.java",
+    "parkinglot/strategy/SpotAllocator.java",
+    "parkinglot/strategy/FeeStrategy.java"
+  ]
+}

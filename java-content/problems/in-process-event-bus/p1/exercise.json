@@ -1,0 +1,9 @@
+{
+  "mainClass": "eventbus.Main",
+  "unchangedFiles": [
+    "eventbus/bus/Subscription.java",
+    "eventbus/events/OrderEvent.java",
+    "eventbus/events/OrderPlaced.java",
+    "eventbus/events/PaymentFailed.java"
+  ]
+}

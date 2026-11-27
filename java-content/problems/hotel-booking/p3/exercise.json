@@ -1,0 +1,10 @@
+{
+  "mainClass": "hotelbooking.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 },
+  "unchangedFiles": [
+    "hotelbooking/ManualClock.java",
+    "hotelbooking/model/Booking.java",
+    "hotelbooking/strategy/PricingPolicy.java",
+    "hotelbooking/strategy/CancellationPolicy.java"
+  ]
+}

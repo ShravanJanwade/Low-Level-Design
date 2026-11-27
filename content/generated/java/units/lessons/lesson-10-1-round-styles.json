@@ -1,0 +1,26 @@
+{
+  "units": {
+    "lessons/lesson-10-1-round-styles/token-bucket": {
+      "files": [
+        {
+          "path": "ratelimiter/Main.java",
+          "source": "package ratelimiter;\n\nimport java.time.Duration;\nimport java.time.Instant;\n\n/** One client's requests through a token bucket: two tokens, and one comes back every second. */\npublic final class Main {\n    private static final int CAPACITY = 2;\n    private static final long REFILL_MILLIS = 1_000;\n\n    public static void main(String[] args) {\n        ManualClock clock = new ManualClock(Instant.EPOCH);\n        TokenBucket bucket = new TokenBucket(CAPACITY, REFILL_MILLIS, clock);\n        long[] waitsMillis = {0, 0, 0, 999, 1, 1_500};\n        long elapsed = 0;\n        for (long wait : waitsMillis) {\n            clock.advance(Duration.ofMillis(wait));\n            elapsed += wait;\n            System.out.println(elapsed + \" ms: \" + (bucket.tryAcquire() ? \"allowed\" : \"rejected\"));\n        }\n    }\n}\n"
+        },
+        {
+          "path": "ratelimiter/ManualClock.java",
+          "source": "package ratelimiter;\n\nimport java.time.Clock;\nimport java.time.Duration;\nimport java.time.Instant;\nimport java.time.ZoneId;\nimport java.time.ZoneOffset;\nimport java.util.Objects;\n\n/** A clock that moves only when the demo moves it, so every run prints the same story. */\npublic final class ManualClock extends Clock {\n    private Instant now;\n\n    public ManualClock(Instant start) {\n        this.now = Objects.requireNonNull(start, \"start\");\n    }\n\n    public void advance(Duration duration) {\n        now = now.plus(Objects.requireNonNull(duration, \"duration\"));\n    }\n\n    @Override\n    public Instant instant() {\n        return now;\n    }\n\n    @Override\n    public ZoneId getZone() {\n        return ZoneOffset.UTC;\n    }\n\n    @Override\n    public Clock withZone(ZoneId zone) {\n        throw new UnsupportedOperationException(\"ManualClock always runs in UTC\");\n    }\n}\n"
+        },
+        {
+          "path": "ratelimiter/TokenBucket.java",
+          "source": "package ratelimiter;\n\nimport java.time.Clock;\nimport java.util.Objects;\n\n/** A token bucket for one client: it holds up to capacity tokens and earns one back every refillMillis. */\npublic final class TokenBucket {\n    private final int capacity;\n    private final long refillMillis;\n    private final Clock clock;\n    private int tokens;\n    private long lastRefillMillis;\n\n    public TokenBucket(int capacity, long refillMillis, Clock clock) {\n        if (capacity <= 0) {\n            throw new IllegalArgumentException(\"capacity must be positive: \" + capacity);\n        }\n        if (refillMillis <= 0) {\n            throw new IllegalArgumentException(\"refillMillis must be positive: \" + refillMillis);\n        }\n        this.capacity = capacity;\n        this.refillMillis = refillMillis;\n        this.clock = Objects.requireNonNull(clock, \"clock\");\n        this.tokens = capacity;\n        this.lastRefillMillis = clock.millis();\n    }\n\n    /** Spends a token if one is left. O(1): the refill is worked out from the time since the last one. */\n    public boolean tryAcquire() {\n        refill();\n        if (tokens == 0) {\n            return false;\n        }\n        tokens--;\n        return true;\n    }\n\n    private void refill() {\n        long earned = (clock.millis() - lastRefillMillis) / refillMillis;\n        if (earned <= 0) {\n            return;\n        }\n        tokens = (int) Math.min(capacity, tokens + earned);\n        lastRefillMillis += earned * refillMillis;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "ratelimiter.Main",
+      "stdout": "0 ms: allowed\n0 ms: allowed\n0 ms: rejected\n999 ms: rejected\n1000 ms: allowed\n2500 ms: allowed\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

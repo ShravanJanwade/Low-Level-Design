@@ -1,0 +1,266 @@
+{
+  "units": {
+    "lessons/lesson-4-4-replace-conditionals/after": {
+      "files": [
+        {
+          "path": "dailygrind/fulfillment/Checkout.java",
+          "source": "package dailygrind.fulfillment;\n\n/** Totals an order: the subtotal plus whatever its fulfillment charges. */\npublic class Checkout {\n    public long totalCents(Order order) {\n        long subtotal = order.subtotalCents();\n        return subtotal + order.fulfillment().feeCents(subtotal);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/CounterPickup.java",
+          "source": "package dailygrind.fulfillment;\n\n/** The customer collects the order at the counter, for no fee. */\npublic final class CounterPickup implements Fulfillment {\n    @Override\n    public long feeCents(long subtotalCents) {\n        return 0;\n    }\n\n    @Override\n    public int prepMinutes() {\n        return 5;\n    }\n\n    @Override\n    public String label() {\n        return \"Counter pickup\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/Delivery.java",
+          "source": "package dailygrind.fulfillment;\n\n/** A courier takes the order to the customer, for a flat fee. */\npublic final class Delivery implements Fulfillment {\n    private static final long FEE_CENTS = 300;\n\n    @Override\n    public long feeCents(long subtotalCents) {\n        return FEE_CENTS;\n    }\n\n    @Override\n    public int prepMinutes() {\n        return 25;\n    }\n\n    @Override\n    public String label() {\n        return \"Courier delivery\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/Fulfillment.java",
+          "source": "package dailygrind.fulfillment;\n\n/** How an order reaches the customer. Each way of fulfilling an order answers for itself. */\npublic interface Fulfillment {\n    /** The fee added to the subtotal, in cents. */\n    long feeCents(long subtotalCents);\n\n    /** Minutes until the order is ready. */\n    int prepMinutes();\n\n    /** The label printed on the barista's ticket. */\n    String label();\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/Fulfillments.java",
+          "source": "package dailygrind.fulfillment;\n\n/** Turns a fulfillment code from the ordering app into its object: the one switch left. */\npublic final class Fulfillments {\n    private Fulfillments() {}\n\n    public static Fulfillment fromCode(String code) {\n        return switch (code) {\n            case \"PICKUP\" -> new CounterPickup();\n            case \"TABLE\" -> new TableService();\n            case \"DELIVERY\" -> new Delivery();\n            default -> throw new IllegalArgumentException(\"Unknown fulfillment: \" + code);\n        };\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/FulfillmentTest.java",
+          "source": "package dailygrind.fulfillment;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Fulfilling orders\")\nclass FulfillmentTest {\n    @Test\n    @DisplayName(\"table service adds a 10% service charge\")\n    void tableServiceCharge() {\n        Order order = new Order(2, 1000, Fulfillments.fromCode(\"TABLE\"));\n        assertEquals(1100, new Checkout().totalCents(order));\n    }\n\n    @Test\n    @DisplayName(\"delivery takes 25 minutes\")\n    void deliveryWait() {\n        Order order = new Order(3, 1200, Fulfillments.fromCode(\"DELIVERY\"));\n        assertEquals(25, new WaitBoard().minutes(order));\n    }\n\n    @Test\n    @DisplayName(\"a pickup ticket says counter pickup\")\n    void pickupTicket() {\n        Order order = new Order(1, 450, Fulfillments.fromCode(\"PICKUP\"));\n        assertEquals(\"#1 Counter pickup\", new TicketPrinter().header(order));\n    }\n\n    @Test\n    @DisplayName(\"an unknown code is rejected before any order exists\")\n    void unknownCode() {\n        assertThrows(IllegalArgumentException.class, () -> Fulfillments.fromCode(\"DRONE\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/Order.java",
+          "source": "package dailygrind.fulfillment;\n\nimport java.util.Objects;\n\n/** A café order and the way it reaches the customer. */\npublic record Order(int number, long subtotalCents, Fulfillment fulfillment) {\n    public Order {\n        Objects.requireNonNull(fulfillment, \"fulfillment\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/TableService.java",
+          "source": "package dailygrind.fulfillment;\n\n/** A server brings the order to the table, for a 10% service charge. */\npublic final class TableService implements Fulfillment {\n    private static final int SERVICE_PERCENT = 10;\n\n    @Override\n    public long feeCents(long subtotalCents) {\n        return subtotalCents * SERVICE_PERCENT / 100;\n    }\n\n    @Override\n    public int prepMinutes() {\n        return 8;\n    }\n\n    @Override\n    public String label() {\n        return \"Table service\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/TicketPrinter.java",
+          "source": "package dailygrind.fulfillment;\n\n/** Prints the first line of the barista's ticket. */\npublic class TicketPrinter {\n    public String header(Order order) {\n        return \"#\" + order.number() + \" \" + order.fulfillment().label();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/WaitBoard.java",
+          "source": "package dailygrind.fulfillment;\n\n/** Shows customers how many minutes until their order is ready. */\npublic class WaitBoard {\n    public int minutes(Order order) {\n        return order.fulfillment().prepMinutes();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-4-4-replace-conditionals/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/fulfillment/Checkout.java",
+          "source": "package dailygrind.fulfillment;\n\n/** Totals an order: the subtotal plus whatever its fulfillment charges. */\npublic class Checkout {\n    public long totalCents(Order order) {\n        long subtotal = order.subtotalCents();\n        return subtotal + order.fulfillment().feeCents(subtotal);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/CounterPickup.java",
+          "source": "package dailygrind.fulfillment;\n\n/** The customer collects the order at the counter, for no fee. */\npublic final class CounterPickup implements Fulfillment {\n    @Override\n    public long feeCents(long subtotalCents) {\n        return 0;\n    }\n\n    @Override\n    public int prepMinutes() {\n        return 5;\n    }\n\n    @Override\n    public String label() {\n        return \"Counter pickup\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/Curbside.java",
+          "source": "package dailygrind.fulfillment;\n\n/** A barista carries the order out to the customer's car, for a small fee. */\npublic final class Curbside implements Fulfillment {\n    private static final long FEE_CENTS = 100;\n\n    @Override\n    public long feeCents(long subtotalCents) {\n        return FEE_CENTS;\n    }\n\n    @Override\n    public int prepMinutes() {\n        return 10;\n    }\n\n    @Override\n    public String label() {\n        return \"Curbside\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/CurbsideTest.java",
+          "source": "package dailygrind.fulfillment;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertInstanceOf;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Curbside pickup\")\nclass CurbsideTest {\n    @Test\n    @DisplayName(\"curbside adds a one-dollar fee\")\n    void fee() {\n        assertEquals(100, new Curbside().feeCents(450));\n    }\n\n    @Test\n    @DisplayName(\"curbside takes 10 minutes\")\n    void wait10() {\n        assertEquals(10, new Curbside().prepMinutes());\n    }\n\n    @Test\n    @DisplayName(\"a curbside ticket says curbside\")\n    void label() {\n        assertEquals(\"Curbside\", new Curbside().label());\n    }\n\n    @Test\n    @DisplayName(\"the code CURBSIDE builds a Curbside\")\n    void fromCode() {\n        assertInstanceOf(Curbside.class, Fulfillments.fromCode(\"CURBSIDE\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/Delivery.java",
+          "source": "package dailygrind.fulfillment;\n\n/** A courier takes the order to the customer, for a flat fee. */\npublic final class Delivery implements Fulfillment {\n    private static final long FEE_CENTS = 300;\n\n    @Override\n    public long feeCents(long subtotalCents) {\n        return FEE_CENTS;\n    }\n\n    @Override\n    public int prepMinutes() {\n        return 25;\n    }\n\n    @Override\n    public String label() {\n        return \"Courier delivery\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/Fulfillment.java",
+          "source": "package dailygrind.fulfillment;\n\n/** How an order reaches the customer. Each way of fulfilling an order answers for itself. */\npublic interface Fulfillment {\n    /** The fee added to the subtotal, in cents. */\n    long feeCents(long subtotalCents);\n\n    /** Minutes until the order is ready. */\n    int prepMinutes();\n\n    /** The label printed on the barista's ticket. */\n    String label();\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/Fulfillments.java",
+          "source": "package dailygrind.fulfillment;\n\n/** Turns a fulfillment code from the ordering app into its object: the one switch left. */\npublic final class Fulfillments {\n    private Fulfillments() {}\n\n    public static Fulfillment fromCode(String code) {\n        return switch (code) {\n            case \"PICKUP\" -> new CounterPickup();\n            case \"TABLE\" -> new TableService();\n            case \"DELIVERY\" -> new Delivery();\n            case \"CURBSIDE\" -> new Curbside();\n            default -> throw new IllegalArgumentException(\"Unknown fulfillment: \" + code);\n        };\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/FulfillmentTest.java",
+          "source": "package dailygrind.fulfillment;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Fulfilling orders\")\nclass FulfillmentTest {\n    @Test\n    @DisplayName(\"table service adds a 10% service charge\")\n    void tableServiceCharge() {\n        Order order = new Order(2, 1000, Fulfillments.fromCode(\"TABLE\"));\n        assertEquals(1100, new Checkout().totalCents(order));\n    }\n\n    @Test\n    @DisplayName(\"delivery takes 25 minutes\")\n    void deliveryWait() {\n        Order order = new Order(3, 1200, Fulfillments.fromCode(\"DELIVERY\"));\n        assertEquals(25, new WaitBoard().minutes(order));\n    }\n\n    @Test\n    @DisplayName(\"a pickup ticket says counter pickup\")\n    void pickupTicket() {\n        Order order = new Order(1, 450, Fulfillments.fromCode(\"PICKUP\"));\n        assertEquals(\"#1 Counter pickup\", new TicketPrinter().header(order));\n    }\n\n    @Test\n    @DisplayName(\"an unknown code is rejected before any order exists\")\n    void unknownCode() {\n        assertThrows(IllegalArgumentException.class, () -> Fulfillments.fromCode(\"DRONE\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/Order.java",
+          "source": "package dailygrind.fulfillment;\n\nimport java.util.Objects;\n\n/** A café order and the way it reaches the customer. */\npublic record Order(int number, long subtotalCents, Fulfillment fulfillment) {\n    public Order {\n        Objects.requireNonNull(fulfillment, \"fulfillment\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/TableService.java",
+          "source": "package dailygrind.fulfillment;\n\n/** A server brings the order to the table, for a 10% service charge. */\npublic final class TableService implements Fulfillment {\n    private static final int SERVICE_PERCENT = 10;\n\n    @Override\n    public long feeCents(long subtotalCents) {\n        return subtotalCents * SERVICE_PERCENT / 100;\n    }\n\n    @Override\n    public int prepMinutes() {\n        return 8;\n    }\n\n    @Override\n    public String label() {\n        return \"Table service\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/TicketPrinter.java",
+          "source": "package dailygrind.fulfillment;\n\n/** Prints the first line of the barista's ticket. */\npublic class TicketPrinter {\n    public String header(Order order) {\n        return \"#\" + order.number() + \" \" + order.fulfillment().label();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/WaitBoard.java",
+          "source": "package dailygrind.fulfillment;\n\n/** Shows customers how many minutes until their order is ready. */\npublic class WaitBoard {\n    public int minutes(Order order) {\n        return order.fulfillment().prepMinutes();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 8,
+        "passed": 8
+      }
+    },
+    "lessons/lesson-4-4-replace-conditionals/before": {
+      "files": [
+        {
+          "path": "dailygrind/fulfillment/Checkout.java",
+          "source": "package dailygrind.fulfillment;\n\n/** Totals an order, adding a fee that depends on how it is fulfilled. */\npublic class Checkout {\n    private static final int SERVICE_PERCENT = 10;\n    private static final long DELIVERY_FEE_CENTS = 300;\n\n    public long totalCents(Order order) {\n        long subtotal = order.subtotalCents();\n        String code = order.fulfillment();\n        return switch (code) {\n            case \"PICKUP\" -> subtotal;\n            case \"TABLE\" -> subtotal + subtotal * SERVICE_PERCENT / 100;\n            case \"DELIVERY\" -> subtotal + DELIVERY_FEE_CENTS;\n            default -> throw new IllegalArgumentException(\"Unknown fulfillment: \" + code);\n        };\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/FulfillmentTest.java",
+          "source": "package dailygrind.fulfillment;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Fulfilling orders\")\nclass FulfillmentTest {\n    @Test\n    @DisplayName(\"table service adds a 10% service charge\")\n    void tableServiceCharge() {\n        Order order = new Order(2, 1000, \"TABLE\");\n        assertEquals(1100, new Checkout().totalCents(order));\n    }\n\n    @Test\n    @DisplayName(\"delivery takes 25 minutes\")\n    void deliveryWait() {\n        Order order = new Order(3, 1200, \"DELIVERY\");\n        assertEquals(25, new WaitBoard().minutes(order));\n    }\n\n    @Test\n    @DisplayName(\"a pickup ticket says counter pickup\")\n    void pickupTicket() {\n        Order order = new Order(1, 450, \"PICKUP\");\n        assertEquals(\"#1 Counter pickup\", new TicketPrinter().header(order));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/Order.java",
+          "source": "package dailygrind.fulfillment;\n\nimport java.util.Objects;\n\n/** A café order. Its fulfillment code says how it reaches the customer, such as \"PICKUP\". */\npublic record Order(int number, long subtotalCents, String fulfillment) {\n    public Order {\n        Objects.requireNonNull(fulfillment, \"fulfillment\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/TicketPrinter.java",
+          "source": "package dailygrind.fulfillment;\n\n/** Prints the first line of the barista's ticket. */\npublic class TicketPrinter {\n    public String header(Order order) {\n        String label = switch (order.fulfillment()) {\n            case \"PICKUP\" -> \"Counter pickup\";\n            case \"TABLE\" -> \"Table service\";\n            case \"DELIVERY\" -> \"Courier delivery\";\n            default -> \"?\";\n        };\n        return \"#\" + order.number() + \" \" + label;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/WaitBoard.java",
+          "source": "package dailygrind.fulfillment;\n\n/** Shows customers how many minutes until their order is ready. */\npublic class WaitBoard {\n    public int minutes(Order order) {\n        return switch (order.fulfillment()) {\n            case \"PICKUP\" -> 5;\n            case \"TABLE\" -> 8;\n            case \"DELIVERY\" -> 25;\n            default -> 5;\n        };\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-4-4-replace-conditionals/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/fulfillment/Checkout.java",
+          "source": "package dailygrind.fulfillment;\n\n/** Totals an order, adding a fee that depends on how it is fulfilled. */\npublic class Checkout {\n    private static final int SERVICE_PERCENT = 10;\n    private static final long DELIVERY_FEE_CENTS = 300;\n    private static final long CURBSIDE_FEE_CENTS = 100;\n\n    public long totalCents(Order order) {\n        long subtotal = order.subtotalCents();\n        String code = order.fulfillment();\n        return switch (code) {\n            case \"PICKUP\" -> subtotal;\n            case \"TABLE\" -> subtotal + subtotal * SERVICE_PERCENT / 100;\n            case \"DELIVERY\" -> subtotal + DELIVERY_FEE_CENTS;\n            case \"CURBSIDE\" -> subtotal + CURBSIDE_FEE_CENTS;\n            default -> throw new IllegalArgumentException(\"Unknown fulfillment: \" + code);\n        };\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/FulfillmentTest.java",
+          "source": "package dailygrind.fulfillment;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Fulfilling orders\")\nclass FulfillmentTest {\n    @Test\n    @DisplayName(\"table service adds a 10% service charge\")\n    void tableServiceCharge() {\n        Order order = new Order(2, 1000, \"TABLE\");\n        assertEquals(1100, new Checkout().totalCents(order));\n    }\n\n    @Test\n    @DisplayName(\"delivery takes 25 minutes\")\n    void deliveryWait() {\n        Order order = new Order(3, 1200, \"DELIVERY\");\n        assertEquals(25, new WaitBoard().minutes(order));\n    }\n\n    @Test\n    @DisplayName(\"a pickup ticket says counter pickup\")\n    void pickupTicket() {\n        Order order = new Order(1, 450, \"PICKUP\");\n        assertEquals(\"#1 Counter pickup\", new TicketPrinter().header(order));\n    }\n\n    @Test\n    @DisplayName(\"curbside adds a one-dollar fee\")\n    void curbsideFee() {\n        Order order = new Order(4, 450, \"CURBSIDE\");\n        assertEquals(550, new Checkout().totalCents(order));\n    }\n\n    @Test\n    @DisplayName(\"curbside takes 10 minutes\")\n    void curbsideWait() {\n        Order order = new Order(4, 450, \"CURBSIDE\");\n        assertEquals(10, new WaitBoard().minutes(order));\n    }\n\n    @Test\n    @DisplayName(\"a curbside ticket says curbside\")\n    void curbsideTicket() {\n        Order order = new Order(4, 450, \"CURBSIDE\");\n        assertEquals(\"#4 Curbside\", new TicketPrinter().header(order));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/Order.java",
+          "source": "package dailygrind.fulfillment;\n\nimport java.util.Objects;\n\n/** A café order. Its fulfillment code says how it reaches the customer, such as \"PICKUP\". */\npublic record Order(int number, long subtotalCents, String fulfillment) {\n    public Order {\n        Objects.requireNonNull(fulfillment, \"fulfillment\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/TicketPrinter.java",
+          "source": "package dailygrind.fulfillment;\n\n/** Prints the first line of the barista's ticket. */\npublic class TicketPrinter {\n    public String header(Order order) {\n        String label = switch (order.fulfillment()) {\n            case \"PICKUP\" -> \"Counter pickup\";\n            case \"TABLE\" -> \"Table service\";\n            case \"DELIVERY\" -> \"Courier delivery\";\n            case \"CURBSIDE\" -> \"Curbside\";\n            default -> \"?\";\n        };\n        return \"#\" + order.number() + \" \" + label;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/WaitBoard.java",
+          "source": "package dailygrind.fulfillment;\n\n/** Shows customers how many minutes until their order is ready. */\npublic class WaitBoard {\n    public int minutes(Order order) {\n        return switch (order.fulfillment()) {\n            case \"PICKUP\" -> 5;\n            case \"TABLE\" -> 8;\n            case \"DELIVERY\" -> 25;\n            case \"CURBSIDE\" -> 10;\n            default -> 5;\n        };\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 6,
+        "passed": 6
+      }
+    },
+    "lessons/lesson-4-4-replace-conditionals/deeper-sealed-java21": {
+      "files": [
+        {
+          "path": "dailygrind/fulfillment/Main.java",
+          "source": "package dailygrind.fulfillment;\n\n/** Java 21: a sealed set of fulfillments, and a switch the compiler checks for missing cases. */\npublic class Main {\n    sealed interface Fulfillment permits Pickup, Table, Delivery {}\n\n    record Pickup() implements Fulfillment {}\n\n    record Table(int number) implements Fulfillment {}\n\n    record Delivery(String address) implements Fulfillment {}\n\n    static String ticket(Fulfillment fulfillment) {\n        return switch (fulfillment) {\n            case Pickup pickup -> \"Counter pickup\";\n            case Table table -> \"Table \" + table.number();\n            case Delivery delivery -> \"Deliver to \" + delivery.address();\n        };\n    }\n\n    public static void main(String[] args) {\n        System.out.println(ticket(new Pickup()));\n        System.out.println(ticket(new Table(4)));\n        System.out.println(ticket(new Delivery(\"12 Mill Lane\")));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.fulfillment.Main",
+      "stdout": "Counter pickup\nTable 4\nDeliver to 12 Mill Lane\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-4-4-replace-conditionals/example": {
+      "files": [
+        {
+          "path": "dailygrind/fulfillment/Checkout.java",
+          "source": "package dailygrind.fulfillment;\n\n/** Totals an order: the subtotal plus whatever its fulfillment charges. */\npublic class Checkout {\n    public long totalCents(Order order) {\n        long subtotal = order.subtotalCents();\n        return subtotal + order.fulfillment().feeCents(subtotal);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/CounterPickup.java",
+          "source": "package dailygrind.fulfillment;\n\n/** The customer collects the order at the counter, for no fee. */\npublic final class CounterPickup implements Fulfillment {\n    @Override\n    public long feeCents(long subtotalCents) {\n        return 0;\n    }\n\n    @Override\n    public int prepMinutes() {\n        return 5;\n    }\n\n    @Override\n    public String label() {\n        return \"Counter pickup\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/Delivery.java",
+          "source": "package dailygrind.fulfillment;\n\n/** A courier takes the order to the customer, for a flat fee. */\npublic final class Delivery implements Fulfillment {\n    private static final long FEE_CENTS = 300;\n\n    @Override\n    public long feeCents(long subtotalCents) {\n        return FEE_CENTS;\n    }\n\n    @Override\n    public int prepMinutes() {\n        return 25;\n    }\n\n    @Override\n    public String label() {\n        return \"Courier delivery\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/Fulfillment.java",
+          "source": "package dailygrind.fulfillment;\n\n/** How an order reaches the customer. Each way of fulfilling an order answers for itself. */\npublic interface Fulfillment {\n    /** The fee added to the subtotal, in cents. */\n    long feeCents(long subtotalCents);\n\n    /** Minutes until the order is ready. */\n    int prepMinutes();\n\n    /** The label printed on the barista's ticket. */\n    String label();\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/Fulfillments.java",
+          "source": "package dailygrind.fulfillment;\n\n/** Turns a fulfillment code from the ordering app into its object: the one switch left. */\npublic final class Fulfillments {\n    private Fulfillments() {}\n\n    public static Fulfillment fromCode(String code) {\n        return switch (code) {\n            case \"PICKUP\" -> new CounterPickup();\n            case \"TABLE\" -> new TableService();\n            case \"DELIVERY\" -> new Delivery();\n            default -> throw new IllegalArgumentException(\"Unknown fulfillment: \" + code);\n        };\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/Main.java",
+          "source": "package dailygrind.fulfillment;\n\nimport java.util.List;\n\n/** The same orders as before: three are fulfilled, and the unknown code is stopped at the door. */\npublic class Main {\n    public static void main(String[] args) {\n        Checkout checkout = new Checkout();\n        WaitBoard board = new WaitBoard();\n        TicketPrinter printer = new TicketPrinter();\n        List<Order> orders = List.of(\n                new Order(1, 450, Fulfillments.fromCode(\"PICKUP\")),\n                new Order(2, 1000, Fulfillments.fromCode(\"TABLE\")),\n                new Order(3, 1200, Fulfillments.fromCode(\"DELIVERY\")));\n        for (Order order : orders) {\n            System.out.println(printer.header(order) + \", ready in \" + board.minutes(order)\n                    + \" min, total \" + checkout.totalCents(order));\n        }\n\n        try {\n            Fulfillments.fromCode(\"CURBSIDE\");\n        } catch (IllegalArgumentException e) {\n            System.out.println(\"rejected at the door: \" + e.getMessage());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/Order.java",
+          "source": "package dailygrind.fulfillment;\n\nimport java.util.Objects;\n\n/** A café order and the way it reaches the customer. */\npublic record Order(int number, long subtotalCents, Fulfillment fulfillment) {\n    public Order {\n        Objects.requireNonNull(fulfillment, \"fulfillment\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/TableService.java",
+          "source": "package dailygrind.fulfillment;\n\n/** A server brings the order to the table, for a 10% service charge. */\npublic final class TableService implements Fulfillment {\n    private static final int SERVICE_PERCENT = 10;\n\n    @Override\n    public long feeCents(long subtotalCents) {\n        return subtotalCents * SERVICE_PERCENT / 100;\n    }\n\n    @Override\n    public int prepMinutes() {\n        return 8;\n    }\n\n    @Override\n    public String label() {\n        return \"Table service\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/TicketPrinter.java",
+          "source": "package dailygrind.fulfillment;\n\n/** Prints the first line of the barista's ticket. */\npublic class TicketPrinter {\n    public String header(Order order) {\n        return \"#\" + order.number() + \" \" + order.fulfillment().label();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/WaitBoard.java",
+          "source": "package dailygrind.fulfillment;\n\n/** Shows customers how many minutes until their order is ready. */\npublic class WaitBoard {\n    public int minutes(Order order) {\n        return order.fulfillment().prepMinutes();\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.fulfillment.Main",
+      "stdout": "#1 Counter pickup, ready in 5 min, total 450\n#2 Table service, ready in 8 min, total 1100\n#3 Courier delivery, ready in 25 min, total 1500\nrejected at the door: Unknown fulfillment: CURBSIDE\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-4-4-replace-conditionals/pain": {
+      "files": [
+        {
+          "path": "dailygrind/fulfillment/Checkout.java",
+          "source": "package dailygrind.fulfillment;\n\n/** Totals an order, adding a fee that depends on how it is fulfilled. */\npublic class Checkout {\n    private static final int SERVICE_PERCENT = 10;\n    private static final long DELIVERY_FEE_CENTS = 300;\n\n    public long totalCents(Order order) {\n        long subtotal = order.subtotalCents();\n        String code = order.fulfillment();\n        return switch (code) {\n            case \"PICKUP\" -> subtotal;\n            case \"TABLE\" -> subtotal + subtotal * SERVICE_PERCENT / 100;\n            case \"DELIVERY\" -> subtotal + DELIVERY_FEE_CENTS;\n            default -> throw new IllegalArgumentException(\"Unknown fulfillment: \" + code);\n        };\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/Main.java",
+          "source": "package dailygrind.fulfillment;\n\nimport java.util.List;\n\n/** Three orders the café knows how to fulfill, and one from the new app that it does not. */\npublic class Main {\n    public static void main(String[] args) {\n        Checkout checkout = new Checkout();\n        WaitBoard board = new WaitBoard();\n        TicketPrinter printer = new TicketPrinter();\n        List<Order> orders = List.of(\n                new Order(1, 450, \"PICKUP\"),\n                new Order(2, 1000, \"TABLE\"),\n                new Order(3, 1200, \"DELIVERY\"),\n                new Order(4, 450, \"CURBSIDE\"));\n        for (Order order : orders) {\n            String line = printer.header(order) + \", ready in \" + board.minutes(order) + \" min\";\n            try {\n                System.out.println(line + \", total \" + checkout.totalCents(order));\n            } catch (IllegalArgumentException e) {\n                System.out.println(line + \", \" + e.getMessage());\n            }\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/Order.java",
+          "source": "package dailygrind.fulfillment;\n\nimport java.util.Objects;\n\n/** A café order. Its fulfillment code says how it reaches the customer, such as \"PICKUP\". */\npublic record Order(int number, long subtotalCents, String fulfillment) {\n    public Order {\n        Objects.requireNonNull(fulfillment, \"fulfillment\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/TicketPrinter.java",
+          "source": "package dailygrind.fulfillment;\n\n/** Prints the first line of the barista's ticket. */\npublic class TicketPrinter {\n    public String header(Order order) {\n        String label = switch (order.fulfillment()) {\n            case \"PICKUP\" -> \"Counter pickup\";\n            case \"TABLE\" -> \"Table service\";\n            case \"DELIVERY\" -> \"Courier delivery\";\n            default -> \"?\";\n        };\n        return \"#\" + order.number() + \" \" + label;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/fulfillment/WaitBoard.java",
+          "source": "package dailygrind.fulfillment;\n\n/** Shows customers how many minutes until their order is ready. */\npublic class WaitBoard {\n    public int minutes(Order order) {\n        return switch (order.fulfillment()) {\n            case \"PICKUP\" -> 5;\n            case \"TABLE\" -> 8;\n            case \"DELIVERY\" -> 25;\n            default -> 5;\n        };\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.fulfillment.Main",
+      "stdout": "#1 Counter pickup, ready in 5 min, total 450\n#2 Table service, ready in 8 min, total 1100\n#3 Courier delivery, ready in 25 min, total 1500\n#4 ?, ready in 5 min, Unknown fulfillment: CURBSIDE\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

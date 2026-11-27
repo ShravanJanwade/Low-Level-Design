@@ -1,0 +1,9 @@
+{
+  "mainClass": "snakeandladder.Main",
+  "unchangedFiles": [
+    "snakeandladder/dice/Dice.java",
+    "snakeandladder/dice/RandomDie.java",
+    "snakeandladder/model/Move.java",
+    "snakeandladder/cell/Cell.java"
+  ]
+}

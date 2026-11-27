@@ -1,0 +1,5 @@
+{
+  "mainClass": "kvstore.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 },
+  "unchangedFiles": ["kvstore/NoTransactionException.java"]
+}

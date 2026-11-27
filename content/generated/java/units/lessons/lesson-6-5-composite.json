@@ -1,0 +1,194 @@
+{
+  "units": {
+    "lessons/lesson-6-5-composite/after": {
+      "files": [
+        {
+          "path": "dailygrind/catering/Box.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** A box of catering items, which may include other boxes. It answers by asking each item inside. */\npublic final class Box implements CateringItem {\n    private final String name;\n    private final List<CateringItem> items;\n\n    public Box(String name, List<CateringItem> items) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.items = List.copyOf(items);\n    }\n\n    @Override\n    public String name() {\n        return name;\n    }\n\n    @Override\n    public long priceCents() {\n        long total = 0;\n        for (CateringItem item : items) {\n            total += item.priceCents();\n        }\n        return total;\n    }\n\n    @Override\n    public int itemCount() {\n        int count = 0;\n        for (CateringItem item : items) {\n            count += item.itemCount();\n        }\n        return count;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/CateringItem.java",
+          "source": "package dailygrind.catering;\n\n/** Anything a catering order can hold: a single product or a box of other items. */\npublic interface CateringItem {\n    String name();\n\n    long priceCents();\n\n    int itemCount();\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/CateringOrder.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.List;\n\n/** A catering order: one list of items, each a product or a box of any depth. */\npublic final class CateringOrder {\n    private final List<CateringItem> items;\n\n    public CateringOrder(List<CateringItem> items) {\n        this.items = List.copyOf(items);\n    }\n\n    public long totalCents() {\n        long total = 0;\n        for (CateringItem item : items) {\n            total += item.priceCents();\n        }\n        return total;\n    }\n\n    public int itemCount() {\n        int count = 0;\n        for (CateringItem item : items) {\n            count += item.itemCount();\n        }\n        return count;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/CateringOrderTest.java",
+          "source": "package dailygrind.catering;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"CateringOrder\")\nclass CateringOrderTest {\n    private final Product latte = new Product(\"latte\", 450);\n    private final Product mocha = new Product(\"mocha\", 480);\n    private final Box pastries = new Box(\"pastry tray\", List.of(new Product(\"croissant\", 325), new Product(\"muffin\", 300)));\n    private final CateringOrder order = new CateringOrder(List.of(latte, mocha, pastries));\n\n    @Test\n    @DisplayName(\"totals products on their own and in boxes\")\n    void totalsEverything() {\n        assertEquals(1_555, order.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"counts every product, including the ones in boxes\")\n    void countsEverything() {\n        assertEquals(4, order.itemCount());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/Product.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.Objects;\n\n/** One product the café sells, such as a latte: a leaf that holds nothing else. */\npublic record Product(String name, long priceCents) implements CateringItem {\n    public Product {\n        Objects.requireNonNull(name, \"name\");\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"price must not be negative\");\n        }\n    }\n\n    @Override\n    public int itemCount() {\n        return 1;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-6-5-composite/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/catering/Box.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** A box of catering items, which may include other boxes. It answers by asking each item inside. */\npublic final class Box implements CateringItem {\n    private final String name;\n    private final List<CateringItem> items;\n\n    public Box(String name, List<CateringItem> items) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.items = List.copyOf(items);\n    }\n\n    @Override\n    public String name() {\n        return name;\n    }\n\n    @Override\n    public long priceCents() {\n        long total = 0;\n        for (CateringItem item : items) {\n            total += item.priceCents();\n        }\n        return total;\n    }\n\n    @Override\n    public int itemCount() {\n        int count = 0;\n        for (CateringItem item : items) {\n            count += item.itemCount();\n        }\n        return count;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/CateringItem.java",
+          "source": "package dailygrind.catering;\n\n/** Anything a catering order can hold: a single product or a box of other items. */\npublic interface CateringItem {\n    String name();\n\n    long priceCents();\n\n    int itemCount();\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/CateringOrder.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.List;\n\n/** A catering order: one list of items, each a product or a box of any depth. */\npublic final class CateringOrder {\n    private final List<CateringItem> items;\n\n    public CateringOrder(List<CateringItem> items) {\n        this.items = List.copyOf(items);\n    }\n\n    public long totalCents() {\n        long total = 0;\n        for (CateringItem item : items) {\n            total += item.priceCents();\n        }\n        return total;\n    }\n\n    public int itemCount() {\n        int count = 0;\n        for (CateringItem item : items) {\n            count += item.itemCount();\n        }\n        return count;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/CateringOrderTest.java",
+          "source": "package dailygrind.catering;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"CateringOrder\")\nclass CateringOrderTest {\n    private final Product latte = new Product(\"latte\", 450);\n    private final Product mocha = new Product(\"mocha\", 480);\n    private final Box pastries = new Box(\"pastry tray\", List.of(new Product(\"croissant\", 325), new Product(\"muffin\", 300)));\n    private final CateringOrder order = new CateringOrder(List.of(latte, mocha, pastries));\n\n    @Test\n    @DisplayName(\"totals products on their own and in boxes\")\n    void totalsEverything() {\n        assertEquals(1_555, order.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"counts every product, including the ones in boxes\")\n    void countsEverything() {\n        assertEquals(4, order.itemCount());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/ConferencePackTest.java",
+          "source": "package dailygrind.catering;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Conference packs\")\nclass ConferencePackTest {\n    private final Box pastries = new Box(\"pastry tray\", List.of(new Product(\"croissant\", 325), new Product(\"muffin\", 300)));\n    private final Box meeting =\n            new Box(\"meeting box\", List.of(new Product(\"latte\", 450), new Product(\"mocha\", 480), pastries));\n\n    @Test\n    @DisplayName(\"a conference pack holds three meeting boxes\")\n    void boxesInsideBoxes() {\n        Box pack = new Box(\"conference pack\", List.of(meeting, meeting, meeting));\n        assertEquals(4_665, pack.priceCents());\n        assertEquals(12, pack.itemCount());\n    }\n\n    @Test\n    @DisplayName(\"an order can mix a conference pack with single products\")\n    void orderWithAPack() {\n        Box pack = new Box(\"conference pack\", List.of(meeting, meeting, meeting));\n        CateringOrder order = new CateringOrder(List.of(pack, new Product(\"latte\", 450)));\n        assertEquals(5_115, order.totalCents());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/Product.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.Objects;\n\n/** One product the café sells, such as a latte: a leaf that holds nothing else. */\npublic record Product(String name, long priceCents) implements CateringItem {\n    public Product {\n        Objects.requireNonNull(name, \"name\");\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"price must not be negative\");\n        }\n    }\n\n    @Override\n    public int itemCount() {\n        return 1;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-6-5-composite/before": {
+      "files": [
+        {
+          "path": "dailygrind/catering/Box.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** A box of products for a catering order. It can hold products, but not other boxes. */\npublic final class Box {\n    private final String name;\n    private final List<Product> products;\n\n    public Box(String name, List<Product> products) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.products = List.copyOf(products);\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public List<Product> products() {\n        return products;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/CateringOrder.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.List;\n\n/** A catering order: some products on their own and some in boxes, kept in two lists. */\npublic final class CateringOrder {\n    private final List<Product> products;\n    private final List<Box> boxes;\n\n    public CateringOrder(List<Product> products, List<Box> boxes) {\n        this.products = List.copyOf(products);\n        this.boxes = List.copyOf(boxes);\n    }\n\n    public long totalCents() {\n        long total = 0;\n        for (Product product : products) {\n            total += product.priceCents();\n        }\n        for (Box box : boxes) {\n            for (Product product : box.products()) {\n                total += product.priceCents();\n            }\n        }\n        return total;\n    }\n\n    public int itemCount() {\n        int count = products.size();\n        for (Box box : boxes) {\n            count += box.products().size();\n        }\n        return count;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/CateringOrderTest.java",
+          "source": "package dailygrind.catering;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"CateringOrder\")\nclass CateringOrderTest {\n    private final Product latte = new Product(\"latte\", 450);\n    private final Product mocha = new Product(\"mocha\", 480);\n    private final Box pastries = new Box(\"pastry tray\", List.of(new Product(\"croissant\", 325), new Product(\"muffin\", 300)));\n    private final CateringOrder order = new CateringOrder(List.of(latte, mocha), List.of(pastries));\n\n    @Test\n    @DisplayName(\"totals products on their own and in boxes\")\n    void totalsEverything() {\n        assertEquals(1_555, order.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"counts every product, including the ones in boxes\")\n    void countsEverything() {\n        assertEquals(4, order.itemCount());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/Product.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.Objects;\n\n/** One product the café sells, such as a latte, with its price in cents. */\npublic record Product(String name, long priceCents) {\n    public Product {\n        Objects.requireNonNull(name, \"name\");\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"price must not be negative\");\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-6-5-composite/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/catering/Box.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** A box for a catering order. It holds products and, since the conference packs, other boxes too. */\npublic final class Box {\n    private final String name;\n    private final List<Product> products;\n    private final List<Box> boxes;\n\n    public Box(String name, List<Product> products, List<Box> boxes) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.products = List.copyOf(products);\n        this.boxes = List.copyOf(boxes);\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public long totalCents() {\n        long total = 0;\n        for (Product product : products) {\n            total += product.priceCents();\n        }\n        for (Box box : boxes) {\n            total += box.totalCents();\n        }\n        return total;\n    }\n\n    public int itemCount() {\n        int count = products.size();\n        for (Box box : boxes) {\n            count += box.itemCount();\n        }\n        return count;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/CateringOrder.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.List;\n\n/** A catering order: some products on their own and some in boxes, kept in two lists. */\npublic final class CateringOrder {\n    private final List<Product> products;\n    private final List<Box> boxes;\n\n    public CateringOrder(List<Product> products, List<Box> boxes) {\n        this.products = List.copyOf(products);\n        this.boxes = List.copyOf(boxes);\n    }\n\n    public long totalCents() {\n        long total = 0;\n        for (Product product : products) {\n            total += product.priceCents();\n        }\n        for (Box box : boxes) {\n            total += box.totalCents();\n        }\n        return total;\n    }\n\n    public int itemCount() {\n        int count = products.size();\n        for (Box box : boxes) {\n            count += box.itemCount();\n        }\n        return count;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/CateringOrderTest.java",
+          "source": "package dailygrind.catering;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"CateringOrder\")\nclass CateringOrderTest {\n    private final Product latte = new Product(\"latte\", 450);\n    private final Product mocha = new Product(\"mocha\", 480);\n    private final Box pastries =\n            new Box(\"pastry tray\", List.of(new Product(\"croissant\", 325), new Product(\"muffin\", 300)), List.of());\n    private final CateringOrder order = new CateringOrder(List.of(latte, mocha), List.of(pastries));\n\n    @Test\n    @DisplayName(\"totals products on their own and in boxes\")\n    void totalsEverything() {\n        assertEquals(1_555, order.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"counts every product, including the ones in boxes\")\n    void countsEverything() {\n        assertEquals(4, order.itemCount());\n    }\n\n    @Test\n    @DisplayName(\"a conference pack holds three meeting boxes\")\n    void boxesInsideBoxes() {\n        Box meeting = new Box(\"meeting box\", List.of(latte, mocha), List.of(pastries));\n        Box pack = new Box(\"conference pack\", List.of(), List.of(meeting, meeting, meeting));\n        assertEquals(4_665, pack.totalCents());\n        assertEquals(12, pack.itemCount());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/Product.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.Objects;\n\n/** One product the café sells, such as a latte, with its price in cents. */\npublic record Product(String name, long priceCents) {\n    public Product {\n        Objects.requireNonNull(name, \"name\");\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"price must not be negative\");\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-6-5-composite/example": {
+      "files": [
+        {
+          "path": "dailygrind/catering/Box.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** A box of catering items, which may include other boxes. It answers by asking each item inside. */\npublic final class Box implements CateringItem {\n    private final String name;\n    private final List<CateringItem> items;\n\n    public Box(String name, List<CateringItem> items) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.items = List.copyOf(items);\n    }\n\n    @Override\n    public String name() {\n        return name;\n    }\n\n    @Override\n    public long priceCents() {\n        long total = 0;\n        for (CateringItem item : items) {\n            total += item.priceCents();\n        }\n        return total;\n    }\n\n    @Override\n    public int itemCount() {\n        int count = 0;\n        for (CateringItem item : items) {\n            count += item.itemCount();\n        }\n        return count;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/CateringItem.java",
+          "source": "package dailygrind.catering;\n\n/** Anything a catering order can hold: a single product or a box of other items. */\npublic interface CateringItem {\n    String name();\n\n    long priceCents();\n\n    int itemCount();\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/Main.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.List;\n\n/** Builds a meeting box that holds a pastry tray, then asks a product and two boxes the same questions. */\npublic class Main {\n    public static void main(String[] args) {\n        Product latte = new Product(\"latte\", 450);\n        Product mocha = new Product(\"mocha\", 480);\n        Product croissant = new Product(\"croissant\", 325);\n        Product muffin = new Product(\"muffin\", 300);\n\n        Box pastries = new Box(\"pastry tray\", List.of(croissant, muffin));\n        Box meeting = new Box(\"meeting box\", List.of(latte, mocha, pastries));\n\n        for (CateringItem item : List.of(latte, pastries, meeting)) {\n            System.out.println(item.name() + \" (\" + item.itemCount() + \"): \" + item.priceCents() + \" cents\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/Product.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.Objects;\n\n/** One product the café sells, such as a latte: a leaf that holds nothing else. */\npublic record Product(String name, long priceCents) implements CateringItem {\n    public Product {\n        Objects.requireNonNull(name, \"name\");\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"price must not be negative\");\n        }\n    }\n\n    @Override\n    public int itemCount() {\n        return 1;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.catering.Main",
+      "stdout": "latte (1): 450 cents\npastry tray (2): 625 cents\nmeeting box (4): 1555 cents\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-6-5-composite/pain": {
+      "files": [
+        {
+          "path": "dailygrind/catering/Box.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** A box of products for a catering order. It can hold products, but not other boxes. */\npublic final class Box {\n    private final String name;\n    private final List<Product> products;\n\n    public Box(String name, List<Product> products) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.products = List.copyOf(products);\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public List<Product> products() {\n        return products;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/CateringOrder.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.List;\n\n/** A catering order: some products on their own and some in boxes, kept in two lists. */\npublic final class CateringOrder {\n    private final List<Product> products;\n    private final List<Box> boxes;\n\n    public CateringOrder(List<Product> products, List<Box> boxes) {\n        this.products = List.copyOf(products);\n        this.boxes = List.copyOf(boxes);\n    }\n\n    public long totalCents() {\n        long total = 0;\n        for (Product product : products) {\n            total += product.priceCents();\n        }\n        for (Box box : boxes) {\n            for (Product product : box.products()) {\n                total += product.priceCents();\n            }\n        }\n        return total;\n    }\n\n    public int itemCount() {\n        int count = products.size();\n        for (Box box : boxes) {\n            count += box.products().size();\n        }\n        return count;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/Main.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.List;\n\n/** Totals a catering order of two drinks and a pastry tray. */\npublic class Main {\n    public static void main(String[] args) {\n        Product latte = new Product(\"latte\", 450);\n        Product mocha = new Product(\"mocha\", 480);\n        Product croissant = new Product(\"croissant\", 325);\n        Product muffin = new Product(\"muffin\", 300);\n\n        Box pastries = new Box(\"pastry tray\", List.of(croissant, muffin));\n        CateringOrder order = new CateringOrder(List.of(latte, mocha), List.of(pastries));\n        System.out.println(\"items: \" + order.itemCount());\n        System.out.println(\"total: \" + order.totalCents() + \" cents\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/Product.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.Objects;\n\n/** One product the café sells, such as a latte, with its price in cents. */\npublic record Product(String name, long priceCents) {\n    public Product {\n        Objects.requireNonNull(name, \"name\");\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"price must not be negative\");\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.catering.Main",
+      "stdout": "items: 4\ntotal: 1555 cents\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-6-5-composite/quiz-spot": {
+      "files": [
+        {
+          "path": "dailygrind/catering/Box.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** A first attempt at a box that can hold products and boxes. */\npublic final class Box implements CateringItem {\n    private final String name;\n    private final List<CateringItem> items;\n\n    public Box(String name, List<CateringItem> items) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.items = items;\n    }\n\n    @Override\n    public String name() {\n        return name;\n    }\n\n    @Override\n    public long priceCents() {\n        long total = 0;\n        for (CateringItem item : items) {\n            if (item instanceof Product product) {\n                total += product.priceCents();\n            } else if (item instanceof Box box) {\n                total += box.priceCents();\n            }\n        }\n        return total;\n    }\n\n    @Override\n    public int itemCount() {\n        return items.size();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/CateringItem.java",
+          "source": "package dailygrind.catering;\n\n/** Anything a catering order can hold: a single product or a box of other items. */\npublic interface CateringItem {\n    String name();\n\n    long priceCents();\n\n    int itemCount();\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/Product.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.Objects;\n\n/** One product the café sells, such as a latte: a leaf that holds nothing else. */\npublic record Product(String name, long priceCents) implements CateringItem {\n    public Product {\n        Objects.requireNonNull(name, \"name\");\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"price must not be negative\");\n        }\n    }\n\n    @Override\n    public int itemCount() {\n        return 1;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

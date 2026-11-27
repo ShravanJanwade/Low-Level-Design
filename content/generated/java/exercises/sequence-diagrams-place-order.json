@@ -1,0 +1,103 @@
+{
+  "exercises": {
+    "sequence-diagrams-place-order": {
+      "meta": {
+        "mainClass": "dailygrind.ordering.Main"
+      },
+      "starter": [
+        {
+          "path": "dailygrind/ordering/Inventory.java",
+          "source": "package dailygrind.ordering;\n\n/** Holds back portions of a drink for an order, and puts them back if the order falls through. */\npublic interface Inventory {\n    boolean reserve(String drink);\n\n    void release(String drink);\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Kitchen.java",
+          "source": "package dailygrind.ordering;\n\n/** Puts a drink on the baristas' queue. */\npublic interface Kitchen {\n    void queue(String drink, String customer);\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Main.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.Map;\n\n/** Places two orders with simple stand-ins for the real collaborators. */\npublic class Main {\n    public static void main(String[] args) {\n        long cardLimitCents = 1_000;\n        OrderService service = new OrderService(\n                new StockRoom(Map.of(\"latte\", 1)),\n                (customer, cents) -> cents <= cardLimitCents,\n                (drink, customer) -> System.out.println(\"Kitchen: \" + drink + \" for \" + customer),\n                (customer, drink) -> System.out.println(\"Text queued for \" + customer));\n        System.out.println(service.placeOrder(\"Ana\", \"latte\", 450));\n        System.out.println(service.placeOrder(\"Ben\", \"latte\", 450));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Notifier.java",
+          "source": "package dailygrind.ordering;\n\n/** Tells a customer their order is placed. Implementations send asynchronously and return at once. */\npublic interface Notifier {\n    void orderPlaced(String customer, String drink);\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/OrderResult.java",
+          "source": "package dailygrind.ordering;\n\n/** How a place order attempt ended. */\npublic enum OrderResult {\n    PLACED,\n    OUT_OF_STOCK,\n    PAYMENT_DECLINED\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/OrderService.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.Objects;\n\n/** The place order use case. placeOrder must send the messages from the sequence diagram, in order. */\npublic final class OrderService {\n    private final Inventory inventory;\n    private final PaymentGateway payments;\n    private final Kitchen kitchen;\n    private final Notifier notifier;\n\n    public OrderService(Inventory inventory, PaymentGateway payments, Kitchen kitchen, Notifier notifier) {\n        this.inventory = Objects.requireNonNull(inventory, \"inventory\");\n        this.payments = Objects.requireNonNull(payments, \"payments\");\n        this.kitchen = Objects.requireNonNull(kitchen, \"kitchen\");\n        this.notifier = Objects.requireNonNull(notifier, \"notifier\");\n    }\n\n    public OrderResult placeOrder(String customer, String drink, long cents) {\n        throw new UnsupportedOperationException(\"Send the messages from the sequence diagram, in order\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/PaymentGateway.java",
+          "source": "package dailygrind.ordering;\n\n/** Charges a customer's card. Returns false when the card is declined. */\npublic interface PaymentGateway {\n    boolean charge(String customer, long cents);\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/StockRoom.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** An in-memory inventory: portions per drink. */\npublic final class StockRoom implements Inventory {\n    private final Map<String, Integer> portions = new HashMap<>();\n\n    public StockRoom(Map<String, Integer> portions) {\n        this.portions.putAll(portions);\n    }\n\n    @Override\n    public boolean reserve(String drink) {\n        int left = portions.getOrDefault(drink, 0);\n        if (left == 0) {\n            return false;\n        }\n        portions.put(drink, left - 1);\n        return true;\n    }\n\n    @Override\n    public void release(String drink) {\n        portions.merge(drink, 1, Integer::sum);\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/ordering/Inventory.java",
+          "source": "package dailygrind.ordering;\n\n/** Holds back portions of a drink for an order, and puts them back if the order falls through. */\npublic interface Inventory {\n    boolean reserve(String drink);\n\n    void release(String drink);\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Kitchen.java",
+          "source": "package dailygrind.ordering;\n\n/** Puts a drink on the baristas' queue. */\npublic interface Kitchen {\n    void queue(String drink, String customer);\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Main.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.Map;\n\n/** Places two orders with simple stand-ins for the real collaborators. */\npublic class Main {\n    public static void main(String[] args) {\n        long cardLimitCents = 1_000;\n        OrderService service = new OrderService(\n                new StockRoom(Map.of(\"latte\", 1)),\n                (customer, cents) -> cents <= cardLimitCents,\n                (drink, customer) -> System.out.println(\"Kitchen: \" + drink + \" for \" + customer),\n                (customer, drink) -> System.out.println(\"Text queued for \" + customer));\n        System.out.println(service.placeOrder(\"Ana\", \"latte\", 450));\n        System.out.println(service.placeOrder(\"Ben\", \"latte\", 450));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Notifier.java",
+          "source": "package dailygrind.ordering;\n\n/** Tells a customer their order is placed. Implementations send asynchronously and return at once. */\npublic interface Notifier {\n    void orderPlaced(String customer, String drink);\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/OrderResult.java",
+          "source": "package dailygrind.ordering;\n\n/** How a place order attempt ended. */\npublic enum OrderResult {\n    PLACED,\n    OUT_OF_STOCK,\n    PAYMENT_DECLINED\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/OrderService.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.Objects;\n\n/** The place order use case. placeOrder must send the messages from the sequence diagram, in order. */\npublic final class OrderService {\n    private final Inventory inventory;\n    private final PaymentGateway payments;\n    private final Kitchen kitchen;\n    private final Notifier notifier;\n\n    public OrderService(Inventory inventory, PaymentGateway payments, Kitchen kitchen, Notifier notifier) {\n        this.inventory = Objects.requireNonNull(inventory, \"inventory\");\n        this.payments = Objects.requireNonNull(payments, \"payments\");\n        this.kitchen = Objects.requireNonNull(kitchen, \"kitchen\");\n        this.notifier = Objects.requireNonNull(notifier, \"notifier\");\n    }\n\n    public OrderResult placeOrder(String customer, String drink, long cents) {\n        if (!inventory.reserve(drink)) {\n            return OrderResult.OUT_OF_STOCK;\n        }\n        if (!payments.charge(customer, cents)) {\n            inventory.release(drink);\n            return OrderResult.PAYMENT_DECLINED;\n        }\n        kitchen.queue(drink, customer);\n        notifier.orderPlaced(customer, drink);\n        return OrderResult.PLACED;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/PaymentGateway.java",
+          "source": "package dailygrind.ordering;\n\n/** Charges a customer's card. Returns false when the card is declined. */\npublic interface PaymentGateway {\n    boolean charge(String customer, long cents);\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/StockRoom.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** An in-memory inventory: portions per drink. */\npublic final class StockRoom implements Inventory {\n    private final Map<String, Integer> portions = new HashMap<>();\n\n    public StockRoom(Map<String, Integer> portions) {\n        this.portions.putAll(portions);\n    }\n\n    @Override\n    public boolean reserve(String drink) {\n        int left = portions.getOrDefault(drink, 0);\n        if (left == 0) {\n            return false;\n        }\n        portions.put(drink, left - 1);\n        return true;\n    }\n\n    @Override\n    public void release(String drink) {\n        portions.merge(drink, 1, Integer::sum);\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/ordering/OrderServiceTest.java",
+          "source": "package dailygrind.ordering;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"OrderService.placeOrder\")\nclass OrderServiceTest {\n    @Test\n    @DisplayName(\"a successful order sends reserve, charge, queue and notify, in that order\")\n    void successfulOrder() {\n        RecordingCafe cafe = new RecordingCafe(true, true);\n        assertEquals(OrderResult.PLACED, cafe.service().placeOrder(\"Ana\", \"latte\", 450));\n        assertEquals(\n                List.of(\"reserve latte\", \"charge Ana 450\", \"queue latte for Ana\", \"notify Ana about latte\"),\n                cafe.calls());\n    }\n\n    @Test\n    @DisplayName(\"a sold-out drink stops right after reserve\")\n    void soldOut() {\n        RecordingCafe cafe = new RecordingCafe(false, true);\n        assertEquals(OrderResult.OUT_OF_STOCK, cafe.service().placeOrder(\"Ana\", \"latte\", 450));\n        assertEquals(List.of(\"reserve latte\"), cafe.calls());\n    }\n\n    /** One fake for all four collaborators. It logs every call, so a test can compare the log with the diagram. */\n    private static final class RecordingCafe implements Inventory, PaymentGateway, Kitchen, Notifier {\n        private final List<String> calls = new ArrayList<>();\n        private final boolean inStock;\n        private final boolean cardApproved;\n\n        RecordingCafe(boolean inStock, boolean cardApproved) {\n            this.inStock = inStock;\n            this.cardApproved = cardApproved;\n        }\n\n        OrderService service() {\n            return new OrderService(this, this, this, this);\n        }\n\n        List<String> calls() {\n            return calls;\n        }\n\n        @Override\n        public boolean reserve(String drink) {\n            calls.add(\"reserve \" + drink);\n            return inStock;\n        }\n\n        @Override\n        public void release(String drink) {\n            calls.add(\"release \" + drink);\n        }\n\n        @Override\n        public boolean charge(String customer, long cents) {\n            calls.add(\"charge \" + customer + \" \" + cents);\n            return cardApproved;\n        }\n\n        @Override\n        public void queue(String drink, String customer) {\n            calls.add(\"queue \" + drink + \" for \" + customer);\n        }\n\n        @Override\n        public void orderPlaced(String customer, String drink) {\n            calls.add(\"notify \" + customer + \" about \" + drink);\n        }\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/ordering/OrderServiceHiddenTest.java",
+          "source": "package dailygrind.ordering;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Map;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"OrderService.placeOrder, hidden cases\")\nclass OrderServiceHiddenTest {\n    @Test\n    @DisplayName(\"a declined card puts the stock back and stops before the kitchen\")\n    void declinedCard() {\n        RecordingCafe cafe = new RecordingCafe(true, false);\n        assertEquals(OrderResult.PAYMENT_DECLINED, cafe.service().placeOrder(\"Ana\", \"latte\", 450));\n        assertEquals(List.of(\"reserve latte\", \"charge Ana 450\", \"release latte\"), cafe.calls());\n    }\n\n    @Test\n    @DisplayName(\"the price and names pass through unchanged\")\n    void passesValuesThrough() {\n        RecordingCafe cafe = new RecordingCafe(true, true);\n        cafe.service().placeOrder(\"Ben\", \"mocha\", 500);\n        assertEquals(\n                List.of(\"reserve mocha\", \"charge Ben 500\", \"queue mocha for Ben\", \"notify Ben about mocha\"),\n                cafe.calls());\n    }\n\n    @Test\n    @DisplayName(\"a declined card leaves the portion for the next customer\")\n    void releasedPortionCanBeSoldAgain() {\n        StockRoom stock = new StockRoom(Map.of(\"latte\", 1));\n        List<String> kitchen = new ArrayList<>();\n        OrderService declining = new OrderService(stock, (customer, cents) -> false, (d, c) -> kitchen.add(d), (c, d) -> { });\n        OrderService approving = new OrderService(stock, (customer, cents) -> true, (d, c) -> kitchen.add(d), (c, d) -> { });\n        assertEquals(OrderResult.PAYMENT_DECLINED, declining.placeOrder(\"Ana\", \"latte\", 450));\n        assertEquals(OrderResult.PLACED, approving.placeOrder(\"Ben\", \"latte\", 450));\n        assertEquals(List.of(\"latte\"), kitchen);\n    }\n\n    @Test\n    @DisplayName(\"an OrderService needs every collaborator\")\n    void needsEveryCollaborator() {\n        RecordingCafe cafe = new RecordingCafe(true, true);\n        assertThrows(NullPointerException.class, () -> new OrderService(null, cafe, cafe, cafe));\n    }\n\n    private static final class RecordingCafe implements Inventory, PaymentGateway, Kitchen, Notifier {\n        private final List<String> calls = new ArrayList<>();\n        private final boolean inStock;\n        private final boolean cardApproved;\n\n        RecordingCafe(boolean inStock, boolean cardApproved) {\n            this.inStock = inStock;\n            this.cardApproved = cardApproved;\n        }\n\n        OrderService service() {\n            return new OrderService(this, this, this, this);\n        }\n\n        List<String> calls() {\n            return calls;\n        }\n\n        @Override\n        public boolean reserve(String drink) {\n            calls.add(\"reserve \" + drink);\n            return inStock;\n        }\n\n        @Override\n        public void release(String drink) {\n            calls.add(\"release \" + drink);\n        }\n\n        @Override\n        public boolean charge(String customer, long cents) {\n            calls.add(\"charge \" + customer + \" \" + cents);\n            return cardApproved;\n        }\n\n        @Override\n        public void queue(String drink, String customer) {\n            calls.add(\"queue \" + drink + \" for \" + customer);\n        }\n\n        @Override\n        public void orderPlaced(String customer, String drink) {\n            calls.add(\"notify \" + customer + \" about \" + drink);\n        }\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/ordering/OrderServiceDesignTest.java",
+          "source": "package dailygrind.ordering;\n\nimport static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport java.lang.reflect.Field;\nimport java.lang.reflect.Modifier;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass OrderServiceDesignTest {\n    @Test\n    @DisplayName(\"OrderService keeps its collaborators in private final fields\")\n    void collaboratorsArePrivateAndFinal() {\n        for (Field field : OrderService.class.getDeclaredFields()) {\n            int modifiers = field.getModifiers();\n            assertTrue(\n                    Modifier.isPrivate(modifiers) && Modifier.isFinal(modifiers),\n                    \"Make '\" + field.getName() + \"' private and final: each participant is wired once, in the constructor\");\n        }\n    }\n\n    @Test\n    @DisplayName(\"OrderService talks to its collaborators through interfaces\")\n    void collaboratorsAreInterfaces() {\n        for (Field field : OrderService.class.getDeclaredFields()) {\n            assertTrue(\n                    field.getType().isInterface(),\n                    \"'\" + field.getName() + \"' should be typed as an interface, so tests can swap in a recording fake\");\n        }\n    }\n\n    @Test\n    @DisplayName(\"OrderService does not depend on the concrete StockRoom\")\n    void noConcreteStockRoom() {\n        JavaClasses classes = new ClassFileImporter().importPackagesOf(OrderService.class);\n        noClasses()\n                .that().haveSimpleName(\"OrderService\")\n                .should().dependOnClassesThat().haveSimpleName(\"StockRoom\")\n                .because(\"the use case should work with any Inventory, including a test fake\")\n                .check(classes);\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.ordering.Main",
+      "solutionStdout": "Kitchen: latte for Ana\nText queued for Ana\nPLACED\nOUT_OF_STOCK\n",
+      "verified": true,
+      "starterFailures": 5,
+      "solutionTests": {
+        "total": 9,
+        "passed": 9
+      }
+    }
+  }
+}

@@ -1,0 +1,757 @@
+{
+  "report": {
+    "generatedAt": "2026-11-22T00:55:09.301765900Z",
+    "javaVersion": "27.0.1.0.3",
+    "release": 17,
+    "ok": false
+  },
+  "snippets": {
+    "abstract-factory-mixed-kits": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "/** Two kits, each making a matching cup and cover. What happens when a caller mixes them? */\npublic class Main {\n    interface Cup {\n        String name();\n    }\n\n    interface Cover {\n        String name();\n    }\n\n    interface Kit {\n        Cup cup();\n\n        Cover cover();\n    }\n\n    static final class DineInKit implements Kit {\n        @Override\n        public Cup cup() {\n            return () -> \"mug\";\n        }\n\n        @Override\n        public Cover cover() {\n            return () -> \"saucer\";\n        }\n    }\n\n    static final class TakeawayKit implements Kit {\n        @Override\n        public Cup cup() {\n            return () -> \"paper cup\";\n        }\n\n        @Override\n        public Cover cover() {\n            return () -> \"lid\";\n        }\n    }\n\n    static String serve(Kit kit) {\n        return kit.cup().name() + \" + \" + kit.cover().name();\n    }\n\n    public static void main(String[] args) {\n        Kit counter = new DineInKit();\n        Kit window = new TakeawayKit();\n        System.out.println(serve(counter));\n        System.out.println(serve(window));\n        System.out.println(counter.cup().name() + \" + \" + window.cover().name());\n    }\n}\n"
+        }
+      ],
+      "stdout": null
+    },
+    "abstract-vs-interface-defaults": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    interface Cleanable {\n        default String status() {\n            return \"needs cleaning\";\n        }\n    }\n\n    interface Repairable {\n        default String status() {\n            return \"needs repair\";\n        }\n    }\n\n    static class Machine {\n        public String status() {\n            return \"machine ok\";\n        }\n    }\n\n    static class Grinder implements Cleanable, Repairable {\n        @Override\n        public String status() {\n            return Cleanable.super.status() + \" and \" + Repairable.super.status();\n        }\n    }\n\n    static class EspressoMachine extends Machine implements Cleanable {\n    }\n\n    public static void main(String[] args) {\n        System.out.println(new Grinder().status());\n        System.out.println(new EspressoMachine().status());\n    }\n}\n"
+        }
+      ],
+      "stdout": "needs cleaning and needs repair\nmachine ok\n"
+    },
+    "abstract-vs-interface-template": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    abstract static class Machine {\n        private int cups;\n\n        final String brew(String customer) {\n            cups++;\n            return heat() + \", \" + extract(customer) + \" (cup \" + cups + \")\";\n        }\n\n        String heat() {\n            return \"heat water\";\n        }\n\n        abstract String extract(String customer);\n    }\n\n    static class PourOver extends Machine {\n        @Override\n        String extract(String customer) {\n            return \"pour slowly for \" + customer;\n        }\n    }\n\n    static class ColdBrew extends Machine {\n        @Override\n        String heat() {\n            return \"skip heating\";\n        }\n\n        @Override\n        String extract(String customer) {\n            return \"steep overnight for \" + customer;\n        }\n    }\n\n    public static void main(String[] args) {\n        Machine pourOver = new PourOver();\n        Machine coldBrew = new ColdBrew();\n        System.out.println(pourOver.brew(\"Ana\"));\n        System.out.println(coldBrew.brew(\"Ben\"));\n        System.out.println(pourOver.brew(\"Cai\"));\n    }\n}\n"
+        }
+      ],
+      "stdout": "heat water, pour slowly for Ana (cup 1)\nskip heating, steep overnight for Ben (cup 1)\nheat water, pour slowly for Cai (cup 2)\n"
+    },
+    "bridge-remote": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    interface Device {\n        String power();\n\n        String volume(int level);\n    }\n\n    static final class Tv implements Device {\n        public String power() {\n            return \"TV on\";\n        }\n\n        public String volume(int level) {\n            return \"TV volume \" + level;\n        }\n    }\n\n    static final class Radio implements Device {\n        public String power() {\n            return \"Radio on\";\n        }\n\n        public String volume(int level) {\n            return \"Radio volume \" + level;\n        }\n    }\n\n    static class Remote {\n        protected final Device device;\n\n        Remote(Device device) {\n            this.device = device;\n        }\n\n        String press() {\n            return device.power();\n        }\n    }\n\n    static final class MuteRemote extends Remote {\n        MuteRemote(Device device) {\n            super(device);\n        }\n\n        @Override\n        String press() {\n            return device.volume(0);\n        }\n    }\n\n    public static void main(String[] args) {\n        Remote basic = new Remote(new Radio());\n        Remote fancy = new MuteRemote(new Tv());\n        System.out.println(basic.press());\n        System.out.println(fancy.press());\n        System.out.println(new MuteRemote(new Radio()).press());\n    }\n}\n"
+        }
+      ],
+      "stdout": "Radio on\nTV volume 0\nRadio volume 0\n"
+    },
+    "builder-shared-list": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    static final class Drink {\n        private final List<String> syrups;\n\n        private Drink(Builder builder) {\n            this.syrups = builder.syrups;\n        }\n\n        List<String> syrups() {\n            return syrups;\n        }\n    }\n\n    static final class Builder {\n        private final List<String> syrups = new ArrayList<>();\n\n        Builder syrup(String syrup) {\n            syrups.add(syrup);\n            return this;\n        }\n\n        Drink build() {\n            return new Drink(this);\n        }\n    }\n\n    public static void main(String[] args) {\n        Builder builder = new Builder().syrup(\"vanilla\");\n        Drink first = builder.build();\n        Drink second = builder.syrup(\"caramel\").build();\n        System.out.println(first.syrups());\n        System.out.println(second.syrups());\n        System.out.println(first == second);\n    }\n}\n"
+        }
+      ],
+      "stdout": "[vanilla, caramel]\n[vanilla, caramel]\nfalse\n"
+    },
+    "chain-of-responsibility-change": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    static final class CoinSlot {\n        private final int coinCents;\n        private CoinSlot next;\n\n        CoinSlot(int coinCents) {\n            this.coinCents = coinCents;\n        }\n\n        CoinSlot then(CoinSlot next) {\n            this.next = next;\n            return next;\n        }\n\n        void dispense(int cents, List<String> out) {\n            int coins = cents / coinCents;\n            if (coins > 0) {\n                out.add(coinCents + \"c x\" + coins);\n            }\n            int rest = cents - coins * coinCents;\n            if (rest > 0 && next != null) {\n                next.dispense(rest, out);\n            }\n        }\n    }\n\n    static String change(CoinSlot head, int cents) {\n        List<String> out = new ArrayList<>();\n        head.dispense(cents, out);\n        return String.join(\", \", out);\n    }\n\n    public static void main(String[] args) {\n        CoinSlot till = new CoinSlot(25);\n        till.then(new CoinSlot(10)).then(new CoinSlot(5)).then(new CoinSlot(1));\n        CoinSlot mixedUp = new CoinSlot(10);\n        mixedUp.then(new CoinSlot(25)).then(new CoinSlot(5)).then(new CoinSlot(1));\n        System.out.println(change(till, 65));\n        System.out.println(change(mixedUp, 65));\n    }\n}\n"
+        }
+      ],
+      "stdout": "25c x2, 10c x1, 5c x1\n10c x6, 5c x1\n"
+    },
+    "classes-objects-chaining": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    static class Order {\n        Order(String drink) {\n            this(drink, 1);\n            System.out.println(\"short constructor done\");\n        }\n\n        Order(String drink, int shots) {\n            System.out.println(\"full constructor: \" + drink + \" x\" + shots);\n        }\n    }\n\n    public static void main(String[] args) {\n        new Order(\"latte\");\n        new Order(\"mocha\", 2);\n    }\n}\n"
+        }
+      ],
+      "stdout": "full constructor: latte x1\nshort constructor done\nfull constructor: mocha x2\n"
+    },
+    "classes-objects-static-counter": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    static class Cup {\n        static int made = 0;\n        int refills = 0;\n\n        Cup() {\n            made++;\n        }\n\n        void refill() {\n            refills++;\n        }\n    }\n\n    public static void main(String[] args) {\n        Cup first = new Cup();\n        Cup second = new Cup();\n        first.refill();\n        first.refill();\n        second.refill();\n        System.out.println(Cup.made);\n        System.out.println(first.refills);\n        System.out.println(second.refills);\n    }\n}\n"
+        }
+      ],
+      "stdout": "2\n2\n1\n"
+    },
+    "code-smells-missed-label": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    static long price(String size) {\n        switch (size) {\n            case \"S\":\n                return 350;\n            case \"M\":\n                return 400;\n            case \"L\":\n                return 450;\n            case \"XL\":\n                return 500;\n            default:\n                throw new IllegalArgumentException(\"Unknown size \" + size);\n        }\n    }\n\n    static String label(String size) {\n        return size.equals(\"S\") ? \"small\" : size.equals(\"M\") ? \"medium\" : \"large\";\n    }\n\n    public static void main(String[] args) {\n        for (String size : new String[] {\"M\", \"L\", \"XL\"}) {\n            System.out.println(label(size) + \" \" + price(size));\n        }\n    }\n}\n"
+        }
+      ],
+      "stdout": "medium 400\nlarge 450\nlarge 500\n"
+    },
+    "cohesion-coupling-live-map": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.HashMap;\nimport java.util.Map;\n\npublic class Main {\n    static final class Menu {\n        private final Map<String, Long> prices = new HashMap<>();\n\n        Menu() {\n            prices.put(\"latte\", 450L);\n        }\n\n        Map<String, Long> prices() {\n            return prices;\n        }\n\n        Map<String, Long> pricesCopy() {\n            return Map.copyOf(prices);\n        }\n\n        long priceOf(String drink) {\n            return prices.get(drink);\n        }\n    }\n\n    public static void main(String[] args) {\n        Menu menu = new Menu();\n        menu.prices().put(\"latte\", 1L);\n        System.out.println(menu.priceOf(\"latte\"));\n        try {\n            menu.pricesCopy().put(\"latte\", 2L);\n        } catch (UnsupportedOperationException e) {\n            System.out.println(\"read-only\");\n        }\n        System.out.println(menu.priceOf(\"latte\"));\n    }\n}\n"
+        }
+      ],
+      "stdout": "1\nread-only\n1\n"
+    },
+    "collections-cme": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.ArrayList;\nimport java.util.ConcurrentModificationException;\nimport java.util.List;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<String> orders = new ArrayList<>(List.of(\"latte\", \"tea\", \"mocha\", \"tea\"));\n        try {\n            for (String order : orders) {\n                if (order.equals(\"latte\")) {\n                    orders.remove(order);\n                }\n            }\n        } catch (ConcurrentModificationException e) {\n            System.out.println(\"Caught \" + e.getClass().getSimpleName());\n        }\n        orders.removeIf(order -> order.equals(\"tea\"));\n        System.out.println(orders);\n    }\n}\n"
+        }
+      ],
+      "stdout": "Caught ConcurrentModificationException\n[mocha]\n"
+    },
+    "collections-deque": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.ArrayDeque;\nimport java.util.Deque;\n\npublic class Main {\n    public static void main(String[] args) {\n        Deque<String> plates = new ArrayDeque<>();\n        plates.push(\"blue\");\n        plates.push(\"green\");\n        plates.push(\"red\");\n\n        Deque<String> line = new ArrayDeque<>();\n        line.offer(\"Ana\");\n        line.offer(\"Ben\");\n        line.offer(\"Cy\");\n\n        System.out.println(plates.pop() + \" \" + line.poll());\n        System.out.println(plates + \" \" + line);\n    }\n}\n"
+        }
+      ],
+      "stdout": "red Ana\n[green, blue] [Ben, Cy]\n"
+    },
+    "composition-over-inheritance-promo-card": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    static class StampCard {\n        private int stamps;\n\n        void stamp() {\n            stamps++;\n        }\n\n        void stampAll(int drinks) {\n            for (int i = 0; i < drinks; i++) {\n                stamp();\n            }\n        }\n\n        int stamps() {\n            return stamps;\n        }\n    }\n\n    static class PromoCard extends StampCard {\n        int given;\n\n        @Override\n        void stamp() {\n            given++;\n            super.stamp();\n        }\n\n        @Override\n        void stampAll(int drinks) {\n            given += drinks;\n            super.stampAll(drinks);\n        }\n    }\n\n    public static void main(String[] args) {\n        PromoCard card = new PromoCard();\n        card.stamp();\n        card.stampAll(3);\n        System.out.println(card.stamps() + \" \" + card.given);\n    }\n}\n"
+        }
+      ],
+      "stdout": "4 7\n"
+    },
+    "decorator-order": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    interface Drink {\n        long priceCents();\n\n        String description();\n    }\n\n    static final class Espresso implements Drink {\n        public long priceCents() {\n            return 300;\n        }\n\n        public String description() {\n            return \"espresso\";\n        }\n    }\n\n    static final class ExtraShot implements Drink {\n        private final Drink inner;\n\n        ExtraShot(Drink inner) {\n            this.inner = inner;\n        }\n\n        public long priceCents() {\n            return inner.priceCents() + 75;\n        }\n\n        public String description() {\n            return inner.description() + \" + shot\";\n        }\n    }\n\n    static final class HalfPrice implements Drink {\n        private final Drink inner;\n\n        HalfPrice(Drink inner) {\n            this.inner = inner;\n        }\n\n        public long priceCents() {\n            return inner.priceCents() / 2;\n        }\n\n        public String description() {\n            return inner.description() + \" (half)\";\n        }\n    }\n\n    public static void main(String[] args) {\n        Drink a = new ExtraShot(new HalfPrice(new Espresso()));\n        Drink b = new HalfPrice(new ExtraShot(new Espresso()));\n        System.out.println(a.description() + \": \" + a.priceCents());\n        System.out.println(b.description() + \": \" + b.priceCents());\n    }\n}\n"
+        }
+      ],
+      "stdout": "espresso (half) + shot: 225\nespresso + shot (half): 187\n"
+    },
+    "dependency-injection-shared-counter": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    static final class Counter {\n        private int count;\n\n        void add() {\n            count++;\n        }\n\n        int count() {\n            return count;\n        }\n    }\n\n    static final class Till {\n        private final Counter sales;\n\n        Till(Counter sales) {\n            this.sales = sales;\n        }\n\n        Till() {\n            this(new Counter());\n        }\n\n        void sell() {\n            sales.add();\n        }\n\n        int salesSeen() {\n            return sales.count();\n        }\n    }\n\n    public static void main(String[] args) {\n        Counter shared = new Counter();\n        Till front = new Till(shared);\n        Till kiosk = new Till(shared);\n        Till patio = new Till();\n\n        front.sell();\n        kiosk.sell();\n        kiosk.sell();\n        patio.sell();\n\n        System.out.println(front.salesSeen() + \" \" + kiosk.salesSeen() + \" \" + patio.salesSeen());\n    }\n}\n"
+        }
+      ],
+      "stdout": "3 3 1\n"
+    },
+    "design-by-contract-check-first": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    static final class Tab {\n        private static final long LIMIT_CENTS = 1_000;\n        private long owedCents;\n\n        void chargeThenCheck(long cents) {\n            owedCents += cents;\n            if (owedCents > LIMIT_CENTS) {\n                throw new IllegalArgumentException(\"over the limit\");\n            }\n        }\n\n        void checkThenCharge(long cents) {\n            if (owedCents + cents > LIMIT_CENTS) {\n                throw new IllegalArgumentException(\"over the limit\");\n            }\n            owedCents += cents;\n        }\n    }\n\n    public static void main(String[] args) {\n        Tab late = new Tab();\n        Tab fast = new Tab();\n        try {\n            late.chargeThenCheck(1_500);\n        } catch (IllegalArgumentException e) {\n            System.out.println(\"late refused\");\n        }\n        try {\n            fast.checkThenCharge(1_500);\n        } catch (IllegalArgumentException e) {\n            System.out.println(\"fast refused\");\n        }\n        System.out.println(\"late owes \" + late.owedCents + \", fast owes \" + fast.owedCents);\n    }\n}\n"
+        }
+      ],
+      "stdout": "late refused\nfast refused\nlate owes 1500, fast owes 0\n"
+    },
+    "design-patterns-intro-two-designs": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "/** One cup size priced two ways: a factory that builds a strategy object, and an enum constant. */\npublic class Main {\n    interface SizePricing {\n        long priceCents(long basePriceCents);\n    }\n\n    static final class MediumPricing implements SizePricing {\n        @Override\n        public long priceCents(long basePriceCents) {\n            return basePriceCents + 50;\n        }\n    }\n\n    enum CupSize {\n        SMALL(0),\n        MEDIUM(50),\n        LARGE(80);\n\n        private final long surchargeCents;\n\n        CupSize(long surchargeCents) {\n            this.surchargeCents = surchargeCents;\n        }\n\n        long priceCents(long basePriceCents) {\n            return basePriceCents + surchargeCents;\n        }\n    }\n\n    static SizePricing create(String size) {\n        if (size.equals(\"MEDIUM\")) {\n            return new MediumPricing();\n        }\n        throw new IllegalArgumentException(\"Unknown size: \" + size);\n    }\n\n    public static void main(String[] args) {\n        System.out.println(create(\"MEDIUM\").priceCents(400) == CupSize.MEDIUM.priceCents(400));\n        System.out.println(create(\"MEDIUM\") == create(\"MEDIUM\"));\n        System.out.println(CupSize.valueOf(\"MEDIUM\") == CupSize.MEDIUM);\n        System.out.println(CupSize.values().length);\n    }\n}\n"
+        }
+      ],
+      "stdout": "true\nfalse\ntrue\n3\n"
+    },
+    "dip-two-logs": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    interface OrderLog {\n        void record(String line);\n    }\n\n    static final class Till {\n        private final OrderLog log;\n\n        Till(OrderLog log) {\n            this.log = log;\n        }\n\n        void sell(String drink, long cents) {\n            log.record(drink + \" \" + cents);\n        }\n    }\n\n    public static void main(String[] args) {\n        List<String> stallMemory = new ArrayList<>();\n        Till stall = new Till(stallMemory::add);\n        Till cafe = new Till(line -> System.out.println(\"SQL <- \" + line));\n\n        stall.sell(\"latte\", 450);\n        cafe.sell(\"mocha\", 500);\n        stall.sell(\"tea\", 300);\n        System.out.println(\"stall: \" + stallMemory);\n    }\n}\n"
+        }
+      ],
+      "stdout": "SQL <- mocha 500\nstall: [latte 450, tea 300]\n"
+    },
+    "dry-kiss-yagni-shared-constant": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    static final int DISCOUNT_PERCENT = 30;\n\n    static long happyHourPrice(long cents) {\n        return cents - cents * DISCOUNT_PERCENT / 100;\n    }\n\n    static long studentPrice(long cents) {\n        return cents - cents * DISCOUNT_PERCENT / 100;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(\"happy hour: \" + happyHourPrice(500));\n        System.out.println(\"student: \" + studentPrice(500));\n    }\n}\n"
+        }
+      ],
+      "stdout": "happy hour: 350\nstudent: 350\n"
+    },
+    "encapsulate-what-varies-drift": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    static long checkoutFee(String channel, int drinks) {\n        return switch (channel) {\n            case \"TO_GO\" -> 30L * drinks;\n            case \"DELIVERY\" -> 299;\n            default -> 0;\n        };\n    }\n\n    static long receiptFee(String channel, int drinks) {\n        return switch (channel) {\n            case \"TO_GO\" -> 25L * drinks;\n            case \"DELIVERY\" -> 299;\n            default -> 0;\n        };\n    }\n\n    public static void main(String[] args) {\n        System.out.println(\"charged \" + checkoutFee(\"TO_GO\", 2));\n        System.out.println(\"receipt \" + receiptFee(\"TO_GO\", 2));\n        System.out.println(\"charged \" + checkoutFee(\"TO-GO\", 2));\n    }\n}\n"
+        }
+      ],
+      "stdout": "charged 60\nreceipt 50\ncharged 0\n"
+    },
+    "encapsulation-setter-hole": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    static final class Card {\n        private long balance;\n\n        Card(long opening) {\n            balance = opening;\n        }\n\n        void spend(long cents) {\n            if (cents > balance) {\n                throw new IllegalArgumentException(\"not enough\");\n            }\n            balance -= cents;\n        }\n\n        void setBalance(long balance) {\n            this.balance = balance;\n        }\n\n        long balance() {\n            return balance;\n        }\n    }\n\n    public static void main(String[] args) {\n        Card card = new Card(500);\n        try {\n            card.spend(800);\n        } catch (IllegalArgumentException e) {\n            System.out.println(\"spend refused\");\n        }\n        card.setBalance(card.balance() - 800);\n        System.out.println(card.balance());\n    }\n}\n"
+        }
+      ],
+      "stdout": "spend refused\n-300\n"
+    },
+    "entities-value-objects-equality": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    record Money(long cents) {}\n\n    static final class Card {\n        private final String number;\n        private Money balance;\n\n        Card(String number, Money balance) {\n            this.number = number;\n            this.balance = balance;\n        }\n\n        void spend(Money amount) {\n            balance = new Money(balance.cents() - amount.cents());\n        }\n\n        @Override\n        public boolean equals(Object other) {\n            return other instanceof Card card && number.equals(card.number);\n        }\n\n        @Override\n        public int hashCode() {\n            return number.hashCode();\n        }\n    }\n\n    public static void main(String[] args) {\n        Money a = new Money(500);\n        Money b = new Money(500);\n        System.out.println(a.equals(b));\n        System.out.println(a == b);\n\n        Card card = new Card(\"G-1\", a);\n        Card sameNumber = new Card(\"G-1\", new Money(900));\n        System.out.println(card.equals(sameNumber));\n\n        card.spend(new Money(200));\n        System.out.println(a.cents());\n    }\n}\n"
+        }
+      ],
+      "stdout": "true\nfalse\ntrue\n500\n"
+    },
+    "enums-with-behavior-light": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    enum Light {\n        GREEN(30) {\n            @Override\n            Light next() {\n                return YELLOW;\n            }\n        },\n        YELLOW(5) {\n            @Override\n            Light next() {\n                return RED;\n            }\n        },\n        RED(40) {\n            @Override\n            Light next() {\n                return GREEN;\n            }\n        };\n\n        final int seconds;\n\n        Light(int seconds) {\n            this.seconds = seconds;\n        }\n\n        abstract Light next();\n    }\n\n    public static void main(String[] args) {\n        Light light = Light.RED;\n        int waited = 0;\n        for (int i = 0; i < 2; i++) {\n            light = light.next();\n            waited += light.seconds;\n        }\n        System.out.println(light + \" \" + waited);\n        System.out.println(Light.valueOf(\"GREEN\").next().ordinal());\n    }\n}\n"
+        }
+      ],
+      "stdout": "YELLOW 35\n1\n"
+    },
+    "enums-with-behavior-order": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.EnumMap;\nimport java.util.EnumSet;\nimport java.util.Map;\nimport java.util.Set;\n\npublic class Main {\n    enum Size {\n        SMALL,\n        MEDIUM,\n        LARGE\n    }\n\n    public static void main(String[] args) {\n        Set<Size> soldOut = EnumSet.of(Size.LARGE, Size.SMALL);\n        Map<Size, Integer> cups = new EnumMap<>(Size.class);\n        cups.put(Size.LARGE, 12);\n        cups.put(Size.SMALL, 40);\n        cups.put(Size.LARGE, 9);\n        System.out.println(soldOut);\n        System.out.println(cups);\n    }\n}\n"
+        }
+      ],
+      "stdout": "[SMALL, LARGE]\n{SMALL=40, LARGE=9}\n"
+    },
+    "equals-hash-without-equals": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.HashSet;\nimport java.util.Set;\n\npublic class Main {\n    static final class Cup {\n        private final String size;\n\n        Cup(String size) {\n            this.size = size;\n        }\n\n        @Override\n        public int hashCode() {\n            return size.hashCode();\n        }\n        // equals is not overridden\n    }\n\n    public static void main(String[] args) {\n        Set<Cup> cups = new HashSet<>();\n        cups.add(new Cup(\"large\"));\n        cups.add(new Cup(\"large\"));\n        System.out.println(cups.size());\n        System.out.println(cups.contains(new Cup(\"large\")));\n    }\n}\n"
+        }
+      ],
+      "stdout": "2\nfalse\n"
+    },
+    "equals-string-identity": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    public static void main(String[] args) {\n        String a = \"latte\";\n        String b = \"latte\";\n        String c = new String(\"latte\");\n        System.out.println(a == b);\n        System.out.println(a == c);\n        System.out.println(a.equals(c));\n    }\n}\n"
+        }
+      ],
+      "stdout": "true\nfalse\ntrue\n"
+    },
+    "exceptions-finally": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    static int stamps = 7;\n\n    static void redeem() {\n        try {\n            if (stamps < 10) {\n                throw new IllegalStateException(\"short by \" + (10 - stamps));\n            }\n            System.out.println(\"redeemed\");\n        } finally {\n            System.out.println(\"logged\");\n        }\n    }\n\n    public static void main(String[] args) {\n        try {\n            redeem();\n            System.out.println(\"served\");\n        } catch (IllegalStateException e) {\n            System.out.println(\"caught: \" + e.getMessage());\n        }\n    }\n}\n"
+        }
+      ],
+      "stdout": "logged\ncaught: short by 3\n"
+    },
+    "exceptions-resources": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    static class Printer implements AutoCloseable {\n        Printer() {\n            System.out.println(\"open\");\n        }\n\n        @Override\n        public void close() {\n            System.out.println(\"close\");\n        }\n    }\n\n    public static void main(String[] args) {\n        try (Printer printer = new Printer()) {\n            System.out.println(\"print\");\n            throw new IllegalStateException(\"jam\");\n        } catch (IllegalStateException e) {\n            System.out.println(\"caught \" + e.getMessage());\n        } finally {\n            System.out.println(\"finally\");\n        }\n    }\n}\n"
+        }
+      ],
+      "stdout": "open\nprint\nclose\ncaught jam\nfinally\n"
+    },
+    "facade-shared-parts": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    static final class Boiler {\n        private boolean hot;\n\n        String heat() {\n            hot = true;\n            return \"water at 93 C\";\n        }\n\n        boolean isHot() {\n            return hot;\n        }\n    }\n\n    static final class Pump {\n        private final Boiler boiler;\n\n        Pump(Boiler boiler) {\n            this.boiler = boiler;\n        }\n\n        String pullShot() {\n            if (!boiler.isHot()) {\n                throw new IllegalStateException(\"boiler is cold\");\n            }\n            return \"30 ml shot\";\n        }\n    }\n\n    static final class CoffeeMachine {\n        private final Boiler boiler;\n        private final Pump pump;\n\n        CoffeeMachine(Boiler boiler, Pump pump) {\n            this.boiler = boiler;\n            this.pump = pump;\n        }\n\n        String espresso() {\n            return \"espresso: \" + boiler.heat() + \", \" + pump.pullShot();\n        }\n    }\n\n    public static void main(String[] args) {\n        Boiler boiler = new Boiler();\n        Pump pump = new Pump(boiler);\n        CoffeeMachine machine = new CoffeeMachine(boiler, pump);\n\n        System.out.println(shot(pump));\n        System.out.println(machine.espresso());\n        System.out.println(shot(pump));\n    }\n\n    static String shot(Pump pump) {\n        try {\n            return pump.pullShot();\n        } catch (IllegalStateException e) {\n            return \"error: \" + e.getMessage();\n        }\n    }\n}\n"
+        }
+      ],
+      "stdout": "error: boiler is cold\nespresso: water at 93 C, 30 ml shot\n30 ml shot\n"
+    },
+    "factory-method-override": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "/** Three checkouts share finish(); only one of them overrides the factory method. */\npublic class Main {\n    interface Receipt {\n        String deliver();\n    }\n\n    static class Checkout {\n        String finish(long subtotalCents) {\n            long totalCents = subtotalCents + subtotalCents / 10;\n            return createReceipt(totalCents).deliver();\n        }\n\n        Receipt createReceipt(long totalCents) {\n            return () -> \"printed \" + totalCents;\n        }\n    }\n\n    static final class AppCheckout extends Checkout {\n        @Override\n        Receipt createReceipt(long totalCents) {\n            return () -> \"emailed \" + totalCents;\n        }\n    }\n\n    static final class KioskCheckout extends Checkout {}\n\n    public static void main(String[] args) {\n        Checkout[] checkouts = {new Checkout(), new AppCheckout(), new KioskCheckout()};\n        for (Checkout checkout : checkouts) {\n            System.out.println(checkout.finish(400));\n        }\n    }\n}\n"
+        }
+      ],
+      "stdout": "printed 440\nemailed 440\nprinted 440\n"
+    },
+    "flyweight-boxed-cache": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    public static void main(String[] args) {\n        Integer small1 = 100;\n        Integer small2 = 100;\n        Integer big1 = 1000;\n        Integer big2 = 1000;\n        int plain = 1000;\n        System.out.println(small1 == small2);\n        System.out.println(big1 == big2);\n        System.out.println(big1 == plain);\n        System.out.println(big1.equals(big2));\n    }\n}\n"
+        }
+      ],
+      "stdout": "true\nfalse\ntrue\ntrue\n"
+    },
+    "flyweight-shared-mutation": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.HashMap;\nimport java.util.Map;\n\npublic class Main {\n    static final class Glyph {\n        final char symbol;\n        String style = \"regular\"; // mutable, and that is the mistake\n\n        Glyph(char symbol) {\n            this.symbol = symbol;\n        }\n    }\n\n    static final class Glyphs {\n        private final Map<Character, Glyph> cache = new HashMap<>();\n\n        Glyph of(char symbol) {\n            return cache.computeIfAbsent(symbol, Glyph::new);\n        }\n    }\n\n    public static void main(String[] args) {\n        Glyphs glyphs = new Glyphs();\n        Glyph inTitle = glyphs.of('e');\n        Glyph inBody = glyphs.of('e');\n        inTitle.style = \"bold\";\n        System.out.println(inBody.style);\n        System.out.println(inTitle == inBody);\n        System.out.println(glyphs.of('x').style);\n    }\n}\n"
+        }
+      ],
+      "stdout": "bold\ntrue\nregular\n"
+    },
+    "generics-erasure": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<String> names = new ArrayList<>();\n        List<Integer> counts = new ArrayList<>();\n        System.out.println(names.getClass() == counts.getClass());\n        System.out.println(names.getClass().getSimpleName());\n    }\n}\n"
+        }
+      ],
+      "stdout": "true\nArrayList\n"
+    },
+    "generics-max": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.List;\n\npublic class Main {\n    static <T extends Comparable<T>> T max(List<T> items) {\n        T best = items.get(0);\n        for (T item : items) {\n            if (item.compareTo(best) > 0) {\n                best = item;\n            }\n        }\n        return best;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(max(List.of(3, 11, 7)));\n        System.out.println(max(List.of(\"mocha\", \"latte\", \"americano\")));\n    }\n}\n"
+        }
+      ],
+      "stdout": "11\nmocha\n"
+    },
+    "how-to-use-leitner": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.List;\n\npublic class Main {\n    static final List<Integer> INTERVAL_DAYS = List.of(1, 2, 4, 7, 15, 30);\n\n    public static void main(String[] args) {\n        int box = 1;\n        boolean[] answers = {true, true, true, false, true, true};\n        for (boolean knewIt : answers) {\n            box = knewIt ? Math.min(box + 1, INTERVAL_DAYS.size()) : 1;\n        }\n        System.out.println(box);\n        System.out.println(INTERVAL_DAYS.get(box - 1));\n    }\n}\n"
+        }
+      ],
+      "stdout": "3\n4\n"
+    },
+    "immutability-records-compact": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.ArrayList;\nimport java.util.List;\nimport java.util.Locale;\n\npublic class Main {\n    record Cup(String size, List<String> extras) {\n        Cup {\n            size = size.toUpperCase(Locale.ROOT);\n            extras = List.copyOf(extras);\n        }\n    }\n\n    public static void main(String[] args) {\n        List<String> extras = new ArrayList<>(List.of(\"oat milk\"));\n        Cup a = new Cup(\"large\", extras);\n        extras.add(\"extra shot\");\n        Cup b = new Cup(\"LARGE\", List.of(\"oat milk\"));\n        System.out.println(a.size());\n        System.out.println(a.extras());\n        System.out.println(a.equals(b));\n    }\n}\n"
+        }
+      ],
+      "stdout": "LARGE\n[oat milk]\ntrue\n"
+    },
+    "immutability-records-jdk": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.math.BigDecimal;\n\npublic class Main {\n    public static void main(String[] args) {\n        BigDecimal total = new BigDecimal(\"4.50\");\n        total.add(new BigDecimal(\"0.75\"));\n        System.out.println(total);\n\n        String name = \"latte\";\n        name.toUpperCase();\n        System.out.println(name);\n\n        StringBuilder order = new StringBuilder(\"latte\");\n        order.append(\" + shot\");\n        System.out.println(order);\n    }\n}\n"
+        }
+      ],
+      "stdout": "4.50\nlatte\nlatte + shot\n"
+    },
+    "inheritance-polymorphism-overload": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    static class Drink {\n        String steps() {\n            return \"make a drink\";\n        }\n    }\n\n    static class Latte extends Drink {\n        @Override\n        String steps() {\n            return \"pull a shot, steam milk\";\n        }\n    }\n\n    static class Barista {\n        String serve(Drink drink) {\n            return \"drink: \" + drink.steps();\n        }\n\n        String serve(Latte latte) {\n            return \"latte: \" + latte.steps();\n        }\n    }\n\n    public static void main(String[] args) {\n        Barista barista = new Barista();\n        Drink order = new Latte();\n        System.out.println(barista.serve(order));\n        System.out.println(barista.serve(new Latte()));\n    }\n}\n"
+        }
+      ],
+      "stdout": "drink: pull a shot, steam milk\nlatte: pull a shot, steam milk\n"
+    },
+    "inheritance-polymorphism-super": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    static class Drink {\n        String name() {\n            return \"drink\";\n        }\n\n        String label() {\n            return \"Order: \" + name();\n        }\n    }\n\n    static class Latte extends Drink {\n        @Override\n        String name() {\n            return \"latte\";\n        }\n    }\n\n    static class IcedLatte extends Latte {\n        @Override\n        String name() {\n            return \"iced \" + super.name();\n        }\n    }\n\n    public static void main(String[] args) {\n        Drink drink = new IcedLatte();\n        System.out.println(drink.label());\n        System.out.println(new Drink().label());\n    }\n}\n"
+        }
+      ],
+      "stdout": "Order: iced latte\nOrder: drink\n"
+    },
+    "isp-two-roles": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.List;\n\npublic class Main {\n    interface PickupQueue {\n        List<String> waiting();\n    }\n\n    interface TakingsReport {\n        long takingsCents();\n    }\n\n    /** One store that plays both roles. */\n    static final class Store implements PickupQueue, TakingsReport {\n        @Override\n        public List<String> waiting() {\n            return List.of(\"latte\", \"mocha\");\n        }\n\n        @Override\n        public long takingsCents() {\n            return 1050;\n        }\n    }\n\n    static String screen(PickupQueue queue) {\n        return \"waiting: \" + queue.waiting().size();\n    }\n\n    public static void main(String[] args) {\n        Store store = new Store();\n        PickupQueue queue = store;\n        TakingsReport report = store;\n\n        System.out.println(screen(queue));\n        System.out.println(screen(() -> List.of(\"tea\")));\n        System.out.println(report.takingsCents());\n        System.out.println(queue == report);\n    }\n}\n"
+        }
+      ],
+      "stdout": "waiting: 2\nwaiting: 1\n1050\ntrue\n"
+    },
+    "iterator-fail-fast": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.ArrayList;\nimport java.util.ConcurrentModificationException;\nimport java.util.Iterator;\nimport java.util.List;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<String> rail = new ArrayList<>(List.of(\"latte\", \"mocha\", \"tea\"));\n        Iterator<String> it = rail.iterator();\n        while (it.hasNext()) {\n            if (it.next().equals(\"latte\")) {\n                it.remove();\n            }\n        }\n        System.out.println(rail);\n\n        try {\n            for (String drink : rail) {\n                if (drink.equals(\"mocha\")) {\n                    rail.add(\"scone\");\n                }\n            }\n        } catch (ConcurrentModificationException e) {\n            System.out.println(\"fail-fast\");\n        }\n        System.out.println(rail.size());\n    }\n}\n"
+        }
+      ],
+      "stdout": "[mocha, tea]\nfail-fast\n3\n"
+    },
+    "java-workspace-cents": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    public static void main(String[] args) {\n        long cents = 105;\n        System.out.println(cents / 100);\n        System.out.println(cents % 100);\n        System.out.println(String.format(\"$%d.%02d\", cents / 100, cents % 100));\n    }\n}\n"
+        }
+      ],
+      "stdout": "1\n5\n$1.05\n"
+    },
+    "lambdas-streams-compose": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.function.Function;\n\npublic class Main {\n    public static void main(String[] args) {\n        Function<Long, Long> addTax = cents -> cents * 110 / 100;\n        Function<Long, Long> takeCoupon = cents -> cents - 50;\n        System.out.println(addTax.andThen(takeCoupon).apply(500L));\n        System.out.println(addTax.compose(takeCoupon).apply(500L));\n    }\n}\n"
+        }
+      ],
+      "stdout": "500\n495\n"
+    },
+    "lambdas-streams-lazy": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.List;\nimport java.util.stream.Stream;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<String> drinks = List.of(\"latte\", \"mocha\", \"espresso\", \"flat white\");\n        Stream<String> longNames = drinks.stream().filter(drink -> {\n            System.out.println(\"checking \" + drink);\n            return drink.length() > 5;\n        });\n        System.out.println(\"pipeline built\");\n        System.out.println(longNames.findFirst().orElse(\"none\"));\n    }\n}\n"
+        }
+      ],
+      "stdout": "pipeline built\nchecking latte\nchecking mocha\nchecking espresso\nespresso\n"
+    },
+    "lsp-double-width": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    static class Rectangle {\n        protected int width;\n        protected int height;\n\n        Rectangle(int width, int height) {\n            this.width = width;\n            this.height = height;\n        }\n\n        void setWidth(int width) {\n            this.width = width;\n        }\n\n        int width() {\n            return width;\n        }\n\n        int area() {\n            return width * height;\n        }\n    }\n\n    static class Square extends Rectangle {\n        Square(int side) {\n            super(side, side);\n        }\n\n        @Override\n        void setWidth(int width) {\n            this.width = width;\n            this.height = width; // a square keeps its sides equal\n        }\n    }\n\n    /** Written for rectangles: doubling the width should double the area. */\n    static void doubleWidth(Rectangle shape) {\n        shape.setWidth(shape.width() * 2);\n        System.out.println(shape.area());\n    }\n\n    public static void main(String[] args) {\n        doubleWidth(new Rectangle(2, 3));\n        doubleWidth(new Square(3));\n    }\n}\n"
+        }
+      ],
+      "stdout": "12\n36\n"
+    },
+    "memento-shared-list": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    record Snapshot(List<String> items) {}\n\n    public static void main(String[] args) {\n        List<String> cart = new ArrayList<>(List.of(\"latte\"));\n        Snapshot shared = new Snapshot(cart);\n        Snapshot copied = new Snapshot(List.copyOf(cart));\n\n        cart.add(\"muffin\");\n\n        System.out.println(shared.items());\n        System.out.println(copied.items());\n    }\n}\n"
+        }
+      ],
+      "stdout": "[latte, muffin]\n[latte]\n"
+    },
+    "minimizing-mutability-shared-line": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    static final class Line {\n        int quantity;\n\n        Line(int quantity) {\n            this.quantity = quantity;\n        }\n    }\n\n    record FixedLine(int quantity) {\n        FixedLine withQuantity(int newQuantity) {\n            return new FixedLine(newQuantity);\n        }\n    }\n\n    public static void main(String[] args) {\n        List<Line> monday = new ArrayList<>(List.of(new Line(1)));\n        List<Line> tuesday = new ArrayList<>(monday);\n        tuesday.get(0).quantity = 3;\n        System.out.println(\"mutable: monday \" + monday.get(0).quantity + \", tuesday \" + tuesday.get(0).quantity);\n\n        List<FixedLine> mon = new ArrayList<>(List.of(new FixedLine(1)));\n        List<FixedLine> tue = new ArrayList<>(mon);\n        tue.set(0, tue.get(0).withQuantity(3));\n        System.out.println(\"immutable: monday \" + mon.get(0).quantity() + \", tuesday \" + tue.get(0).quantity());\n    }\n}\n"
+        }
+      ],
+      "stdout": "mutable: monday 3, tuesday 3\nimmutable: monday 1, tuesday 3\n"
+    },
+    "multiplicity-two-way-drift": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    static final class Customer {\n        final String name;\n        final List<Order> orders = new ArrayList<>();\n\n        Customer(String name) {\n            this.name = name;\n        }\n    }\n\n    static final class Order {\n        Customer customer;\n\n        Order(Customer customer) {\n            this.customer = customer;\n            customer.orders.add(this);\n        }\n    }\n\n    public static void main(String[] args) {\n        Customer ana = new Customer(\"Ana\");\n        Customer ben = new Customer(\"Ben\");\n        Order latte = new Order(ana);\n        latte.customer = ben;\n        System.out.println(latte.customer.name);\n        System.out.println(ana.orders.size() + \" \" + ben.orders.size());\n    }\n}\n"
+        }
+      ],
+      "stdout": "Ben\n1 0\n"
+    },
+    "naming-misleading-discount": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    static final int STUDENT_PERCENT_OFF = 10;\n\n    // Meant to return the student discount on a price.\n    static long discount(long priceCents) {\n        return priceCents * (100 - STUDENT_PERCENT_OFF) / 100;\n    }\n\n    public static void main(String[] args) {\n        long latte = 450;\n        long off = discount(latte);\n        System.out.println(\"discount: \" + off);\n        System.out.println(\"to pay: \" + (latte - off));\n    }\n}\n"
+        }
+      ],
+      "stdout": "discount: 405\nto pay: 45\n"
+    },
+    "null-object-optional-or-else": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.Optional;\nimport java.util.concurrent.atomic.AtomicInteger;\nimport java.util.function.Supplier;\n\npublic class Main {\n    public static void main(String[] args) {\n        AtomicInteger guestsBuilt = new AtomicInteger();\n        Supplier<String> walkIn =\n                () -> {\n                    guestsBuilt.incrementAndGet();\n                    return \"Guest\";\n                };\n\n        Optional<String> found = Optional.of(\"Ana\");\n        System.out.println(found.orElse(walkIn.get()));\n        System.out.println(found.orElseGet(walkIn));\n        System.out.println(Optional.<String>empty().orElseGet(walkIn));\n        System.out.println(guestsBuilt.get());\n    }\n}\n"
+        }
+      ],
+      "stdout": "Ana\nAna\nGuest\n2\n"
+    },
+    "object-pool-semaphore": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.concurrent.Semaphore;\n\npublic class Main {\n    public static void main(String[] args) {\n        Semaphore permits = new Semaphore(2);\n\n        System.out.println(permits.tryAcquire());\n        System.out.println(permits.tryAcquire());\n        System.out.println(permits.tryAcquire());\n\n        permits.release();\n        System.out.println(permits.availablePermits());\n\n        permits.release();\n        permits.release();\n        System.out.println(permits.availablePermits());\n    }\n}\n"
+        }
+      ],
+      "stdout": "true\ntrue\nfalse\n1\n3\n"
+    },
+    "observer-double-subscribe": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    interface Listener {\n        void changed(int level);\n    }\n\n    static final class Tank {\n        private final List<Listener> listeners = new ArrayList<>();\n\n        void subscribe(Listener listener) {\n            listeners.add(listener);\n        }\n\n        void unsubscribe(Listener listener) {\n            listeners.remove(listener);\n        }\n\n        void set(int level) {\n            for (Listener listener : List.copyOf(listeners)) {\n                listener.changed(level);\n            }\n        }\n    }\n\n    public static void main(String[] args) {\n        Tank tank = new Tank();\n        Listener logger = level -> System.out.println(\"log \" + level);\n        tank.subscribe(logger);\n        tank.subscribe(level -> System.out.println(\"alarm \" + level));\n        tank.subscribe(logger);\n        tank.set(3);\n        tank.unsubscribe(logger);\n        tank.set(1);\n    }\n}\n"
+        }
+      ],
+      "stdout": "log 3\nalarm 3\nlog 3\nalarm 1\nlog 1\n"
+    },
+    "ocp-default-branch": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    enum PaymentType {\n        CASH,\n        CARD,\n        MOBILE_WALLET\n    }\n\n    /** Written when there were only cash and card. MOBILE_WALLET was added to the enum later. */\n    static long feeCents(long amountCents, PaymentType type) {\n        switch (type) {\n            case CARD:\n                return amountCents * 2 / 100;\n            default:\n                return 0;\n        }\n    }\n\n    public static void main(String[] args) {\n        long takings = 0;\n        for (PaymentType type : PaymentType.values()) {\n            takings += 1000 - feeCents(1000, type);\n        }\n        System.out.println(takings);\n    }\n}\n"
+        }
+      ],
+      "stdout": "2980\n"
+    },
+    "packages-names": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.List;\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(List.class.getName());\n        System.out.println(List.class.getSimpleName());\n        System.out.println(List.class.getPackageName());\n        System.out.println(Main.class.getPackageName().isEmpty());\n    }\n}\n"
+        }
+      ],
+      "stdout": "java.util.List\nList\njava.util\ntrue\n"
+    },
+    "placement-aliasing": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<String> order = new ArrayList<>();\n        order.add(\"latte\");\n        List<String> copy = order;\n        copy.add(\"scone\");\n        System.out.println(order.size());\n        System.out.println(order == copy);\n    }\n}\n"
+        }
+      ],
+      "stdout": "2\ntrue\n"
+    },
+    "placement-dispatch": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    static class Drink {\n        String describe() {\n            return \"drink\";\n        }\n    }\n\n    static class Latte extends Drink {\n        @Override\n        String describe() {\n            return \"latte\";\n        }\n    }\n\n    static String label(Drink drink) {\n        return \"any \" + drink.describe();\n    }\n\n    static String label(Latte latte) {\n        return \"just \" + latte.describe();\n    }\n\n    public static void main(String[] args) {\n        Drink drink = new Latte();\n        System.out.println(label(drink));\n    }\n}\n"
+        }
+      ],
+      "stdout": "any latte\n"
+    },
+    "placement-records": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.HashSet;\nimport java.util.Set;\n\npublic class Main {\n    record Money(long cents, String currency) {}\n\n    public static void main(String[] args) {\n        Set<Money> prices = new HashSet<>();\n        prices.add(new Money(450, \"USD\"));\n        prices.add(new Money(450, \"USD\"));\n        System.out.println(prices.size());\n        System.out.println(new Money(450, \"USD\").equals(new Money(450, \"USD\")));\n    }\n}\n"
+        }
+      ],
+      "stdout": "1\ntrue\n"
+    },
+    "program-to-interface-add-cortado": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    static void addCortado(List<String> drinks) {\n        try {\n            drinks.add(\"cortado\");\n        } catch (UnsupportedOperationException e) {\n            System.out.println(\"read-only: \" + drinks);\n        }\n    }\n\n    public static void main(String[] args) {\n        List<String> counter = new ArrayList<>(List.of(\"latte\", \"mocha\"));\n        List<String> menu = List.of(\"tea\", \"chai\");\n\n        addCortado(counter);\n        addCortado(menu);\n        System.out.println(counter + \" \" + menu);\n    }\n}\n"
+        }
+      ],
+      "stdout": "read-only: [tea, chai]\n[latte, mocha, cortado] [tea, chai]\n"
+    },
+    "prototype-shallow-list": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    static final class Line {\n        private final String item;\n        private int quantity;\n\n        Line(String item, int quantity) {\n            this.item = item;\n            this.quantity = quantity;\n        }\n\n        @Override\n        public String toString() {\n            return quantity + \" \" + item;\n        }\n    }\n\n    public static void main(String[] args) {\n        List<Line> template = new ArrayList<>(List.of(new Line(\"croissants\", 10)));\n        List<Line> copy = new ArrayList<>(template);\n\n        copy.get(0).quantity = 30;\n        copy.add(new Line(\"coffees\", 30));\n\n        System.out.println(template);\n        System.out.println(copy);\n        System.out.println(template.get(0) == copy.get(0));\n    }\n}\n"
+        }
+      ],
+      "stdout": "[30 croissants]\n[30 croissants, 30 coffees]\ntrue\n"
+    },
+    "proxy-stale-cache": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.HashMap;\nimport java.util.Map;\n\npublic class Main {\n    interface PriceService {\n        long priceCents(String item);\n    }\n\n    static final class Supplier implements PriceService {\n        private final Map<String, Long> prices = new HashMap<>();\n        private int calls;\n\n        void setPrice(String item, long cents) {\n            prices.put(item, cents);\n        }\n\n        public long priceCents(String item) {\n            calls++;\n            return prices.get(item);\n        }\n    }\n\n    static final class CachingPrices implements PriceService {\n        private final PriceService supplier;\n        private final Map<String, Long> cache = new HashMap<>();\n\n        CachingPrices(PriceService supplier) {\n            this.supplier = supplier;\n        }\n\n        public long priceCents(String item) {\n            return cache.computeIfAbsent(item, supplier::priceCents);\n        }\n    }\n\n    public static void main(String[] args) {\n        Supplier supplier = new Supplier();\n        supplier.setPrice(\"latte\", 450);\n        PriceService prices = new CachingPrices(supplier);\n\n        System.out.println(prices.priceCents(\"latte\"));\n        supplier.setPrice(\"latte\", 500);\n        System.out.println(prices.priceCents(\"latte\"));\n        System.out.println(\"supplier calls: \" + supplier.calls);\n    }\n}\n"
+        }
+      ],
+      "stdout": "450\n450\nsupplier calls: 1\n"
+    },
+    "public-api-peek-poll": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.ArrayDeque;\nimport java.util.Deque;\nimport java.util.Optional;\n\npublic class Main {\n    public static void main(String[] args) {\n        Deque<String> queue = new ArrayDeque<>();\n        queue.add(\"A-17\");\n        queue.add(\"A-18\");\n        System.out.println(queue.peek());\n        System.out.println(queue.peek());\n        System.out.println(queue.poll());\n        System.out.println(queue.size());\n\n        Deque<String> empty = new ArrayDeque<>();\n        Optional<String> next = Optional.ofNullable(empty.peek());\n        System.out.println(next.orElse(\"nobody\"));\n    }\n}\n"
+        }
+      ],
+      "stdout": "A-17\nA-17\nA-17\n1\nnobody\n"
+    },
+    "refactoring-safely-rounding": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    static long legacyDiscount(long cents) {\n        return cents - cents / 10;\n    }\n\n    static long tidiedDiscount(long cents) {\n        return cents * 9 / 10;\n    }\n\n    public static void main(String[] args) {\n        for (long cents : new long[] {1000, 945}) {\n            long before = legacyDiscount(cents);\n            long after = tidiedDiscount(cents);\n            String verdict = before == after ? \"same\" : \"CHANGED\";\n            System.out.println(cents + \": \" + before + \" \" + after + \" \" + verdict);\n        }\n    }\n}\n"
+        }
+      ],
+      "stdout": "1000: 900 900 same\n945: 851 850 CHANGED\n"
+    },
+    "references-aliasing-copies": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<String> a = new ArrayList<>(List.of(\"latte\"));\n        List<String> b = a;\n        List<String> c = new ArrayList<>(a);\n        b.add(\"mocha\");\n        System.out.println(a.size() + \" \" + c.size());\n        System.out.println(a == b);\n        System.out.println(a.equals(c));\n    }\n}\n"
+        }
+      ],
+      "stdout": "2 1\ntrue\nfalse\n"
+    },
+    "references-aliasing-pass-by-value": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    static void replace(List<String> order) {\n        order = new ArrayList<>();\n        order.add(\"tea\");\n    }\n\n    static void append(List<String> order) {\n        order.add(\"muffin\");\n    }\n\n    public static void main(String[] args) {\n        List<String> order = new ArrayList<>();\n        order.add(\"latte\");\n        replace(order);\n        append(order);\n        System.out.println(order);\n    }\n}\n"
+        }
+      ],
+      "stdout": "[latte, muffin]\n"
+    },
+    "relationships-shared-player": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    static final class Player {\n        private int goals;\n\n        void score() {\n            goals++;\n        }\n\n        int goals() {\n            return goals;\n        }\n    }\n\n    static final class Team {\n        private final List<Player> players;\n\n        Team(List<Player> players) {\n            this.players = new ArrayList<>(players);\n        }\n\n        void everyoneScores() {\n            for (Player player : players) {\n                player.score();\n            }\n        }\n    }\n\n    public static void main(String[] args) {\n        Player ana = new Player();\n        Team club = new Team(List.of(ana));\n        Team country = new Team(List.of(ana));\n        club.everyoneScores();\n        country.everyoneScores();\n        System.out.println(ana.goals());\n    }\n}\n"
+        }
+      ],
+      "stdout": "2\n"
+    },
+    "replace-conditionals-dispatch": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.List;\n\npublic class Main {\n    abstract static class Fulfillment {\n        abstract long feeCents(long subtotalCents);\n\n        int prepMinutes() {\n            return 5;\n        }\n\n        String summary(long subtotalCents) {\n            return feeCents(subtotalCents) + \" cents, \" + prepMinutes() + \" min\";\n        }\n    }\n\n    static final class Pickup extends Fulfillment {\n        @Override\n        long feeCents(long subtotalCents) {\n            return 0;\n        }\n    }\n\n    static final class Delivery extends Fulfillment {\n        @Override\n        long feeCents(long subtotalCents) {\n            return subtotalCents >= 2000 ? 0 : 300;\n        }\n\n        @Override\n        int prepMinutes() {\n            return 25;\n        }\n    }\n\n    public static void main(String[] args) {\n        List<Fulfillment> ways = List.of(new Pickup(), new Delivery());\n        for (Fulfillment way : ways) {\n            System.out.println(way.summary(1500));\n        }\n        Fulfillment big = new Delivery();\n        System.out.println(big.summary(2500));\n    }\n}\n"
+        }
+      ],
+      "stdout": "0 cents, 5 min\n300 cents, 25 min\n0 cents, 25 min\n"
+    },
+    "requirements-enum-vs-string": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    enum Size { SMALL, MEDIUM, LARGE }\n\n    public static void main(String[] args) {\n        String typed = \"LRAGE\";\n        System.out.println(typed.equals(\"LARGE\") ? 100 : 0);\n        try {\n            System.out.println(Size.valueOf(typed));\n        } catch (IllegalArgumentException e) {\n            System.out.println(\"rejected \" + typed);\n        }\n        System.out.println(Size.valueOf(\"LARGE\").ordinal());\n    }\n}\n"
+        }
+      ],
+      "stdout": "0\nrejected LRAGE\n2\n"
+    },
+    "responsibilities-leaky-list": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    static class Order {\n        private final List<Long> lineCents = new ArrayList<>();\n        private long totalCents;\n\n        void add(long cents) {\n            lineCents.add(cents);\n            totalCents += cents;\n        }\n\n        List<Long> getLines() {\n            return lineCents;\n        }\n\n        long totalCents() {\n            return totalCents;\n        }\n    }\n\n    public static void main(String[] args) {\n        Order order = new Order();\n        order.add(380);\n        order.getLines().add(420L); // another class adds a line directly\n        System.out.println(order.getLines().size());\n        System.out.println(order.totalCents());\n    }\n}\n"
+        }
+      ],
+      "stdout": "2\n380\n"
+    },
+    "sealed-instanceof-guard": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    sealed interface Result permits Approved, Declined {}\n\n    record Approved(long cents) implements Result {}\n\n    record Declined(String reason) implements Result {}\n\n    static String describe(Result result) {\n        if (result instanceof Approved approved && approved.cents() > 1_000) {\n            return \"big \" + approved.cents();\n        }\n        if (result instanceof Approved approved) {\n            return \"small \" + approved.cents();\n        }\n        return \"declined: \" + ((Declined) result).reason();\n    }\n\n    public static void main(String[] args) {\n        System.out.println(describe(new Approved(450)));\n        System.out.println(describe(new Approved(1_200)));\n        System.out.println(describe(new Declined(\"expired\")));\n        System.out.println(new Approved(450).equals(new Approved(450)));\n    }\n}\n"
+        }
+      ],
+      "stdout": "small 450\nbig 1200\ndeclined: expired\ntrue\n"
+    },
+    "sequence-diagrams-async-outbox": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.ArrayDeque;\nimport java.util.Queue;\n\npublic class Main {\n    public static void main(String[] args) {\n        Queue<Runnable> outbox = new ArrayDeque<>();\n        System.out.println(\"till: placeOrder\");\n        placeOrder(outbox);\n        System.out.println(\"till: print receipt\");\n        while (!outbox.isEmpty()) {\n            outbox.poll().run();\n        }\n    }\n\n    static void placeOrder(Queue<Runnable> outbox) {\n        System.out.println(\"service: charge card\");\n        outbox.add(() -> System.out.println(\"notifier: text sent\"));\n        System.out.println(\"service: return\");\n    }\n}\n"
+        }
+      ],
+      "stdout": "till: placeOrder\nservice: charge card\nservice: return\ntill: print receipt\nnotifier: text sent\n"
+    },
+    "singleton-shared-state": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "/** Two parts of a program each ask for the order-number singleton. */\npublic class Main {\n    static final class OrderNumbers {\n        private static final OrderNumbers INSTANCE = new OrderNumbers();\n\n        private int last;\n\n        private OrderNumbers() {}\n\n        static OrderNumbers getInstance() {\n            return INSTANCE;\n        }\n\n        int next() {\n            last++;\n            return last;\n        }\n    }\n\n    public static void main(String[] args) {\n        OrderNumbers register = OrderNumbers.getInstance();\n        System.out.println(register.next());\n        System.out.println(register.next());\n        OrderNumbers kiosk = OrderNumbers.getInstance();\n        System.out.println(kiosk.next());\n        System.out.println(register == kiosk);\n    }\n}\n"
+        }
+      ],
+      "stdout": "1\n2\n3\ntrue\n"
+    },
+    "small-methods-inverted-guard": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    static final int MAX_DRINKS = 12;\n\n    static String nested(int drinks) {\n        String result;\n        if (drinks <= MAX_DRINKS) {\n            result = \"accepted\";\n        } else {\n            result = \"too many\";\n        }\n        return result;\n    }\n\n    static String guarded(int drinks) {\n        if (drinks >= MAX_DRINKS) {\n            return \"too many\";\n        }\n        return \"accepted\";\n    }\n\n    public static void main(String[] args) {\n        for (int drinks : new int[] {11, 12, 13}) {\n            System.out.println(drinks + \": \" + nested(drinks) + \" / \" + guarded(drinks));\n        }\n    }\n}\n"
+        }
+      ],
+      "stdout": "11: accepted / accepted\n12: accepted / too many\n13: too many / too many\n"
+    },
+    "specification-interpreter-grouping": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.function.Predicate;\n\npublic class Main {\n    record Bean(String origin, long priceCents, boolean inStock) {}\n\n    public static void main(String[] args) {\n        Predicate<Bean> cheap = bean -> bean.priceCents() < 2_000;\n        Predicate<Bean> kenyan = bean -> bean.origin().equals(\"Kenya\");\n        Predicate<Bean> inStock = Bean::inStock;\n\n        Bean bean = new Bean(\"Brazil\", 1_500, false);\n        System.out.println(cheap.or(kenyan).and(inStock).test(bean));\n        System.out.println(cheap.or(kenyan.and(inStock)).test(bean));\n    }\n}\n"
+        }
+      ],
+      "stdout": "false\ntrue\n"
+    },
+    "srp-shared-helper": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    /** One barista shift. Pay and the rota report both use the same helper. */\n    static final class Shift {\n        private final int minutes;\n\n        Shift(int minutes) {\n            this.minutes = minutes;\n        }\n\n        /** The accountant just changed this to pay whole quarter hours, rounded up. */\n        private int countedMinutes() {\n            return (minutes + 14) / 15 * 15;\n        }\n\n        long payCents(long centsPerHour) {\n            return countedMinutes() * centsPerHour / 60;\n        }\n\n        String rotaLine() {\n            return \"worked \" + countedMinutes() + \" min\";\n        }\n    }\n\n    public static void main(String[] args) {\n        Shift shift = new Shift(250);\n        System.out.println(shift.payCents(1200));\n        System.out.println(shift.rotaLine());\n    }\n}\n"
+        }
+      ],
+      "stdout": "5100\nworked 255 min\n"
+    },
+    "state-diagrams-guard-order": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    enum Status { FREE, OCCUPIED }\n\n    static final class Table {\n        private static final int SEATS = 4;\n        private Status status = Status.FREE;\n\n        void seat(int party) {\n            if (status != Status.FREE) {\n                throw new IllegalStateException(\"table is \" + status);\n            }\n            if (party > SEATS) {\n                throw new IllegalArgumentException(\"party of \" + party + \" is too big\");\n            }\n            System.out.println(\"seated \" + party);\n            status = Status.OCCUPIED;\n        }\n    }\n\n    public static void main(String[] args) {\n        Table table = new Table();\n        try {\n            table.seat(6);\n        } catch (IllegalArgumentException e) {\n            System.out.println(e.getMessage());\n        }\n        table.seat(2);\n        try {\n            table.seat(3);\n        } catch (IllegalStateException e) {\n            System.out.println(e.getMessage());\n        }\n        System.out.println(table.status);\n    }\n}\n"
+        }
+      ],
+      "stdout": "party of 6 is too big\nseated 2\ntable is OCCUPIED\nOCCUPIED\n"
+    },
+    "state-phone-modes": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    interface Mode {\n        Mode volumeDown();\n\n        Mode volumeUp();\n\n        String incomingCall();\n    }\n\n    static final class Ring implements Mode {\n        public Mode volumeDown() {\n            return new Vibrate();\n        }\n\n        public Mode volumeUp() {\n            return this;\n        }\n\n        public String incomingCall() {\n            return \"ring\";\n        }\n    }\n\n    static final class Vibrate implements Mode {\n        public Mode volumeDown() {\n            return new Silent();\n        }\n\n        public Mode volumeUp() {\n            return new Ring();\n        }\n\n        public String incomingCall() {\n            return \"buzz\";\n        }\n    }\n\n    static final class Silent implements Mode {\n        public Mode volumeDown() {\n            return this;\n        }\n\n        public Mode volumeUp() {\n            return new Vibrate();\n        }\n\n        public String incomingCall() {\n            return \"missed call\";\n        }\n    }\n\n    static final class Phone {\n        private Mode mode = new Ring();\n\n        void down() {\n            mode = mode.volumeDown();\n        }\n\n        void up() {\n            mode = mode.volumeUp();\n        }\n\n        String call() {\n            return mode.incomingCall();\n        }\n    }\n\n    public static void main(String[] args) {\n        Phone phone = new Phone();\n        phone.down();\n        System.out.println(phone.call());\n        phone.down();\n        phone.down();\n        System.out.println(phone.call());\n        phone.up();\n        System.out.println(phone.call());\n    }\n}\n"
+        }
+      ],
+      "stdout": "buzz\nmissed call\nbuzz\n"
+    },
+    "strategy-lambda": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    interface PricingStrategy {\n        long apply(long subtotalCents);\n    }\n\n    public static void main(String[] args) {\n        PricingStrategy half = subtotal -> subtotal / 2;\n        PricingStrategy fiftyOff = subtotal -> Math.max(subtotal - 50, 0);\n        System.out.println(half.apply(999));\n        System.out.println(fiftyOff.apply(half.apply(80)));\n    }\n}\n"
+        }
+      ],
+      "stdout": "499\n0\n"
+    },
+    "tell-dont-ask-pay-order": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    static final class Purse {\n        private long cents;\n\n        Purse(long cents) {\n            this.cents = cents;\n        }\n\n        long cents() {\n            return cents;\n        }\n\n        void take(long amount) {\n            if (amount > cents) {\n                throw new IllegalStateException(\"short by \" + (amount - cents));\n            }\n            cents -= amount;\n        }\n    }\n\n    static final class Customer {\n        private final Purse card = new Purse(300);\n        private final Purse cash = new Purse(500);\n\n        void pay(long amount) {\n            long fromCard = Math.min(card.cents(), amount);\n            card.take(fromCard);\n            cash.take(amount - fromCard);\n        }\n\n        String balances() {\n            return card.cents() + \" \" + cash.cents();\n        }\n    }\n\n    public static void main(String[] args) {\n        Customer ana = new Customer();\n        ana.pay(450);\n        System.out.println(ana.balances());\n        try {\n            ana.pay(400);\n        } catch (IllegalStateException e) {\n            System.out.println(e.getMessage());\n        }\n        System.out.println(ana.balances());\n    }\n}\n"
+        }
+      ],
+      "stdout": "0 350\nshort by 50\n0 350\n"
+    },
+    "template-method-pie": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    abstract static class Pie {\n        final String bake() {\n            return crust() + \" + \" + filling() + \" + \" + topping();\n        }\n\n        private String crust() {\n            return \"butter crust\";\n        }\n\n        abstract String filling();\n\n        String topping() {\n            return \"no topping\";\n        }\n    }\n\n    static class ApplePie extends Pie {\n        @Override\n        String filling() {\n            return \"apple\";\n        }\n\n        @Override\n        String topping() {\n            return \"crumble\";\n        }\n    }\n\n    static class CherryPie extends Pie {\n        @Override\n        String filling() {\n            return \"cherry\";\n        }\n\n        private String crust() {\n            return \"almond crust\";\n        }\n    }\n\n    public static void main(String[] args) {\n        System.out.println(new ApplePie().bake());\n        System.out.println(new CherryPie().bake());\n    }\n}\n"
+        }
+      ],
+      "stdout": "butter crust + apple + crumble\nbutter crust + cherry + no topping\n"
+    },
+    "testing-design-fake-gateway": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    interface Gateway {\n        String charge(long cents);\n    }\n\n    static final class FakeGateway implements Gateway {\n        private final List<Long> charges = new ArrayList<>();\n        private boolean declineNext;\n\n        void declineNextCharge() {\n            declineNext = true;\n        }\n\n        @Override\n        public String charge(long cents) {\n            if (declineNext) {\n                declineNext = false;\n                throw new IllegalStateException(\"declined\");\n            }\n            charges.add(cents);\n            return \"F-\" + charges.size();\n        }\n    }\n\n    static String pay(Gateway gateway, long cents) {\n        try {\n            return \"paid \" + gateway.charge(cents);\n        } catch (IllegalStateException e) {\n            return \"declined\";\n        }\n    }\n\n    public static void main(String[] args) {\n        FakeGateway fake = new FakeGateway();\n        System.out.println(pay(fake, 450));\n        fake.declineNextCharge();\n        System.out.println(pay(fake, 300));\n        System.out.println(pay(fake, 250));\n        System.out.println(fake.charges);\n    }\n}\n"
+        }
+      ],
+      "stdout": "paid F-1\ndeclined\npaid F-2\n[450, 250]\n"
+    },
+    "uml-class-diagrams-static-counter": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    static final class Cup {\n        static int made;\n        private int refills;\n\n        Cup() {\n            made++;\n        }\n\n        void refill() {\n            refills++;\n        }\n\n        int refills() {\n            return refills;\n        }\n    }\n\n    public static void main(String[] args) {\n        Cup a = new Cup();\n        Cup b = new Cup();\n        a.refill();\n        a.refill();\n        b.refill();\n        System.out.println(Cup.made + \" \" + a.refills() + \" \" + b.refills());\n    }\n}\n"
+        }
+      ],
+      "stdout": "2 2 1\n"
+    },
+    "visitor-overloads": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    interface Item {\n        String accept(Printer printer);\n    }\n\n    static class Latte implements Item {\n        public String accept(Printer printer) {\n            return printer.print(this);\n        }\n    }\n\n    static class Printer {\n        String print(Item item) {\n            return \"some item\";\n        }\n\n        String print(Latte latte) {\n            return \"a latte\";\n        }\n    }\n\n    public static void main(String[] args) {\n        Printer printer = new Printer();\n        Item item = new Latte();\n        System.out.println(printer.print(item));\n        System.out.println(item.accept(printer));\n        Latte latte = new Latte();\n        System.out.println(printer.print(latte));\n    }\n}\n"
+        }
+      ],
+      "stdout": "some item\na latte\na latte\n"
+    },
+    "what-is-lld-payment": {
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "public class Main {\n    interface PaymentMethod {\n        boolean charge(long cents);\n    }\n\n    static final class CashPayment implements PaymentMethod {\n        private final long handedOverCents;\n\n        CashPayment(long handedOverCents) {\n            this.handedOverCents = handedOverCents;\n        }\n\n        @Override\n        public boolean charge(long cents) {\n            return handedOverCents >= cents;\n        }\n    }\n\n    public static void main(String[] args) {\n        long total = 2 * 450 + 325;\n        PaymentMethod exact = new CashPayment(1_225);\n        PaymentMethod tooLittle = new CashPayment(1_200);\n        System.out.println(total);\n        System.out.println(exact.charge(total));\n        System.out.println(tooLittle.charge(total));\n    }\n}\n"
+        }
+      ],
+      "stdout": "1225\ntrue\nfalse\n"
+    }
+  }
+}

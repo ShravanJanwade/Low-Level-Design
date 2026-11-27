@@ -1,0 +1,9 @@
+{
+  "mainClass": "notification.Main",
+  "unchangedFiles": [
+    "notification/channel/Channel.java",
+    "notification/provider/EmailProvider.java",
+    "notification/provider/SmsProvider.java",
+    "notification/provider/PushProvider.java"
+  ]
+}

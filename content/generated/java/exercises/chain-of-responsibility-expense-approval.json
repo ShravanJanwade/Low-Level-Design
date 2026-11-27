@@ -1,0 +1,96 @@
+{
+  "exercises": {
+    "chain-of-responsibility-expense-approval": {
+      "meta": {
+        "mainClass": "dailygrind.expenses.Main",
+        "unchangedFiles": [
+          "dailygrind/expenses/Approver.java",
+          "dailygrind/expenses/Expense.java",
+          "dailygrind/expenses/Category.java"
+        ]
+      },
+      "starter": [
+        {
+          "path": "dailygrind/expenses/ApprovalChain.java",
+          "source": "package dailygrind.expenses;\n\n/** Builds Daily Grind's approval chain: the only place that knows who comes after whom. */\npublic final class ApprovalChain {\n    private ApprovalChain() {}\n\n    /** The shift lead first, then the store manager, then the regional manager. */\n    public static Approver standard() {\n        throw new UnsupportedOperationException(\n                \"Link a ShiftLead, a StoreManager and a RegionalManager, in that order, and return the first\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/expenses/Approver.java",
+          "source": "package dailygrind.expenses;\n\nimport java.util.Objects;\n\n/** Someone who can approve expenses. Each approver decides or passes the expense up the chain. */\npublic abstract class Approver {\n    private Approver next;\n\n    /** Links the next approver and returns it, so a chain reads in order. */\n    public final Approver then(Approver next) {\n        this.next = Objects.requireNonNull(next, \"next\");\n        return next;\n    }\n\n    /** Returns who approved the expense, or why nobody could. */\n    public abstract String review(Expense expense);\n\n    /** Hands the expense to the next approver, or rejects it at the end of the chain. */\n    protected final String passOn(Expense expense) {\n        if (next == null) {\n            return \"Rejected: nobody can approve \" + expense.dollars();\n        }\n        return next.review(expense);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/expenses/Category.java",
+          "source": "package dailygrind.expenses;\n\n/** What an expense is for. Equipment always needs a manager. */\npublic enum Category {\n    SUPPLIES,\n    EQUIPMENT,\n    REPAIRS\n}\n"
+        },
+        {
+          "path": "dailygrind/expenses/Expense.java",
+          "source": "package dailygrind.expenses;\n\nimport java.util.Objects;\n\n/** A cost someone at the café wants approved. */\npublic record Expense(String description, long amountCents, Category category) {\n    private static final int CENTS_PER_DOLLAR = 100;\n\n    public Expense {\n        Objects.requireNonNull(description, \"description\");\n        Objects.requireNonNull(category, \"category\");\n        if (amountCents <= 0) {\n            throw new IllegalArgumentException(\"an expense must cost something\");\n        }\n    }\n\n    /** The amount as dollars and cents, such as $38.00. */\n    public String dollars() {\n        return String.format(\"$%d.%02d\", amountCents / CENTS_PER_DOLLAR, amountCents % CENTS_PER_DOLLAR);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/expenses/Main.java",
+          "source": "package dailygrind.expenses;\n\nimport java.util.List;\n\n/** Sends four expenses through the approval chain. */\npublic class Main {\n    public static void main(String[] args) {\n        Approver chain = ApprovalChain.standard();\n        List<Expense> expenses = List.of(\n                new Expense(\"milk run\", 3_800, Category.SUPPLIES),\n                new Expense(\"grinder burrs\", 2_900, Category.EQUIPMENT),\n                new Expense(\"espresso machine\", 450_000, Category.EQUIPMENT),\n                new Expense(\"shop refit\", 1_200_000, Category.REPAIRS));\n        for (Expense expense : expenses) {\n            System.out.println(expense.description() + \" (\" + expense.dollars() + \"): \" + chain.review(expense));\n        }\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/expenses/ApprovalChain.java",
+          "source": "package dailygrind.expenses;\n\n/** Builds Daily Grind's approval chain: the only place that knows who comes after whom. */\npublic final class ApprovalChain {\n    private ApprovalChain() {}\n\n    /** The shift lead first, then the store manager, then the regional manager. */\n    public static Approver standard() {\n        Approver head = new ShiftLead();\n        head.then(new StoreManager()).then(new RegionalManager());\n        return head;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/expenses/Approver.java",
+          "source": "package dailygrind.expenses;\n\nimport java.util.Objects;\n\n/** Someone who can approve expenses. Each approver decides or passes the expense up the chain. */\npublic abstract class Approver {\n    private Approver next;\n\n    /** Links the next approver and returns it, so a chain reads in order. */\n    public final Approver then(Approver next) {\n        this.next = Objects.requireNonNull(next, \"next\");\n        return next;\n    }\n\n    /** Returns who approved the expense, or why nobody could. */\n    public abstract String review(Expense expense);\n\n    /** Hands the expense to the next approver, or rejects it at the end of the chain. */\n    protected final String passOn(Expense expense) {\n        if (next == null) {\n            return \"Rejected: nobody can approve \" + expense.dollars();\n        }\n        return next.review(expense);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/expenses/Category.java",
+          "source": "package dailygrind.expenses;\n\n/** What an expense is for. Equipment always needs a manager. */\npublic enum Category {\n    SUPPLIES,\n    EQUIPMENT,\n    REPAIRS\n}\n"
+        },
+        {
+          "path": "dailygrind/expenses/Expense.java",
+          "source": "package dailygrind.expenses;\n\nimport java.util.Objects;\n\n/** A cost someone at the café wants approved. */\npublic record Expense(String description, long amountCents, Category category) {\n    private static final int CENTS_PER_DOLLAR = 100;\n\n    public Expense {\n        Objects.requireNonNull(description, \"description\");\n        Objects.requireNonNull(category, \"category\");\n        if (amountCents <= 0) {\n            throw new IllegalArgumentException(\"an expense must cost something\");\n        }\n    }\n\n    /** The amount as dollars and cents, such as $38.00. */\n    public String dollars() {\n        return String.format(\"$%d.%02d\", amountCents / CENTS_PER_DOLLAR, amountCents % CENTS_PER_DOLLAR);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/expenses/Main.java",
+          "source": "package dailygrind.expenses;\n\nimport java.util.List;\n\n/** Sends four expenses through the approval chain. */\npublic class Main {\n    public static void main(String[] args) {\n        Approver chain = ApprovalChain.standard();\n        List<Expense> expenses = List.of(\n                new Expense(\"milk run\", 3_800, Category.SUPPLIES),\n                new Expense(\"grinder burrs\", 2_900, Category.EQUIPMENT),\n                new Expense(\"espresso machine\", 450_000, Category.EQUIPMENT),\n                new Expense(\"shop refit\", 1_200_000, Category.REPAIRS));\n        for (Expense expense : expenses) {\n            System.out.println(expense.description() + \" (\" + expense.dollars() + \"): \" + chain.review(expense));\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/expenses/RegionalManager.java",
+          "source": "package dailygrind.expenses;\n\n/** Approves any expense up to $5,000. */\npublic final class RegionalManager extends Approver {\n    private static final long LIMIT_CENTS = 500_000;\n\n    @Override\n    public String review(Expense expense) {\n        if (expense.amountCents() <= LIMIT_CENTS) {\n            return \"Approved by the regional manager\";\n        }\n        return passOn(expense);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/expenses/ShiftLead.java",
+          "source": "package dailygrind.expenses;\n\n/** Approves supplies and repairs up to $50. Equipment always goes to a manager. */\npublic final class ShiftLead extends Approver {\n    private static final long LIMIT_CENTS = 5_000;\n\n    @Override\n    public String review(Expense expense) {\n        if (expense.category() != Category.EQUIPMENT && expense.amountCents() <= LIMIT_CENTS) {\n            return \"Approved by the shift lead\";\n        }\n        return passOn(expense);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/expenses/StoreManager.java",
+          "source": "package dailygrind.expenses;\n\n/** Approves any expense up to $500. */\npublic final class StoreManager extends Approver {\n    private static final long LIMIT_CENTS = 50_000;\n\n    @Override\n    public String review(Expense expense) {\n        if (expense.amountCents() <= LIMIT_CENTS) {\n            return \"Approved by the store manager\";\n        }\n        return passOn(expense);\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/expenses/ApprovalTest.java",
+          "source": "package dailygrind.expenses;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Expense approvals\")\nclass ApprovalTest {\n    @Test\n    @DisplayName(\"the shift lead approves a $38 milk run\")\n    void shiftLeadApprovesSmallSupplies() {\n        assertEquals(\"Approved by the shift lead\", review(3_800, Category.SUPPLIES));\n    }\n\n    @Test\n    @DisplayName(\"the store manager approves a $300 repair\")\n    void storeManagerApprovesMidSizedExpenses() {\n        assertEquals(\"Approved by the store manager\", review(30_000, Category.REPAIRS));\n    }\n\n    @Test\n    @DisplayName(\"the regional manager approves a $4,500 espresso machine\")\n    void regionalManagerApprovesLargeExpenses() {\n        assertEquals(\"Approved by the regional manager\", review(450_000, Category.EQUIPMENT));\n    }\n\n    @Test\n    @DisplayName(\"an expense over $5,000 is rejected\")\n    void tooLargeIsRejected() {\n        assertEquals(\"Rejected: nobody can approve $12000.00\", review(1_200_000, Category.REPAIRS));\n    }\n\n    @Test\n    @DisplayName(\"equipment skips the shift lead, even when it is cheap\")\n    void equipmentNeedsAManager() {\n        assertEquals(\"Approved by the store manager\", review(2_900, Category.EQUIPMENT));\n    }\n\n    private static String review(long amountCents, Category category) {\n        return ApprovalChain.standard().review(new Expense(\"test\", amountCents, category));\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/expenses/ApprovalHiddenTest.java",
+          "source": "package dailygrind.expenses;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Expense approvals, hidden cases\")\nclass ApprovalHiddenTest {\n    @Test\n    @DisplayName(\"the shift lead's limit includes exactly $50\")\n    void shiftLeadLimitIsInclusive() {\n        assertEquals(\"Approved by the shift lead\", review(5_000, Category.SUPPLIES));\n    }\n\n    @Test\n    @DisplayName(\"one cent over $50 goes to the store manager\")\n    void justOverTheShiftLeadLimit() {\n        assertEquals(\"Approved by the store manager\", review(5_001, Category.SUPPLIES));\n    }\n\n    @Test\n    @DisplayName(\"the store manager's limit includes exactly $500\")\n    void storeManagerLimitIsInclusive() {\n        assertEquals(\"Approved by the store manager\", review(50_000, Category.REPAIRS));\n    }\n\n    @Test\n    @DisplayName(\"one cent over $500 goes to the regional manager\")\n    void justOverTheStoreManagerLimit() {\n        assertEquals(\"Approved by the regional manager\", review(50_001, Category.REPAIRS));\n    }\n\n    @Test\n    @DisplayName(\"the regional manager's limit includes exactly $5,000, and a cent more is rejected\")\n    void regionalManagerLimit() {\n        assertEquals(\"Approved by the regional manager\", review(500_000, Category.EQUIPMENT));\n        assertEquals(\"Rejected: nobody can approve $5000.01\", review(500_001, Category.EQUIPMENT));\n    }\n\n    private static String review(long amountCents, Category category) {\n        return ApprovalChain.standard().review(new Expense(\"test\", amountCents, category));\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/expenses/ApproverDesignTest.java",
+          "source": "package dailygrind.expenses;\n\nimport static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport java.lang.reflect.Field;\nimport java.lang.reflect.Modifier;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass ApproverDesignTest {\n    private static final List<String> APPROVERS = List.of(\"ShiftLead\", \"StoreManager\", \"RegionalManager\");\n\n    @Test\n    @DisplayName(\"ShiftLead, StoreManager and RegionalManager each extend Approver\")\n    void approversExtendTheBase() {\n        for (String name : APPROVERS) {\n            assertEquals(Approver.class, approver(name).getSuperclass(), name + \" must extend Approver\");\n        }\n    }\n\n    @Test\n    @DisplayName(\"the chain starts with the shift lead\")\n    void chainStartsWithTheShiftLead() {\n        assertEquals(approver(\"ShiftLead\"), ApprovalChain.standard().getClass(), \"ApprovalChain.standard() must return the ShiftLead at the head\");\n    }\n\n    @Test\n    @DisplayName(\"no approver names another approver: the links live in ApprovalChain\")\n    void approversDoNotKnowEachOther() {\n        JavaClasses classes = new ClassFileImporter().importPackagesOf(Approver.class);\n        for (String name : APPROVERS) {\n            String others = String.join(\"|\", APPROVERS.stream().filter(other -> !other.equals(name)).toList());\n            noClasses()\n                    .that().haveSimpleName(name)\n                    .should().dependOnClassesThat().haveNameMatching(\"dailygrind\\\\.expenses\\\\.(\" + others + \")\")\n                    .because(\"each approver only passes the expense on; ApprovalChain decides who comes next\")\n                    .check(classes);\n        }\n    }\n\n    @Test\n    @DisplayName(\"the approvers keep no mutable fields\")\n    void approversKeepNoMutableFields() {\n        for (String name : APPROVERS) {\n            for (Field field : approver(name).getDeclaredFields()) {\n                assertTrue(Modifier.isFinal(field.getModifiers()), \"Make \" + name + \".\" + field.getName() + \" final: one chain serves every expense\");\n            }\n        }\n    }\n\n    private static Class<?> approver(String name) {\n        try {\n            return Class.forName(\"dailygrind.expenses.\" + name);\n        } catch (ClassNotFoundException e) {\n            return fail(\"Create a class named \" + name + \" in the dailygrind.expenses package\");\n        }\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.expenses.Main",
+      "solutionStdout": "milk run ($38.00): Approved by the shift lead\ngrinder burrs ($29.00): Approved by the store manager\nespresso machine ($4500.00): Approved by the regional manager\nshop refit ($12000.00): Rejected: nobody can approve $12000.00\n",
+      "verified": true,
+      "starterFailures": 14,
+      "solutionTests": {
+        "total": 14,
+        "passed": 14
+      }
+    }
+  }
+}

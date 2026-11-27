@@ -1,0 +1,9 @@
+{
+  "mainClass": "loggerframework.Main",
+  "unchangedFiles": [
+    "loggerframework/model/Level.java",
+    "loggerframework/model/LogRecord.java",
+    "loggerframework/sink/Sink.java",
+    "loggerframework/format/Formatter.java"
+  ]
+}

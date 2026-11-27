@@ -1,0 +1,4 @@
+{
+  "mainClass": "meetingroomscheduler.Main",
+  "unchangedFiles": ["meetingroomscheduler/strategy/RoomSelector.java"]
+}

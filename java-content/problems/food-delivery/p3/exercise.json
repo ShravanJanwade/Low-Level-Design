@@ -1,0 +1,10 @@
+{
+  "mainClass": "fooddelivery.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 },
+  "unchangedFiles": [
+    "fooddelivery/model/Order.java",
+    "fooddelivery/model/DeliveryPartner.java",
+    "fooddelivery/service/OrderListener.java",
+    "fooddelivery/strategy/AssignmentStrategy.java"
+  ]
+}

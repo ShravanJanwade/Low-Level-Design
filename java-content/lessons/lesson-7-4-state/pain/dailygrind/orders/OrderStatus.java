@@ -1,0 +1,10 @@
+package dailygrind.orders;
+
+/** The stages a café order moves through. */
+public enum OrderStatus {
+    PLACED,
+    PAID,
+    READY,
+    COLLECTED,
+    CANCELLED
+}

@@ -1,0 +1,186 @@
+{
+  "units": {
+    "lessons/lesson-2-4-multiplicity/after": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Customer.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** A customer. In this design a customer holds no references to orders. */\npublic final class Customer {\n    private final String name;\n\n    public Customer(String name) {\n        this.name = Objects.requireNonNull(name, \"name\");\n    }\n\n    public String name() {\n        return name;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** An order, which knows its customer. The link is one-way: customers know nothing of orders. */\npublic final class Order {\n    private final String drink;\n    private final Customer customer;\n\n    public Order(String drink, Customer customer) {\n        this.drink = Objects.requireNonNull(drink, \"drink\");\n        this.customer = Objects.requireNonNull(customer, \"customer\");\n    }\n\n    public String drink() {\n        return drink;\n    }\n\n    public Customer customer() {\n        return customer;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderBook.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Every order the café has taken. It answers which orders belong to a customer. */\npublic final class OrderBook {\n    private final List<Order> orders = new ArrayList<>();\n\n    public Order place(String drink, Customer customer) {\n        Order order = new Order(drink, customer);\n        orders.add(order);\n        return order;\n    }\n\n    public List<Order> ordersOf(Customer customer) {\n        List<Order> found = new ArrayList<>();\n        for (Order order : orders) {\n            if (order.customer().equals(customer)) {\n                found.add(order);\n            }\n        }\n        return found;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderBookTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertSame;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"OrderBook\")\nclass OrderBookTest {\n    @Test\n    @DisplayName(\"finds a customer's orders by asking every order\")\n    void findsOrdersOfACustomer() {\n        Customer ana = new Customer(\"Ana\");\n        Customer ben = new Customer(\"Ben\");\n        OrderBook book = new OrderBook();\n        Order latte = book.place(\"latte\", ana);\n        book.place(\"mocha\", ben);\n        assertSame(ana, latte.customer());\n        assertEquals(List.of(latte), book.ordersOf(ana));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 1,
+        "passed": 1
+      }
+    },
+    "lessons/lesson-2-4-multiplicity/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Customer.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** A customer. In this design a customer holds no references to orders. */\npublic final class Customer {\n    private final String name;\n\n    public Customer(String name) {\n        this.name = Objects.requireNonNull(name, \"name\");\n    }\n\n    public String name() {\n        return name;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/MoveOrderTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertSame;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Moving an order\")\nclass MoveOrderTest {\n    @Test\n    @DisplayName(\"moves the order to the right customer with one change\")\n    void movesWithOneChange() {\n        Customer ana = new Customer(\"Ana\");\n        Customer ben = new Customer(\"Ben\");\n        OrderBook book = new OrderBook();\n        Order latte = book.place(\"latte\", ana);\n        latte.moveTo(ben);\n        assertSame(ben, latte.customer());\n        assertEquals(List.of(), book.ordersOf(ana));\n        assertEquals(List.of(latte), book.ordersOf(ben));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** An order, which knows its customer. The link is one-way: customers know nothing of orders. */\npublic final class Order {\n    private final String drink;\n    private Customer customer;\n\n    public Order(String drink, Customer customer) {\n        this.drink = Objects.requireNonNull(drink, \"drink\");\n        this.customer = Objects.requireNonNull(customer, \"customer\");\n    }\n\n    public String drink() {\n        return drink;\n    }\n\n    public Customer customer() {\n        return customer;\n    }\n\n    public void moveTo(Customer newCustomer) {\n        this.customer = Objects.requireNonNull(newCustomer, \"customer\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderBook.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Every order the café has taken. It answers which orders belong to a customer. */\npublic final class OrderBook {\n    private final List<Order> orders = new ArrayList<>();\n\n    public Order place(String drink, Customer customer) {\n        Order order = new Order(drink, customer);\n        orders.add(order);\n        return order;\n    }\n\n    public List<Order> ordersOf(Customer customer) {\n        List<Order> found = new ArrayList<>();\n        for (Order order : orders) {\n            if (order.customer().equals(customer)) {\n                found.add(order);\n            }\n        }\n        return found;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderBookTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertSame;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"OrderBook\")\nclass OrderBookTest {\n    @Test\n    @DisplayName(\"finds a customer's orders by asking every order\")\n    void findsOrdersOfACustomer() {\n        Customer ana = new Customer(\"Ana\");\n        Customer ben = new Customer(\"Ben\");\n        OrderBook book = new OrderBook();\n        Order latte = book.place(\"latte\", ana);\n        book.place(\"mocha\", ben);\n        assertSame(ana, latte.customer());\n        assertEquals(List.of(latte), book.ordersOf(ana));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-2-4-multiplicity/before": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Customer.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\n\n/** A customer, who keeps a list of every order they have placed. */\npublic final class Customer {\n    private final String name;\n    private final List<Order> orders = new ArrayList<>();\n\n    public Customer(String name) {\n        this.name = name;\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public void addOrder(Order order) {\n        orders.add(order);\n    }\n\n    public List<Order> orders() {\n        return Collections.unmodifiableList(orders);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\n/** An order, which knows the customer who placed it. */\npublic final class Order {\n    private final String drink;\n    private final Customer customer;\n\n    public Order(String drink, Customer customer) {\n        this.drink = drink;\n        this.customer = customer;\n    }\n\n    public String drink() {\n        return drink;\n    }\n\n    public Customer customer() {\n        return customer;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Till.java",
+          "source": "package dailygrind.orders;\n\n/** Takes orders at the counter, and links each order to its customer both ways. */\npublic final class Till {\n    public Order placeOrder(String drink, Customer customer) {\n        Order order = new Order(drink, customer);\n        customer.addOrder(order);\n        return order;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/TillTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertSame;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Till\")\nclass TillTest {\n    @Test\n    @DisplayName(\"links a new order to its customer, both ways\")\n    void linksBothWays() {\n        Customer ana = new Customer(\"Ana\");\n        Order latte = new Till().placeOrder(\"latte\", ana);\n        assertSame(ana, latte.customer());\n        assertEquals(List.of(latte), ana.orders());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 1,
+        "passed": 1
+      }
+    },
+    "lessons/lesson-2-4-multiplicity/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Customer.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\n\n/** A customer, who keeps a list of every order they have placed. */\npublic final class Customer {\n    private final String name;\n    private final List<Order> orders = new ArrayList<>();\n\n    public Customer(String name) {\n        this.name = name;\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public void addOrder(Order order) {\n        orders.add(order);\n    }\n\n    public void removeOrder(Order order) {\n        orders.remove(order);\n    }\n\n    public List<Order> orders() {\n        return Collections.unmodifiableList(orders);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/MoveOrderTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertSame;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Moving an order\")\nclass MoveOrderTest {\n    @Test\n    @DisplayName(\"moves the order to the right customer on both sides\")\n    void movesBothSides() {\n        Customer ana = new Customer(\"Ana\");\n        Customer ben = new Customer(\"Ben\");\n        Till till = new Till();\n        Order latte = till.placeOrder(\"latte\", ana);\n        till.moveOrder(latte, ben);\n        assertSame(ben, latte.customer());\n        assertEquals(List.of(), ana.orders());\n        assertEquals(List.of(latte), ben.orders());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\n/** An order, which knows the customer who placed it. */\npublic final class Order {\n    private final String drink;\n    private Customer customer;\n\n    public Order(String drink, Customer customer) {\n        this.drink = drink;\n        this.customer = customer;\n    }\n\n    public String drink() {\n        return drink;\n    }\n\n    public Customer customer() {\n        return customer;\n    }\n\n    public void setCustomer(Customer customer) {\n        this.customer = customer;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Till.java",
+          "source": "package dailygrind.orders;\n\n/** Takes orders at the counter, and links each order to its customer both ways. */\npublic final class Till {\n    public Order placeOrder(String drink, Customer customer) {\n        Order order = new Order(drink, customer);\n        customer.addOrder(order);\n        return order;\n    }\n\n    public void moveOrder(Order order, Customer newCustomer) {\n        order.customer().removeOrder(order);\n        order.setCustomer(newCustomer);\n        newCustomer.addOrder(order);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/TillTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertSame;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Till\")\nclass TillTest {\n    @Test\n    @DisplayName(\"links a new order to its customer, both ways\")\n    void linksBothWays() {\n        Customer ana = new Customer(\"Ana\");\n        Order latte = new Till().placeOrder(\"latte\", ana);\n        assertSame(ana, latte.customer());\n        assertEquals(List.of(latte), ana.orders());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-2-4-multiplicity/deeper-classic": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Drink.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** Drink written the classic way, as it would be before records (Java 16). */\npublic final class Drink {\n    private final String name;\n    private final long priceCents;\n\n    public Drink(String name, long priceCents) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.priceCents = priceCents;\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public long priceCents() {\n        return priceCents;\n    }\n\n    @Override\n    public boolean equals(Object other) {\n        if (this == other) {\n            return true;\n        }\n        if (!(other instanceof Drink)) {\n            return false;\n        }\n        Drink that = (Drink) other;\n        return priceCents == that.priceCents && name.equals(that.name);\n    }\n\n    @Override\n    public int hashCode() {\n        return Objects.hash(name, priceCents);\n    }\n\n    @Override\n    public String toString() {\n        return \"Drink[name=\" + name + \", priceCents=\" + priceCents + \"]\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-2-4-multiplicity/example": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Customer.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.Optional;\n\n/** A customer with zero or more favorite drinks and at most one loyalty card. */\npublic final class Customer {\n    private final String name;\n    private final List<Drink> favorites = new ArrayList<>();\n    private LoyaltyCard card;\n\n    public Customer(String name) {\n        this.name = Objects.requireNonNull(name, \"name\");\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public void addFavorite(Drink drink) {\n        favorites.add(Objects.requireNonNull(drink, \"drink\"));\n    }\n\n    public int favoriteCount() {\n        return favorites.size();\n    }\n\n    public LoyaltyCard issueCard() {\n        if (card != null) {\n            throw new IllegalStateException(name + \" already has a card\");\n        }\n        card = new LoyaltyCard(this);\n        return card;\n    }\n\n    public Optional<LoyaltyCard> card() {\n        return Optional.ofNullable(card);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Drink.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** A drink on the menu. A drink knows nothing about the orders that include it. */\npublic record Drink(String name, long priceCents) {\n    public Drink {\n        Objects.requireNonNull(name, \"name\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/LoyaltyCard.java",
+          "source": "package dailygrind.orders;\n\n/** A loyalty card. It always has exactly one owner, set when that customer issues it. */\npublic final class LoyaltyCard {\n    private final Customer owner;\n    private int stamps;\n\n    LoyaltyCard(Customer owner) {\n        this.owner = owner;\n    }\n\n    public Customer owner() {\n        return owner;\n    }\n\n    public void stamp() {\n        stamps++;\n    }\n\n    public int stamps() {\n        return stamps;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\n/** One customer, one card and two orders: every multiplicity from the diagram at work. */\npublic class Main {\n    public static void main(String[] args) {\n        Drink latte = new Drink(\"Latte\", 450);\n        Drink mocha = new Drink(\"Mocha\", 500);\n\n        Customer ana = new Customer(\"Ana\");\n        ana.addFavorite(latte);\n        LoyaltyCard card = ana.issueCard();\n        card.stamp();\n        System.out.println(\"Card owner: \" + card.owner().name() + \", stamps: \" + card.stamps());\n\n        Order named = Order.forCustomer(latte, ana);\n        named.add(mocha);\n        Order walkIn = Order.walkIn(mocha);\n        System.out.println(\"Named order: \" + named.drinkCount() + \" drinks for \" + nameOf(named));\n        System.out.println(\"Walk-in order: \" + walkIn.drinkCount() + \" drink for \" + nameOf(walkIn));\n        try {\n            walkIn.remove(mocha);\n        } catch (IllegalStateException e) {\n            System.out.println(\"Refused: \" + e.getMessage());\n        }\n    }\n\n    private static String nameOf(Order order) {\n        return order.customer().map(Customer::name).orElse(\"nobody\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.Optional;\n\n/** An order: one or more drinks, and a customer only if they gave a name. */\npublic final class Order {\n    private final List<Drink> drinks = new ArrayList<>();\n    private final Customer customer;\n\n    private Order(Drink first, Customer customer) {\n        drinks.add(Objects.requireNonNull(first, \"first\"));\n        this.customer = customer;\n    }\n\n    public static Order forCustomer(Drink first, Customer customer) {\n        return new Order(first, Objects.requireNonNull(customer, \"customer\"));\n    }\n\n    public static Order walkIn(Drink first) {\n        return new Order(first, null);\n    }\n\n    public void add(Drink drink) {\n        drinks.add(Objects.requireNonNull(drink, \"drink\"));\n    }\n\n    public void remove(Drink drink) {\n        if (drinks.size() == 1 && drinks.contains(drink)) {\n            throw new IllegalStateException(\"an order needs at least one drink\");\n        }\n        drinks.remove(drink);\n    }\n\n    public int drinkCount() {\n        return drinks.size();\n    }\n\n    public Optional<Customer> customer() {\n        return Optional.ofNullable(customer);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "Card owner: Ana, stamps: 1\nNamed order: 2 drinks for Ana\nWalk-in order: 1 drink for nobody\nRefused: an order needs at least one drink\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-2-4-multiplicity/pain": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Customer.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\n\n/** A customer, who keeps a list of every order they have placed. */\npublic final class Customer {\n    private final String name;\n    private final List<Order> orders = new ArrayList<>();\n\n    public Customer(String name) {\n        this.name = name;\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public void addOrder(Order order) {\n        orders.add(order);\n    }\n\n    public List<Order> orders() {\n        return Collections.unmodifiableList(orders);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\n/** Ana orders twice. The order knows Ana, and Ana's list knows the order. */\npublic class Main {\n    public static void main(String[] args) {\n        Customer ana = new Customer(\"Ana\");\n        Till till = new Till();\n        Order latte = till.placeOrder(\"latte\", ana);\n        till.placeOrder(\"mocha\", ana);\n        System.out.println(latte.drink() + \" belongs to \" + latte.customer().name());\n        System.out.println(ana.name() + \" has \" + ana.orders().size() + \" orders\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\n/** An order, which knows the customer who placed it. */\npublic final class Order {\n    private final String drink;\n    private final Customer customer;\n\n    public Order(String drink, Customer customer) {\n        this.drink = drink;\n        this.customer = customer;\n    }\n\n    public String drink() {\n        return drink;\n    }\n\n    public Customer customer() {\n        return customer;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Till.java",
+          "source": "package dailygrind.orders;\n\n/** Takes orders at the counter, and links each order to its customer both ways. */\npublic final class Till {\n    public Order placeOrder(String drink, Customer customer) {\n        Order order = new Order(drink, customer);\n        customer.addOrder(order);\n        return order;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "latte belongs to Ana\nAna has 2 orders\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

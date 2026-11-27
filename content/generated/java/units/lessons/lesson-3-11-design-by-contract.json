@@ -1,0 +1,184 @@
+{
+  "units": {
+    "lessons/lesson-3-11-design-by-contract/after": {
+      "files": [
+        {
+          "path": "dailygrind/ordering/Kiosk.java",
+          "source": "package dailygrind.ordering;\n\n/** The self-service kiosk. It passes what the customer typed to the order, which checks it. */\npublic final class Kiosk {\n    public Order orderLattes(String typedName, int cups) {\n        return new Order(typedName, cups);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/MobileApp.java",
+          "source": "package dailygrind.ordering;\n\n/** The mobile app. The name comes from the customer's account; the order checks it. */\npublic final class MobileApp {\n    public Order orderLattes(String accountName, int cups) {\n        return new Order(accountName, cups);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Order.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.Objects;\n\n/**\n * A latte order that guards its own contract.\n *\n * <p>Invariant: a named customer, at least one cup, and once paid, always paid.\n */\npublic final class Order {\n    private static final long LATTE_CENTS = 450;\n\n    private final String customer;\n    private final int cups;\n    private boolean paid;\n\n    /** Requires a named customer and at least one cup. */\n    public Order(String customer, int cups) {\n        this.customer = Objects.requireNonNull(customer, \"customer\");\n        if (customer.isBlank()) {\n            throw new IllegalArgumentException(\"customer must have a name\");\n        }\n        if (cups < 1) {\n            throw new IllegalArgumentException(\"cups must be at least 1, was \" + cups);\n        }\n        this.cups = cups;\n    }\n\n    public long totalCents() {\n        return cups * LATTE_CENTS;\n    }\n\n    /**\n     * Requires an unpaid order and at least the total. Ensures the order is paid and returns the\n     * change, which is never negative.\n     */\n    public long pay(long tenderedCents) {\n        if (paid) {\n            throw new IllegalStateException(\"this order is already paid\");\n        }\n        long total = totalCents();\n        if (tenderedCents < total) {\n            throw new IllegalArgumentException(\"short by \" + (total - tenderedCents) + \" cents\");\n        }\n        paid = true;\n        return tenderedCents - total;\n    }\n\n    public String customer() {\n        return customer;\n    }\n\n    public int cups() {\n        return cups;\n    }\n\n    public boolean isPaid() {\n        return paid;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/OrderTest.java",
+          "source": "package dailygrind.ordering;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Latte orders\")\nclass OrderTest {\n    @Test\n    @DisplayName(\"an order totals its cups\")\n    void totalsItsCups() {\n        assertEquals(900, new Kiosk().orderLattes(\"Ana\", 2).totalCents());\n    }\n\n    @Test\n    @DisplayName(\"paying returns the change\")\n    void payingReturnsChange() {\n        assertEquals(100, new MobileApp().orderLattes(\"Ben\", 2).pay(1_000));\n    }\n\n    @Test\n    @DisplayName(\"the kiosk refuses an order with no cups\")\n    void kioskRefusesNoCups() {\n        assertThrows(IllegalArgumentException.class, () -> new Kiosk().orderLattes(\"Ana\", 0));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/PhoneDesk.java",
+          "source": "package dailygrind.ordering;\n\n/** The phone desk, where a barista types in orders during a call. The order checks them. */\npublic final class PhoneDesk {\n    public Order orderLattes(String callerName, int cups) {\n        return new Order(callerName, cups);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-3-11-design-by-contract/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/ordering/CupLimitTest.java",
+          "source": "package dailygrind.ordering;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"At most 20 cups per order\")\nclass CupLimitTest {\n    @Test\n    @DisplayName(\"every channel refuses 21 cups\")\n    void everyChannelRefusesTwentyOne() {\n        assertThrows(IllegalArgumentException.class, () -> new Kiosk().orderLattes(\"Ana\", 21));\n        assertThrows(IllegalArgumentException.class, () -> new MobileApp().orderLattes(\"Ana\", 21));\n        assertThrows(IllegalArgumentException.class, () -> new PhoneDesk().orderLattes(\"Ana\", 21));\n    }\n\n    @Test\n    @DisplayName(\"20 cups is still fine\")\n    void twentyIsFine() {\n        assertEquals(9_000, new PhoneDesk().orderLattes(\"Ana\", 20).totalCents());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Kiosk.java",
+          "source": "package dailygrind.ordering;\n\n/** The self-service kiosk. It passes what the customer typed to the order, which checks it. */\npublic final class Kiosk {\n    public Order orderLattes(String typedName, int cups) {\n        return new Order(typedName, cups);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/MobileApp.java",
+          "source": "package dailygrind.ordering;\n\n/** The mobile app. The name comes from the customer's account; the order checks it. */\npublic final class MobileApp {\n    public Order orderLattes(String accountName, int cups) {\n        return new Order(accountName, cups);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Order.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.Objects;\n\n/**\n * A latte order that guards its own contract.\n *\n * <p>Invariant: a named customer, 1 to 20 cups, and once paid, always paid.\n */\npublic final class Order {\n    private static final long LATTE_CENTS = 450;\n    private static final int MAX_CUPS = 20;\n\n    private final String customer;\n    private final int cups;\n    private boolean paid;\n\n    /** Requires a named customer and 1 to 20 cups. */\n    public Order(String customer, int cups) {\n        this.customer = Objects.requireNonNull(customer, \"customer\");\n        if (customer.isBlank()) {\n            throw new IllegalArgumentException(\"customer must have a name\");\n        }\n        if (cups < 1 || cups > MAX_CUPS) {\n            throw new IllegalArgumentException(\"cups must be 1 to \" + MAX_CUPS + \", was \" + cups);\n        }\n        this.cups = cups;\n    }\n\n    public long totalCents() {\n        return cups * LATTE_CENTS;\n    }\n\n    /**\n     * Requires an unpaid order and at least the total. Ensures the order is paid and returns the\n     * change, which is never negative.\n     */\n    public long pay(long tenderedCents) {\n        if (paid) {\n            throw new IllegalStateException(\"this order is already paid\");\n        }\n        long total = totalCents();\n        if (tenderedCents < total) {\n            throw new IllegalArgumentException(\"short by \" + (total - tenderedCents) + \" cents\");\n        }\n        paid = true;\n        return tenderedCents - total;\n    }\n\n    public String customer() {\n        return customer;\n    }\n\n    public int cups() {\n        return cups;\n    }\n\n    public boolean isPaid() {\n        return paid;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/OrderTest.java",
+          "source": "package dailygrind.ordering;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Latte orders\")\nclass OrderTest {\n    @Test\n    @DisplayName(\"an order totals its cups\")\n    void totalsItsCups() {\n        assertEquals(900, new Kiosk().orderLattes(\"Ana\", 2).totalCents());\n    }\n\n    @Test\n    @DisplayName(\"paying returns the change\")\n    void payingReturnsChange() {\n        assertEquals(100, new MobileApp().orderLattes(\"Ben\", 2).pay(1_000));\n    }\n\n    @Test\n    @DisplayName(\"the kiosk refuses an order with no cups\")\n    void kioskRefusesNoCups() {\n        assertThrows(IllegalArgumentException.class, () -> new Kiosk().orderLattes(\"Ana\", 0));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/PhoneDesk.java",
+          "source": "package dailygrind.ordering;\n\n/** The phone desk, where a barista types in orders during a call. The order checks them. */\npublic final class PhoneDesk {\n    public Order orderLattes(String callerName, int cups) {\n        return new Order(callerName, cups);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-3-11-design-by-contract/before": {
+      "files": [
+        {
+          "path": "dailygrind/ordering/Kiosk.java",
+          "source": "package dailygrind.ordering;\n\n/** The self-service kiosk. It checks what the customer typed before it builds an order. */\npublic class Kiosk {\n    public Order orderLattes(String typedName, int cups) {\n        if (typedName == null || typedName.isBlank()) {\n            throw new IllegalArgumentException(\"Type your name\");\n        }\n        if (cups < 1) {\n            throw new IllegalArgumentException(\"Order at least one cup\");\n        }\n        return new Order(typedName, cups);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/MobileApp.java",
+          "source": "package dailygrind.ordering;\n\n/** The mobile app. It checks the cup count; the name comes from the customer's account. */\npublic class MobileApp {\n    public Order orderLattes(String accountName, int cups) {\n        if (cups < 1) {\n            throw new IllegalArgumentException(\"Order at least one cup\");\n        }\n        return new Order(accountName, cups);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Order.java",
+          "source": "package dailygrind.ordering;\n\n/** A latte order. It trusts whatever its callers hand it. */\npublic class Order {\n    private static final long LATTE_CENTS = 450;\n\n    private final String customer;\n    private final int cups;\n    private boolean paid;\n\n    public Order(String customer, int cups) {\n        this.customer = customer;\n        this.cups = cups;\n    }\n\n    public long totalCents() {\n        return cups * LATTE_CENTS;\n    }\n\n    /** Takes payment and returns the change. */\n    public long pay(long tenderedCents) {\n        paid = true;\n        return tenderedCents - totalCents();\n    }\n\n    public String customer() {\n        return customer;\n    }\n\n    public int cups() {\n        return cups;\n    }\n\n    public boolean isPaid() {\n        return paid;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/OrderTest.java",
+          "source": "package dailygrind.ordering;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Latte orders\")\nclass OrderTest {\n    @Test\n    @DisplayName(\"an order totals its cups\")\n    void totalsItsCups() {\n        assertEquals(900, new Kiosk().orderLattes(\"Ana\", 2).totalCents());\n    }\n\n    @Test\n    @DisplayName(\"paying returns the change\")\n    void payingReturnsChange() {\n        assertEquals(100, new MobileApp().orderLattes(\"Ben\", 2).pay(1_000));\n    }\n\n    @Test\n    @DisplayName(\"the kiosk refuses an order with no cups\")\n    void kioskRefusesNoCups() {\n        assertThrows(IllegalArgumentException.class, () -> new Kiosk().orderLattes(\"Ana\", 0));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/PhoneDesk.java",
+          "source": "package dailygrind.ordering;\n\n/** The phone desk, where a barista types in orders during a call. It checks nothing. */\npublic class PhoneDesk {\n    public Order orderLattes(String callerName, int cups) {\n        return new Order(callerName, cups);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-3-11-design-by-contract/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/ordering/CupLimitTest.java",
+          "source": "package dailygrind.ordering;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"At most 20 cups per order\")\nclass CupLimitTest {\n    @Test\n    @DisplayName(\"every channel refuses 21 cups\")\n    void everyChannelRefusesTwentyOne() {\n        assertThrows(IllegalArgumentException.class, () -> new Kiosk().orderLattes(\"Ana\", 21));\n        assertThrows(IllegalArgumentException.class, () -> new MobileApp().orderLattes(\"Ana\", 21));\n        assertThrows(IllegalArgumentException.class, () -> new PhoneDesk().orderLattes(\"Ana\", 21));\n    }\n\n    @Test\n    @DisplayName(\"20 cups is still fine\")\n    void twentyIsFine() {\n        assertEquals(9_000, new PhoneDesk().orderLattes(\"Ana\", 20).totalCents());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Kiosk.java",
+          "source": "package dailygrind.ordering;\n\n/** The self-service kiosk. It checks what the customer typed before it builds an order. */\npublic class Kiosk {\n    public Order orderLattes(String typedName, int cups) {\n        if (typedName == null || typedName.isBlank()) {\n            throw new IllegalArgumentException(\"Type your name\");\n        }\n        if (cups < 1) {\n            throw new IllegalArgumentException(\"Order at least one cup\");\n        }\n        if (cups > 20) {\n            throw new IllegalArgumentException(\"At most 20 cups per order\");\n        }\n        return new Order(typedName, cups);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/MobileApp.java",
+          "source": "package dailygrind.ordering;\n\n/** The mobile app. It checks the cup count; the name comes from the customer's account. */\npublic class MobileApp {\n    public Order orderLattes(String accountName, int cups) {\n        if (cups < 1) {\n            throw new IllegalArgumentException(\"Order at least one cup\");\n        }\n        if (cups > 20) {\n            throw new IllegalArgumentException(\"At most 20 cups per order\");\n        }\n        return new Order(accountName, cups);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Order.java",
+          "source": "package dailygrind.ordering;\n\n/** A latte order. It trusts whatever its callers hand it. */\npublic class Order {\n    private static final long LATTE_CENTS = 450;\n\n    private final String customer;\n    private final int cups;\n    private boolean paid;\n\n    public Order(String customer, int cups) {\n        this.customer = customer;\n        this.cups = cups;\n    }\n\n    public long totalCents() {\n        return cups * LATTE_CENTS;\n    }\n\n    /** Takes payment and returns the change. */\n    public long pay(long tenderedCents) {\n        paid = true;\n        return tenderedCents - totalCents();\n    }\n\n    public String customer() {\n        return customer;\n    }\n\n    public int cups() {\n        return cups;\n    }\n\n    public boolean isPaid() {\n        return paid;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/OrderTest.java",
+          "source": "package dailygrind.ordering;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Latte orders\")\nclass OrderTest {\n    @Test\n    @DisplayName(\"an order totals its cups\")\n    void totalsItsCups() {\n        assertEquals(900, new Kiosk().orderLattes(\"Ana\", 2).totalCents());\n    }\n\n    @Test\n    @DisplayName(\"paying returns the change\")\n    void payingReturnsChange() {\n        assertEquals(100, new MobileApp().orderLattes(\"Ben\", 2).pay(1_000));\n    }\n\n    @Test\n    @DisplayName(\"the kiosk refuses an order with no cups\")\n    void kioskRefusesNoCups() {\n        assertThrows(IllegalArgumentException.class, () -> new Kiosk().orderLattes(\"Ana\", 0));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/PhoneDesk.java",
+          "source": "package dailygrind.ordering;\n\n/** The phone desk, where a barista types in orders during a call. It checks nothing. */\npublic class PhoneDesk {\n    public Order orderLattes(String callerName, int cups) {\n        if (cups > 20) {\n            throw new IllegalArgumentException(\"At most 20 cups per order\");\n        }\n        return new Order(callerName, cups);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-3-11-design-by-contract/example": {
+      "files": [
+        {
+          "path": "dailygrind/ordering/Kiosk.java",
+          "source": "package dailygrind.ordering;\n\n/** The self-service kiosk. It passes what the customer typed to the order, which checks it. */\npublic final class Kiosk {\n    public Order orderLattes(String typedName, int cups) {\n        return new Order(typedName, cups);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Main.java",
+          "source": "package dailygrind.ordering;\n\n/** One good order, then four broken calls, each refused at the door with a clear message. */\npublic class Main {\n    public static void main(String[] args) {\n        Order latte = new Kiosk().orderLattes(\"Ben\", 1);\n        System.out.println(\"change from 500: \" + latte.pay(500) + \" cents\");\n\n        attempt(\"a phone typo\", () -> new Order(\"Ana\", -2));\n        attempt(\"a missing name\", () -> new Order(null, 1));\n        attempt(\"paying short\", () -> new Order(\"Cy\", 1).pay(400));\n        attempt(\"paying twice\", () -> latte.pay(500));\n    }\n\n    private static void attempt(String what, Runnable call) {\n        try {\n            call.run();\n            System.out.println(what + \": accepted\");\n        } catch (IllegalArgumentException | IllegalStateException | NullPointerException e) {\n            System.out.println(what + \": \" + e.getClass().getSimpleName() + \", \" + e.getMessage());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Order.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.Objects;\n\n/**\n * A latte order that guards its own contract.\n *\n * <p>Invariant: a named customer, at least one cup, and once paid, always paid.\n */\npublic final class Order {\n    private static final long LATTE_CENTS = 450;\n\n    private final String customer;\n    private final int cups;\n    private boolean paid;\n\n    /** Requires a named customer and at least one cup. */\n    public Order(String customer, int cups) {\n        this.customer = Objects.requireNonNull(customer, \"customer\");\n        if (customer.isBlank()) {\n            throw new IllegalArgumentException(\"customer must have a name\");\n        }\n        if (cups < 1) {\n            throw new IllegalArgumentException(\"cups must be at least 1, was \" + cups);\n        }\n        this.cups = cups;\n    }\n\n    public long totalCents() {\n        return cups * LATTE_CENTS;\n    }\n\n    /**\n     * Requires an unpaid order and at least the total. Ensures the order is paid and returns the\n     * change, which is never negative.\n     */\n    public long pay(long tenderedCents) {\n        if (paid) {\n            throw new IllegalStateException(\"this order is already paid\");\n        }\n        long total = totalCents();\n        if (tenderedCents < total) {\n            throw new IllegalArgumentException(\"short by \" + (total - tenderedCents) + \" cents\");\n        }\n        paid = true;\n        return tenderedCents - total;\n    }\n\n    public String customer() {\n        return customer;\n    }\n\n    public int cups() {\n        return cups;\n    }\n\n    public boolean isPaid() {\n        return paid;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.ordering.Main",
+      "stdout": "change from 500: 50 cents\na phone typo: IllegalArgumentException, cups must be at least 1, was -2\na missing name: NullPointerException, customer\npaying short: IllegalArgumentException, short by 50 cents\npaying twice: IllegalStateException, this order is already paid\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-3-11-design-by-contract/pain": {
+      "files": [
+        {
+          "path": "dailygrind/ordering/Kiosk.java",
+          "source": "package dailygrind.ordering;\n\n/** The self-service kiosk. It checks what the customer typed before it builds an order. */\npublic class Kiosk {\n    public Order orderLattes(String typedName, int cups) {\n        if (typedName == null || typedName.isBlank()) {\n            throw new IllegalArgumentException(\"Type your name\");\n        }\n        if (cups < 1) {\n            throw new IllegalArgumentException(\"Order at least one cup\");\n        }\n        return new Order(typedName, cups);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Main.java",
+          "source": "package dailygrind.ordering;\n\n/** A phone order with a typo, and a payment that comes up short: nothing stops either one. */\npublic class Main {\n    public static void main(String[] args) {\n        Order typo = new PhoneDesk().orderLattes(\"Ana\", -2);\n        System.out.println(\"phone order: \" + typo.cups() + \" cups, total \" + typo.totalCents() + \" cents\");\n\n        Order latte = new MobileApp().orderLattes(\"Ben\", 1);\n        System.out.println(\"paid 400 for a 450 latte, change: \" + latte.pay(400) + \" cents\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/MobileApp.java",
+          "source": "package dailygrind.ordering;\n\n/** The mobile app. It checks the cup count; the name comes from the customer's account. */\npublic class MobileApp {\n    public Order orderLattes(String accountName, int cups) {\n        if (cups < 1) {\n            throw new IllegalArgumentException(\"Order at least one cup\");\n        }\n        return new Order(accountName, cups);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Order.java",
+          "source": "package dailygrind.ordering;\n\n/** A latte order. It trusts whatever its callers hand it. */\npublic class Order {\n    private static final long LATTE_CENTS = 450;\n\n    private final String customer;\n    private final int cups;\n    private boolean paid;\n\n    public Order(String customer, int cups) {\n        this.customer = customer;\n        this.cups = cups;\n    }\n\n    public long totalCents() {\n        return cups * LATTE_CENTS;\n    }\n\n    /** Takes payment and returns the change. */\n    public long pay(long tenderedCents) {\n        paid = true;\n        return tenderedCents - totalCents();\n    }\n\n    public String customer() {\n        return customer;\n    }\n\n    public int cups() {\n        return cups;\n    }\n\n    public boolean isPaid() {\n        return paid;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/PhoneDesk.java",
+          "source": "package dailygrind.ordering;\n\n/** The phone desk, where a barista types in orders during a call. It checks nothing. */\npublic class PhoneDesk {\n    public Order orderLattes(String callerName, int cups) {\n        return new Order(callerName, cups);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.ordering.Main",
+      "stdout": "phone order: -2 cups, total -900 cents\npaid 400 for a 450 latte, change: -50 cents\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

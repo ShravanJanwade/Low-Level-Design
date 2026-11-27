@@ -1,0 +1,12 @@
+{
+  "mainClass": "eventbus.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 },
+  "unchangedFiles": [
+    "eventbus/bus/Subscription.java",
+    "eventbus/bus/RetryPolicy.java",
+    "eventbus/bus/DeadLetter.java",
+    "eventbus/events/OrderEvent.java",
+    "eventbus/events/OrderPlaced.java",
+    "eventbus/events/PaymentFailed.java"
+  ]
+}

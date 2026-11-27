@@ -1,0 +1,14 @@
+{
+  "mainClass": "atm.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 },
+  "unchangedFiles": [
+    "atm/ManualClock.java",
+    "atm/bank/Bank.java",
+    "atm/bank/InsufficientFundsException.java",
+    "atm/bank/DailyLimitExceededException.java",
+    "atm/machine/AtmStatus.java",
+    "atm/machine/Denomination.java",
+    "atm/machine/Banknotes.java",
+    "atm/machine/CannotDispenseException.java"
+  ]
+}

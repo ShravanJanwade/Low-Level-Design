@@ -1,0 +1,732 @@
+{
+  "sequences": [
+    {
+      "problemId": "atm",
+      "problemTitle": "ATM",
+      "caption": "",
+      "steps": [
+        "customer calls atm.withdraw(8_000)",
+        "atm calls state.withdraw(atm, 8_000)",
+        "state calls atm.payOut(\"4000-0001\", 8_000)",
+        "atm calls cash.plan(8_000)",
+        "atm gets back 1 x $50, 1 x $20, 1 x $10 from cash",
+        "atm calls bank.withdraw(\"4000-0001\", 8_000)",
+        "bank calls account.withdraw(8_000)",
+        "account returns to bank",
+        "bank returns to atm",
+        "atm calls cash.dispense(notes)"
+      ]
+    },
+    {
+      "problemId": "bounded-blocking-queue",
+      "problemTitle": "Bounded blocking queue",
+      "caption": "",
+      "steps": [
+        "barista thread calls orders.take()",
+        "orders calls notEmpty.await()",
+        "cashier thread calls orders.put(order 7)",
+        "orders calls notEmpty.signal()",
+        "orders returns to cashier thread",
+        "orders gets back barista wakes from notEmpty",
+        "barista thread gets back order 7 from orders"
+      ]
+    },
+    {
+      "problemId": "car-rental",
+      "problemTitle": "Car rental",
+      "caption": "",
+      "steps": [
+        "clerk calls rentals.returnCar(\"R2\")",
+        "rentals calls pricing.priceCents(SUV, 2nd to 5th)",
+        "rentals gets back 27000 from pricing",
+        "rentals creates base: new RentalCharge(\"SUV rental\", 27000)",
+        "rentals creates insurance: new AddOnCharge(base, INSURANCE, 3)",
+        "rentals calls pricing.priceCents(SUV, 5th to 6th)",
+        "rentals gets back 9000 from pricing",
+        "rentals creates late: new LateReturnFee(insurance, 9000)",
+        "rentals calls late.lines()",
+        "rentals gets back rental, insurance, late return from late",
+        "clerk gets back receipt: $450.00 from rentals"
+      ]
+    },
+    {
+      "problemId": "chess",
+      "problemTitle": "Chess",
+      "caption": "",
+      "steps": [
+        "white player calls game.move(\"h5\", \"f7\")",
+        "game calls Rules.legalTargets(board, h5)",
+        "game gets back {..., f7, ...} from Rules",
+        "game creates command: new MoveCommand(board, h5, f7)",
+        "game calls command.execute()",
+        "command calls board.place(f7, queen)",
+        "game calls Rules.statusFor(board, BLACK)",
+        "game gets back CHECKMATE from Rules",
+        "game calls MoveNotation.of(command, [], CHECKMATE)",
+        "game gets back \"Qxf7#\" from MoveNotation"
+      ]
+    },
+    {
+      "problemId": "coffee-machine",
+      "problemTitle": "Coffee machine (Daily Grind)",
+      "caption": "",
+      "steps": [
+        "barista calls machine.brew(drink)",
+        "machine calls drink.ingredients()",
+        "machine gets back COFFEE 27, WATER 30, MILK 150 from drink",
+        "machine calls inventory.shortfall(needs)",
+        "machine gets back {} from inventory",
+        "machine calls inventory.take(needs)",
+        "machine calls panel.onLowStock(COFFEE, 39, 50)",
+        "barista gets back Cup(Latte + extra shot, 410) from machine"
+      ]
+    },
+    {
+      "problemId": "connection-pool",
+      "problemTitle": "Connection pool",
+      "caption": "",
+      "steps": [
+        "report job calls pool.acquire()",
+        "pool calls permits.acquire()",
+        "pool calls db-1.isValid()",
+        "pool creates handle: new PooledConnection(db-1)",
+        "report job gets back handle from pool",
+        "report job calls handle.query(\"SELECT total FROM sales\")",
+        "handle calls db-1.query(...)",
+        "handle gets back result from db-1",
+        "report job calls handle.close()",
+        "handle calls pool.giveBack(db-1)"
+      ]
+    },
+    {
+      "problemId": "digital-wallet",
+      "problemTitle": "Digital wallet",
+      "caption": "",
+      "steps": [
+        "Ben's phone calls wallet.transfer(\"pay-1\", A2, A1, 500)",
+        "wallet calls transfersByKey.computeIfAbsent(\"pay-1\", ...)",
+        "wallet calls A1.lock A1",
+        "wallet calls A2.lock A2",
+        "wallet calls A2.debit(500)",
+        "wallet calls A1.credit(500)",
+        "wallet calls log.append(T7)",
+        "Ben's phone gets back T7 from wallet"
+      ]
+    },
+    {
+      "problemId": "elevator-system",
+      "problemTitle": "Elevator system",
+      "caption": "",
+      "steps": [
+        "panel on floor 6 calls building.call(6, UP)",
+        "building calls b.status()",
+        "building gets back CarStatus(B, 8, NONE, 0) from b",
+        "building calls dispatch.choose(6 UP, statuses)",
+        "building gets back B from dispatch",
+        "building calls b.request(6)",
+        "panel on floor 6 gets back B from building"
+      ]
+    },
+    {
+      "problemId": "food-delivery",
+      "problemTitle": "Food delivery",
+      "caption": "",
+      "steps": [
+        "restaurant app calls app.accept(\"O1\")",
+        "app calls tracker.orderChanged(O1 ACCEPTED)",
+        "restaurant app calls app.assignPartner(\"O1\")",
+        "app calls dispatcher.assign(O1, Spice Route)",
+        "dispatcher calls strategy.choose(O1, Spice Route, free)",
+        "dispatcher gets back kiran from strategy",
+        "app gets back kiran from dispatcher",
+        "app calls tracker.orderChanged(O1 with kiran)",
+        "restaurant app gets back O1, carried by kiran from app"
+      ]
+    },
+    {
+      "problemId": "hit-counter",
+      "problemTitle": "Hit counter",
+      "caption": "A hit on a new key when the counter is full: forget the key hit least recently, give the new key a window, and count the hit in it and in the total.",
+      "steps": [
+        "main calls counter.hit(\"/help\")",
+        "counter calls byKey.remove(\"/help\")",
+        "counter gets back null from byKey",
+        "counter calls byKey.remove(\"/login\")",
+        "counter creates help: new HitCounter(clock)",
+        "counter calls byKey.put(\"/help\", help)",
+        "counter calls help.hit()",
+        "help calls clock.instant()",
+        "help gets back 09:00:00 from clock",
+        "counter calls all.hit()",
+        "counter returns to main"
+      ]
+    },
+    {
+      "problemId": "hotel-booking",
+      "problemTitle": "Hotel booking",
+      "caption": "",
+      "steps": [
+        "front desk calls hotel.book(\"Asha\", SINGLE, 24th to 27th)",
+        "hotel calls clock.today?",
+        "hotel gets back 2026-12-01 from clock",
+        "hotel calls pricing.priceCents(SINGLE, stay)",
+        "hotel gets back 24000 from pricing",
+        "hotel creates b1: new Booking(\"B1\", \"Asha\", SINGLE, stay, 24000)",
+        "front desk gets back B1 from hotel"
+      ]
+    },
+    {
+      "problemId": "http-router-with-middleware",
+      "problemTitle": "HTTP router with middleware",
+      "caption": "",
+      "steps": [
+        "client calls router.handle(GET /users/42)",
+        "router calls logging.handle(request, next)",
+        "logging calls apiKey.next.proceed(request)",
+        "apiKey calls router.next.proceed(request)",
+        "router calls root.match([users, 42], handles GET)",
+        "router gets back the users/:id node, id = 42 from root",
+        "router calls users/.handle(request with id = 42)",
+        "router gets back 200 user 42 from users/",
+        "apiKey gets back 200 user 42 from router",
+        "logging gets back 200 user 42 from apiKey",
+        "client gets back 200 user 42 from logging"
+      ]
+    },
+    {
+      "problemId": "in-memory-database",
+      "problemTitle": "In-memory database",
+      "caption": "",
+      "steps": [
+        "demo calls db.select(query)",
+        "db calls users.select(query)",
+        "users calls cityIndex.rowIds(\"Pune\")",
+        "users gets back {1, 3} from cityIndex",
+        "users creates result: new QueryResult([Chen], 2)",
+        "db gets back result from users",
+        "demo gets back [Chen], 2 rows scanned from db"
+      ]
+    },
+    {
+      "problemId": "in-memory-file-system",
+      "problemTitle": "In-memory file system",
+      "caption": "",
+      "steps": [
+        "caller calls fs.find(\"/docs\", hasExtension(\"txt\"))",
+        "fs creates finder: new FindVisitor(rule)",
+        "fs calls docs.accept(/docs, finder)",
+        "docs calls finder.visitDirectory(/docs, docs)",
+        "docs gets back true from finder",
+        "docs calls notes.accept(/docs/notes.txt, finder)",
+        "notes calls finder.visitFile(/docs/notes.txt, notes)",
+        "finder calls rule.matches(FileInfo)",
+        "finder gets back true from rule",
+        "caller gets back [/docs/notes.txt] from fs"
+      ]
+    },
+    {
+      "problemId": "in-memory-pub-sub",
+      "problemTitle": "In-memory pub-sub",
+      "caption": "",
+      "steps": [
+        "orders service calls broker.publish(\"orders\", \"eve\", \"paid\")",
+        "broker calls orders-2.append(orders, 2, eve, paid, clock)",
+        "broker gets back orders-2@2 from orders-2",
+        "billing calls offsets.position(billing, orders, 2)",
+        "billing gets back 2 from offsets",
+        "billing calls orders-2.read(2, 10)",
+        "billing gets back [orders-2@2] from orders-2",
+        "billing calls offsets.save(billing, orders, 2, 3)"
+      ]
+    },
+    {
+      "problemId": "in-process-event-bus",
+      "problemTitle": "In-process event bus",
+      "caption": "",
+      "steps": [
+        "checkout calls bus.publish(OrderPlaced A-17)",
+        "bus calls mailer's lane.submit(delivery)",
+        "mailer's lane calls pool.execute(drain) without waiting",
+        "bus returns to checkout",
+        "pool calls mailer's lane.drain()",
+        "mailer's lane calls bus.deliver(mailer, A-17)",
+        "bus calls mailer handler.accept(A-17)",
+        "bus calls mailer handler.accept(A-17)",
+        "bus returns to mailer's lane"
+      ]
+    },
+    {
+      "problemId": "key-value-store-with-transactions",
+      "problemTitle": "Key-value store with transactions",
+      "caption": "A transaction that changes one key and rolls back: save the old entry once, then put it back.",
+      "steps": [
+        "main calls store.begin()",
+        "store creates tx: new Transaction()",
+        "main calls store.set(\"ana\", \"2\")",
+        "store calls tx.rememberReplaced(\"ana\", Entry(1))",
+        "store calls entries.put(\"ana\", Entry(2))",
+        "store returns to main",
+        "main calls store.rollback()",
+        "store calls tx.undo(entries)",
+        "tx calls entries.put(\"ana\", Entry(1))",
+        "store returns to main"
+      ]
+    },
+    {
+      "problemId": "lfu-cache",
+      "problemTitle": "LFU cache",
+      "caption": "A put into a full cache: the cache asks its policy for a key, the policy takes the first key of its lowest bucket, and the cache makes room.",
+      "steps": [
+        "main calls pages.put(\"/search\", \"Results\")",
+        "pages calls values.containsKey(\"/search\")",
+        "pages gets back false from values",
+        "pages calls policy.evict()",
+        "policy calls twice.iterator().next()",
+        "policy gets back \"/cart\" from twice",
+        "pages gets back \"/cart\" from policy",
+        "pages calls values.remove(\"/cart\")",
+        "pages calls values.put(\"/search\", \"Results\")",
+        "pages calls policy.keyAdded(\"/search\")",
+        "pages returns to main"
+      ]
+    },
+    {
+      "problemId": "library-management",
+      "problemTitle": "Library management",
+      "caption": "",
+      "steps": [
+        "front desk calls library.giveBack(\"B1\")",
+        "library calls board.bookReady(Bo, Effective Java)",
+        "board returns to library",
+        "library calls fines.fineCents(loan, Apr 25)",
+        "fines calls perDay.fineCents(loan, Apr 25)",
+        "fines gets back 1000 from perDay",
+        "library gets back 500 from fines",
+        "front desk gets back receipt, fine 500 from library"
+      ]
+    },
+    {
+      "problemId": "logger-framework",
+      "problemTitle": "Logger framework",
+      "caption": "",
+      "steps": [
+        "till-1 calls checkout.info(\"Till 1 order 1\")",
+        "checkout calls gate.handle(record)",
+        "gate calls text.handle(record)",
+        "text calls async.write(line)",
+        "text gets back queued from async",
+        "log-writer thread calls async.take()",
+        "log-writer thread calls memory.write(line)",
+        "till-1 calls async.close()"
+      ]
+    },
+    {
+      "problemId": "lru-cache",
+      "problemTitle": "LRU cache",
+      "caption": "A put into a full cache: one lookup, one eviction from the tail, one insert at the front, then the listener.",
+      "steps": [
+        "main calls cache.put(3, \"Chen\")",
+        "cache calls index.get(3)",
+        "cache gets back null from index",
+        "cache calls recency.last()",
+        "cache gets back node 1 from recency",
+        "cache calls index.remove(1)",
+        "cache calls recency.unlink(node 1)",
+        "cache calls index.put(3, node 3)",
+        "cache calls recency.addFirst(node 3)",
+        "cache calls listener.onEviction(1, \"Ana\", CAPACITY)",
+        "listener returns to cache",
+        "cache returns to main"
+      ]
+    },
+    {
+      "problemId": "meeting-room-scheduler",
+      "problemTitle": "Meeting room scheduler",
+      "caption": "",
+      "steps": [
+        "Ana calls scheduler.book(Design review, 09:00-10:00)",
+        "scheduler calls bookings.person(name).clashWith(slot)",
+        "bookings returns to scheduler",
+        "scheduler calls huddle.isFree(09:00-10:00)",
+        "scheduler gets back true from huddle",
+        "scheduler calls selector.choose([Focus, Huddle, Board], 3)",
+        "scheduler gets back Huddle from selector",
+        "scheduler calls bookings.add(M1)",
+        "Ana gets back M1 in Huddle from scheduler"
+      ]
+    },
+    {
+      "problemId": "movie-ticket-booking",
+      "problemTitle": "Movie ticket booking",
+      "caption": "",
+      "steps": [
+        "bob calls cinema.hold(\"S1\", [C1, C2], \"bob\")",
+        "cinema calls pricing.priceCents(show, [C1, C2])",
+        "cinema gets back 3600 from pricing",
+        "cinema calls clock.instant()",
+        "cinema gets back 17:04 from clock",
+        "cinema calls s1.requireFree([C1, C2], 17:04)",
+        "cinema calls s1.add(B2: HELD until 17:14)",
+        "bob gets back B2 from cinema"
+      ]
+    },
+    {
+      "problemId": "multi-level-cache",
+      "problemTitle": "Multi-level cache",
+      "caption": "",
+      "steps": [
+        "product page calls cache.get(\"latte\")",
+        "cache calls L1.lookUp(\"latte\")",
+        "cache gets back empty from L1",
+        "cache calls L2.lookUp(\"latte\")",
+        "cache gets back empty from L2",
+        "cache calls store.load(\"latte\")",
+        "cache gets back $4.50 from store",
+        "cache calls L1.store(\"latte\", $4.50)",
+        "cache calls L2.store(\"latte\", $4.50)",
+        "product page gets back $4.50 from cache"
+      ]
+    },
+    {
+      "problemId": "notification-service",
+      "problemTitle": "Notification service",
+      "caption": "",
+      "steps": [
+        "driver calls service.publish(\"orders\", {orderId=1042})",
+        "service calls texts.send(ana, message)",
+        "texts calls limit.send(ana, message)",
+        "limit calls sms.send(ana, message)",
+        "texts gets back DeliveryException from sms",
+        "texts calls sleeper.sleep(1 s)",
+        "texts calls limit.send(ana, message)",
+        "driver gets back PublishResult(3, [u1 by EMAIL: ...]) from service"
+      ]
+    },
+    {
+      "problemId": "online-auction",
+      "problemTitle": "Online auction",
+      "caption": "",
+      "steps": [
+        "Ben calls house.bid(\"A1\", \"ben\", 6000)",
+        "house calls A1.accept(ben, 6000, increments, 09:59)",
+        "A1 calls increments.minimumIncrement(5000)",
+        "A1 gets back 100 from increments",
+        "house gets back bid #2 from A1",
+        "house calls A1.bid(1)",
+        "house gets back ana's bid from A1",
+        "house calls inbox.outbid(\"ana\", bid #2)",
+        "Ben gets back bid #2 from house"
+      ]
+    },
+    {
+      "problemId": "order-matching-engine",
+      "problemTitle": "Order matching engine",
+      "caption": "",
+      "steps": [
+        "trader thread calls engine.submit(\"ACME\", B2: buy 7 at 101.00)",
+        "engine calls acme.submit(B2)",
+        "acme calls asks at 101.00.oldest()",
+        "acme calls asks at 101.00.fillOldest(7)",
+        "engine gets back [B2 buys 7 from S1 at 101.00] from acme",
+        "engine calls recorder.onTrade(\"ACME\", trade)",
+        "trader thread gets back [trade] from engine"
+      ]
+    },
+    {
+      "problemId": "parking-lot",
+      "problemTitle": "Parking lot",
+      "caption": "",
+      "steps": [
+        "north gate calls lot.park(car)",
+        "lot calls allocator.findSpot(car, freeSpots)",
+        "lot gets back spot 1-2 from allocator",
+        "lot calls clock.instant()",
+        "lot gets back 09:00 from clock",
+        "lot creates ticket: new Ticket(\"T1\", car, \"1-2\", 09:00)",
+        "north gate gets back T1 from lot"
+      ]
+    },
+    {
+      "problemId": "payment-flow",
+      "problemTitle": "Payment flow",
+      "caption": "",
+      "steps": [
+        "checkout calls payments.authorize(\"order-C-300\", request)",
+        "payments calls gateway.authorize(\"P2\", request)",
+        "gateway calls adapter.authorize(\"P2\", request)",
+        "adapter calls AcmePayApi.hold(\"P2\", card, 4200)",
+        "gateway gets back GatewayTimeoutException from adapter",
+        "gateway calls adapter.authorize(\"P2\", request)",
+        "adapter calls AcmePayApi.hold(\"P2\", card, 4200)",
+        "payments gets back approved(\"ACME-2\") from gateway",
+        "checkout gets back P2 AUTHORIZED from payments"
+      ]
+    },
+    {
+      "problemId": "qa-site",
+      "problemTitle": "Q&A site (Stack Overflow-style)",
+      "caption": "",
+      "steps": [
+        "Dee calls site.vote(U4, A1, UP)",
+        "site calls A1.vote(U4, UP)",
+        "A1 returns to site",
+        "site calls A1.reputationEvents()",
+        "site gets back [ANSWER_UPVOTED] from A1",
+        "site calls policy.points(ANSWER_UPVOTED)",
+        "site gets back 10 from policy"
+      ]
+    },
+    {
+      "problemId": "rate-limiter",
+      "problemTitle": "Rate limiter",
+      "caption": "A new client's first request: the map builds its limiter once, then the bucket counts the request.",
+      "steps": [
+        "main calls limiter.allow(\"ana\")",
+        "limiter calls limiters.computeIfAbsent(\"ana\", newLimiter)",
+        "limiters calls policy.newLimiter(clock)",
+        "policy creates bucket: new TokenBucket(5, 200 ms, clock)",
+        "limiters gets back bucket from policy",
+        "limiter gets back bucket from limiters",
+        "limiter calls bucket.tryAcquire()",
+        "bucket calls clock.instant()",
+        "bucket gets back 09:00:00 from clock",
+        "limiter gets back true from bucket",
+        "main gets back true from limiter"
+      ]
+    },
+    {
+      "problemId": "ride-sharing",
+      "problemTitle": "Ride sharing",
+      "caption": "",
+      "steps": [
+        "rider R1 calls rides.requestRide(R1, (0, 0), (4, 5))",
+        "rides calls surge.surgePercent(4, 0)",
+        "rides gets back 100 from surge",
+        "rides calls matcher.match((0, 0), freeDrivers)",
+        "rides gets back D1 from matcher",
+        "rides creates trip: new Trip(\"T1\", R1, D1, ..., 100, MATCHED, 09:00)",
+        "rider R1 gets back T1 from rides"
+      ]
+    },
+    {
+      "problemId": "rule-engine",
+      "problemTitle": "Rule engine",
+      "caption": "",
+      "steps": [
+        "claims desk calls engine.evaluate(E1: meal 92.40, with receipt)",
+        "engine calls no-receipt.apply(E1)",
+        "engine gets back empty from no-receipt",
+        "engine calls big-meal.apply(E1)",
+        "big-meal calls its condition.test(E1)",
+        "big-meal gets back true from its condition",
+        "engine gets back Outcome(REVIEW, big-meal, reason) from big-meal",
+        "claims desk gets back REVIEW, \"big-meal: category = MEALS AND amount > 7500\" from engine"
+      ]
+    },
+    {
+      "problemId": "shopping-cart-and-discounts",
+      "problemTitle": "Shopping cart and discounts",
+      "caption": "",
+      "steps": [
+        "till calls checkout.total(cart)",
+        "checkout calls rule.savingsOn(items)",
+        "rule calls deals.savingsOn(items)",
+        "deals calls bakery.savingsOn(items)",
+        "deals gets back Bakery deal: 325 from bakery",
+        "rule gets back 325 + 285 from deals",
+        "rule calls tenPercent.savingsOn(items)",
+        "rule gets back 10% off: 347 from tenPercent",
+        "checkout gets back 325 + 285 from rule",
+        "till gets back receipt: total 2,860 from checkout"
+      ]
+    },
+    {
+      "problemId": "snake-and-ladder",
+      "problemTitle": "Snake and ladder",
+      "caption": "",
+      "steps": [
+        "driver calls game.playTurn()",
+        "game calls dice.roll()",
+        "game gets back 10 from dice",
+        "game calls board.destinationFrom(14)",
+        "board calls cell14.destination(14)",
+        "board gets back 18 from cell14",
+        "game gets back 18 from board",
+        "driver gets back Move(Bo, 10, 4, 14, 18) from game"
+      ]
+    },
+    {
+      "problemId": "snake-game",
+      "problemTitle": "Snake game",
+      "caption": "",
+      "steps": [
+        "game loop calls game.step()",
+        "game calls edges.next((2,1), RIGHT, grid)",
+        "game gets back (3,1) from edges",
+        "game calls snake.occupies((3,1))",
+        "game gets back false from snake",
+        "game calls snake.advance((3,1), true)",
+        "game calls scoring.points(Meal(APPLE, 2))",
+        "game gets back 20 from scoring",
+        "game calls foodSource.place(freeCells)",
+        "game gets back Food((0,4), APPLE) from foodSource"
+      ]
+    },
+    {
+      "problemId": "splitwise",
+      "problemTitle": "Splitwise",
+      "caption": "",
+      "steps": [
+        "Main calls trip.addExpense(\"Hotel\", \"dave\", 12000, everyone, percent)",
+        "trip calls percent.split(12000, [alice, bob, carol, dave])",
+        "trip gets back [4800, 2400, 2400, 2400] from percent",
+        "trip creates e4: new Expense(\"E4\", ..., shares)",
+        "trip calls sheet.add(\"alice\", \"dave\", 4800)",
+        "sheet returns to trip",
+        "Main gets back E4 from trip"
+      ]
+    },
+    {
+      "problemId": "spreadsheet-with-formulas",
+      "problemTitle": "Spreadsheet with formulas",
+      "caption": "",
+      "steps": [
+        "user calls sheet.set(\"A1\", \"100\")",
+        "sheet calls graph.recalculationOrder(\"A1\")",
+        "sheet gets back [A1, B1, B2, C1] from graph",
+        "sheet calls B1 tree.evaluate(this::get)",
+        "sheet gets back 120 from B1 tree",
+        "sheet calls listener.evaluated(\"B1\")",
+        "sheet returns to user"
+      ]
+    },
+    {
+      "problemId": "task-manager",
+      "problemTitle": "Task manager",
+      "caption": "",
+      "steps": [
+        "driver calls tasks.tag(\"T1\", \"Errand\")",
+        "tasks creates command: new EditTaskCommand(store, before, after, \"tagged T1 #errand\")",
+        "tasks calls history.run(command)",
+        "history calls command.execute()",
+        "command calls store.put(after)",
+        "history returns to tasks",
+        "driver gets back T1 #errand from tasks"
+      ]
+    },
+    {
+      "problemId": "task-scheduler",
+      "problemTitle": "Task scheduler",
+      "caption": "",
+      "steps": [
+        "caller calls scheduler.runDue()",
+        "scheduler calls pool.execute(attempt of T2) without waiting",
+        "caller gets back 1 from scheduler",
+        "pool calls scheduler.runAttempt(T2)",
+        "scheduler calls sync.run()",
+        "scheduler gets back throws: till offline from sync",
+        "scheduler calls retries.delayBeforeRetry(1, failure)",
+        "scheduler gets back 1 minute from retries",
+        "scheduler calls waiting.add(T2, due 09:01)"
+      ]
+    },
+    {
+      "problemId": "text-editor-with-undo",
+      "problemTitle": "Text editor with undo",
+      "caption": "",
+      "steps": [
+        "user calls editor.replaceAll(\"at\", \"AT\")",
+        "editor creates replace: new MacroCommand(steps, cursor)",
+        "editor calls replace.apply(buffer)",
+        "replace calls buffer.moveTo(5), deleteAfter(2), insert(\"AT\"), ...",
+        "user gets back 3 from editor",
+        "user calls editor.undo()",
+        "editor calls replace.revert(buffer)",
+        "replace calls buffer.moveTo(cursorBefore)",
+        "user gets back true from editor"
+      ]
+    },
+    {
+      "problemId": "thread-pool-from-scratch",
+      "problemTitle": "Thread pool from scratch",
+      "caption": "",
+      "steps": [
+        "report thread calls pool.submit(priceLookup)",
+        "pool creates future: new TaskFuture(priceLookup)",
+        "pool calls workQueue.offer(future)",
+        "pool gets back true from workQueue",
+        "report thread gets back future from pool",
+        "worker-1 calls workQueue.poll(50 ms)",
+        "worker-1 gets back future from workQueue",
+        "worker-1 calls future.run()",
+        "report thread calls future.get()",
+        "report thread gets back 1299 from future"
+      ]
+    },
+    {
+      "problemId": "tic-tac-toe",
+      "problemTitle": "Tic-tac-toe",
+      "caption": "",
+      "steps": [
+        "driver calls game.playTurn(bot)",
+        "game calls bot.chooseMove(board, O)",
+        "bot calls board.wouldWin(cell, O)",
+        "bot gets back false from board",
+        "bot calls board.wouldWin(0,2, X)",
+        "bot gets back true from board",
+        "game gets back 0,2 from bot",
+        "game creates move: new MoveCommand(board, 0, 2, O)",
+        "game calls move.execute()",
+        "move calls board.place(0, 2, O)",
+        "board calls counters.record(0, 2, O)",
+        "board gets back false from counters",
+        "driver gets back IN_PROGRESS from game"
+      ]
+    },
+    {
+      "problemId": "traffic-signal-controller",
+      "problemTitle": "Traffic signal controller",
+      "caption": "",
+      "steps": [
+        "road sensor calls center.emergencyApproaching(0)",
+        "center calls elm.preempt(NORTH_SOUTH)",
+        "center calls oak.preempt(NORTH_SOUTH)",
+        "road sensor calls center.emergencyPassed(0)",
+        "center calls elm.release()",
+        "road sensor calls center.emergencyApproaching(1)",
+        "center calls oak.preempt(NORTH_SOUTH)",
+        "center calls pine.preempt(NORTH_SOUTH)"
+      ]
+    },
+    {
+      "problemId": "vending-machine",
+      "problemTitle": "Vending machine",
+      "caption": "",
+      "steps": [
+        "customer calls machine.select(\"A2\")",
+        "machine calls idle.select(\"A2\")",
+        "idle creates selected: new SelectedState(chips)",
+        "customer calls machine.insert(DOLLAR)",
+        "machine calls selected.insert(DOLLAR)",
+        "selected creates dispensed: new DispensedState(tray)",
+        "customer calls machine.collect()",
+        "machine calls dispensed.collect()",
+        "customer gets back chips, [QUARTER, DIME] from dispensed"
+      ]
+    },
+    {
+      "problemId": "workflow-engine",
+      "problemTitle": "Workflow engine",
+      "caption": "",
+      "steps": [
+        "caller calls PO-2.fire(\"approve\", {approver=dina, limitCents=100000})",
+        "PO-2 calls purchaseOrder.rows(\"SUBMITTED\", \"approve\")",
+        "PO-2 gets back [to APPROVED, to ESCALATED] from purchaseOrder",
+        "PO-2 calls withinLimit.allows(event, before)",
+        "PO-2 calls overLimit.allows(event, before)",
+        "PO-2 calls NONE.updates(event, before)",
+        "PO-2 returns to caller"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "exercises": {
+    "isp-split-machine": {
+      "meta": {
+        "mainClass": "dailygrind.office.Main"
+      },
+      "starter": [
+        {
+          "path": "dailygrind/office/BasicPrinter.java",
+          "source": "package dailygrind.office;\n\n/** The receipt printer at the counter. It only prints, but Machine forces it to pretend otherwise. */\npublic class BasicPrinter implements Machine {\n    @Override\n    public String print(String text) {\n        return \"printed \" + text;\n    }\n\n    @Override\n    public String scan(String text) {\n        throw new UnsupportedOperationException(\"This printer cannot scan\");\n    }\n\n    @Override\n    public String fax(String text, String number) {\n        throw new UnsupportedOperationException(\"This printer cannot fax\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/office/InvoiceArchive.java",
+          "source": "package dailygrind.office;\n\nimport java.util.Objects;\n\n/** Files supplier invoices by scanning them. It only ever scans. */\npublic class InvoiceArchive {\n    private final Machine machine;\n\n    public InvoiceArchive(Machine machine) {\n        this.machine = Objects.requireNonNull(machine, \"machine\");\n    }\n\n    public String archive(String invoice) {\n        return machine.scan(invoice);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/office/Machine.java",
+          "source": "package dailygrind.office;\n\n/** Everything an office machine might do. Every machine must offer all three, whether it can or not. */\npublic interface Machine {\n    String print(String text);\n\n    String scan(String text);\n\n    String fax(String text, String number);\n}\n"
+        },
+        {
+          "path": "dailygrind/office/Main.java",
+          "source": "package dailygrind.office;\n\n/** A morning in the office: a receipt at the counter, an invoice filed, beans ordered. */\npublic class Main {\n    public static void main(String[] args) {\n        OfficeMachine office = new OfficeMachine();\n        BasicPrinter counter = new BasicPrinter();\n\n        System.out.println(new ReceiptDesk(counter).printReceipt(\"latte\"));\n        System.out.println(new InvoiceArchive(office).archive(\"invoice 7\"));\n        System.out.println(new SupplierDesk(office).orderBeans(\"20 kg of beans\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/office/OfficeMachine.java",
+          "source": "package dailygrind.office;\n\n/** The back office's all-in-one machine: it really can print, scan and fax. */\npublic class OfficeMachine implements Machine {\n    @Override\n    public String print(String text) {\n        return \"printed \" + text;\n    }\n\n    @Override\n    public String scan(String text) {\n        return \"scanned \" + text;\n    }\n\n    @Override\n    public String fax(String text, String number) {\n        return \"faxed \" + text + \" to \" + number;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/office/ReceiptDesk.java",
+          "source": "package dailygrind.office;\n\nimport java.util.Objects;\n\n/** Prints receipts at the counter. It only ever prints. */\npublic class ReceiptDesk {\n    private final Machine machine;\n\n    public ReceiptDesk(Machine machine) {\n        this.machine = Objects.requireNonNull(machine, \"machine\");\n    }\n\n    public String printReceipt(String order) {\n        return machine.print(\"receipt for \" + order);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/office/SupplierDesk.java",
+          "source": "package dailygrind.office;\n\nimport java.util.Objects;\n\n/** Orders beans from the roaster, who still takes orders by fax. It only ever faxes. */\npublic class SupplierDesk {\n    private static final String ROASTER_FAX = \"555-0142\";\n\n    private final Machine machine;\n\n    public SupplierDesk(Machine machine) {\n        this.machine = Objects.requireNonNull(machine, \"machine\");\n    }\n\n    public String orderBeans(String order) {\n        return machine.fax(order, ROASTER_FAX);\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/office/BasicPrinter.java",
+          "source": "package dailygrind.office;\n\n/** The receipt printer at the counter. It prints, and it promises nothing else. */\npublic class BasicPrinter implements Printer {\n    @Override\n    public String print(String text) {\n        return \"printed \" + text;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/office/Fax.java",
+          "source": "package dailygrind.office;\n\n/** Something that can send a fax. */\npublic interface Fax {\n    String fax(String text, String number);\n}\n"
+        },
+        {
+          "path": "dailygrind/office/InvoiceArchive.java",
+          "source": "package dailygrind.office;\n\nimport java.util.Objects;\n\n/** Files supplier invoices by scanning them. It depends on the one role it uses. */\npublic class InvoiceArchive {\n    private final Scanner scanner;\n\n    public InvoiceArchive(Scanner scanner) {\n        this.scanner = Objects.requireNonNull(scanner, \"scanner\");\n    }\n\n    public String archive(String invoice) {\n        return scanner.scan(invoice);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/office/Main.java",
+          "source": "package dailygrind.office;\n\n/** A morning in the office: a receipt at the counter, an invoice filed, beans ordered. */\npublic class Main {\n    public static void main(String[] args) {\n        OfficeMachine office = new OfficeMachine();\n        BasicPrinter counter = new BasicPrinter();\n\n        System.out.println(new ReceiptDesk(counter).printReceipt(\"latte\"));\n        System.out.println(new InvoiceArchive(office).archive(\"invoice 7\"));\n        System.out.println(new SupplierDesk(office).orderBeans(\"20 kg of beans\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/office/OfficeMachine.java",
+          "source": "package dailygrind.office;\n\n/** The back office's all-in-one machine: it really can print, scan and fax, so it plays all three roles. */\npublic class OfficeMachine implements Printer, Scanner, Fax {\n    @Override\n    public String print(String text) {\n        return \"printed \" + text;\n    }\n\n    @Override\n    public String scan(String text) {\n        return \"scanned \" + text;\n    }\n\n    @Override\n    public String fax(String text, String number) {\n        return \"faxed \" + text + \" to \" + number;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/office/Printer.java",
+          "source": "package dailygrind.office;\n\n/** Something that can print. */\npublic interface Printer {\n    String print(String text);\n}\n"
+        },
+        {
+          "path": "dailygrind/office/ReceiptDesk.java",
+          "source": "package dailygrind.office;\n\nimport java.util.Objects;\n\n/** Prints receipts at the counter. It depends on the one role it uses. */\npublic class ReceiptDesk {\n    private final Printer printer;\n\n    public ReceiptDesk(Printer printer) {\n        this.printer = Objects.requireNonNull(printer, \"printer\");\n    }\n\n    public String printReceipt(String order) {\n        return printer.print(\"receipt for \" + order);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/office/Scanner.java",
+          "source": "package dailygrind.office;\n\n/** Something that can scan. */\npublic interface Scanner {\n    String scan(String text);\n}\n"
+        },
+        {
+          "path": "dailygrind/office/SupplierDesk.java",
+          "source": "package dailygrind.office;\n\nimport java.util.Objects;\n\n/** Orders beans from the roaster, who still takes orders by fax. It depends on the one role it uses. */\npublic class SupplierDesk {\n    private static final String ROASTER_FAX = \"555-0142\";\n\n    private final Fax fax;\n\n    public SupplierDesk(Fax fax) {\n        this.fax = Objects.requireNonNull(fax, \"fax\");\n    }\n\n    public String orderBeans(String order) {\n        return fax.fax(order, ROASTER_FAX);\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/office/OfficeTest.java",
+          "source": "package dailygrind.office;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"The office machines\")\nclass OfficeTest {\n    @Test\n    @DisplayName(\"the receipt desk prints on the counter's basic printer\")\n    void receiptOnBasicPrinter() {\n        assertEquals(\"printed receipt for latte\", new ReceiptDesk(new BasicPrinter()).printReceipt(\"latte\"));\n    }\n\n    @Test\n    @DisplayName(\"the invoice archive scans on the office machine\")\n    void archiveScans() {\n        assertEquals(\"scanned invoice 7\", new InvoiceArchive(new OfficeMachine()).archive(\"invoice 7\"));\n    }\n\n    @Test\n    @DisplayName(\"the supplier desk faxes the bean order to the roaster\")\n    void supplierFaxes() {\n        assertEquals(\n                \"faxed 20 kg of beans to 555-0142\", new SupplierDesk(new OfficeMachine()).orderBeans(\"20 kg of beans\"));\n    }\n\n    @Test\n    @DisplayName(\"the office machine still prints, scans and faxes\")\n    void officeMachineDoesAll() {\n        OfficeMachine office = new OfficeMachine();\n        assertEquals(\"printed menu\", office.print(\"menu\"));\n        assertEquals(\"scanned menu\", office.scan(\"menu\"));\n        assertEquals(\"faxed menu to 555-0100\", office.fax(\"menu\", \"555-0100\"));\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/office/OfficeHiddenTest.java",
+          "source": "package dailygrind.office;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"The office machines, hidden cases\")\nclass OfficeHiddenTest {\n    @Test\n    @DisplayName(\"the receipt desk works with the office machine too\")\n    void receiptOnOfficeMachine() {\n        assertEquals(\"printed receipt for mocha\", new ReceiptDesk(new OfficeMachine()).printReceipt(\"mocha\"));\n    }\n\n    @Test\n    @DisplayName(\"one office machine can serve all three desks\")\n    void oneMachineThreeDesks() {\n        OfficeMachine office = new OfficeMachine();\n        assertEquals(\"printed receipt for tea\", new ReceiptDesk(office).printReceipt(\"tea\"));\n        assertEquals(\"scanned invoice 8\", new InvoiceArchive(office).archive(\"invoice 8\"));\n        assertEquals(\"faxed 5 kg of decaf to 555-0142\", new SupplierDesk(office).orderBeans(\"5 kg of decaf\"));\n    }\n\n    @Test\n    @DisplayName(\"the basic printer prints whatever it is given\")\n    void basicPrinterPrints() {\n        assertEquals(\"printed specials board\", new BasicPrinter().print(\"specials board\"));\n    }\n\n    @Test\n    @DisplayName(\"the supplier desk always faxes the roaster's number\")\n    void roasterNumber() {\n        assertTrue(new SupplierDesk(new OfficeMachine()).orderBeans(\"cups\").endsWith(\" to 555-0142\"));\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/office/OfficeDesignTest.java",
+          "source": "package dailygrind.office;\n\nimport static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;\nimport static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport java.lang.reflect.Method;\nimport java.lang.reflect.Modifier;\nimport java.util.Arrays;\nimport java.util.List;\nimport java.util.Map;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass OfficeDesignTest {\n    private static final Map<String, String> ROLE_METHODS = Map.of(\"Printer\", \"print\", \"Scanner\", \"scan\", \"Fax\", \"fax\");\n    private static final List<String> OFFICE_TYPES =\n            List.of(\"Machine\", \"OfficeMachine\", \"BasicPrinter\", \"Printer\", \"Scanner\", \"Fax\");\n\n    private static JavaClasses office() {\n        return new ClassFileImporter().importPackagesOf(OfficeMachine.class);\n    }\n\n    @Test\n    @DisplayName(\"Printer, Scanner and Fax are interfaces with one method each\")\n    void smallRoleInterfaces() {\n        for (Map.Entry<String, String> role : ROLE_METHODS.entrySet()) {\n            Class<?> type = role(role.getKey());\n            assertTrue(type.isInterface(), \"Make \" + role.getKey() + \" an interface\");\n            List<String> methods = Arrays.stream(type.getDeclaredMethods())\n                    .filter(m -> Modifier.isAbstract(m.getModifiers()))\n                    .map(Method::getName)\n                    .toList();\n            assertEquals(List.of(role.getValue()), methods, role.getKey() + \" should declare just \" + role.getValue());\n        }\n    }\n\n    @Test\n    @DisplayName(\"OfficeMachine plays all three roles\")\n    void officeMachinePlaysEveryRole() {\n        for (String role : ROLE_METHODS.keySet()) {\n            assertTrue(role(role).isAssignableFrom(OfficeMachine.class), \"OfficeMachine should implement \" + role);\n        }\n    }\n\n    @Test\n    @DisplayName(\"BasicPrinter is a Printer and nothing else, so it has no scan or fax to fake\")\n    void basicPrinterOnlyPrints() {\n        assertTrue(role(\"Printer\").isAssignableFrom(BasicPrinter.class), \"BasicPrinter should implement Printer\");\n        assertFalse(role(\"Scanner\").isAssignableFrom(BasicPrinter.class), \"BasicPrinter cannot scan, so it must not be a Scanner\");\n        assertFalse(role(\"Fax\").isAssignableFrom(BasicPrinter.class), \"BasicPrinter cannot fax, so it must not be a Fax\");\n        for (Method method : BasicPrinter.class.getDeclaredMethods()) {\n            assertFalse(\n                    method.getName().equals(\"scan\") || method.getName().equals(\"fax\"),\n                    \"Delete BasicPrinter.\" + method.getName() + \"(): nothing should force it to pretend\");\n        }\n    }\n\n    @Test\n    @DisplayName(\"Each desk depends only on the role it uses\")\n    void desksKnowOneRole() {\n        JavaClasses classes = office();\n        Map<String, String> roleOf = Map.of(\"ReceiptDesk\", \"Printer\", \"InvoiceArchive\", \"Scanner\", \"SupplierDesk\", \"Fax\");\n        for (Map.Entry<String, String> desk : roleOf.entrySet()) {\n            classes().that().haveSimpleName(desk.getKey())\n                    .should().dependOnClassesThat().haveSimpleName(desk.getValue())\n                    .because(desk.getKey() + \" should take a \" + desk.getValue())\n                    .check(classes);\n            for (String other : OFFICE_TYPES) {\n                if (!other.equals(desk.getValue())) {\n                    noClasses().that().haveSimpleName(desk.getKey())\n                            .should().dependOnClassesThat().haveSimpleName(other)\n                            .because(desk.getKey() + \" uses only the \" + desk.getValue() + \" role\")\n                            .check(classes);\n                }\n            }\n        }\n    }\n\n    @Test\n    @DisplayName(\"The fat Machine interface is gone\")\n    void machineIsGone() {\n        assertThrows(\n                ClassNotFoundException.class,\n                () -> Class.forName(\"dailygrind.office.Machine\"),\n                \"Delete Machine once nothing depends on it\");\n    }\n\n    @Test\n    @DisplayName(\"No machine throws UnsupportedOperationException\")\n    void noRefusedMethods() {\n        noClasses()\n                .should().callConstructor(UnsupportedOperationException.class)\n                .orShould().callConstructor(UnsupportedOperationException.class, String.class)\n                .because(\"a class that only implements the roles it can play never has to refuse a call\")\n                .check(office());\n    }\n\n    private static Class<?> role(String name) {\n        try {\n            return Class.forName(\"dailygrind.office.\" + name);\n        } catch (ClassNotFoundException e) {\n            return fail(\"Create an interface named \" + name + \" in the dailygrind.office package\");\n        }\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.office.Main",
+      "solutionStdout": "printed receipt for latte\nscanned invoice 7\nfaxed 20 kg of beans to 555-0142\n",
+      "verified": true,
+      "starterFailures": 6,
+      "solutionTests": {
+        "total": 14,
+        "passed": 14
+      }
+    }
+  }
+}

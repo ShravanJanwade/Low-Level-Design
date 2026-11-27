@@ -1,0 +1,8 @@
+{
+  "mainClass": "lrucache.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 },
+  "unchangedFiles": [
+    "lrucache/EvictionListener.java",
+    "lrucache/EvictionCause.java"
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "exercises": {
+    "observer-order-status": {
+      "meta": {
+        "mainClass": "dailygrind.orders.Main",
+        "unchangedFiles": [
+          "dailygrind/orders/OrderListener.java",
+          "dailygrind/orders/OrderStatus.java"
+        ]
+      },
+      "starter": [
+        {
+          "path": "dailygrind/orders/CustomerApp.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The customer's phone app: the messages it has shown about their order. */\npublic final class CustomerApp implements OrderListener {\n    private final List<String> messages = new ArrayList<>();\n\n    @Override\n    public void statusChanged(Order order, OrderStatus from, OrderStatus to) {\n        throw new UnsupportedOperationException(\"Show a message when the order starts brewing and when it is ready\");\n    }\n\n    public List<String> messages() {\n        return List.copyOf(messages);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/KitchenScreen.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The barista's screen: paid orders waiting to be made, oldest first. */\npublic final class KitchenScreen implements OrderListener {\n    private final List<String> queue = new ArrayList<>();\n\n    @Override\n    public void statusChanged(Order order, OrderStatus from, OrderStatus to) {\n        throw new UnsupportedOperationException(\"Queue an order when it is paid, and drop it when it is ready\");\n    }\n\n    /** The waiting orders, each shown as \"#42 Latte\". */\n    public List<String> queue() {\n        return List.copyOf(queue);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\n/** Moves one order from paid to ready and shows what the kitchen and the customer saw. */\npublic class Main {\n    public static void main(String[] args) {\n        Order order = new Order(42, \"Latte\");\n        KitchenScreen kitchen = new KitchenScreen();\n        CustomerApp app = new CustomerApp();\n        order.subscribe(kitchen);\n        order.subscribe(app);\n\n        order.advanceTo(OrderStatus.PAID);\n        System.out.println(\"Kitchen: \" + kitchen.queue());\n        order.advanceTo(OrderStatus.BREWING);\n        order.advanceTo(OrderStatus.READY);\n        System.out.println(\"Kitchen: \" + kitchen.queue());\n        System.out.println(\"Customer: \" + app.messages());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** A customer's order. It moves through its statuses one step at a time. */\npublic final class Order {\n    private final int number;\n    private final String drink;\n    private OrderStatus status = OrderStatus.PLACED;\n\n    public Order(int number, String drink) {\n        this.number = number;\n        this.drink = Objects.requireNonNull(drink, \"drink\");\n    }\n\n    public int number() {\n        return number;\n    }\n\n    public String drink() {\n        return drink;\n    }\n\n    public OrderStatus status() {\n        return status;\n    }\n\n    public void subscribe(OrderListener listener) {\n        throw new UnsupportedOperationException(\"Remember the listener, so it hears every later status change\");\n    }\n\n    public void unsubscribe(OrderListener listener) {\n        throw new UnsupportedOperationException(\"Forget the listener, so it hears no more changes\");\n    }\n\n    /** Moves the order to the next status. Nobody hears about it yet. */\n    public void advanceTo(OrderStatus next) {\n        Objects.requireNonNull(next, \"next\");\n        if (next.ordinal() != status.ordinal() + 1) {\n            throw new IllegalStateException(\"Order \" + number + \" cannot go from \" + status + \" to \" + next);\n        }\n        status = next;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderListener.java",
+          "source": "package dailygrind.orders;\n\n/** Anything that wants to hear when an order's status changes. */\npublic interface OrderListener {\n    /** Called once for each change, after the order already has its new status. */\n    void statusChanged(Order order, OrderStatus from, OrderStatus to);\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderStatus.java",
+          "source": "package dailygrind.orders;\n\n/** The statuses an order moves through, in this order. */\npublic enum OrderStatus {\n    PLACED,\n    PAID,\n    BREWING,\n    READY,\n    COLLECTED\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/orders/CustomerApp.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The customer's phone app: the messages it has shown about their order. */\npublic final class CustomerApp implements OrderListener {\n    private final List<String> messages = new ArrayList<>();\n\n    @Override\n    public void statusChanged(Order order, OrderStatus from, OrderStatus to) {\n        if (to == OrderStatus.BREWING) {\n            messages.add(\"Your \" + order.drink() + \" is being made\");\n        } else if (to == OrderStatus.READY) {\n            messages.add(\"Order \" + order.number() + \" is ready at the counter\");\n        }\n    }\n\n    public List<String> messages() {\n        return List.copyOf(messages);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/KitchenScreen.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The barista's screen: paid orders waiting to be made, oldest first. */\npublic final class KitchenScreen implements OrderListener {\n    private final List<String> queue = new ArrayList<>();\n\n    @Override\n    public void statusChanged(Order order, OrderStatus from, OrderStatus to) {\n        String line = \"#\" + order.number() + \" \" + order.drink();\n        if (to == OrderStatus.PAID) {\n            queue.add(line);\n        } else if (to == OrderStatus.READY) {\n            queue.remove(line);\n        }\n    }\n\n    /** The waiting orders, each shown as \"#42 Latte\". */\n    public List<String> queue() {\n        return List.copyOf(queue);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\n/** Moves one order from paid to ready and shows what the kitchen and the customer saw. */\npublic class Main {\n    public static void main(String[] args) {\n        Order order = new Order(42, \"Latte\");\n        KitchenScreen kitchen = new KitchenScreen();\n        CustomerApp app = new CustomerApp();\n        order.subscribe(kitchen);\n        order.subscribe(app);\n\n        order.advanceTo(OrderStatus.PAID);\n        System.out.println(\"Kitchen: \" + kitchen.queue());\n        order.advanceTo(OrderStatus.BREWING);\n        order.advanceTo(OrderStatus.READY);\n        System.out.println(\"Kitchen: \" + kitchen.queue());\n        System.out.println(\"Customer: \" + app.messages());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.LinkedHashSet;\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.Set;\n\n/** A customer's order, and the subject its screens listen to: every status change is announced. */\npublic final class Order {\n    private final int number;\n    private final String drink;\n    private final Set<OrderListener> listeners = new LinkedHashSet<>();\n    private OrderStatus status = OrderStatus.PLACED;\n\n    public Order(int number, String drink) {\n        this.number = number;\n        this.drink = Objects.requireNonNull(drink, \"drink\");\n    }\n\n    public int number() {\n        return number;\n    }\n\n    public String drink() {\n        return drink;\n    }\n\n    public OrderStatus status() {\n        return status;\n    }\n\n    /** Adds a listener; subscribing the same listener again changes nothing. */\n    public void subscribe(OrderListener listener) {\n        listeners.add(Objects.requireNonNull(listener, \"listener\"));\n    }\n\n    public void unsubscribe(OrderListener listener) {\n        listeners.remove(listener);\n    }\n\n    /** Moves the order to the next status, then tells every listener. */\n    public void advanceTo(OrderStatus next) {\n        Objects.requireNonNull(next, \"next\");\n        if (next.ordinal() != status.ordinal() + 1) {\n            throw new IllegalStateException(\"Order \" + number + \" cannot go from \" + status + \" to \" + next);\n        }\n        OrderStatus from = status;\n        status = next;\n        for (OrderListener listener : List.copyOf(listeners)) {\n            listener.statusChanged(this, from, next);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderListener.java",
+          "source": "package dailygrind.orders;\n\n/** Anything that wants to hear when an order's status changes. */\npublic interface OrderListener {\n    /** Called once for each change, after the order already has its new status. */\n    void statusChanged(Order order, OrderStatus from, OrderStatus to);\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderStatus.java",
+          "source": "package dailygrind.orders;\n\n/** The statuses an order moves through, in this order. */\npublic enum OrderStatus {\n    PLACED,\n    PAID,\n    BREWING,\n    READY,\n    COLLECTED\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/orders/OrderNotificationsTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Order status notifications\")\nclass OrderNotificationsTest {\n    private final Order order = new Order(42, \"Latte\");\n    private final List<String> heard = new ArrayList<>();\n\n    @Test\n    @DisplayName(\"the kitchen queues an order once it is paid\")\n    void kitchenQueuesPaidOrders() {\n        KitchenScreen kitchen = new KitchenScreen();\n        order.subscribe(kitchen);\n        order.advanceTo(OrderStatus.PAID);\n        assertEquals(List.of(\"#42 Latte\"), kitchen.queue());\n    }\n\n    @Test\n    @DisplayName(\"the kitchen drops an order once it is ready\")\n    void kitchenDropsReadyOrders() {\n        KitchenScreen kitchen = new KitchenScreen();\n        order.subscribe(kitchen);\n        order.advanceTo(OrderStatus.PAID);\n        order.advanceTo(OrderStatus.BREWING);\n        order.advanceTo(OrderStatus.READY);\n        assertEquals(List.of(), kitchen.queue());\n    }\n\n    @Test\n    @DisplayName(\"the customer hears when the drink is being made and when it is ready\")\n    void customerHearsProgress() {\n        CustomerApp app = new CustomerApp();\n        order.subscribe(app);\n        order.advanceTo(OrderStatus.PAID);\n        order.advanceTo(OrderStatus.BREWING);\n        order.advanceTo(OrderStatus.READY);\n        assertEquals(List.of(\"Your Latte is being made\", \"Order 42 is ready at the counter\"), app.messages());\n    }\n\n    @Test\n    @DisplayName(\"every listener hears each change, in the order they subscribed\")\n    void everyListenerInOrder() {\n        order.subscribe((o, from, to) -> heard.add(\"first \" + from + \" to \" + to));\n        order.subscribe((o, from, to) -> heard.add(\"second \" + from + \" to \" + to));\n        order.advanceTo(OrderStatus.PAID);\n        assertEquals(List.of(\"first PLACED to PAID\", \"second PLACED to PAID\"), heard);\n    }\n\n    @Test\n    @DisplayName(\"an unsubscribed listener hears nothing more\")\n    void unsubscribedListenerHearsNothing() {\n        OrderListener listener = (o, from, to) -> heard.add(String.valueOf(to));\n        order.subscribe(listener);\n        order.advanceTo(OrderStatus.PAID);\n        order.unsubscribe(listener);\n        order.advanceTo(OrderStatus.BREWING);\n        assertEquals(List.of(\"PAID\"), heard);\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/orders/OrderNotificationsHiddenTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Order status notifications, hidden cases\")\nclass OrderNotificationsHiddenTest {\n    private final Order order = new Order(7, \"Mocha\");\n    private final List<String> heard = new ArrayList<>();\n\n    @Test\n    @DisplayName(\"a listener receives the order itself and sees its new status\")\n    void listenerSeesTheNewStatus() {\n        order.subscribe((o, from, to) -> heard.add(o.number() + \" \" + o.drink() + \" \" + o.status()));\n        order.advanceTo(OrderStatus.PAID);\n        assertEquals(List.of(\"7 Mocha PAID\"), heard);\n    }\n\n    @Test\n    @DisplayName(\"an illegal move notifies nobody\")\n    void illegalMoveIsSilent() {\n        order.subscribe((o, from, to) -> heard.add(String.valueOf(to)));\n        assertThrows(IllegalStateException.class, () -> order.advanceTo(OrderStatus.READY));\n        assertEquals(List.of(), heard);\n    }\n\n    @Test\n    @DisplayName(\"a listener may unsubscribe while it is being notified\")\n    void unsubscribeDuringNotification() {\n        OrderListener once = new OrderListener() {\n            @Override\n            public void statusChanged(Order o, OrderStatus from, OrderStatus to) {\n                heard.add(\"once \" + to);\n                o.unsubscribe(this);\n            }\n        };\n        order.subscribe(once);\n        order.subscribe((o, from, to) -> heard.add(\"always \" + to));\n        order.advanceTo(OrderStatus.PAID);\n        order.advanceTo(OrderStatus.BREWING);\n        assertEquals(List.of(\"once PAID\", \"always PAID\", \"always BREWING\"), heard);\n    }\n\n    @Test\n    @DisplayName(\"subscribing the same listener twice still notifies it once per change\")\n    void duplicateSubscription() {\n        OrderListener listener = (o, from, to) -> heard.add(String.valueOf(to));\n        order.subscribe(listener);\n        order.subscribe(listener);\n        order.advanceTo(OrderStatus.PAID);\n        assertEquals(List.of(\"PAID\"), heard);\n    }\n\n    @Test\n    @DisplayName(\"subscribe refuses a missing listener\")\n    void rejectsNull() {\n        assertThrows(NullPointerException.class, () -> order.subscribe(null));\n    }\n\n    @Test\n    @DisplayName(\"the customer app stays quiet when the order is only paid\")\n    void customerQuietWhenPaid() {\n        CustomerApp app = new CustomerApp();\n        order.subscribe(app);\n        order.advanceTo(OrderStatus.PAID);\n        assertEquals(List.of(), app.messages());\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/orders/ObserverDesignTest.java",
+          "source": "package dailygrind.orders;\n\nimport static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport java.lang.reflect.Field;\nimport java.lang.reflect.ParameterizedType;\nimport java.lang.reflect.Type;\nimport java.util.Arrays;\nimport java.util.Collection;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass ObserverDesignTest {\n    @Test\n    @DisplayName(\"Order keeps its listeners in a collection of OrderListener\")\n    void orderHoldsListeners() {\n        boolean holdsListeners = Arrays.stream(Order.class.getDeclaredFields()).anyMatch(ObserverDesignTest::isListenerCollection);\n        assertTrue(holdsListeners, \"Give Order a field such as Set<OrderListener> listeners to remember who subscribed\");\n    }\n\n    @Test\n    @DisplayName(\"Order depends on the OrderListener interface, not on the screens\")\n    void orderIgnoresTheScreens() {\n        noClasses()\n                .that().haveSimpleName(\"Order\")\n                .should().dependOnClassesThat().implement(OrderListener.class)\n                .because(\"the order should work with any listener, including ones written later\")\n                .check(classes());\n    }\n\n    @Test\n    @DisplayName(\"The kitchen screen and the customer app know nothing about each other\")\n    void screensAreIndependent() {\n        noClasses()\n                .that().haveSimpleName(\"KitchenScreen\")\n                .should().dependOnClassesThat().haveSimpleName(\"CustomerApp\")\n                .check(classes());\n        noClasses()\n                .that().haveSimpleName(\"CustomerApp\")\n                .should().dependOnClassesThat().haveSimpleName(\"KitchenScreen\")\n                .check(classes());\n    }\n\n    private static boolean isListenerCollection(Field field) {\n        if (!Collection.class.isAssignableFrom(field.getType())) {\n            return false;\n        }\n        Type type = field.getGenericType();\n        return type instanceof ParameterizedType parameterized\n                && parameterized.getActualTypeArguments()[0] == OrderListener.class;\n    }\n\n    private static JavaClasses classes() {\n        return new ClassFileImporter().importPackagesOf(Order.class);\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.orders.Main",
+      "solutionStdout": "Kitchen: [#42 Latte]\nKitchen: []\nCustomer: [Your Latte is being made, Order 42 is ready at the counter]\n",
+      "verified": true,
+      "starterFailures": 12,
+      "solutionTests": {
+        "total": 14,
+        "passed": 14
+      }
+    }
+  }
+}

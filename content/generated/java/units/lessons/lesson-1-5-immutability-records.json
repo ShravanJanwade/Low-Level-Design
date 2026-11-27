@@ -1,0 +1,166 @@
+{
+  "units": {
+    "lessons/lesson-1-5-immutability-records/after": {
+      "files": [
+        {
+          "path": "dailygrind/sales/Favorites.java",
+          "source": "package dailygrind.sales;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** Remembers each regular's usual drink. MenuItem never changes, so no copies are needed. */\npublic class Favorites {\n    private final Map<String, MenuItem> usual = new HashMap<>();\n\n    public void remember(String customer, MenuItem item) {\n        usual.put(customer, item);\n    }\n\n    public Optional<MenuItem> usualFor(String customer) {\n        return Optional.ofNullable(usual.get(customer));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/MenuItem.java",
+          "source": "package dailygrind.sales;\n\nimport java.util.Objects;\n\n/** A drink and its price at one moment. A new price means a new MenuItem. */\npublic record MenuItem(String name, long priceCents) {\n    public MenuItem {\n        Objects.requireNonNull(name, \"name\");\n        if (name.isBlank()) {\n            throw new IllegalArgumentException(\"name must not be blank\");\n        }\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"price must not be negative: \" + priceCents);\n        }\n    }\n\n    public MenuItem withPriceCents(long newPriceCents) {\n        return new MenuItem(name, newPriceCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/Receipt.java",
+          "source": "package dailygrind.sales;\n\nimport java.util.List;\n\n/** A printed receipt: the items sold, frozen at the moment of sale. */\npublic record Receipt(List<MenuItem> items) {\n    public Receipt {\n        items = List.copyOf(items);\n        if (items.isEmpty()) {\n            throw new IllegalArgumentException(\"a receipt needs at least one item\");\n        }\n    }\n\n    public long totalCents() {\n        long total = 0;\n        for (MenuItem item : items) {\n            total += item.priceCents();\n        }\n        return total;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/SalesTest.java",
+          "source": "package dailygrind.sales;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Sales records\")\nclass SalesTest {\n    @Test\n    @DisplayName(\"a receipt keeps the price paid after the menu price changes\")\n    void receiptKeepsPricePaid() {\n        MenuItem latte = new MenuItem(\"Latte\", 450);\n        Receipt receipt = new Receipt(List.of(latte));\n        MenuItem happyHour = latte.withPriceCents(360);\n        assertEquals(450, receipt.totalCents());\n        assertEquals(360, happyHour.priceCents());\n    }\n\n    @Test\n    @DisplayName(\"a remembered favorite keeps its price after the menu changes\")\n    void favoriteKeepsPrice() {\n        MenuItem mocha = new MenuItem(\"Mocha\", 500);\n        Favorites favorites = new Favorites();\n        favorites.remember(\"Ana\", mocha);\n        MenuItem pricier = mocha.withPriceCents(550);\n        assertEquals(500, favorites.usualFor(\"Ana\").orElseThrow().priceCents());\n        assertEquals(550, pricier.priceCents());\n    }\n\n    @Test\n    @DisplayName(\"a receipt adds up every item\")\n    void receiptAddsUp() {\n        Receipt receipt = new Receipt(List.of(new MenuItem(\"Latte\", 450), new MenuItem(\"Muffin\", 300)));\n        assertEquals(750, receipt.totalCents());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-1-5-immutability-records/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/sales/Favorites.java",
+          "source": "package dailygrind.sales;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** Remembers each regular's usual drink. MenuItem never changes, so no copies are needed. */\npublic class Favorites {\n    private final Map<String, MenuItem> usual = new HashMap<>();\n\n    public void remember(String customer, MenuItem item) {\n        usual.put(customer, item);\n    }\n\n    public Optional<MenuItem> usualFor(String customer) {\n        return Optional.ofNullable(usual.get(customer));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/MenuItem.java",
+          "source": "package dailygrind.sales;\n\nimport java.util.Objects;\n\n/** A drink and its price at one moment. A new price means a new MenuItem. */\npublic record MenuItem(String name, long priceCents, boolean vegan) {\n    public MenuItem {\n        Objects.requireNonNull(name, \"name\");\n        if (name.isBlank()) {\n            throw new IllegalArgumentException(\"name must not be blank\");\n        }\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"price must not be negative: \" + priceCents);\n        }\n    }\n\n    public MenuItem withPriceCents(long newPriceCents) {\n        return new MenuItem(name, newPriceCents, vegan);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/Receipt.java",
+          "source": "package dailygrind.sales;\n\nimport java.util.List;\n\n/** A printed receipt: the items sold, frozen at the moment of sale. */\npublic record Receipt(List<MenuItem> items) {\n    public Receipt {\n        items = List.copyOf(items);\n        if (items.isEmpty()) {\n            throw new IllegalArgumentException(\"a receipt needs at least one item\");\n        }\n    }\n\n    public long totalCents() {\n        long total = 0;\n        for (MenuItem item : items) {\n            total += item.priceCents();\n        }\n        return total;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/SalesTest.java",
+          "source": "package dailygrind.sales;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Sales records\")\nclass SalesTest {\n    @Test\n    @DisplayName(\"a receipt keeps the price paid after the menu price changes\")\n    void receiptKeepsPricePaid() {\n        MenuItem latte = new MenuItem(\"Latte\", 450, false);\n        Receipt receipt = new Receipt(List.of(latte));\n        MenuItem happyHour = latte.withPriceCents(360);\n        assertEquals(450, receipt.totalCents());\n        assertEquals(360, happyHour.priceCents());\n    }\n\n    @Test\n    @DisplayName(\"a remembered favorite keeps its price after the menu changes\")\n    void favoriteKeepsPrice() {\n        MenuItem mocha = new MenuItem(\"Mocha\", 500, false);\n        Favorites favorites = new Favorites();\n        favorites.remember(\"Ana\", mocha);\n        MenuItem pricier = mocha.withPriceCents(550);\n        assertEquals(500, favorites.usualFor(\"Ana\").orElseThrow().priceCents());\n        assertEquals(550, pricier.priceCents());\n    }\n\n    @Test\n    @DisplayName(\"a receipt adds up every item\")\n    void receiptAddsUp() {\n        Receipt receipt = new Receipt(List.of(new MenuItem(\"Latte\", 450, false), new MenuItem(\"Muffin\", 300, false)));\n        assertEquals(750, receipt.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"a receipt keeps the vegan flag\")\n    void receiptKeepsVeganFlag() {\n        Receipt receipt = new Receipt(List.of(new MenuItem(\"Oat latte\", 480, true)));\n        assertTrue(receipt.items().get(0).vegan());\n    }\n\n    @Test\n    @DisplayName(\"a remembered favorite keeps the vegan flag\")\n    void favoriteKeepsVeganFlag() {\n        Favorites favorites = new Favorites();\n        favorites.remember(\"Ana\", new MenuItem(\"Oat latte\", 480, true));\n        assertTrue(favorites.usualFor(\"Ana\").orElseThrow().vegan());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-1-5-immutability-records/before": {
+      "files": [
+        {
+          "path": "dailygrind/sales/Favorites.java",
+          "source": "package dailygrind.sales;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** Remembers each regular's usual drink, as a copy, so later menu changes do not alter it. */\npublic class Favorites {\n    private final Map<String, MenuItem> usual = new HashMap<>();\n\n    public void remember(String customer, MenuItem item) {\n        usual.put(customer, new MenuItem(item.getName(), item.getPriceCents()));\n    }\n\n    public Optional<MenuItem> usualFor(String customer) {\n        return Optional.ofNullable(usual.get(customer))\n                .map(item -> new MenuItem(item.getName(), item.getPriceCents()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/MenuItem.java",
+          "source": "package dailygrind.sales;\n\n/** A drink and its price. It can change, so every class that stores one keeps its own copy. */\npublic class MenuItem {\n    private final String name;\n    private long priceCents;\n\n    public MenuItem(String name, long priceCents) {\n        this.name = name;\n        this.priceCents = priceCents;\n    }\n\n    public String getName() {\n        return name;\n    }\n\n    public long getPriceCents() {\n        return priceCents;\n    }\n\n    public void setPriceCents(long priceCents) {\n        this.priceCents = priceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/Receipt.java",
+          "source": "package dailygrind.sales;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** A receipt for one sale. It copies every item, so later price changes cannot rewrite it. */\npublic class Receipt {\n    private final List<MenuItem> items = new ArrayList<>();\n\n    public Receipt(List<MenuItem> sold) {\n        for (MenuItem item : sold) {\n            items.add(new MenuItem(item.getName(), item.getPriceCents()));\n        }\n    }\n\n    public long totalCents() {\n        long total = 0;\n        for (MenuItem item : items) {\n            total += item.getPriceCents();\n        }\n        return total;\n    }\n\n    public MenuItem item(int index) {\n        MenuItem item = items.get(index);\n        return new MenuItem(item.getName(), item.getPriceCents()); // copy on the way out too\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/SalesTest.java",
+          "source": "package dailygrind.sales;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Sales records\")\nclass SalesTest {\n    @Test\n    @DisplayName(\"a receipt keeps the price paid after the menu price changes\")\n    void receiptKeepsPricePaid() {\n        MenuItem latte = new MenuItem(\"Latte\", 450);\n        Receipt receipt = new Receipt(List.of(latte));\n        latte.setPriceCents(360);\n        assertEquals(450, receipt.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"a remembered favorite keeps its price after the menu changes\")\n    void favoriteKeepsPrice() {\n        MenuItem mocha = new MenuItem(\"Mocha\", 500);\n        Favorites favorites = new Favorites();\n        favorites.remember(\"Ana\", mocha);\n        mocha.setPriceCents(550);\n        assertEquals(500, favorites.usualFor(\"Ana\").orElseThrow().getPriceCents());\n    }\n\n    @Test\n    @DisplayName(\"a receipt adds up every item\")\n    void receiptAddsUp() {\n        Receipt receipt = new Receipt(List.of(new MenuItem(\"Latte\", 450), new MenuItem(\"Muffin\", 300)));\n        assertEquals(750, receipt.totalCents());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-1-5-immutability-records/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/sales/Favorites.java",
+          "source": "package dailygrind.sales;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** Remembers each regular's usual drink, as a copy, so later menu changes do not alter it. */\npublic class Favorites {\n    private final Map<String, MenuItem> usual = new HashMap<>();\n\n    public void remember(String customer, MenuItem item) {\n        usual.put(customer, new MenuItem(item.getName(), item.getPriceCents(), item.isVegan()));\n    }\n\n    public Optional<MenuItem> usualFor(String customer) {\n        return Optional.ofNullable(usual.get(customer))\n                .map(item -> new MenuItem(item.getName(), item.getPriceCents(), item.isVegan()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/MenuItem.java",
+          "source": "package dailygrind.sales;\n\n/** A drink and its price. It can change, so every class that stores one keeps its own copy. */\npublic class MenuItem {\n    private final String name;\n    private long priceCents;\n    private final boolean vegan;\n\n    public MenuItem(String name, long priceCents, boolean vegan) {\n        this.name = name;\n        this.priceCents = priceCents;\n        this.vegan = vegan;\n    }\n\n    public String getName() {\n        return name;\n    }\n\n    public long getPriceCents() {\n        return priceCents;\n    }\n\n    public boolean isVegan() {\n        return vegan;\n    }\n\n    public void setPriceCents(long priceCents) {\n        this.priceCents = priceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/Receipt.java",
+          "source": "package dailygrind.sales;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** A receipt for one sale. It copies every item, so later price changes cannot rewrite it. */\npublic class Receipt {\n    private final List<MenuItem> items = new ArrayList<>();\n\n    public Receipt(List<MenuItem> sold) {\n        for (MenuItem item : sold) {\n            items.add(new MenuItem(item.getName(), item.getPriceCents(), item.isVegan()));\n        }\n    }\n\n    public long totalCents() {\n        long total = 0;\n        for (MenuItem item : items) {\n            total += item.getPriceCents();\n        }\n        return total;\n    }\n\n    public MenuItem item(int index) {\n        MenuItem item = items.get(index);\n        return new MenuItem(item.getName(), item.getPriceCents(), item.isVegan()); // copy on the way out too\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/SalesTest.java",
+          "source": "package dailygrind.sales;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Sales records\")\nclass SalesTest {\n    @Test\n    @DisplayName(\"a receipt keeps the price paid after the menu price changes\")\n    void receiptKeepsPricePaid() {\n        MenuItem latte = new MenuItem(\"Latte\", 450, false);\n        Receipt receipt = new Receipt(List.of(latte));\n        latte.setPriceCents(360);\n        assertEquals(450, receipt.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"a remembered favorite keeps its price after the menu changes\")\n    void favoriteKeepsPrice() {\n        MenuItem mocha = new MenuItem(\"Mocha\", 500, false);\n        Favorites favorites = new Favorites();\n        favorites.remember(\"Ana\", mocha);\n        mocha.setPriceCents(550);\n        assertEquals(500, favorites.usualFor(\"Ana\").orElseThrow().getPriceCents());\n    }\n\n    @Test\n    @DisplayName(\"a receipt adds up every item\")\n    void receiptAddsUp() {\n        Receipt receipt = new Receipt(List.of(new MenuItem(\"Latte\", 450, false), new MenuItem(\"Muffin\", 300, false)));\n        assertEquals(750, receipt.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"a receipt keeps the vegan flag\")\n    void receiptKeepsVeganFlag() {\n        Receipt receipt = new Receipt(List.of(new MenuItem(\"Oat latte\", 480, true)));\n        assertTrue(receipt.item(0).isVegan());\n    }\n\n    @Test\n    @DisplayName(\"a remembered favorite keeps the vegan flag\")\n    void favoriteKeepsVeganFlag() {\n        Favorites favorites = new Favorites();\n        favorites.remember(\"Ana\", new MenuItem(\"Oat latte\", 480, true));\n        assertTrue(favorites.usualFor(\"Ana\").orElseThrow().isVegan());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-1-5-immutability-records/deeper-classic": {
+      "files": [
+        {
+          "path": "dailygrind/sales/MenuItem.java",
+          "source": "package dailygrind.sales;\n\nimport java.util.Objects;\n\n/** MenuItem as a hand-written immutable class, the form to use before Java 16. */\npublic final class MenuItem {\n    private final String name;\n    private final long priceCents;\n\n    public MenuItem(String name, long priceCents) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"price must not be negative: \" + priceCents);\n        }\n        this.priceCents = priceCents;\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public long priceCents() {\n        return priceCents;\n    }\n\n    public MenuItem withPriceCents(long newPriceCents) {\n        return new MenuItem(name, newPriceCents);\n    }\n\n    @Override\n    public boolean equals(Object other) {\n        if (this == other) {\n            return true;\n        }\n        if (!(other instanceof MenuItem)) {\n            return false;\n        }\n        MenuItem that = (MenuItem) other;\n        return priceCents == that.priceCents && name.equals(that.name);\n    }\n\n    @Override\n    public int hashCode() {\n        return Objects.hash(name, priceCents);\n    }\n\n    @Override\n    public String toString() {\n        return \"MenuItem[name=\" + name + \", priceCents=\" + priceCents + \"]\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-5-immutability-records/example": {
+      "files": [
+        {
+          "path": "dailygrind/sales/Main.java",
+          "source": "package dailygrind.sales;\n\nimport java.util.List;\n\n/** Happy hour makes a new price; the morning's receipt keeps the old one. */\npublic class Main {\n    public static void main(String[] args) {\n        MenuItem latte = new MenuItem(\"Latte\", 450);\n        Receipt morning = new Receipt(List.of(latte));\n\n        MenuItem happyHourLatte = latte.withPriceCents(360);\n        Receipt afternoon = new Receipt(List.of(happyHourLatte));\n\n        System.out.println(\"Morning: \" + morning.totalCents());\n        System.out.println(\"Afternoon: \" + afternoon.totalCents());\n        System.out.println(latte);\n        System.out.println(latte.equals(new MenuItem(\"Latte\", 450)));\n        try {\n            new MenuItem(\"Mocha\", -50);\n        } catch (IllegalArgumentException e) {\n            System.out.println(\"Rejected: \" + e.getMessage());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/MenuItem.java",
+          "source": "package dailygrind.sales;\n\nimport java.util.Objects;\n\n/** A drink and its price at one moment. A new price means a new MenuItem. */\npublic record MenuItem(String name, long priceCents) {\n    public MenuItem {\n        Objects.requireNonNull(name, \"name\");\n        if (name.isBlank()) {\n            throw new IllegalArgumentException(\"name must not be blank\");\n        }\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"price must not be negative: \" + priceCents);\n        }\n    }\n\n    public MenuItem withPriceCents(long newPriceCents) {\n        return new MenuItem(name, newPriceCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/Receipt.java",
+          "source": "package dailygrind.sales;\n\nimport java.util.List;\n\n/** A printed receipt: the items sold, frozen at the moment of sale. */\npublic record Receipt(List<MenuItem> items) {\n    public Receipt {\n        items = List.copyOf(items);\n        if (items.isEmpty()) {\n            throw new IllegalArgumentException(\"a receipt needs at least one item\");\n        }\n    }\n\n    public long totalCents() {\n        long total = 0;\n        for (MenuItem item : items) {\n            total += item.priceCents();\n        }\n        return total;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.sales.Main",
+      "stdout": "Morning: 450\nAfternoon: 360\nMenuItem[name=Latte, priceCents=450]\ntrue\nRejected: price must not be negative: -50\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-5-immutability-records/pain": {
+      "files": [
+        {
+          "path": "dailygrind/sales/Main.java",
+          "source": "package dailygrind.sales;\n\nimport java.util.List;\n\n/** Prices never changed during the day before; happy hour changes the latte's price at 3 pm. */\npublic class Main {\n    public static void main(String[] args) {\n        MenuItem latte = new MenuItem(\"Latte\", 450);\n        Receipt morning = new Receipt(List.of(latte));\n        System.out.println(\"Morning receipt: \" + morning.totalCents());\n\n        latte.setPriceCents(360); // the change request: happy hour\n        Receipt afternoon = new Receipt(List.of(latte));\n        System.out.println(\"Afternoon receipt: \" + afternoon.totalCents());\n        System.out.println(\"Morning receipt: \" + morning.totalCents());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/MenuItem.java",
+          "source": "package dailygrind.sales;\n\n/** A drink on the menu and its price. Anyone can change the price. */\npublic class MenuItem {\n    private final String name;\n    private long priceCents;\n\n    public MenuItem(String name, long priceCents) {\n        this.name = name;\n        this.priceCents = priceCents;\n    }\n\n    public String getName() {\n        return name;\n    }\n\n    public long getPriceCents() {\n        return priceCents;\n    }\n\n    public void setPriceCents(long priceCents) {\n        this.priceCents = priceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/Receipt.java",
+          "source": "package dailygrind.sales;\n\nimport java.util.List;\n\n/** A receipt for one sale. */\npublic class Receipt {\n    private final List<MenuItem> items;\n\n    public Receipt(List<MenuItem> items) {\n        this.items = items;\n    }\n\n    public long totalCents() {\n        long total = 0;\n        for (MenuItem item : items) {\n            total += item.getPriceCents();\n        }\n        return total;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.sales.Main",
+      "stdout": "Morning receipt: 450\nAfternoon receipt: 360\nMorning receipt: 360\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

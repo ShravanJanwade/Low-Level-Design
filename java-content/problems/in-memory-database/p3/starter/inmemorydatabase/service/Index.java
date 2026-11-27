@@ -1,0 +1,28 @@
+package inmemorydatabase.service;
+
+import inmemorydatabase.model.Row;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.NavigableSet;
+import java.util.TreeSet;
+
+/** A hash index on one column: each value maps to the ids of the rows that hold it, oldest first. */
+final class Index {
+    private final String column;
+    private final Map<Object, NavigableSet<Long>> rowIdsByValue = new HashMap<>();
+
+    Index(String column) {
+        this.column = column;
+    }
+
+    /** Records that the row with this id holds its value of the indexed column. */
+    void add(long rowId, Row row) {
+        rowIdsByValue.computeIfAbsent(row.get(column), value -> new TreeSet<>()).add(rowId);
+    }
+
+    /** The ids of the rows whose indexed column holds this value, in insertion order. */
+    NavigableSet<Long> rowIds(Object value) {
+        return rowIdsByValue.getOrDefault(value, Collections.emptyNavigableSet());
+    }
+}

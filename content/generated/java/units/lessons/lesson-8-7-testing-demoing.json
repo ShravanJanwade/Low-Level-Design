@@ -1,0 +1,222 @@
+{
+  "units": {
+    "lessons/lesson-8-7-testing-demoing/after": {
+      "files": [
+        {
+          "path": "dailygrind/raffle/FakeClock.java",
+          "source": "package dailygrind.raffle;\n\nimport java.time.Clock;\nimport java.time.Duration;\nimport java.time.Instant;\nimport java.time.ZoneId;\nimport java.time.ZoneOffset;\nimport java.util.Objects;\n\n/** A clock that stands still until you move it. Tests and the driver use it to control time. */\npublic final class FakeClock extends Clock {\n    private Instant now;\n\n    public FakeClock(Instant start) {\n        this.now = Objects.requireNonNull(start, \"start\");\n    }\n\n    /** Moves time forward, as if that much time had passed. */\n    public void advance(Duration duration) {\n        now = now.plus(duration);\n    }\n\n    @Override\n    public Instant instant() {\n        return now;\n    }\n\n    @Override\n    public ZoneId getZone() {\n        return ZoneOffset.UTC;\n    }\n\n    @Override\n    public Clock withZone(ZoneId zone) {\n        throw new UnsupportedOperationException(\"FakeClock always runs on UTC\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/Main.java",
+          "source": "package dailygrind.raffle;\n\nimport java.time.Duration;\nimport java.time.Instant;\nimport java.time.LocalDate;\nimport java.util.List;\nimport java.util.Random;\n\n/** The demo: the raffle's story in the order it happens, the same on every run. */\npublic class Main {\n    private static final long SEED = 42;\n\n    public static void main(String[] args) {\n        FakeClock clock = new FakeClock(Instant.parse(\"2026-03-02T09:00:00Z\"));\n        Raffle raffle = new Raffle(clock, new Random(SEED));\n        List<String> members = List.of(\"Maya\", \"Sam\", \"Ada\", \"Ben\");\n\n        Voucher first = raffle.draw(members);\n        say(clock, first.winner() + \" wins \" + first.code() + \", good until \" + first.lastDay());\n        clock.advance(Duration.ofDays(7));\n        say(clock, \"redeem \" + first.code() + \" on its last day: \" + raffle.redeem(first.code()));\n        say(clock, \"redeem \" + first.code() + \" again: \" + raffle.redeem(first.code()));\n    }\n\n    private static void say(FakeClock clock, String line) {\n        System.out.println(LocalDate.now(clock) + \"  \" + line);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/Raffle.java",
+          "source": "package dailygrind.raffle;\n\nimport java.time.Clock;\nimport java.time.LocalDate;\nimport java.util.HashMap;\nimport java.util.HashSet;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Random;\nimport java.util.Set;\n\n/** Draws a weekly winner among the members and checks the prize voucher when it is used. */\npublic final class Raffle {\n    private static final int VALID_DAYS = 7;\n\n    private final Clock clock;\n    private final Random random;\n    private final Map<String, Voucher> vouchers = new HashMap<>();\n    private final Set<String> used = new HashSet<>();\n\n    public Raffle(Clock clock, Random random) {\n        this.clock = Objects.requireNonNull(clock, \"clock\");\n        this.random = Objects.requireNonNull(random, \"random\");\n    }\n\n    /** Picks one member at random and issues a voucher that lasts a week from today. */\n    public Voucher draw(List<String> members) {\n        if (members.isEmpty()) {\n            throw new IllegalArgumentException(\"A draw needs at least one member\");\n        }\n        String winner = members.get(random.nextInt(members.size()));\n        String code = \"V\" + (vouchers.size() + 1);\n        Voucher voucher = new Voucher(code, winner, today().plusDays(VALID_DAYS));\n        vouchers.put(code, voucher);\n        return voucher;\n    }\n\n    /** Uses a voucher today: accepted once, up to and including its last day. */\n    public Redemption redeem(String code) {\n        Voucher voucher = vouchers.get(code);\n        if (voucher == null) {\n            throw new IllegalArgumentException(\"No voucher called \" + code);\n        }\n        if (used.contains(code)) {\n            return Redemption.ALREADY_USED;\n        }\n        if (today().isAfter(voucher.lastDay())) {\n            return Redemption.EXPIRED;\n        }\n        used.add(code);\n        return Redemption.ACCEPTED;\n    }\n\n    private LocalDate today() {\n        return LocalDate.now(clock);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/RaffleTest.java",
+          "source": "package dailygrind.raffle;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.time.Duration;\nimport java.time.Instant;\nimport java.time.LocalDate;\nimport java.util.List;\nimport java.util.Random;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Raffle\")\nclass RaffleTest {\n    private static final List<String> MEMBERS = List.of(\"Maya\", \"Sam\", \"Ada\", \"Ben\");\n\n    private final FakeClock clock = new FakeClock(Instant.parse(\"2026-03-02T09:00:00Z\"));\n    private final Raffle raffle = new Raffle(clock, new Random(42));\n\n    @Test\n    @DisplayName(\"the same seed draws the same winner\")\n    void sameSeedSameWinner() {\n        Raffle again = new Raffle(clock, new Random(42));\n\n        assertEquals(raffle.draw(MEMBERS).winner(), again.draw(MEMBERS).winner());\n    }\n\n    @Test\n    @DisplayName(\"the winner is always one of the members\")\n    void winnerIsAMember() {\n        for (int week = 0; week < 20; week++) {\n            assertTrue(MEMBERS.contains(raffle.draw(MEMBERS).winner()));\n        }\n    }\n\n    @Test\n    @DisplayName(\"a voucher drawn on Monday lasts until the next Monday\")\n    void lastsAWeek() {\n        Voucher voucher = raffle.draw(MEMBERS);\n\n        assertEquals(LocalDate.of(2026, 3, 9), voucher.lastDay());\n    }\n\n    @Test\n    @DisplayName(\"a voucher is accepted on its last day\")\n    void acceptedOnLastDay() {\n        Voucher voucher = raffle.draw(MEMBERS);\n        clock.advance(Duration.ofDays(7));\n\n        assertEquals(Redemption.ACCEPTED, raffle.redeem(voucher.code()));\n    }\n\n    @Test\n    @DisplayName(\"a voucher is refused the day after its last day\")\n    void refusedTheDayAfter() {\n        Voucher voucher = raffle.draw(MEMBERS);\n        clock.advance(Duration.ofDays(8));\n\n        assertEquals(Redemption.EXPIRED, raffle.redeem(voucher.code()));\n    }\n\n    @Test\n    @DisplayName(\"a voucher can be used only once\")\n    void usedOnlyOnce() {\n        Voucher voucher = raffle.draw(MEMBERS);\n        raffle.redeem(voucher.code());\n\n        assertEquals(Redemption.ALREADY_USED, raffle.redeem(voucher.code()));\n    }\n\n    @Test\n    @DisplayName(\"a draw with no members is rejected\")\n    void noMembers() {\n        assertThrows(IllegalArgumentException.class, () -> raffle.draw(List.of()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/Redemption.java",
+          "source": "package dailygrind.raffle;\n\n/** What happened when someone tried to use a voucher. */\npublic enum Redemption {\n    ACCEPTED,\n    EXPIRED,\n    ALREADY_USED\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/Voucher.java",
+          "source": "package dailygrind.raffle;\n\nimport java.time.LocalDate;\nimport java.util.Objects;\n\n/** A prize voucher: its code, who won it, and the last day it can be used. */\npublic record Voucher(String code, String winner, LocalDate lastDay) {\n    public Voucher {\n        Objects.requireNonNull(code, \"code\");\n        Objects.requireNonNull(winner, \"winner\");\n        Objects.requireNonNull(lastDay, \"lastDay\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.raffle.Main",
+      "stdout": "2026-03-02  Ada wins V1, good until 2026-03-09\n2026-03-09  redeem V1 on its last day: ACCEPTED\n2026-03-09  redeem V1 again: ALREADY_USED\n",
+      "tests": {
+        "total": 7,
+        "passed": 7
+      }
+    },
+    "lessons/lesson-8-7-testing-demoing/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/raffle/FakeClock.java",
+          "source": "package dailygrind.raffle;\n\nimport java.time.Clock;\nimport java.time.Duration;\nimport java.time.Instant;\nimport java.time.ZoneId;\nimport java.time.ZoneOffset;\nimport java.util.Objects;\n\n/** A clock that stands still until you move it. Tests and the driver use it to control time. */\npublic final class FakeClock extends Clock {\n    private Instant now;\n\n    public FakeClock(Instant start) {\n        this.now = Objects.requireNonNull(start, \"start\");\n    }\n\n    /** Moves time forward, as if that much time had passed. */\n    public void advance(Duration duration) {\n        now = now.plus(duration);\n    }\n\n    @Override\n    public Instant instant() {\n        return now;\n    }\n\n    @Override\n    public ZoneId getZone() {\n        return ZoneOffset.UTC;\n    }\n\n    @Override\n    public Clock withZone(ZoneId zone) {\n        throw new UnsupportedOperationException(\"FakeClock always runs on UTC\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/Main.java",
+          "source": "package dailygrind.raffle;\n\nimport java.time.Duration;\nimport java.time.Instant;\nimport java.time.LocalDate;\nimport java.util.List;\nimport java.util.Random;\n\n/** The demo: the raffle's story in the order it happens, the same on every run. */\npublic class Main {\n    private static final long SEED = 42;\n\n    public static void main(String[] args) {\n        FakeClock clock = new FakeClock(Instant.parse(\"2026-03-02T09:00:00Z\"));\n        Raffle raffle = new Raffle(clock, new Random(SEED));\n        List<String> members = List.of(\"Maya\", \"Sam\", \"Ada\", \"Ben\");\n\n        Voucher first = raffle.draw(members);\n        say(clock, first.winner() + \" wins \" + first.code() + \", good until \" + first.lastDay());\n        clock.advance(Duration.ofDays(7));\n        say(clock, \"redeem \" + first.code() + \" on its last day: \" + raffle.redeem(first.code()));\n        say(clock, \"redeem \" + first.code() + \" again: \" + raffle.redeem(first.code()));\n\n        Voucher second = raffle.draw(members);\n        say(clock, second.winner() + \" wins \" + second.code() + \", good until \" + second.lastDay());\n        clock.advance(Duration.ofDays(8));\n        say(clock, \"redeem \" + second.code() + \" a day late: \" + raffle.redeem(second.code()));\n    }\n\n    private static void say(FakeClock clock, String line) {\n        System.out.println(LocalDate.now(clock) + \"  \" + line);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/Raffle.java",
+          "source": "package dailygrind.raffle;\n\nimport java.time.Clock;\nimport java.time.LocalDate;\nimport java.util.HashMap;\nimport java.util.HashSet;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Random;\nimport java.util.Set;\n\n/** Draws a weekly winner among the members and checks the prize voucher when it is used. */\npublic final class Raffle {\n    private static final int VALID_DAYS = 7;\n\n    private final Clock clock;\n    private final Random random;\n    private final Map<String, Voucher> vouchers = new HashMap<>();\n    private final Set<String> used = new HashSet<>();\n\n    public Raffle(Clock clock, Random random) {\n        this.clock = Objects.requireNonNull(clock, \"clock\");\n        this.random = Objects.requireNonNull(random, \"random\");\n    }\n\n    /** Picks one member at random and issues a voucher that lasts a week from today. */\n    public Voucher draw(List<String> members) {\n        if (members.isEmpty()) {\n            throw new IllegalArgumentException(\"A draw needs at least one member\");\n        }\n        String winner = members.get(random.nextInt(members.size()));\n        String code = \"V\" + (vouchers.size() + 1);\n        Voucher voucher = new Voucher(code, winner, today().plusDays(VALID_DAYS));\n        vouchers.put(code, voucher);\n        return voucher;\n    }\n\n    /** Uses a voucher today: accepted once, up to and including its last day. */\n    public Redemption redeem(String code) {\n        Voucher voucher = vouchers.get(code);\n        if (voucher == null) {\n            throw new IllegalArgumentException(\"No voucher called \" + code);\n        }\n        if (used.contains(code)) {\n            return Redemption.ALREADY_USED;\n        }\n        if (today().isAfter(voucher.lastDay())) {\n            return Redemption.EXPIRED;\n        }\n        used.add(code);\n        return Redemption.ACCEPTED;\n    }\n\n    private LocalDate today() {\n        return LocalDate.now(clock);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/RaffleTest.java",
+          "source": "package dailygrind.raffle;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.time.Duration;\nimport java.time.Instant;\nimport java.time.LocalDate;\nimport java.util.List;\nimport java.util.Random;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Raffle\")\nclass RaffleTest {\n    private static final List<String> MEMBERS = List.of(\"Maya\", \"Sam\", \"Ada\", \"Ben\");\n\n    private final FakeClock clock = new FakeClock(Instant.parse(\"2026-03-02T09:00:00Z\"));\n    private final Raffle raffle = new Raffle(clock, new Random(42));\n\n    @Test\n    @DisplayName(\"the same seed draws the same winner\")\n    void sameSeedSameWinner() {\n        Raffle again = new Raffle(clock, new Random(42));\n\n        assertEquals(raffle.draw(MEMBERS).winner(), again.draw(MEMBERS).winner());\n    }\n\n    @Test\n    @DisplayName(\"the winner is always one of the members\")\n    void winnerIsAMember() {\n        for (int week = 0; week < 20; week++) {\n            assertTrue(MEMBERS.contains(raffle.draw(MEMBERS).winner()));\n        }\n    }\n\n    @Test\n    @DisplayName(\"a voucher drawn on Monday lasts until the next Monday\")\n    void lastsAWeek() {\n        Voucher voucher = raffle.draw(MEMBERS);\n\n        assertEquals(LocalDate.of(2026, 3, 9), voucher.lastDay());\n    }\n\n    @Test\n    @DisplayName(\"a voucher is accepted on its last day\")\n    void acceptedOnLastDay() {\n        Voucher voucher = raffle.draw(MEMBERS);\n        clock.advance(Duration.ofDays(7));\n\n        assertEquals(Redemption.ACCEPTED, raffle.redeem(voucher.code()));\n    }\n\n    @Test\n    @DisplayName(\"a voucher is refused the day after its last day\")\n    void refusedTheDayAfter() {\n        Voucher voucher = raffle.draw(MEMBERS);\n        clock.advance(Duration.ofDays(8));\n\n        assertEquals(Redemption.EXPIRED, raffle.redeem(voucher.code()));\n    }\n\n    @Test\n    @DisplayName(\"a voucher can be used only once\")\n    void usedOnlyOnce() {\n        Voucher voucher = raffle.draw(MEMBERS);\n        raffle.redeem(voucher.code());\n\n        assertEquals(Redemption.ALREADY_USED, raffle.redeem(voucher.code()));\n    }\n\n    @Test\n    @DisplayName(\"a draw with no members is rejected\")\n    void noMembers() {\n        assertThrows(IllegalArgumentException.class, () -> raffle.draw(List.of()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/Redemption.java",
+          "source": "package dailygrind.raffle;\n\n/** What happened when someone tried to use a voucher. */\npublic enum Redemption {\n    ACCEPTED,\n    EXPIRED,\n    ALREADY_USED\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/Voucher.java",
+          "source": "package dailygrind.raffle;\n\nimport java.time.LocalDate;\nimport java.util.Objects;\n\n/** A prize voucher: its code, who won it, and the last day it can be used. */\npublic record Voucher(String code, String winner, LocalDate lastDay) {\n    public Voucher {\n        Objects.requireNonNull(code, \"code\");\n        Objects.requireNonNull(winner, \"winner\");\n        Objects.requireNonNull(lastDay, \"lastDay\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.raffle.Main",
+      "stdout": "2026-03-02  Ada wins V1, good until 2026-03-09\n2026-03-09  redeem V1 on its last day: ACCEPTED\n2026-03-09  redeem V1 again: ALREADY_USED\n2026-03-09  Maya wins V2, good until 2026-03-16\n2026-03-17  redeem V2 a day late: EXPIRED\n",
+      "tests": {
+        "total": 7,
+        "passed": 7
+      }
+    },
+    "lessons/lesson-8-7-testing-demoing/before": {
+      "files": [
+        {
+          "path": "dailygrind/raffle/Main.java",
+          "source": "package dailygrind.raffle;\n\nimport java.util.List;\n\n/** The demo. The winner and today's date change on every run, so it can only print vague facts. */\npublic class Main {\n    public static void main(String[] args) {\n        Raffle raffle = new Raffle();\n        List<String> members = List.of(\"Maya\", \"Sam\", \"Ada\", \"Ben\");\n\n        Voucher voucher = raffle.draw(members);\n        System.out.println(\"Someone won: \" + members.contains(voucher.winner()));\n        System.out.println(\"Redeem now: \" + raffle.redeem(voucher.code()));\n        System.out.println(\"Redeem again: \" + raffle.redeem(voucher.code()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/Raffle.java",
+          "source": "package dailygrind.raffle;\n\nimport java.time.LocalDate;\nimport java.util.HashMap;\nimport java.util.HashSet;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Random;\nimport java.util.Set;\n\n/** Draws a weekly winner among the members and checks the prize voucher when it is used. */\npublic final class Raffle {\n    private static final int VALID_DAYS = 7;\n\n    private final Random random = new Random();\n    private final Map<String, Voucher> vouchers = new HashMap<>();\n    private final Set<String> used = new HashSet<>();\n\n    /** Picks one member at random and issues a voucher that lasts a week from today. */\n    public Voucher draw(List<String> members) {\n        if (members.isEmpty()) {\n            throw new IllegalArgumentException(\"A draw needs at least one member\");\n        }\n        String winner = members.get(random.nextInt(members.size()));\n        String code = \"V\" + (vouchers.size() + 1);\n        Voucher voucher = new Voucher(code, winner, LocalDate.now().plusDays(VALID_DAYS));\n        vouchers.put(code, voucher);\n        return voucher;\n    }\n\n    /** Uses a voucher today. */\n    public Redemption redeem(String code) {\n        Voucher voucher = vouchers.get(code);\n        if (voucher == null) {\n            throw new IllegalArgumentException(\"No voucher called \" + code);\n        }\n        if (used.contains(code)) {\n            return Redemption.ALREADY_USED;\n        }\n        if (LocalDate.now().isAfter(voucher.lastDay())) {\n            return Redemption.EXPIRED;\n        }\n        used.add(code);\n        return Redemption.ACCEPTED;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/RaffleTest.java",
+          "source": "package dailygrind.raffle;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Raffle\")\nclass RaffleTest {\n    private final Raffle raffle = new Raffle();\n    private final List<String> members = List.of(\"Maya\", \"Sam\", \"Ada\", \"Ben\");\n\n    @Test\n    @DisplayName(\"the winner is one of the members\")\n    void winnerIsAMember() {\n        Voucher voucher = raffle.draw(members);\n\n        assertTrue(members.contains(voucher.winner()));\n    }\n\n    @Test\n    @DisplayName(\"a new voucher is accepted once\")\n    void acceptedOnce() {\n        Voucher voucher = raffle.draw(members);\n\n        assertEquals(Redemption.ACCEPTED, raffle.redeem(voucher.code()));\n        assertEquals(Redemption.ALREADY_USED, raffle.redeem(voucher.code()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/Redemption.java",
+          "source": "package dailygrind.raffle;\n\n/** What happened when someone tried to use a voucher. */\npublic enum Redemption {\n    ACCEPTED,\n    EXPIRED,\n    ALREADY_USED\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/Voucher.java",
+          "source": "package dailygrind.raffle;\n\nimport java.time.LocalDate;\nimport java.util.Objects;\n\n/** A prize voucher: its code, who won it, and the last day it can be used. */\npublic record Voucher(String code, String winner, LocalDate lastDay) {\n    public Voucher {\n        Objects.requireNonNull(code, \"code\");\n        Objects.requireNonNull(winner, \"winner\");\n        Objects.requireNonNull(lastDay, \"lastDay\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.raffle.Main",
+      "stdout": "Someone won: true\nRedeem now: ACCEPTED\nRedeem again: ALREADY_USED\n",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-8-7-testing-demoing/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/raffle/FakeClock.java",
+          "source": "package dailygrind.raffle;\n\nimport java.time.Clock;\nimport java.time.Duration;\nimport java.time.Instant;\nimport java.time.ZoneId;\nimport java.time.ZoneOffset;\nimport java.util.Objects;\n\n/** A clock that stands still until you move it. Tests and the driver use it to control time. */\npublic final class FakeClock extends Clock {\n    private Instant now;\n\n    public FakeClock(Instant start) {\n        this.now = Objects.requireNonNull(start, \"start\");\n    }\n\n    /** Moves time forward, as if that much time had passed. */\n    public void advance(Duration duration) {\n        now = now.plus(duration);\n    }\n\n    @Override\n    public Instant instant() {\n        return now;\n    }\n\n    @Override\n    public ZoneId getZone() {\n        return ZoneOffset.UTC;\n    }\n\n    @Override\n    public Clock withZone(ZoneId zone) {\n        throw new UnsupportedOperationException(\"FakeClock always runs on UTC\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/Main.java",
+          "source": "package dailygrind.raffle;\n\nimport java.time.Duration;\nimport java.time.Instant;\nimport java.util.List;\n\n/** The demo. The clock is under control now, but the winner still changes on every run. */\npublic class Main {\n    public static void main(String[] args) {\n        FakeClock clock = new FakeClock(Instant.parse(\"2026-03-02T09:00:00Z\"));\n        Raffle raffle = new Raffle(clock);\n        List<String> members = List.of(\"Maya\", \"Sam\", \"Ada\", \"Ben\");\n\n        Voucher voucher = raffle.draw(members);\n        System.out.println(\"Someone won: \" + members.contains(voucher.winner()));\n        System.out.println(\"Redeem now: \" + raffle.redeem(voucher.code()));\n        System.out.println(\"Redeem again: \" + raffle.redeem(voucher.code()));\n\n        Voucher late = raffle.draw(members);\n        clock.advance(Duration.ofDays(8));\n        System.out.println(\"Redeem a day late: \" + raffle.redeem(late.code()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/Raffle.java",
+          "source": "package dailygrind.raffle;\n\nimport java.time.Clock;\nimport java.time.LocalDate;\nimport java.util.HashMap;\nimport java.util.HashSet;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Random;\nimport java.util.Set;\n\n/** Draws a weekly winner among the members and checks the prize voucher when it is used. */\npublic final class Raffle {\n    private static final int VALID_DAYS = 7;\n\n    private final Clock clock;\n    private final Random random = new Random();\n    private final Map<String, Voucher> vouchers = new HashMap<>();\n    private final Set<String> used = new HashSet<>();\n\n    public Raffle(Clock clock) {\n        this.clock = Objects.requireNonNull(clock, \"clock\");\n    }\n\n    /** Picks one member at random and issues a voucher that lasts a week from today. */\n    public Voucher draw(List<String> members) {\n        if (members.isEmpty()) {\n            throw new IllegalArgumentException(\"A draw needs at least one member\");\n        }\n        String winner = members.get(random.nextInt(members.size()));\n        String code = \"V\" + (vouchers.size() + 1);\n        Voucher voucher = new Voucher(code, winner, LocalDate.now(clock).plusDays(VALID_DAYS));\n        vouchers.put(code, voucher);\n        return voucher;\n    }\n\n    /** Uses a voucher today. */\n    public Redemption redeem(String code) {\n        Voucher voucher = vouchers.get(code);\n        if (voucher == null) {\n            throw new IllegalArgumentException(\"No voucher called \" + code);\n        }\n        if (used.contains(code)) {\n            return Redemption.ALREADY_USED;\n        }\n        if (LocalDate.now(clock).isAfter(voucher.lastDay())) {\n            return Redemption.EXPIRED;\n        }\n        used.add(code);\n        return Redemption.ACCEPTED;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/RaffleTest.java",
+          "source": "package dailygrind.raffle;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.time.Duration;\nimport java.time.Instant;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Raffle\")\nclass RaffleTest {\n    private final FakeClock clock = new FakeClock(Instant.parse(\"2026-03-02T09:00:00Z\"));\n    private final Raffle raffle = new Raffle(clock);\n    private final List<String> members = List.of(\"Maya\", \"Sam\", \"Ada\", \"Ben\");\n\n    @Test\n    @DisplayName(\"the winner is one of the members\")\n    void winnerIsAMember() {\n        Voucher voucher = raffle.draw(members);\n\n        assertTrue(members.contains(voucher.winner()));\n    }\n\n    @Test\n    @DisplayName(\"a new voucher is accepted once\")\n    void acceptedOnce() {\n        Voucher voucher = raffle.draw(members);\n\n        assertEquals(Redemption.ACCEPTED, raffle.redeem(voucher.code()));\n        assertEquals(Redemption.ALREADY_USED, raffle.redeem(voucher.code()));\n    }\n\n    @Test\n    @DisplayName(\"a voucher is refused the day after its last day\")\n    void expired() {\n        Voucher voucher = raffle.draw(members);\n        clock.advance(Duration.ofDays(8));\n\n        assertEquals(Redemption.EXPIRED, raffle.redeem(voucher.code()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/Redemption.java",
+          "source": "package dailygrind.raffle;\n\n/** What happened when someone tried to use a voucher. */\npublic enum Redemption {\n    ACCEPTED,\n    EXPIRED,\n    ALREADY_USED\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/Voucher.java",
+          "source": "package dailygrind.raffle;\n\nimport java.time.LocalDate;\nimport java.util.Objects;\n\n/** A prize voucher: its code, who won it, and the last day it can be used. */\npublic record Voucher(String code, String winner, LocalDate lastDay) {\n    public Voucher {\n        Objects.requireNonNull(code, \"code\");\n        Objects.requireNonNull(winner, \"winner\");\n        Objects.requireNonNull(lastDay, \"lastDay\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.raffle.Main",
+      "stdout": "Someone won: true\nRedeem now: ACCEPTED\nRedeem again: ALREADY_USED\nRedeem a day late: EXPIRED\n",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-8-7-testing-demoing/example": {
+      "files": [
+        {
+          "path": "dailygrind/raffle/FakeClock.java",
+          "source": "package dailygrind.raffle;\n\nimport java.time.Clock;\nimport java.time.Duration;\nimport java.time.Instant;\nimport java.time.ZoneId;\nimport java.time.ZoneOffset;\nimport java.util.Objects;\n\n/** A clock that stands still until you move it. Tests and the driver use it to control time. */\npublic final class FakeClock extends Clock {\n    private Instant now;\n\n    public FakeClock(Instant start) {\n        this.now = Objects.requireNonNull(start, \"start\");\n    }\n\n    /** Moves time forward, as if that much time had passed. */\n    public void advance(Duration duration) {\n        now = now.plus(duration);\n    }\n\n    @Override\n    public Instant instant() {\n        return now;\n    }\n\n    @Override\n    public ZoneId getZone() {\n        return ZoneOffset.UTC;\n    }\n\n    @Override\n    public Clock withZone(ZoneId zone) {\n        throw new UnsupportedOperationException(\"FakeClock always runs on UTC\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/Main.java",
+          "source": "package dailygrind.raffle;\n\nimport java.time.Duration;\nimport java.time.Instant;\nimport java.time.LocalDate;\nimport java.util.List;\nimport java.util.Random;\n\n/** The demo: the raffle's story in the order it happens, the same on every run. */\npublic class Main {\n    private static final long SEED = 42;\n\n    public static void main(String[] args) {\n        FakeClock clock = new FakeClock(Instant.parse(\"2026-03-02T09:00:00Z\"));\n        Raffle raffle = new Raffle(clock, new Random(SEED));\n        List<String> members = List.of(\"Maya\", \"Sam\", \"Ada\", \"Ben\");\n\n        Voucher first = raffle.draw(members);\n        say(clock, first.winner() + \" wins \" + first.code() + \", good until \" + first.lastDay());\n        clock.advance(Duration.ofDays(7));\n        say(clock, \"redeem \" + first.code() + \" on its last day: \" + raffle.redeem(first.code()));\n        say(clock, \"redeem \" + first.code() + \" again: \" + raffle.redeem(first.code()));\n\n        Voucher second = raffle.draw(members);\n        say(clock, second.winner() + \" wins \" + second.code() + \", good until \" + second.lastDay());\n        clock.advance(Duration.ofDays(8));\n        say(clock, \"redeem \" + second.code() + \" a day late: \" + raffle.redeem(second.code()));\n    }\n\n    private static void say(FakeClock clock, String line) {\n        System.out.println(LocalDate.now(clock) + \"  \" + line);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/Raffle.java",
+          "source": "package dailygrind.raffle;\n\nimport java.time.Clock;\nimport java.time.LocalDate;\nimport java.util.HashMap;\nimport java.util.HashSet;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Random;\nimport java.util.Set;\n\n/** Draws a weekly winner among the members and checks the prize voucher when it is used. */\npublic final class Raffle {\n    private static final int VALID_DAYS = 7;\n\n    private final Clock clock;\n    private final Random random;\n    private final Map<String, Voucher> vouchers = new HashMap<>();\n    private final Set<String> used = new HashSet<>();\n\n    public Raffle(Clock clock, Random random) {\n        this.clock = Objects.requireNonNull(clock, \"clock\");\n        this.random = Objects.requireNonNull(random, \"random\");\n    }\n\n    /** Picks one member at random and issues a voucher that lasts a week from today. */\n    public Voucher draw(List<String> members) {\n        if (members.isEmpty()) {\n            throw new IllegalArgumentException(\"A draw needs at least one member\");\n        }\n        String winner = members.get(random.nextInt(members.size()));\n        String code = \"V\" + (vouchers.size() + 1);\n        Voucher voucher = new Voucher(code, winner, today().plusDays(VALID_DAYS));\n        vouchers.put(code, voucher);\n        return voucher;\n    }\n\n    /** Uses a voucher today: accepted once, up to and including its last day. */\n    public Redemption redeem(String code) {\n        Voucher voucher = vouchers.get(code);\n        if (voucher == null) {\n            throw new IllegalArgumentException(\"No voucher called \" + code);\n        }\n        if (used.contains(code)) {\n            return Redemption.ALREADY_USED;\n        }\n        if (today().isAfter(voucher.lastDay())) {\n            return Redemption.EXPIRED;\n        }\n        used.add(code);\n        return Redemption.ACCEPTED;\n    }\n\n    private LocalDate today() {\n        return LocalDate.now(clock);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/RaffleTest.java",
+          "source": "package dailygrind.raffle;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.time.Duration;\nimport java.time.Instant;\nimport java.time.LocalDate;\nimport java.util.List;\nimport java.util.Random;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Raffle\")\nclass RaffleTest {\n    private static final List<String> MEMBERS = List.of(\"Maya\", \"Sam\", \"Ada\", \"Ben\");\n\n    private final FakeClock clock = new FakeClock(Instant.parse(\"2026-03-02T09:00:00Z\"));\n    private final Raffle raffle = new Raffle(clock, new Random(42));\n\n    @Test\n    @DisplayName(\"the same seed draws the same winner\")\n    void sameSeedSameWinner() {\n        Raffle again = new Raffle(clock, new Random(42));\n\n        assertEquals(raffle.draw(MEMBERS).winner(), again.draw(MEMBERS).winner());\n    }\n\n    @Test\n    @DisplayName(\"the winner is always one of the members\")\n    void winnerIsAMember() {\n        for (int week = 0; week < 20; week++) {\n            assertTrue(MEMBERS.contains(raffle.draw(MEMBERS).winner()));\n        }\n    }\n\n    @Test\n    @DisplayName(\"a voucher drawn on Monday lasts until the next Monday\")\n    void lastsAWeek() {\n        Voucher voucher = raffle.draw(MEMBERS);\n\n        assertEquals(LocalDate.of(2026, 3, 9), voucher.lastDay());\n    }\n\n    @Test\n    @DisplayName(\"a voucher is accepted on its last day\")\n    void acceptedOnLastDay() {\n        Voucher voucher = raffle.draw(MEMBERS);\n        clock.advance(Duration.ofDays(7));\n\n        assertEquals(Redemption.ACCEPTED, raffle.redeem(voucher.code()));\n    }\n\n    @Test\n    @DisplayName(\"a voucher is refused the day after its last day\")\n    void refusedTheDayAfter() {\n        Voucher voucher = raffle.draw(MEMBERS);\n        clock.advance(Duration.ofDays(8));\n\n        assertEquals(Redemption.EXPIRED, raffle.redeem(voucher.code()));\n    }\n\n    @Test\n    @DisplayName(\"a voucher can be used only once\")\n    void usedOnlyOnce() {\n        Voucher voucher = raffle.draw(MEMBERS);\n        raffle.redeem(voucher.code());\n\n        assertEquals(Redemption.ALREADY_USED, raffle.redeem(voucher.code()));\n    }\n\n    @Test\n    @DisplayName(\"a draw with no members is rejected\")\n    void noMembers() {\n        assertThrows(IllegalArgumentException.class, () -> raffle.draw(List.of()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/Redemption.java",
+          "source": "package dailygrind.raffle;\n\n/** What happened when someone tried to use a voucher. */\npublic enum Redemption {\n    ACCEPTED,\n    EXPIRED,\n    ALREADY_USED\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/Voucher.java",
+          "source": "package dailygrind.raffle;\n\nimport java.time.LocalDate;\nimport java.util.Objects;\n\n/** A prize voucher: its code, who won it, and the last day it can be used. */\npublic record Voucher(String code, String winner, LocalDate lastDay) {\n    public Voucher {\n        Objects.requireNonNull(code, \"code\");\n        Objects.requireNonNull(winner, \"winner\");\n        Objects.requireNonNull(lastDay, \"lastDay\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.raffle.Main",
+      "stdout": "2026-03-02  Ada wins V1, good until 2026-03-09\n2026-03-09  redeem V1 on its last day: ACCEPTED\n2026-03-09  redeem V1 again: ALREADY_USED\n2026-03-09  Maya wins V2, good until 2026-03-16\n2026-03-17  redeem V2 a day late: EXPIRED\n",
+      "tests": {
+        "total": 7,
+        "passed": 7
+      }
+    },
+    "lessons/lesson-8-7-testing-demoing/pain": {
+      "files": [
+        {
+          "path": "dailygrind/raffle/Main.java",
+          "source": "package dailygrind.raffle;\n\nimport java.util.List;\n\n/** The demo. The winner and today's date change on every run, so it can only print vague facts. */\npublic class Main {\n    public static void main(String[] args) {\n        Raffle raffle = new Raffle();\n        List<String> members = List.of(\"Maya\", \"Sam\", \"Ada\", \"Ben\");\n\n        Voucher voucher = raffle.draw(members);\n        System.out.println(\"Someone won: \" + members.contains(voucher.winner()));\n        System.out.println(\"Redeem now: \" + raffle.redeem(voucher.code()));\n        System.out.println(\"Redeem again: \" + raffle.redeem(voucher.code()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/Raffle.java",
+          "source": "package dailygrind.raffle;\n\nimport java.time.LocalDate;\nimport java.util.HashMap;\nimport java.util.HashSet;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Random;\nimport java.util.Set;\n\n/** Draws a weekly winner among the members and checks the prize voucher when it is used. */\npublic final class Raffle {\n    private static final int VALID_DAYS = 7;\n\n    private final Random random = new Random();\n    private final Map<String, Voucher> vouchers = new HashMap<>();\n    private final Set<String> used = new HashSet<>();\n\n    /** Picks one member at random and issues a voucher that lasts a week from today. */\n    public Voucher draw(List<String> members) {\n        if (members.isEmpty()) {\n            throw new IllegalArgumentException(\"A draw needs at least one member\");\n        }\n        String winner = members.get(random.nextInt(members.size()));\n        String code = \"V\" + (vouchers.size() + 1);\n        Voucher voucher = new Voucher(code, winner, LocalDate.now().plusDays(VALID_DAYS));\n        vouchers.put(code, voucher);\n        return voucher;\n    }\n\n    /** Uses a voucher today. */\n    public Redemption redeem(String code) {\n        Voucher voucher = vouchers.get(code);\n        if (voucher == null) {\n            throw new IllegalArgumentException(\"No voucher called \" + code);\n        }\n        if (used.contains(code)) {\n            return Redemption.ALREADY_USED;\n        }\n        if (LocalDate.now().isAfter(voucher.lastDay())) {\n            return Redemption.EXPIRED;\n        }\n        used.add(code);\n        return Redemption.ACCEPTED;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/Redemption.java",
+          "source": "package dailygrind.raffle;\n\n/** What happened when someone tried to use a voucher. */\npublic enum Redemption {\n    ACCEPTED,\n    EXPIRED,\n    ALREADY_USED\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/Voucher.java",
+          "source": "package dailygrind.raffle;\n\nimport java.time.LocalDate;\nimport java.util.Objects;\n\n/** A prize voucher: its code, who won it, and the last day it can be used. */\npublic record Voucher(String code, String winner, LocalDate lastDay) {\n    public Voucher {\n        Objects.requireNonNull(code, \"code\");\n        Objects.requireNonNull(winner, \"winner\");\n        Objects.requireNonNull(lastDay, \"lastDay\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.raffle.Main",
+      "stdout": "Someone won: true\nRedeem now: ACCEPTED\nRedeem again: ALREADY_USED\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-8-7-testing-demoing/quiz-spot": {
+      "files": [
+        {
+          "path": "dailygrind/raffle/Raffle.java",
+          "source": "package dailygrind.raffle;\n\nimport java.time.Clock;\nimport java.time.LocalDate;\nimport java.util.HashMap;\nimport java.util.HashSet;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Random;\nimport java.util.Set;\n\n/** Draws a weekly winner among the members and checks the prize voucher when it is used. */\npublic final class Raffle {\n    private static final int VALID_DAYS = 7;\n\n    private final Clock clock;\n    private final Random random;\n    private final Map<String, Voucher> vouchers = new HashMap<>();\n    private final Set<String> used = new HashSet<>();\n\n    public Raffle(Clock clock, Random random) {\n        this.clock = Objects.requireNonNull(clock, \"clock\");\n        this.random = Objects.requireNonNull(random, \"random\");\n    }\n\n    /** Picks one member at random and issues a voucher that lasts a week from today. */\n    public Voucher draw(List<String> members) {\n        if (members.isEmpty()) {\n            throw new IllegalArgumentException(\"A draw needs at least one member\");\n        }\n        String winner = members.get(random.nextInt(members.size()));\n        String code = \"V\" + (vouchers.size() + 1);\n        Voucher voucher = new Voucher(code, winner, today().plusDays(VALID_DAYS));\n        vouchers.put(code, voucher);\n        return voucher;\n    }\n\n    /** Uses a voucher today: accepted once, up to and including its last day. */\n    public Redemption redeem(String code) {\n        Voucher voucher = vouchers.get(code);\n        if (voucher == null) {\n            throw new IllegalArgumentException(\"No voucher called \" + code);\n        }\n        if (used.contains(code)) {\n            return Redemption.ALREADY_USED;\n        }\n        if (today().isAfter(voucher.lastDay())) {\n            return Redemption.EXPIRED;\n        }\n        used.add(code);\n        return Redemption.ACCEPTED;\n    }\n\n    private LocalDate today() {\n        return LocalDate.now(clock);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/RaffleDemo.java",
+          "source": "package dailygrind.raffle;\n\nimport java.time.Clock;\nimport java.util.HashSet;\nimport java.util.List;\nimport java.util.Random;\nimport java.util.Set;\n\n/** A candidate's demo. It runs, but its output can change from one run to the next. */\npublic final class RaffleDemo {\n    private RaffleDemo() {}\n\n    public static void show(List<String> members) {\n        Raffle raffle = new Raffle(Clock.systemDefaultZone(), new Random());\n        Set<String> entrants = new HashSet<>(members);\n        for (String member : entrants) {\n            System.out.println(\"Entered: \" + member);\n        }\n        Voucher voucher = raffle.draw(List.copyOf(entrants));\n        System.out.println(voucher.winner() + \" wins, good until \" + voucher.lastDay());\n        System.out.println(\"Raffle object: \" + raffle);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/Redemption.java",
+          "source": "package dailygrind.raffle;\n\n/** What happened when someone tried to use a voucher. */\npublic enum Redemption {\n    ACCEPTED,\n    EXPIRED,\n    ALREADY_USED\n}\n"
+        },
+        {
+          "path": "dailygrind/raffle/Voucher.java",
+          "source": "package dailygrind.raffle;\n\nimport java.time.LocalDate;\nimport java.util.Objects;\n\n/** A prize voucher: its code, who won it, and the last day it can be used. */\npublic record Voucher(String code, String winner, LocalDate lastDay) {\n    public Voucher {\n        Objects.requireNonNull(code, \"code\");\n        Objects.requireNonNull(winner, \"winner\");\n        Objects.requireNonNull(lastDay, \"lastDay\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

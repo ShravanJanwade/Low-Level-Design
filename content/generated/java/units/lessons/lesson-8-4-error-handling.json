@@ -1,0 +1,364 @@
+{
+  "units": {
+    "lessons/lesson-8-4-error-handling/after": {
+      "files": [
+        {
+          "path": "dailygrind/preorders/AppScreen.java",
+          "source": "package dailygrind.preorders;\n\nimport java.time.LocalTime;\nimport java.util.Objects;\n\n/** The customer's app: it catches the same failures and words them for the customer. */\npublic final class AppScreen {\n    private final PreOrderService service;\n\n    public AppScreen(PreOrderService service) {\n        this.service = Objects.requireNonNull(service, \"service\");\n    }\n\n    public String place(String customer, String drink, LocalTime pickupAt) {\n        try {\n            PreOrder order = service.place(customer, drink, pickupAt);\n            return \"Your \" + order.drink() + \" will be ready at \" + order.pickupAt() + \".\";\n        } catch (DrinkSoldOutException e) {\n            return \"Sorry, \" + e.drink() + \" has sold out today.\";\n        } catch (PreOrderException e) {\n            return \"Sorry: \" + e.getMessage() + \".\";\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/CounterScreen.java",
+          "source": "package dailygrind.preorders;\n\nimport java.time.LocalTime;\nimport java.util.Objects;\n\n/** The barista's screen: the one place that catches pre-order failures and words them for the counter. */\npublic final class CounterScreen {\n    private final PreOrderService service;\n\n    public CounterScreen(PreOrderService service) {\n        this.service = Objects.requireNonNull(service, \"service\");\n    }\n\n    public String place(String customer, String drink, LocalTime pickupAt) {\n        try {\n            PreOrder order = service.place(customer, drink, pickupAt);\n            return \"Ready at \" + order.pickupAt() + \": \" + order.id() + \" \" + order.drink() + \" for \" + order.customer();\n        } catch (InvalidPreOrderException e) {\n            return \"Check the order. \" + e.getMessage();\n        } catch (DrinkSoldOutException e) {\n            return \"Sold out: \" + e.drink() + \". Offer a flat white instead.\";\n        } catch (PreOrderException e) {\n            return \"Cannot take it. \" + e.getMessage();\n        }\n    }\n\n    public String collect(String id) {\n        try {\n            PreOrder order = service.collect(id);\n            return \"Hand over \" + order.id() + \": \" + order.drink() + \" for \" + order.customer();\n        } catch (PreOrderException e) {\n            return \"Cannot hand over. \" + e.getMessage();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/DrinkSoldOutException.java",
+          "source": "package dailygrind.preorders;\n\n/** A domain error: the request is fine, but this drink has run out today. */\npublic final class DrinkSoldOutException extends PreOrderException {\n    private final String drink;\n\n    public DrinkSoldOutException(String drink) {\n        super(drink + \" is sold out today\");\n        this.drink = drink;\n    }\n\n    public String drink() {\n        return drink;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/InMemoryPreOrderRepository.java",
+          "source": "package dailygrind.preorders;\n\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.concurrent.atomic.AtomicLong;\n\n/** Keeps pre-orders in a concurrent map in memory. */\npublic final class InMemoryPreOrderRepository implements PreOrderRepository {\n    private final Map<String, PreOrder> preOrders = new ConcurrentHashMap<>();\n    private final AtomicLong lastId = new AtomicLong();\n\n    @Override\n    public String nextId() {\n        return \"P-\" + lastId.incrementAndGet();\n    }\n\n    @Override\n    public void save(PreOrder preOrder) {\n        Objects.requireNonNull(preOrder, \"preOrder\");\n        preOrders.put(preOrder.id(), preOrder);\n    }\n\n    @Override\n    public Optional<PreOrder> findById(String id) {\n        return Optional.ofNullable(preOrders.get(id));\n    }\n\n    @Override\n    public List<PreOrder> findByCustomer(String customer) {\n        return preOrders.values().stream()\n                .filter(preOrder -> preOrder.customer().equals(customer))\n                .sorted(Comparator.comparing(PreOrder::pickupAt))\n                .toList();\n    }\n\n    @Override\n    public boolean delete(String id) {\n        return preOrders.remove(id) != null;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/InvalidPreOrderException.java",
+          "source": "package dailygrind.preorders;\n\n/** A validation error: the request itself is wrong, so the customer can fix it and try again. */\npublic final class InvalidPreOrderException extends PreOrderException {\n    public InvalidPreOrderException(String message) {\n        super(message);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrder.java",
+          "source": "package dailygrind.preorders;\n\nimport java.time.LocalTime;\nimport java.util.Objects;\n\n/** A drink ordered ahead in the app, to be picked up at the counter at a set time. */\npublic record PreOrder(String id, String customer, String drink, LocalTime pickupAt) {\n    public PreOrder {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(customer, \"customer\");\n        Objects.requireNonNull(drink, \"drink\");\n        Objects.requireNonNull(pickupAt, \"pickupAt\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrderException.java",
+          "source": "package dailygrind.preorders;\n\n/** The base of every failure in the pre-order flow, so a driver can catch them all in one place. */\npublic abstract class PreOrderException extends RuntimeException {\n    protected PreOrderException(String message) {\n        super(message);\n    }\n\n    protected PreOrderException(String message, Throwable cause) {\n        super(message, cause);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrderNotFoundException.java",
+          "source": "package dailygrind.preorders;\n\n/** A domain error: no pre-order has this ID, because it was never placed or was already collected. */\npublic final class PreOrderNotFoundException extends PreOrderException {\n    private final String preOrderId;\n\n    public PreOrderNotFoundException(String preOrderId) {\n        super(\"No pre-order \" + preOrderId + \"; it may have been collected already\");\n        this.preOrderId = preOrderId;\n    }\n\n    public String preOrderId() {\n        return preOrderId;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrderRepository.java",
+          "source": "package dailygrind.preorders;\n\nimport java.util.List;\nimport java.util.Optional;\n\n/** Stores the pre-orders waiting to be collected. */\npublic interface PreOrderRepository {\n    String nextId();\n\n    void save(PreOrder preOrder);\n\n    Optional<PreOrder> findById(String id);\n\n    List<PreOrder> findByCustomer(String customer);\n\n    boolean delete(String id);\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrderService.java",
+          "source": "package dailygrind.preorders;\n\nimport java.time.LocalTime;\nimport java.util.Objects;\nimport java.util.Set;\n\n/** Takes and hands over pre-orders. Every failure is thrown as a PreOrderException with a clear message. */\npublic final class PreOrderService {\n    private static final LocalTime OPENS = LocalTime.of(7, 0);\n    private static final LocalTime CLOSES = LocalTime.of(18, 0);\n\n    private final PreOrderRepository preOrders;\n    private final Set<String> soldOut;\n\n    public PreOrderService(PreOrderRepository preOrders, Set<String> soldOut) {\n        this.preOrders = Objects.requireNonNull(preOrders, \"preOrders\");\n        this.soldOut = Set.copyOf(soldOut);\n    }\n\n    public PreOrder place(String customer, String drink, LocalTime pickupAt) {\n        validate(customer, drink, pickupAt);\n        if (soldOut.contains(drink)) {\n            throw new DrinkSoldOutException(drink);\n        }\n        PreOrder preOrder = new PreOrder(preOrders.nextId(), customer, drink, pickupAt);\n        preOrders.save(preOrder);\n        return preOrder;\n    }\n\n    public PreOrder collect(String id) {\n        PreOrder preOrder = preOrders.findById(id).orElseThrow(() -> new PreOrderNotFoundException(id));\n        preOrders.delete(id);\n        return preOrder;\n    }\n\n    /** Checks the request alone, before anything else is looked up. */\n    private static void validate(String customer, String drink, LocalTime pickupAt) {\n        if (customer == null || customer.isBlank()) {\n            throw new InvalidPreOrderException(\"A pre-order needs a name\");\n        }\n        if (drink == null || drink.isBlank()) {\n            throw new InvalidPreOrderException(\"A pre-order needs a drink\");\n        }\n        if (pickupAt == null || pickupAt.isBefore(OPENS) || pickupAt.isAfter(CLOSES)) {\n            throw new InvalidPreOrderException(\"Pickup must be between \" + OPENS + \" and \" + CLOSES + \", got \" + pickupAt);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrderServiceTest.java",
+          "source": "package dailygrind.preorders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.time.LocalTime;\nimport java.util.Set;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Pre-orders\")\nclass PreOrderServiceTest {\n    private final PreOrderService service = new PreOrderService(new InMemoryPreOrderRepository(), Set.of(\"pumpkin latte\"));\n\n    @Test\n    @DisplayName(\"a pre-order for a drink in stock is placed\")\n    void placed() {\n        assertEquals(\"P-1\", service.place(\"Maya\", \"flat white\", LocalTime.of(8, 30)).id());\n    }\n\n    @Test\n    @DisplayName(\"a sold-out drink throws DrinkSoldOutException naming the drink\")\n    void soldOut() {\n        DrinkSoldOutException e =\n                assertThrows(DrinkSoldOutException.class, () -> service.place(\"Priya\", \"pumpkin latte\", LocalTime.of(9, 0)));\n\n        assertEquals(\"pumpkin latte\", e.drink());\n    }\n\n    @Test\n    @DisplayName(\"a pickup outside opening hours says what the hours are\")\n    void outsideHours() {\n        InvalidPreOrderException e =\n                assertThrows(InvalidPreOrderException.class, () -> service.place(\"Sam\", \"mocha\", LocalTime.of(21, 0)));\n\n        assertEquals(\"Pickup must be between 07:00 and 18:00, got 21:00\", e.getMessage());\n    }\n\n    @Test\n    @DisplayName(\"the counter offers a flat white, and the app apologizes, for a sold-out drink\")\n    void soldOutOnBothScreens() {\n        LocalTime nine = LocalTime.of(9, 0);\n\n        assertEquals(\"Sold out: pumpkin latte. Offer a flat white instead.\", new CounterScreen(service).place(\"Priya\", \"pumpkin latte\", nine));\n        assertEquals(\"Sorry, pumpkin latte has sold out today.\", new AppScreen(service).place(\"Priya\", \"pumpkin latte\", nine));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-8-4-error-handling/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/preorders/AppScreen.java",
+          "source": "package dailygrind.preorders;\n\nimport java.time.LocalTime;\nimport java.util.Objects;\n\n/** The customer's app: it catches the same failures and words them for the customer. */\npublic final class AppScreen {\n    private final PreOrderService service;\n\n    public AppScreen(PreOrderService service) {\n        this.service = Objects.requireNonNull(service, \"service\");\n    }\n\n    public String place(String customer, String drink, LocalTime pickupAt) {\n        try {\n            PreOrder order = service.place(customer, drink, pickupAt);\n            return \"Your \" + order.drink() + \" will be ready at \" + order.pickupAt() + \".\";\n        } catch (DrinkSoldOutException e) {\n            return \"Sorry, \" + e.drink() + \" has sold out today.\";\n        } catch (PreOrderException e) {\n            return \"Sorry: \" + e.getMessage() + \".\";\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/CounterScreen.java",
+          "source": "package dailygrind.preorders;\n\nimport java.time.LocalTime;\nimport java.util.Objects;\n\n/** The barista's screen: the one place that catches pre-order failures and words them for the counter. */\npublic final class CounterScreen {\n    private final PreOrderService service;\n\n    public CounterScreen(PreOrderService service) {\n        this.service = Objects.requireNonNull(service, \"service\");\n    }\n\n    public String place(String customer, String drink, LocalTime pickupAt) {\n        try {\n            PreOrder order = service.place(customer, drink, pickupAt);\n            return \"Ready at \" + order.pickupAt() + \": \" + order.id() + \" \" + order.drink() + \" for \" + order.customer();\n        } catch (InvalidPreOrderException e) {\n            return \"Check the order. \" + e.getMessage();\n        } catch (DrinkSoldOutException e) {\n            return \"Sold out: \" + e.drink() + \". Offer a flat white instead.\";\n        } catch (PreOrderException e) {\n            return \"Cannot take it. \" + e.getMessage();\n        }\n    }\n\n    public String collect(String id) {\n        try {\n            PreOrder order = service.collect(id);\n            return \"Hand over \" + order.id() + \": \" + order.drink() + \" for \" + order.customer();\n        } catch (PreOrderException e) {\n            return \"Cannot hand over. \" + e.getMessage();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/DrinkSoldOutException.java",
+          "source": "package dailygrind.preorders;\n\n/** A domain error: the request is fine, but this drink has run out today. */\npublic final class DrinkSoldOutException extends PreOrderException {\n    private final String drink;\n\n    public DrinkSoldOutException(String drink) {\n        super(drink + \" is sold out today\");\n        this.drink = drink;\n    }\n\n    public String drink() {\n        return drink;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/InMemoryPreOrderRepository.java",
+          "source": "package dailygrind.preorders;\n\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.concurrent.atomic.AtomicLong;\n\n/** Keeps pre-orders in a concurrent map in memory. */\npublic final class InMemoryPreOrderRepository implements PreOrderRepository {\n    private final Map<String, PreOrder> preOrders = new ConcurrentHashMap<>();\n    private final AtomicLong lastId = new AtomicLong();\n\n    @Override\n    public String nextId() {\n        return \"P-\" + lastId.incrementAndGet();\n    }\n\n    @Override\n    public void save(PreOrder preOrder) {\n        Objects.requireNonNull(preOrder, \"preOrder\");\n        preOrders.put(preOrder.id(), preOrder);\n    }\n\n    @Override\n    public Optional<PreOrder> findById(String id) {\n        return Optional.ofNullable(preOrders.get(id));\n    }\n\n    @Override\n    public List<PreOrder> findByCustomer(String customer) {\n        return preOrders.values().stream()\n                .filter(preOrder -> preOrder.customer().equals(customer))\n                .sorted(Comparator.comparing(PreOrder::pickupAt))\n                .toList();\n    }\n\n    @Override\n    public boolean delete(String id) {\n        return preOrders.remove(id) != null;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/InvalidPreOrderException.java",
+          "source": "package dailygrind.preorders;\n\n/** A validation error: the request itself is wrong, so the customer can fix it and try again. */\npublic final class InvalidPreOrderException extends PreOrderException {\n    public InvalidPreOrderException(String message) {\n        super(message);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrder.java",
+          "source": "package dailygrind.preorders;\n\nimport java.time.LocalTime;\nimport java.util.Objects;\n\n/** A drink ordered ahead in the app, to be picked up at the counter at a set time. */\npublic record PreOrder(String id, String customer, String drink, LocalTime pickupAt) {\n    public PreOrder {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(customer, \"customer\");\n        Objects.requireNonNull(drink, \"drink\");\n        Objects.requireNonNull(pickupAt, \"pickupAt\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrderException.java",
+          "source": "package dailygrind.preorders;\n\n/** The base of every failure in the pre-order flow, so a driver can catch them all in one place. */\npublic abstract class PreOrderException extends RuntimeException {\n    protected PreOrderException(String message) {\n        super(message);\n    }\n\n    protected PreOrderException(String message, Throwable cause) {\n        super(message, cause);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrderNotFoundException.java",
+          "source": "package dailygrind.preorders;\n\n/** A domain error: no pre-order has this ID, because it was never placed or was already collected. */\npublic final class PreOrderNotFoundException extends PreOrderException {\n    private final String preOrderId;\n\n    public PreOrderNotFoundException(String preOrderId) {\n        super(\"No pre-order \" + preOrderId + \"; it may have been collected already\");\n        this.preOrderId = preOrderId;\n    }\n\n    public String preOrderId() {\n        return preOrderId;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrderRepository.java",
+          "source": "package dailygrind.preorders;\n\nimport java.util.List;\nimport java.util.Optional;\n\n/** Stores the pre-orders waiting to be collected. */\npublic interface PreOrderRepository {\n    String nextId();\n\n    void save(PreOrder preOrder);\n\n    Optional<PreOrder> findById(String id);\n\n    List<PreOrder> findByCustomer(String customer);\n\n    boolean delete(String id);\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrderService.java",
+          "source": "package dailygrind.preorders;\n\nimport java.time.LocalTime;\nimport java.util.Objects;\nimport java.util.Set;\n\n/** Takes and hands over pre-orders. Every failure is thrown as a PreOrderException with a clear message. */\npublic final class PreOrderService {\n    private static final LocalTime OPENS = LocalTime.of(7, 0);\n    private static final LocalTime CLOSES = LocalTime.of(18, 0);\n    private static final int MAX_WAITING = 3;\n\n    private final PreOrderRepository preOrders;\n    private final Set<String> soldOut;\n\n    public PreOrderService(PreOrderRepository preOrders, Set<String> soldOut) {\n        this.preOrders = Objects.requireNonNull(preOrders, \"preOrders\");\n        this.soldOut = Set.copyOf(soldOut);\n    }\n\n    public PreOrder place(String customer, String drink, LocalTime pickupAt) {\n        validate(customer, drink, pickupAt);\n        if (soldOut.contains(drink)) {\n            throw new DrinkSoldOutException(drink);\n        }\n        if (preOrders.findByCustomer(customer).size() >= MAX_WAITING) {\n            throw new TooManyPreOrdersException(MAX_WAITING);\n        }\n        PreOrder preOrder = new PreOrder(preOrders.nextId(), customer, drink, pickupAt);\n        preOrders.save(preOrder);\n        return preOrder;\n    }\n\n    public PreOrder collect(String id) {\n        PreOrder preOrder = preOrders.findById(id).orElseThrow(() -> new PreOrderNotFoundException(id));\n        preOrders.delete(id);\n        return preOrder;\n    }\n\n    /** Checks the request alone, before anything else is looked up. */\n    private static void validate(String customer, String drink, LocalTime pickupAt) {\n        if (customer == null || customer.isBlank()) {\n            throw new InvalidPreOrderException(\"A pre-order needs a name\");\n        }\n        if (drink == null || drink.isBlank()) {\n            throw new InvalidPreOrderException(\"A pre-order needs a drink\");\n        }\n        if (pickupAt == null || pickupAt.isBefore(OPENS) || pickupAt.isAfter(CLOSES)) {\n            throw new InvalidPreOrderException(\"Pickup must be between \" + OPENS + \" and \" + CLOSES + \", got \" + pickupAt);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrderServiceTest.java",
+          "source": "package dailygrind.preorders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.time.LocalTime;\nimport java.util.Set;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Pre-orders\")\nclass PreOrderServiceTest {\n    private final PreOrderService service = new PreOrderService(new InMemoryPreOrderRepository(), Set.of(\"pumpkin latte\"));\n\n    @Test\n    @DisplayName(\"a pre-order for a drink in stock is placed\")\n    void placed() {\n        assertEquals(\"P-1\", service.place(\"Maya\", \"flat white\", LocalTime.of(8, 30)).id());\n    }\n\n    @Test\n    @DisplayName(\"a sold-out drink throws DrinkSoldOutException naming the drink\")\n    void soldOut() {\n        DrinkSoldOutException e =\n                assertThrows(DrinkSoldOutException.class, () -> service.place(\"Priya\", \"pumpkin latte\", LocalTime.of(9, 0)));\n\n        assertEquals(\"pumpkin latte\", e.drink());\n    }\n\n    @Test\n    @DisplayName(\"a pickup outside opening hours says what the hours are\")\n    void outsideHours() {\n        InvalidPreOrderException e =\n                assertThrows(InvalidPreOrderException.class, () -> service.place(\"Sam\", \"mocha\", LocalTime.of(21, 0)));\n\n        assertEquals(\"Pickup must be between 07:00 and 18:00, got 21:00\", e.getMessage());\n    }\n\n    @Test\n    @DisplayName(\"the counter offers a flat white, and the app apologizes, for a sold-out drink\")\n    void soldOutOnBothScreens() {\n        LocalTime nine = LocalTime.of(9, 0);\n\n        assertEquals(\"Sold out: pumpkin latte. Offer a flat white instead.\", new CounterScreen(service).place(\"Priya\", \"pumpkin latte\", nine));\n        assertEquals(\"Sorry, pumpkin latte has sold out today.\", new AppScreen(service).place(\"Priya\", \"pumpkin latte\", nine));\n    }\n\n    @Test\n    @DisplayName(\"a fourth waiting pre-order is refused on both screens\")\n    void fourthRefused() {\n        for (int hour = 8; hour <= 10; hour++) {\n            service.place(\"Maya\", \"flat white\", LocalTime.of(hour, 0));\n        }\n        LocalTime eleven = LocalTime.of(11, 0);\n\n        assertEquals(\"Cannot take it. You already have 3 drinks waiting; collect one first\", new CounterScreen(service).place(\"Maya\", \"latte\", eleven));\n        assertEquals(\"Sorry: You already have 3 drinks waiting; collect one first.\", new AppScreen(service).place(\"Maya\", \"latte\", eleven));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/TooManyPreOrdersException.java",
+          "source": "package dailygrind.preorders;\n\n/** A domain error: this customer already has as many pre-orders waiting as the café allows. */\npublic final class TooManyPreOrdersException extends PreOrderException {\n    public TooManyPreOrdersException(int limit) {\n        super(\"You already have \" + limit + \" drinks waiting; collect one first\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-8-4-error-handling/before": {
+      "files": [
+        {
+          "path": "dailygrind/preorders/AppScreen.java",
+          "source": "package dailygrind.preorders;\n\nimport java.time.LocalTime;\n\n/** The customer's app. It repeats the same guesses in the customer's words. */\npublic class AppScreen {\n    private final PreOrderService service;\n\n    public AppScreen(PreOrderService service) {\n        this.service = service;\n    }\n\n    public String place(String customer, String drink, LocalTime pickupAt) {\n        try {\n            PreOrder order = service.place(customer, drink, pickupAt);\n            if (order == null) {\n                return \"Sorry, that drink has sold out today.\";\n            }\n            return \"Your \" + order.drink() + \" will be ready at \" + order.pickupAt() + \".\";\n        } catch (RuntimeException e) {\n            return \"Sorry, something went wrong. Please try again.\";\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/CounterScreen.java",
+          "source": "package dailygrind.preorders;\n\nimport java.time.LocalTime;\n\n/** The barista's screen. It guesses what went wrong from nulls and a catch-all. */\npublic class CounterScreen {\n    private final PreOrderService service;\n\n    public CounterScreen(PreOrderService service) {\n        this.service = service;\n    }\n\n    public String place(String customer, String drink, LocalTime pickupAt) {\n        try {\n            PreOrder order = service.place(customer, drink, pickupAt);\n            if (order == null) {\n                return \"Sold out. Offer a flat white instead.\";\n            }\n            return \"Ready at \" + order.pickupAt() + \": \" + order.id() + \" \" + order.drink() + \" for \" + order.customer();\n        } catch (RuntimeException e) {\n            return \"Something went wrong. Take the order by hand.\";\n        }\n    }\n\n    public String collect(String id) {\n        PreOrder order = service.collect(id);\n        if (order == null) {\n            return \"Nothing to hand over.\";\n        }\n        return \"Hand over \" + order.id() + \": \" + order.drink() + \" for \" + order.customer();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/InMemoryPreOrderRepository.java",
+          "source": "package dailygrind.preorders;\n\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.concurrent.atomic.AtomicLong;\n\n/** Keeps pre-orders in a concurrent map in memory. */\npublic final class InMemoryPreOrderRepository implements PreOrderRepository {\n    private final Map<String, PreOrder> preOrders = new ConcurrentHashMap<>();\n    private final AtomicLong lastId = new AtomicLong();\n\n    @Override\n    public String nextId() {\n        return \"P-\" + lastId.incrementAndGet();\n    }\n\n    @Override\n    public void save(PreOrder preOrder) {\n        Objects.requireNonNull(preOrder, \"preOrder\");\n        preOrders.put(preOrder.id(), preOrder);\n    }\n\n    @Override\n    public Optional<PreOrder> findById(String id) {\n        return Optional.ofNullable(preOrders.get(id));\n    }\n\n    @Override\n    public List<PreOrder> findByCustomer(String customer) {\n        return preOrders.values().stream()\n                .filter(preOrder -> preOrder.customer().equals(customer))\n                .sorted(Comparator.comparing(PreOrder::pickupAt))\n                .toList();\n    }\n\n    @Override\n    public boolean delete(String id) {\n        return preOrders.remove(id) != null;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrder.java",
+          "source": "package dailygrind.preorders;\n\nimport java.time.LocalTime;\nimport java.util.Objects;\n\n/** A drink ordered ahead in the app, to be picked up at the counter at a set time. */\npublic record PreOrder(String id, String customer, String drink, LocalTime pickupAt) {\n    public PreOrder {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(customer, \"customer\");\n        Objects.requireNonNull(drink, \"drink\");\n        Objects.requireNonNull(pickupAt, \"pickupAt\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrderRepository.java",
+          "source": "package dailygrind.preorders;\n\nimport java.util.List;\nimport java.util.Optional;\n\n/** Stores the pre-orders waiting to be collected. */\npublic interface PreOrderRepository {\n    String nextId();\n\n    void save(PreOrder preOrder);\n\n    Optional<PreOrder> findById(String id);\n\n    List<PreOrder> findByCustomer(String customer);\n\n    boolean delete(String id);\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrderService.java",
+          "source": "package dailygrind.preorders;\n\nimport java.time.LocalTime;\nimport java.util.Set;\n\n/** Takes and hands over pre-orders. Each kind of failure comes back in its own way. */\npublic class PreOrderService {\n    private final PreOrderRepository preOrders;\n    private final Set<String> soldOut;\n\n    public PreOrderService(PreOrderRepository preOrders, Set<String> soldOut) {\n        this.preOrders = preOrders;\n        this.soldOut = soldOut;\n    }\n\n    /** Returns the pre-order, or null when the drink is sold out. Throws on a bad request. */\n    public PreOrder place(String customer, String drink, LocalTime pickupAt) {\n        if (customer.isBlank() || drink.isBlank() || pickupAt.isBefore(LocalTime.of(7, 0)) || pickupAt.isAfter(LocalTime.of(18, 0))) {\n            throw new RuntimeException(\"Bad order\");\n        }\n        if (soldOut.contains(drink)) {\n            return null;\n        }\n        PreOrder preOrder = new PreOrder(preOrders.nextId(), customer, drink, pickupAt);\n        preOrders.save(preOrder);\n        return preOrder;\n    }\n\n    /** Returns the pre-order, or null when there is nothing to collect. */\n    public PreOrder collect(String id) {\n        PreOrder preOrder = preOrders.findById(id).orElse(null);\n        if (preOrder != null) {\n            preOrders.delete(id);\n        }\n        return preOrder;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrderServiceTest.java",
+          "source": "package dailygrind.preorders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertNull;\n\nimport java.time.LocalTime;\nimport java.util.Set;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Pre-orders\")\nclass PreOrderServiceTest {\n    private final PreOrderService service = new PreOrderService(new InMemoryPreOrderRepository(), Set.of(\"pumpkin latte\"));\n\n    @Test\n    @DisplayName(\"a pre-order for a drink in stock is placed\")\n    void placed() {\n        assertEquals(\"P-1\", service.place(\"Maya\", \"flat white\", LocalTime.of(8, 30)).id());\n    }\n\n    @Test\n    @DisplayName(\"a sold-out drink comes back as null\")\n    void soldOutIsNull() {\n        assertNull(service.place(\"Priya\", \"pumpkin latte\", LocalTime.of(9, 0)));\n    }\n\n    @Test\n    @DisplayName(\"the counter offers a flat white, and the app apologizes, for a sold-out drink\")\n    void soldOutOnBothScreens() {\n        LocalTime nine = LocalTime.of(9, 0);\n\n        assertEquals(\"Sold out. Offer a flat white instead.\", new CounterScreen(service).place(\"Priya\", \"pumpkin latte\", nine));\n        assertEquals(\"Sorry, that drink has sold out today.\", new AppScreen(service).place(\"Priya\", \"pumpkin latte\", nine));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-8-4-error-handling/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/preorders/AppScreen.java",
+          "source": "package dailygrind.preorders;\n\nimport java.time.LocalTime;\n\n/** The customer's app. It repeats the same guesses in the customer's words. */\npublic class AppScreen {\n    private final PreOrderService service;\n\n    public AppScreen(PreOrderService service) {\n        this.service = service;\n    }\n\n    public String place(String customer, String drink, LocalTime pickupAt) {\n        try {\n            PreOrder order = service.place(customer, drink, pickupAt);\n            if (order == null) {\n                return \"Sorry, that drink has sold out today.\";\n            }\n            return \"Your \" + order.drink() + \" will be ready at \" + order.pickupAt() + \".\";\n        } catch (RuntimeException e) {\n            if (\"Too many orders\".equals(e.getMessage())) {\n                return \"Sorry: you already have three drinks waiting. Collect one first.\";\n            }\n            return \"Sorry, something went wrong. Please try again.\";\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/CounterScreen.java",
+          "source": "package dailygrind.preorders;\n\nimport java.time.LocalTime;\n\n/** The barista's screen. It guesses what went wrong from nulls and a catch-all. */\npublic class CounterScreen {\n    private final PreOrderService service;\n\n    public CounterScreen(PreOrderService service) {\n        this.service = service;\n    }\n\n    public String place(String customer, String drink, LocalTime pickupAt) {\n        try {\n            PreOrder order = service.place(customer, drink, pickupAt);\n            if (order == null) {\n                return \"Sold out. Offer a flat white instead.\";\n            }\n            return \"Ready at \" + order.pickupAt() + \": \" + order.id() + \" \" + order.drink() + \" for \" + order.customer();\n        } catch (RuntimeException e) {\n            if (\"Too many orders\".equals(e.getMessage())) {\n                return \"Three pre-orders already waiting. Collect one first.\";\n            }\n            return \"Something went wrong. Take the order by hand.\";\n        }\n    }\n\n    public String collect(String id) {\n        PreOrder order = service.collect(id);\n        if (order == null) {\n            return \"Nothing to hand over.\";\n        }\n        return \"Hand over \" + order.id() + \": \" + order.drink() + \" for \" + order.customer();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/InMemoryPreOrderRepository.java",
+          "source": "package dailygrind.preorders;\n\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.concurrent.atomic.AtomicLong;\n\n/** Keeps pre-orders in a concurrent map in memory. */\npublic final class InMemoryPreOrderRepository implements PreOrderRepository {\n    private final Map<String, PreOrder> preOrders = new ConcurrentHashMap<>();\n    private final AtomicLong lastId = new AtomicLong();\n\n    @Override\n    public String nextId() {\n        return \"P-\" + lastId.incrementAndGet();\n    }\n\n    @Override\n    public void save(PreOrder preOrder) {\n        Objects.requireNonNull(preOrder, \"preOrder\");\n        preOrders.put(preOrder.id(), preOrder);\n    }\n\n    @Override\n    public Optional<PreOrder> findById(String id) {\n        return Optional.ofNullable(preOrders.get(id));\n    }\n\n    @Override\n    public List<PreOrder> findByCustomer(String customer) {\n        return preOrders.values().stream()\n                .filter(preOrder -> preOrder.customer().equals(customer))\n                .sorted(Comparator.comparing(PreOrder::pickupAt))\n                .toList();\n    }\n\n    @Override\n    public boolean delete(String id) {\n        return preOrders.remove(id) != null;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrder.java",
+          "source": "package dailygrind.preorders;\n\nimport java.time.LocalTime;\nimport java.util.Objects;\n\n/** A drink ordered ahead in the app, to be picked up at the counter at a set time. */\npublic record PreOrder(String id, String customer, String drink, LocalTime pickupAt) {\n    public PreOrder {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(customer, \"customer\");\n        Objects.requireNonNull(drink, \"drink\");\n        Objects.requireNonNull(pickupAt, \"pickupAt\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrderRepository.java",
+          "source": "package dailygrind.preorders;\n\nimport java.util.List;\nimport java.util.Optional;\n\n/** Stores the pre-orders waiting to be collected. */\npublic interface PreOrderRepository {\n    String nextId();\n\n    void save(PreOrder preOrder);\n\n    Optional<PreOrder> findById(String id);\n\n    List<PreOrder> findByCustomer(String customer);\n\n    boolean delete(String id);\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrderService.java",
+          "source": "package dailygrind.preorders;\n\nimport java.time.LocalTime;\nimport java.util.Set;\n\n/** Takes and hands over pre-orders. Each kind of failure comes back in its own way. */\npublic class PreOrderService {\n    private final PreOrderRepository preOrders;\n    private final Set<String> soldOut;\n\n    public PreOrderService(PreOrderRepository preOrders, Set<String> soldOut) {\n        this.preOrders = preOrders;\n        this.soldOut = soldOut;\n    }\n\n    /** Returns the pre-order, or null when the drink is sold out. Throws on a bad request. */\n    public PreOrder place(String customer, String drink, LocalTime pickupAt) {\n        if (customer.isBlank() || drink.isBlank() || pickupAt.isBefore(LocalTime.of(7, 0)) || pickupAt.isAfter(LocalTime.of(18, 0))) {\n            throw new RuntimeException(\"Bad order\");\n        }\n        if (soldOut.contains(drink)) {\n            return null;\n        }\n        if (preOrders.findByCustomer(customer).size() >= 3) {\n            throw new RuntimeException(\"Too many orders\");\n        }\n        PreOrder preOrder = new PreOrder(preOrders.nextId(), customer, drink, pickupAt);\n        preOrders.save(preOrder);\n        return preOrder;\n    }\n\n    /** Returns the pre-order, or null when there is nothing to collect. */\n    public PreOrder collect(String id) {\n        PreOrder preOrder = preOrders.findById(id).orElse(null);\n        if (preOrder != null) {\n            preOrders.delete(id);\n        }\n        return preOrder;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrderServiceTest.java",
+          "source": "package dailygrind.preorders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertNull;\n\nimport java.time.LocalTime;\nimport java.util.Set;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Pre-orders\")\nclass PreOrderServiceTest {\n    private final PreOrderService service = new PreOrderService(new InMemoryPreOrderRepository(), Set.of(\"pumpkin latte\"));\n\n    @Test\n    @DisplayName(\"a pre-order for a drink in stock is placed\")\n    void placed() {\n        assertEquals(\"P-1\", service.place(\"Maya\", \"flat white\", LocalTime.of(8, 30)).id());\n    }\n\n    @Test\n    @DisplayName(\"a sold-out drink comes back as null\")\n    void soldOutIsNull() {\n        assertNull(service.place(\"Priya\", \"pumpkin latte\", LocalTime.of(9, 0)));\n    }\n\n    @Test\n    @DisplayName(\"the counter offers a flat white, and the app apologizes, for a sold-out drink\")\n    void soldOutOnBothScreens() {\n        LocalTime nine = LocalTime.of(9, 0);\n\n        assertEquals(\"Sold out. Offer a flat white instead.\", new CounterScreen(service).place(\"Priya\", \"pumpkin latte\", nine));\n        assertEquals(\"Sorry, that drink has sold out today.\", new AppScreen(service).place(\"Priya\", \"pumpkin latte\", nine));\n    }\n\n    @Test\n    @DisplayName(\"a fourth waiting pre-order is refused on both screens\")\n    void fourthRefused() {\n        for (int hour = 8; hour <= 10; hour++) {\n            service.place(\"Maya\", \"flat white\", LocalTime.of(hour, 0));\n        }\n        LocalTime eleven = LocalTime.of(11, 0);\n\n        assertEquals(\"Three pre-orders already waiting. Collect one first.\", new CounterScreen(service).place(\"Maya\", \"latte\", eleven));\n        assertEquals(\"Sorry: you already have three drinks waiting. Collect one first.\", new AppScreen(service).place(\"Maya\", \"latte\", eleven));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-8-4-error-handling/example": {
+      "files": [
+        {
+          "path": "dailygrind/preorders/CounterScreen.java",
+          "source": "package dailygrind.preorders;\n\nimport java.time.LocalTime;\nimport java.util.Objects;\n\n/** The barista's screen: the one place that catches pre-order failures and words them for the counter. */\npublic final class CounterScreen {\n    private final PreOrderService service;\n\n    public CounterScreen(PreOrderService service) {\n        this.service = Objects.requireNonNull(service, \"service\");\n    }\n\n    public String place(String customer, String drink, LocalTime pickupAt) {\n        try {\n            PreOrder order = service.place(customer, drink, pickupAt);\n            return \"Ready at \" + order.pickupAt() + \": \" + order.id() + \" \" + order.drink() + \" for \" + order.customer();\n        } catch (InvalidPreOrderException e) {\n            return \"Check the order. \" + e.getMessage();\n        } catch (DrinkSoldOutException e) {\n            return \"Sold out: \" + e.drink() + \". Offer a flat white instead.\";\n        } catch (PreOrderException e) {\n            return \"Cannot take it. \" + e.getMessage();\n        }\n    }\n\n    public String collect(String id) {\n        try {\n            PreOrder order = service.collect(id);\n            return \"Hand over \" + order.id() + \": \" + order.drink() + \" for \" + order.customer();\n        } catch (PreOrderException e) {\n            return \"Cannot hand over. \" + e.getMessage();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/DrinkSoldOutException.java",
+          "source": "package dailygrind.preorders;\n\n/** A domain error: the request is fine, but this drink has run out today. */\npublic final class DrinkSoldOutException extends PreOrderException {\n    private final String drink;\n\n    public DrinkSoldOutException(String drink) {\n        super(drink + \" is sold out today\");\n        this.drink = drink;\n    }\n\n    public String drink() {\n        return drink;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/InMemoryPreOrderRepository.java",
+          "source": "package dailygrind.preorders;\n\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.concurrent.atomic.AtomicLong;\n\n/** Keeps pre-orders in a concurrent map in memory. */\npublic final class InMemoryPreOrderRepository implements PreOrderRepository {\n    private final Map<String, PreOrder> preOrders = new ConcurrentHashMap<>();\n    private final AtomicLong lastId = new AtomicLong();\n\n    @Override\n    public String nextId() {\n        return \"P-\" + lastId.incrementAndGet();\n    }\n\n    @Override\n    public void save(PreOrder preOrder) {\n        Objects.requireNonNull(preOrder, \"preOrder\");\n        preOrders.put(preOrder.id(), preOrder);\n    }\n\n    @Override\n    public Optional<PreOrder> findById(String id) {\n        return Optional.ofNullable(preOrders.get(id));\n    }\n\n    @Override\n    public List<PreOrder> findByCustomer(String customer) {\n        return preOrders.values().stream()\n                .filter(preOrder -> preOrder.customer().equals(customer))\n                .sorted(Comparator.comparing(PreOrder::pickupAt))\n                .toList();\n    }\n\n    @Override\n    public boolean delete(String id) {\n        return preOrders.remove(id) != null;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/InvalidPreOrderException.java",
+          "source": "package dailygrind.preorders;\n\n/** A validation error: the request itself is wrong, so the customer can fix it and try again. */\npublic final class InvalidPreOrderException extends PreOrderException {\n    public InvalidPreOrderException(String message) {\n        super(message);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/Main.java",
+          "source": "package dailygrind.preorders;\n\nimport java.time.LocalTime;\nimport java.util.Set;\n\n/** Friday morning at the counter: four pre-orders arrive, and one is collected twice. */\npublic class Main {\n    public static void main(String[] args) {\n        PreOrderService service = new PreOrderService(new InMemoryPreOrderRepository(), Set.of(\"pumpkin latte\"));\n        CounterScreen screen = new CounterScreen(service);\n\n        System.out.println(screen.place(\"Maya\", \"flat white\", LocalTime.of(8, 30)));\n        System.out.println(screen.place(\" \", \"latte\", LocalTime.of(8, 45)));\n        System.out.println(screen.place(\"Sam\", \"mocha\", LocalTime.of(21, 0)));\n        System.out.println(screen.place(\"Priya\", \"pumpkin latte\", LocalTime.of(9, 0)));\n        System.out.println(screen.collect(\"P-1\"));\n        System.out.println(screen.collect(\"P-1\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrder.java",
+          "source": "package dailygrind.preorders;\n\nimport java.time.LocalTime;\nimport java.util.Objects;\n\n/** A drink ordered ahead in the app, to be picked up at the counter at a set time. */\npublic record PreOrder(String id, String customer, String drink, LocalTime pickupAt) {\n    public PreOrder {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(customer, \"customer\");\n        Objects.requireNonNull(drink, \"drink\");\n        Objects.requireNonNull(pickupAt, \"pickupAt\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrderException.java",
+          "source": "package dailygrind.preorders;\n\n/** The base of every failure in the pre-order flow, so a driver can catch them all in one place. */\npublic abstract class PreOrderException extends RuntimeException {\n    protected PreOrderException(String message) {\n        super(message);\n    }\n\n    protected PreOrderException(String message, Throwable cause) {\n        super(message, cause);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrderNotFoundException.java",
+          "source": "package dailygrind.preorders;\n\n/** A domain error: no pre-order has this ID, because it was never placed or was already collected. */\npublic final class PreOrderNotFoundException extends PreOrderException {\n    private final String preOrderId;\n\n    public PreOrderNotFoundException(String preOrderId) {\n        super(\"No pre-order \" + preOrderId + \"; it may have been collected already\");\n        this.preOrderId = preOrderId;\n    }\n\n    public String preOrderId() {\n        return preOrderId;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrderRepository.java",
+          "source": "package dailygrind.preorders;\n\nimport java.util.List;\nimport java.util.Optional;\n\n/** Stores the pre-orders waiting to be collected. */\npublic interface PreOrderRepository {\n    String nextId();\n\n    void save(PreOrder preOrder);\n\n    Optional<PreOrder> findById(String id);\n\n    List<PreOrder> findByCustomer(String customer);\n\n    boolean delete(String id);\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrderService.java",
+          "source": "package dailygrind.preorders;\n\nimport java.time.LocalTime;\nimport java.util.Objects;\nimport java.util.Set;\n\n/** Takes and hands over pre-orders. Every failure is thrown as a PreOrderException with a clear message. */\npublic final class PreOrderService {\n    private static final LocalTime OPENS = LocalTime.of(7, 0);\n    private static final LocalTime CLOSES = LocalTime.of(18, 0);\n\n    private final PreOrderRepository preOrders;\n    private final Set<String> soldOut;\n\n    public PreOrderService(PreOrderRepository preOrders, Set<String> soldOut) {\n        this.preOrders = Objects.requireNonNull(preOrders, \"preOrders\");\n        this.soldOut = Set.copyOf(soldOut);\n    }\n\n    public PreOrder place(String customer, String drink, LocalTime pickupAt) {\n        validate(customer, drink, pickupAt);\n        if (soldOut.contains(drink)) {\n            throw new DrinkSoldOutException(drink);\n        }\n        PreOrder preOrder = new PreOrder(preOrders.nextId(), customer, drink, pickupAt);\n        preOrders.save(preOrder);\n        return preOrder;\n    }\n\n    public PreOrder collect(String id) {\n        PreOrder preOrder = preOrders.findById(id).orElseThrow(() -> new PreOrderNotFoundException(id));\n        preOrders.delete(id);\n        return preOrder;\n    }\n\n    /** Checks the request alone, before anything else is looked up. */\n    private static void validate(String customer, String drink, LocalTime pickupAt) {\n        if (customer == null || customer.isBlank()) {\n            throw new InvalidPreOrderException(\"A pre-order needs a name\");\n        }\n        if (drink == null || drink.isBlank()) {\n            throw new InvalidPreOrderException(\"A pre-order needs a drink\");\n        }\n        if (pickupAt == null || pickupAt.isBefore(OPENS) || pickupAt.isAfter(CLOSES)) {\n            throw new InvalidPreOrderException(\"Pickup must be between \" + OPENS + \" and \" + CLOSES + \", got \" + pickupAt);\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.preorders.Main",
+      "stdout": "Ready at 08:30: P-1 flat white for Maya\nCheck the order. A pre-order needs a name\nCheck the order. Pickup must be between 07:00 and 18:00, got 21:00\nSold out: pumpkin latte. Offer a flat white instead.\nHand over P-1: flat white for Maya\nCannot hand over. No pre-order P-1; it may have been collected already\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-8-4-error-handling/pain": {
+      "files": [
+        {
+          "path": "dailygrind/preorders/AppScreen.java",
+          "source": "package dailygrind.preorders;\n\nimport java.time.LocalTime;\n\n/** The customer's app. It repeats the same guesses in the customer's words. */\npublic class AppScreen {\n    private final PreOrderService service;\n\n    public AppScreen(PreOrderService service) {\n        this.service = service;\n    }\n\n    public String place(String customer, String drink, LocalTime pickupAt) {\n        try {\n            PreOrder order = service.place(customer, drink, pickupAt);\n            if (order == null) {\n                return \"Sorry, that drink has sold out today.\";\n            }\n            return \"Your \" + order.drink() + \" will be ready at \" + order.pickupAt() + \".\";\n        } catch (RuntimeException e) {\n            return \"Sorry, something went wrong. Please try again.\";\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/CounterScreen.java",
+          "source": "package dailygrind.preorders;\n\nimport java.time.LocalTime;\n\n/** The barista's screen. It guesses what went wrong from nulls and a catch-all. */\npublic class CounterScreen {\n    private final PreOrderService service;\n\n    public CounterScreen(PreOrderService service) {\n        this.service = service;\n    }\n\n    public String place(String customer, String drink, LocalTime pickupAt) {\n        try {\n            PreOrder order = service.place(customer, drink, pickupAt);\n            if (order == null) {\n                return \"Sold out. Offer a flat white instead.\";\n            }\n            return \"Ready at \" + order.pickupAt() + \": \" + order.id() + \" \" + order.drink() + \" for \" + order.customer();\n        } catch (RuntimeException e) {\n            return \"Something went wrong. Take the order by hand.\";\n        }\n    }\n\n    public String collect(String id) {\n        PreOrder order = service.collect(id);\n        if (order == null) {\n            return \"Nothing to hand over.\";\n        }\n        return \"Hand over \" + order.id() + \": \" + order.drink() + \" for \" + order.customer();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/InMemoryPreOrderRepository.java",
+          "source": "package dailygrind.preorders;\n\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.concurrent.atomic.AtomicLong;\n\n/** Keeps pre-orders in a concurrent map in memory. */\npublic final class InMemoryPreOrderRepository implements PreOrderRepository {\n    private final Map<String, PreOrder> preOrders = new ConcurrentHashMap<>();\n    private final AtomicLong lastId = new AtomicLong();\n\n    @Override\n    public String nextId() {\n        return \"P-\" + lastId.incrementAndGet();\n    }\n\n    @Override\n    public void save(PreOrder preOrder) {\n        Objects.requireNonNull(preOrder, \"preOrder\");\n        preOrders.put(preOrder.id(), preOrder);\n    }\n\n    @Override\n    public Optional<PreOrder> findById(String id) {\n        return Optional.ofNullable(preOrders.get(id));\n    }\n\n    @Override\n    public List<PreOrder> findByCustomer(String customer) {\n        return preOrders.values().stream()\n                .filter(preOrder -> preOrder.customer().equals(customer))\n                .sorted(Comparator.comparing(PreOrder::pickupAt))\n                .toList();\n    }\n\n    @Override\n    public boolean delete(String id) {\n        return preOrders.remove(id) != null;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/Main.java",
+          "source": "package dailygrind.preorders;\n\nimport java.time.LocalTime;\nimport java.util.Set;\n\n/** Friday morning at the counter: four pre-orders arrive, and one is collected twice. */\npublic class Main {\n    public static void main(String[] args) {\n        PreOrderService service = new PreOrderService(new InMemoryPreOrderRepository(), Set.of(\"pumpkin latte\"));\n        CounterScreen screen = new CounterScreen(service);\n\n        System.out.println(screen.place(\"Maya\", \"flat white\", LocalTime.of(8, 30)));\n        System.out.println(screen.place(\" \", \"latte\", LocalTime.of(8, 45)));\n        System.out.println(screen.place(\"Sam\", \"mocha\", LocalTime.of(21, 0)));\n        System.out.println(screen.place(\"Priya\", \"pumpkin latte\", LocalTime.of(9, 0)));\n        System.out.println(screen.collect(\"P-1\"));\n        System.out.println(screen.collect(\"P-1\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrder.java",
+          "source": "package dailygrind.preorders;\n\nimport java.time.LocalTime;\nimport java.util.Objects;\n\n/** A drink ordered ahead in the app, to be picked up at the counter at a set time. */\npublic record PreOrder(String id, String customer, String drink, LocalTime pickupAt) {\n    public PreOrder {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(customer, \"customer\");\n        Objects.requireNonNull(drink, \"drink\");\n        Objects.requireNonNull(pickupAt, \"pickupAt\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrderRepository.java",
+          "source": "package dailygrind.preorders;\n\nimport java.util.List;\nimport java.util.Optional;\n\n/** Stores the pre-orders waiting to be collected. */\npublic interface PreOrderRepository {\n    String nextId();\n\n    void save(PreOrder preOrder);\n\n    Optional<PreOrder> findById(String id);\n\n    List<PreOrder> findByCustomer(String customer);\n\n    boolean delete(String id);\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrderService.java",
+          "source": "package dailygrind.preorders;\n\nimport java.time.LocalTime;\nimport java.util.Set;\n\n/** Takes and hands over pre-orders. Each kind of failure comes back in its own way. */\npublic class PreOrderService {\n    private final PreOrderRepository preOrders;\n    private final Set<String> soldOut;\n\n    public PreOrderService(PreOrderRepository preOrders, Set<String> soldOut) {\n        this.preOrders = preOrders;\n        this.soldOut = soldOut;\n    }\n\n    /** Returns the pre-order, or null when the drink is sold out. Throws on a bad request. */\n    public PreOrder place(String customer, String drink, LocalTime pickupAt) {\n        if (customer.isBlank() || drink.isBlank() || pickupAt.isBefore(LocalTime.of(7, 0)) || pickupAt.isAfter(LocalTime.of(18, 0))) {\n            throw new RuntimeException(\"Bad order\");\n        }\n        if (soldOut.contains(drink)) {\n            return null;\n        }\n        PreOrder preOrder = new PreOrder(preOrders.nextId(), customer, drink, pickupAt);\n        preOrders.save(preOrder);\n        return preOrder;\n    }\n\n    /** Returns the pre-order, or null when there is nothing to collect. */\n    public PreOrder collect(String id) {\n        PreOrder preOrder = preOrders.findById(id).orElse(null);\n        if (preOrder != null) {\n            preOrders.delete(id);\n        }\n        return preOrder;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.preorders.Main",
+      "stdout": "Ready at 08:30: P-1 flat white for Maya\nSomething went wrong. Take the order by hand.\nSomething went wrong. Take the order by hand.\nSold out. Offer a flat white instead.\nHand over P-1: flat white for Maya\nNothing to hand over.\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-8-4-error-handling/quiz-spot": {
+      "files": [
+        {
+          "path": "dailygrind/preorders/OrderSystemDownException.java",
+          "source": "package dailygrind.preorders;\n\n/** A technical failure, translated: the till could not be reached. */\npublic final class OrderSystemDownException extends PreOrderException {\n    public OrderSystemDownException(String message) {\n        super(message);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrder.java",
+          "source": "package dailygrind.preorders;\n\nimport java.time.LocalTime;\nimport java.util.Objects;\n\n/** A drink ordered ahead in the app, to be picked up at the counter at a set time. */\npublic record PreOrder(String id, String customer, String drink, LocalTime pickupAt) {\n    public PreOrder {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(customer, \"customer\");\n        Objects.requireNonNull(drink, \"drink\");\n        Objects.requireNonNull(pickupAt, \"pickupAt\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrderException.java",
+          "source": "package dailygrind.preorders;\n\n/** The base of every failure in the pre-order flow, so a driver can catch them all in one place. */\npublic abstract class PreOrderException extends RuntimeException {\n    protected PreOrderException(String message) {\n        super(message);\n    }\n\n    protected PreOrderException(String message, Throwable cause) {\n        super(message, cause);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/ReceiptPrinter.java",
+          "source": "package dailygrind.preorders;\n\nimport java.io.IOException;\nimport java.util.Optional;\n\n/** Prints receipts on the till's printer. Its error handling hides more than it shows. */\npublic final class ReceiptPrinter {\n    private final TillConnection till;\n\n    public ReceiptPrinter(TillConnection till) {\n        this.till = till;\n    }\n\n    public boolean print(PreOrder order) {\n        try {\n            till.send(\"RECEIPT;\" + order.id() + \";\" + order.drink());\n            return true;\n        } catch (IOException e) {\n            return false;\n        }\n    }\n\n    public void reprint(PreOrder order) {\n        try {\n            till.send(\"REPRINT;\" + order.id());\n        } catch (IOException e) {\n            throw new OrderSystemDownException(\"The receipt printer is unavailable\");\n        }\n    }\n\n    public Optional<String> lastReceipt(String id) {\n        try {\n            return Optional.of(till.read(\"RECEIPT;\" + id));\n        } catch (Exception e) {\n            return Optional.empty();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/TillConnection.java",
+          "source": "package dailygrind.preorders;\n\nimport java.io.IOException;\n\n/** The line to the till. It runs over the café's network, so every call can fail with an IOException. */\npublic interface TillConnection {\n    void send(String row) throws IOException;\n\n    String read(String key) throws IOException;\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-8-4-error-handling/translation": {
+      "files": [
+        {
+          "path": "dailygrind/preorders/DrinkSoldOutException.java",
+          "source": "package dailygrind.preorders;\n\n/** A domain error: the request is fine, but this drink has run out today. */\npublic final class DrinkSoldOutException extends PreOrderException {\n    private final String drink;\n\n    public DrinkSoldOutException(String drink) {\n        super(drink + \" is sold out today\");\n        this.drink = drink;\n    }\n\n    public String drink() {\n        return drink;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/InvalidPreOrderException.java",
+          "source": "package dailygrind.preorders;\n\n/** A validation error: the request itself is wrong, so the customer can fix it and try again. */\npublic final class InvalidPreOrderException extends PreOrderException {\n    public InvalidPreOrderException(String message) {\n        super(message);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/Main.java",
+          "source": "package dailygrind.preorders;\n\nimport java.io.IOException;\nimport java.time.LocalTime;\nimport java.util.Set;\n\n/** The café's network is down, so the till cannot be reached. The customer hears plain words; the log keeps the cause. */\npublic class Main {\n    public static void main(String[] args) {\n        TillConnection offline = row -> {\n            throw new IOException(\"Connection refused: till.local\");\n        };\n        PreOrderService service = new PreOrderService(new TillPreOrderRepository(offline), Set.of());\n        try {\n            service.place(\"Maya\", \"flat white\", LocalTime.of(8, 30));\n        } catch (PreOrderException e) {\n            System.out.println(\"Customer sees: \" + e.getMessage());\n            System.out.println(\"Log keeps: \" + e.getCause());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/OrderSystemDownException.java",
+          "source": "package dailygrind.preorders;\n\n/** A technical failure, translated: the till could not be reached. The original failure stays as the cause. */\npublic final class OrderSystemDownException extends PreOrderException {\n    public OrderSystemDownException(String message, Throwable cause) {\n        super(message, cause);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrder.java",
+          "source": "package dailygrind.preorders;\n\nimport java.time.LocalTime;\nimport java.util.Objects;\n\n/** A drink ordered ahead in the app, to be picked up at the counter at a set time. */\npublic record PreOrder(String id, String customer, String drink, LocalTime pickupAt) {\n    public PreOrder {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(customer, \"customer\");\n        Objects.requireNonNull(drink, \"drink\");\n        Objects.requireNonNull(pickupAt, \"pickupAt\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrderException.java",
+          "source": "package dailygrind.preorders;\n\n/** The base of every failure in the pre-order flow, so a driver can catch them all in one place. */\npublic abstract class PreOrderException extends RuntimeException {\n    protected PreOrderException(String message) {\n        super(message);\n    }\n\n    protected PreOrderException(String message, Throwable cause) {\n        super(message, cause);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrderNotFoundException.java",
+          "source": "package dailygrind.preorders;\n\n/** A domain error: no pre-order has this ID, because it was never placed or was already collected. */\npublic final class PreOrderNotFoundException extends PreOrderException {\n    private final String preOrderId;\n\n    public PreOrderNotFoundException(String preOrderId) {\n        super(\"No pre-order \" + preOrderId + \"; it may have been collected already\");\n        this.preOrderId = preOrderId;\n    }\n\n    public String preOrderId() {\n        return preOrderId;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrderRepository.java",
+          "source": "package dailygrind.preorders;\n\nimport java.util.List;\nimport java.util.Optional;\n\n/** Stores the pre-orders waiting to be collected. */\npublic interface PreOrderRepository {\n    String nextId();\n\n    void save(PreOrder preOrder);\n\n    Optional<PreOrder> findById(String id);\n\n    List<PreOrder> findByCustomer(String customer);\n\n    boolean delete(String id);\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/PreOrderService.java",
+          "source": "package dailygrind.preorders;\n\nimport java.time.LocalTime;\nimport java.util.Objects;\nimport java.util.Set;\n\n/** Takes and hands over pre-orders. Every failure is thrown as a PreOrderException with a clear message. */\npublic final class PreOrderService {\n    private static final LocalTime OPENS = LocalTime.of(7, 0);\n    private static final LocalTime CLOSES = LocalTime.of(18, 0);\n\n    private final PreOrderRepository preOrders;\n    private final Set<String> soldOut;\n\n    public PreOrderService(PreOrderRepository preOrders, Set<String> soldOut) {\n        this.preOrders = Objects.requireNonNull(preOrders, \"preOrders\");\n        this.soldOut = Set.copyOf(soldOut);\n    }\n\n    public PreOrder place(String customer, String drink, LocalTime pickupAt) {\n        validate(customer, drink, pickupAt);\n        if (soldOut.contains(drink)) {\n            throw new DrinkSoldOutException(drink);\n        }\n        PreOrder preOrder = new PreOrder(preOrders.nextId(), customer, drink, pickupAt);\n        preOrders.save(preOrder);\n        return preOrder;\n    }\n\n    public PreOrder collect(String id) {\n        PreOrder preOrder = preOrders.findById(id).orElseThrow(() -> new PreOrderNotFoundException(id));\n        preOrders.delete(id);\n        return preOrder;\n    }\n\n    /** Checks the request alone, before anything else is looked up. */\n    private static void validate(String customer, String drink, LocalTime pickupAt) {\n        if (customer == null || customer.isBlank()) {\n            throw new InvalidPreOrderException(\"A pre-order needs a name\");\n        }\n        if (drink == null || drink.isBlank()) {\n            throw new InvalidPreOrderException(\"A pre-order needs a drink\");\n        }\n        if (pickupAt == null || pickupAt.isBefore(OPENS) || pickupAt.isAfter(CLOSES)) {\n            throw new InvalidPreOrderException(\"Pickup must be between \" + OPENS + \" and \" + CLOSES + \", got \" + pickupAt);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/TillConnection.java",
+          "source": "package dailygrind.preorders;\n\nimport java.io.IOException;\n\n/** The line to the till. It runs over the café's network, so every call can fail with an IOException. */\npublic interface TillConnection {\n    void send(String row) throws IOException;\n}\n"
+        },
+        {
+          "path": "dailygrind/preorders/TillPreOrderRepository.java",
+          "source": "package dailygrind.preorders;\n\nimport java.io.IOException;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.concurrent.atomic.AtomicLong;\n\n/** Sends pre-orders to the till, and turns its network failures into one the rest of the app understands. */\npublic final class TillPreOrderRepository implements PreOrderRepository {\n    private final TillConnection till;\n    private final Map<String, PreOrder> sent = new ConcurrentHashMap<>();\n    private final AtomicLong lastId = new AtomicLong();\n\n    public TillPreOrderRepository(TillConnection till) {\n        this.till = Objects.requireNonNull(till, \"till\");\n    }\n\n    @Override\n    public void save(PreOrder preOrder) {\n        try {\n            till.send(preOrder.id() + \";\" + preOrder.customer() + \";\" + preOrder.drink() + \";\" + preOrder.pickupAt());\n        } catch (IOException e) {\n            throw new OrderSystemDownException(\"Pre-orders are unavailable right now; please order at the counter\", e);\n        }\n        sent.put(preOrder.id(), preOrder);\n    }\n\n    @Override\n    public String nextId() {\n        return \"P-\" + lastId.incrementAndGet();\n    }\n\n    @Override\n    public Optional<PreOrder> findById(String id) {\n        return Optional.ofNullable(sent.get(id));\n    }\n\n    @Override\n    public List<PreOrder> findByCustomer(String customer) {\n        return sent.values().stream().filter(preOrder -> preOrder.customer().equals(customer)).toList();\n    }\n\n    @Override\n    public boolean delete(String id) {\n        return sent.remove(id) != null;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.preorders.Main",
+      "stdout": "Customer sees: Pre-orders are unavailable right now; please order at the counter\nLog keeps: java.io.IOException: Connection refused: till.local\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

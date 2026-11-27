@@ -1,0 +1,168 @@
+{
+  "units": {
+    "lessons/lesson-1-7-abstract-vs-interface/after": {
+      "files": [
+        {
+          "path": "dailygrind/equipment/EspressoMachine.java",
+          "source": "package dailygrind.equipment;\n\n/** The espresso machine: only the step that differs. */\npublic class EspressoMachine extends Machine {\n    public EspressoMachine() {\n        super(\"Espresso machine\");\n    }\n\n    @Override\n    protected String extract(String drink) {\n        return \"forces water through the coffee for \" + drink;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/equipment/Machine.java",
+          "source": "package dailygrind.equipment;\n\nimport java.util.Objects;\n\n/** A brewing machine. It owns the shared fields and steps; each machine fills in extract(). */\npublic abstract class Machine {\n    private final String name;\n    private int cupsBrewed;\n\n    protected Machine(String name) {\n        this.name = Objects.requireNonNull(name, \"name\");\n    }\n\n    public final String name() {\n        return name;\n    }\n\n    public final String brew(String drink) {\n        cupsBrewed++;\n        return name + \" heats water, then \" + extract(drink);\n    }\n\n    public final int cupsBrewed() {\n        return cupsBrewed;\n    }\n\n    protected abstract String extract(String drink);\n}\n"
+        },
+        {
+          "path": "dailygrind/equipment/MachineTest.java",
+          "source": "package dailygrind.equipment;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Machines\")\nclass MachineTest {\n    @Test\n    @DisplayName(\"the espresso machine heats water before it brews\")\n    void espressoHeatsWaterFirst() {\n        assertTrue(new EspressoMachine().brew(\"a shot\").startsWith(\"Espresso machine heats water\"));\n    }\n\n    @Test\n    @DisplayName(\"the pour-over station counts the cups it brews\")\n    void pourOverCountsCups() {\n        PourOverStation station = new PourOverStation();\n        station.brew(\"a filter coffee\");\n        station.brew(\"a filter coffee\");\n        assertEquals(2, station.cupsBrewed());\n    }\n\n    @Test\n    @DisplayName(\"the espresso machine counts the cups it brews\")\n    void espressoCountsCups() {\n        EspressoMachine espresso = new EspressoMachine();\n        espresso.brew(\"a shot\");\n        assertEquals(1, espresso.cupsBrewed());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/equipment/PourOverStation.java",
+          "source": "package dailygrind.equipment;\n\n/** The pour-over station: only the step that differs. */\npublic class PourOverStation extends Machine {\n    public PourOverStation() {\n        super(\"Pour-over station\");\n    }\n\n    @Override\n    protected String extract(String drink) {\n        return \"pours it slowly over the grounds for \" + drink;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-1-7-abstract-vs-interface/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/equipment/EspressoMachine.java",
+          "source": "package dailygrind.equipment;\n\n/** The espresso machine: only the step that differs. */\npublic class EspressoMachine extends Machine {\n    public EspressoMachine() {\n        super(\"Espresso machine\");\n    }\n\n    @Override\n    protected String extract(String drink) {\n        return \"forces water through the coffee for \" + drink;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/equipment/Machine.java",
+          "source": "package dailygrind.equipment;\n\nimport java.util.Objects;\n\n/** A brewing machine. It owns the shared fields and steps; each machine fills in extract(). */\npublic abstract class Machine {\n    private static final int DAILY_LIMIT = 200;\n\n    private final String name;\n    private int cupsBrewed;\n\n    protected Machine(String name) {\n        this.name = Objects.requireNonNull(name, \"name\");\n    }\n\n    public final String name() {\n        return name;\n    }\n\n    public final String brew(String drink) {\n        if (cupsBrewed >= DAILY_LIMIT) {\n            throw new IllegalStateException(name + \" has brewed \" + DAILY_LIMIT + \" cups today\");\n        }\n        cupsBrewed++;\n        return name + \" heats water, then \" + extract(drink);\n    }\n\n    public final int cupsBrewed() {\n        return cupsBrewed;\n    }\n\n    protected abstract String extract(String drink);\n}\n"
+        },
+        {
+          "path": "dailygrind/equipment/MachineTest.java",
+          "source": "package dailygrind.equipment;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Machines\")\nclass MachineTest {\n    @Test\n    @DisplayName(\"the espresso machine heats water before it brews\")\n    void espressoHeatsWaterFirst() {\n        assertTrue(new EspressoMachine().brew(\"a shot\").startsWith(\"Espresso machine heats water\"));\n    }\n\n    @Test\n    @DisplayName(\"the pour-over station counts the cups it brews\")\n    void pourOverCountsCups() {\n        PourOverStation station = new PourOverStation();\n        station.brew(\"a filter coffee\");\n        station.brew(\"a filter coffee\");\n        assertEquals(2, station.cupsBrewed());\n    }\n\n    @Test\n    @DisplayName(\"the espresso machine counts the cups it brews\")\n    void espressoCountsCups() {\n        EspressoMachine espresso = new EspressoMachine();\n        espresso.brew(\"a shot\");\n        assertEquals(1, espresso.cupsBrewed());\n    }\n\n    @Test\n    @DisplayName(\"the espresso machine refuses cup 201 of the day\")\n    void espressoStopsAtTheLimit() {\n        EspressoMachine espresso = new EspressoMachine();\n        brewMany(espresso, 200);\n        assertThrows(IllegalStateException.class, () -> espresso.brew(\"a shot\"));\n    }\n\n    @Test\n    @DisplayName(\"the pour-over station refuses cup 201 of the day\")\n    void pourOverStopsAtTheLimit() {\n        PourOverStation station = new PourOverStation();\n        brewMany(station, 200);\n        assertThrows(IllegalStateException.class, () -> station.brew(\"a filter coffee\"));\n    }\n\n    private static void brewMany(Machine machine, int cups) {\n        for (int i = 0; i < cups; i++) {\n            machine.brew(\"a test cup\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/equipment/PourOverStation.java",
+          "source": "package dailygrind.equipment;\n\n/** The pour-over station: only the step that differs. */\npublic class PourOverStation extends Machine {\n    public PourOverStation() {\n        super(\"Pour-over station\");\n    }\n\n    @Override\n    protected String extract(String drink) {\n        return \"pours it slowly over the grounds for \" + drink;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-1-7-abstract-vs-interface/before": {
+      "files": [
+        {
+          "path": "dailygrind/equipment/EspressoMachine.java",
+          "source": "package dailygrind.equipment;\n\n/** The espresso machine, with its own copy of the counter and the brewing steps. */\npublic class EspressoMachine implements Machine {\n    private int cupsBrewed;\n\n    @Override\n    public String name() {\n        return \"Espresso machine\";\n    }\n\n    @Override\n    public String brew(String drink) {\n        cupsBrewed++;\n        return name() + \" heats water, then forces water through the coffee for \" + drink;\n    }\n\n    @Override\n    public int cupsBrewed() {\n        return cupsBrewed;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/equipment/Machine.java",
+          "source": "package dailygrind.equipment;\n\n/** A brewing machine. Each implementation keeps its own counter and its own brewing steps. */\npublic interface Machine {\n    String name();\n\n    String brew(String drink);\n\n    int cupsBrewed();\n}\n"
+        },
+        {
+          "path": "dailygrind/equipment/MachineTest.java",
+          "source": "package dailygrind.equipment;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Machines\")\nclass MachineTest {\n    @Test\n    @DisplayName(\"the espresso machine heats water before it brews\")\n    void espressoHeatsWaterFirst() {\n        assertTrue(new EspressoMachine().brew(\"a shot\").startsWith(\"Espresso machine heats water\"));\n    }\n\n    @Test\n    @DisplayName(\"the pour-over station counts the cups it brews\")\n    void pourOverCountsCups() {\n        PourOverStation station = new PourOverStation();\n        station.brew(\"a filter coffee\");\n        station.brew(\"a filter coffee\");\n        assertEquals(2, station.cupsBrewed());\n    }\n\n    @Test\n    @DisplayName(\"the espresso machine counts the cups it brews\")\n    void espressoCountsCups() {\n        EspressoMachine espresso = new EspressoMachine();\n        espresso.brew(\"a shot\");\n        assertEquals(1, espresso.cupsBrewed());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/equipment/PourOverStation.java",
+          "source": "package dailygrind.equipment;\n\n/** The pour-over station, with its own copy of the counter and the brewing steps. */\npublic class PourOverStation implements Machine {\n    private int cupsBrewed;\n\n    @Override\n    public String name() {\n        return \"Pour-over station\";\n    }\n\n    @Override\n    public String brew(String drink) {\n        cupsBrewed++;\n        return name() + \" heats water, then pours it slowly over the grounds for \" + drink;\n    }\n\n    @Override\n    public int cupsBrewed() {\n        return cupsBrewed;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-1-7-abstract-vs-interface/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/equipment/EspressoMachine.java",
+          "source": "package dailygrind.equipment;\n\n/** The espresso machine, with its own copy of the counter and the brewing steps. */\npublic class EspressoMachine implements Machine {\n    private static final int DAILY_LIMIT = 200;\n\n    private int cupsBrewed;\n\n    @Override\n    public String name() {\n        return \"Espresso machine\";\n    }\n\n    @Override\n    public String brew(String drink) {\n        if (cupsBrewed >= DAILY_LIMIT) {\n            throw new IllegalStateException(name() + \" has brewed \" + DAILY_LIMIT + \" cups today\");\n        }\n        cupsBrewed++;\n        return name() + \" heats water, then forces water through the coffee for \" + drink;\n    }\n\n    @Override\n    public int cupsBrewed() {\n        return cupsBrewed;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/equipment/Machine.java",
+          "source": "package dailygrind.equipment;\n\n/** A brewing machine. Each implementation keeps its own counter and its own brewing steps. */\npublic interface Machine {\n    String name();\n\n    String brew(String drink);\n\n    int cupsBrewed();\n}\n"
+        },
+        {
+          "path": "dailygrind/equipment/MachineTest.java",
+          "source": "package dailygrind.equipment;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Machines\")\nclass MachineTest {\n    @Test\n    @DisplayName(\"the espresso machine heats water before it brews\")\n    void espressoHeatsWaterFirst() {\n        assertTrue(new EspressoMachine().brew(\"a shot\").startsWith(\"Espresso machine heats water\"));\n    }\n\n    @Test\n    @DisplayName(\"the pour-over station counts the cups it brews\")\n    void pourOverCountsCups() {\n        PourOverStation station = new PourOverStation();\n        station.brew(\"a filter coffee\");\n        station.brew(\"a filter coffee\");\n        assertEquals(2, station.cupsBrewed());\n    }\n\n    @Test\n    @DisplayName(\"the espresso machine counts the cups it brews\")\n    void espressoCountsCups() {\n        EspressoMachine espresso = new EspressoMachine();\n        espresso.brew(\"a shot\");\n        assertEquals(1, espresso.cupsBrewed());\n    }\n\n    @Test\n    @DisplayName(\"the espresso machine refuses cup 201 of the day\")\n    void espressoStopsAtTheLimit() {\n        EspressoMachine espresso = new EspressoMachine();\n        brewMany(espresso, 200);\n        assertThrows(IllegalStateException.class, () -> espresso.brew(\"a shot\"));\n    }\n\n    @Test\n    @DisplayName(\"the pour-over station refuses cup 201 of the day\")\n    void pourOverStopsAtTheLimit() {\n        PourOverStation station = new PourOverStation();\n        brewMany(station, 200);\n        assertThrows(IllegalStateException.class, () -> station.brew(\"a filter coffee\"));\n    }\n\n    private static void brewMany(Machine machine, int cups) {\n        for (int i = 0; i < cups; i++) {\n            machine.brew(\"a test cup\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/equipment/PourOverStation.java",
+          "source": "package dailygrind.equipment;\n\n/** The pour-over station, with its own copy of the counter and the brewing steps. */\npublic class PourOverStation implements Machine {\n    private static final int DAILY_LIMIT = 200;\n\n    private int cupsBrewed;\n\n    @Override\n    public String name() {\n        return \"Pour-over station\";\n    }\n\n    @Override\n    public String brew(String drink) {\n        if (cupsBrewed >= DAILY_LIMIT) {\n            throw new IllegalStateException(name() + \" has brewed \" + DAILY_LIMIT + \" cups today\");\n        }\n        cupsBrewed++;\n        return name() + \" heats water, then pours it slowly over the grounds for \" + drink;\n    }\n\n    @Override\n    public int cupsBrewed() {\n        return cupsBrewed;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-1-7-abstract-vs-interface/example": {
+      "files": [
+        {
+          "path": "dailygrind/equipment/Cleanable.java",
+          "source": "package dailygrind.equipment;\n\n/** Anything on the closing checklist. A promise any class can make, whatever it extends. */\npublic interface Cleanable {\n    String name();\n\n    String cleaningSteps();\n\n    /** One line of the checklist. Every Cleanable gets it for free. */\n    default String checklistLine() {\n        return name() + \": \" + cleaningSteps();\n    }\n\n    /** A Cleanable for things with no class of their own, such as the counter. */\n    static Cleanable of(String name, String steps) {\n        return new Cleanable() {\n            @Override\n            public String name() {\n                return name;\n            }\n\n            @Override\n            public String cleaningSteps() {\n                return steps;\n            }\n        };\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/equipment/EspressoMachine.java",
+          "source": "package dailygrind.equipment;\n\n/** The espresso machine: a Machine that also promises to be Cleanable. */\npublic final class EspressoMachine extends Machine implements Cleanable {\n    public EspressoMachine() {\n        super(\"Espresso machine\");\n    }\n\n    @Override\n    protected String extract(String drink) {\n        return \"forces water through the coffee for \" + drink;\n    }\n\n    @Override\n    public String cleaningSteps() {\n        return \"backflush the group head, purge the steam wand\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/equipment/Machine.java",
+          "source": "package dailygrind.equipment;\n\nimport java.util.Objects;\n\n/** A brewing machine. It owns the shared fields and steps; each machine fills in extract(). */\npublic abstract class Machine {\n    private final String name;\n    private int cupsBrewed;\n\n    protected Machine(String name) {\n        this.name = Objects.requireNonNull(name, \"name\");\n    }\n\n    public final String name() {\n        return name;\n    }\n\n    public final String brew(String drink) {\n        cupsBrewed++;\n        return name + \" heats water, then \" + extract(drink);\n    }\n\n    public final int cupsBrewed() {\n        return cupsBrewed;\n    }\n\n    protected abstract String extract(String drink);\n}\n"
+        },
+        {
+          "path": "dailygrind/equipment/Main.java",
+          "source": "package dailygrind.equipment;\n\nimport java.util.List;\n\n/** Brews a shot, then prints the closing checklist: a machine, a jug and the counter. */\npublic class Main {\n    public static void main(String[] args) {\n        EspressoMachine espresso = new EspressoMachine();\n        System.out.println(espresso.brew(\"a double shot\"));\n\n        List<Cleanable> checklist =\n                List.of(espresso, new MilkJug(), Cleanable.of(\"Counter\", \"wipe down with sanitizer\"));\n        for (Cleanable item : checklist) {\n            System.out.println(item.checklistLine());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/equipment/MilkJug.java",
+          "source": "package dailygrind.equipment;\n\n/** A steel jug for steaming milk. Not a Machine, yet Cleanable all the same. */\npublic final class MilkJug implements Cleanable {\n    @Override\n    public String name() {\n        return \"Milk jug\";\n    }\n\n    @Override\n    public String cleaningSteps() {\n        return \"rinse, then sanitize\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.equipment.Main",
+      "stdout": "Espresso machine heats water, then forces water through the coffee for a double shot\nEspresso machine: backflush the group head, purge the steam wand\nMilk jug: rinse, then sanitize\nCounter: wipe down with sanitizer\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-7-abstract-vs-interface/pain": {
+      "files": [
+        {
+          "path": "dailygrind/equipment/Cleanable.java",
+          "source": "package dailygrind.equipment;\n\n/** Anything on the closing checklist. Every item has to extend this class. */\npublic abstract class Cleanable {\n    private final String name;\n\n    protected Cleanable(String name) {\n        this.name = name;\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public abstract String cleaningSteps();\n}\n"
+        },
+        {
+          "path": "dailygrind/equipment/EspressoMachine.java",
+          "source": "package dailygrind.equipment;\n\n/** The espresso machine. It already extends Machine, so it cannot extend Cleanable as well. */\npublic class EspressoMachine extends Machine {\n    public EspressoMachine() {\n        super(\"Espresso machine\");\n    }\n\n    @Override\n    protected String extract(String drink) {\n        return \"forces water through the coffee for \" + drink;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/equipment/Machine.java",
+          "source": "package dailygrind.equipment;\n\n/** A brewing machine: it heats water, then extracts coffee its own way. */\npublic abstract class Machine {\n    private final String name;\n\n    protected Machine(String name) {\n        this.name = name;\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public String brew(String drink) {\n        return name + \" heats water, then \" + extract(drink);\n    }\n\n    protected abstract String extract(String drink);\n}\n"
+        },
+        {
+          "path": "dailygrind/equipment/Main.java",
+          "source": "package dailygrind.equipment;\n\nimport java.util.List;\n\n/** Brews a shot, then prints the closing checklist. The espresso machine is not on it. */\npublic class Main {\n    public static void main(String[] args) {\n        EspressoMachine espresso = new EspressoMachine();\n        System.out.println(espresso.brew(\"a double shot\"));\n\n        List<Cleanable> checklist = List.of(new MilkJug());\n        for (Cleanable item : checklist) {\n            System.out.println(item.name() + \": \" + item.cleaningSteps());\n        }\n        // The change request: put the espresso machine on this checklist too.\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/equipment/MilkJug.java",
+          "source": "package dailygrind.equipment;\n\n/** A steel jug for steaming milk. */\npublic class MilkJug extends Cleanable {\n    public MilkJug() {\n        super(\"Milk jug\");\n    }\n\n    @Override\n    public String cleaningSteps() {\n        return \"rinse, then sanitize\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.equipment.Main",
+      "stdout": "Espresso machine heats water, then forces water through the coffee for a double shot\nMilk jug: rinse, then sanitize\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

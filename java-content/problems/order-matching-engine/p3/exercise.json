@@ -1,0 +1,9 @@
+{
+  "mainClass": "matchingengine.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 },
+  "unchangedFiles": [
+    "matchingengine/model/Order.java",
+    "matchingengine/model/OrderType.java",
+    "matchingengine/engine/TradeListener.java"
+  ]
+}

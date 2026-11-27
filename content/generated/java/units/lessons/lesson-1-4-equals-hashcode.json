@@ -1,0 +1,200 @@
+{
+  "units": {
+    "lessons/lesson-1-4-equals-hashcode/after": {
+      "files": [
+        {
+          "path": "dailygrind/loyalty/CustomerId.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.Objects;\n\n/** Identifies a loyalty member. Two ids with the same text are the same member. */\npublic final class CustomerId {\n    private final String value;\n\n    public CustomerId(String value) {\n        this.value = Objects.requireNonNull(value, \"value\");\n    }\n\n    public String value() {\n        return value;\n    }\n\n    @Override\n    public boolean equals(Object other) {\n        if (this == other) {\n            return true;\n        }\n        if (!(other instanceof CustomerId that)) {\n            return false;\n        }\n        return value.equals(that.value);\n    }\n\n    @Override\n    public int hashCode() {\n        return value.hashCode();\n    }\n\n    @Override\n    public String toString() {\n        return \"CustomerId(\" + value + \")\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/FavoriteDrinks.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** Remembers each customer's usual drink. */\npublic class FavoriteDrinks {\n    private final Map<CustomerId, String> favorites = new HashMap<>();\n\n    public void remember(CustomerId customer, String drink) {\n        favorites.put(customer, drink);\n    }\n\n    public Optional<String> favoriteOf(CustomerId customer) {\n        return Optional.ofNullable(favorites.get(customer));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyTest.java",
+          "source": "package dailygrind.loyalty;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.Optional;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Loyalty features\")\nclass LoyaltyTest {\n    @Test\n    @DisplayName(\"stamps added under a typed id are found again\")\n    void stampsByTypedId() {\n        StampBook book = new StampBook();\n        book.addStamp(new CustomerId(\"C-42\"));\n        book.addStamp(new CustomerId(\"C-42\"));\n        assertEquals(2, book.stampsFor(new CustomerId(\"C-42\")));\n    }\n\n    @Test\n    @DisplayName(\"a customer who visits twice is counted once\")\n    void visitsCountedOnce() {\n        VisitLog log = new VisitLog();\n        log.recordVisit(new CustomerId(\"C-42\"));\n        log.recordVisit(new CustomerId(\"C-42\"));\n        assertEquals(1, log.visitorCount());\n    }\n\n    @Test\n    @DisplayName(\"a favorite drink is found by a typed id\")\n    void favoriteByTypedId() {\n        FavoriteDrinks favorites = new FavoriteDrinks();\n        favorites.remember(new CustomerId(\"C-42\"), \"flat white\");\n        assertEquals(Optional.of(\"flat white\"), favorites.favoriteOf(new CustomerId(\"C-42\")));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/StampBook.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** Counts stamps per customer. */\npublic class StampBook {\n    private final Map<CustomerId, Integer> stamps = new HashMap<>();\n\n    public void addStamp(CustomerId customer) {\n        stamps.merge(customer, 1, Integer::sum);\n    }\n\n    public int stampsFor(CustomerId customer) {\n        return stamps.getOrDefault(customer, 0);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/VisitLog.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.HashSet;\nimport java.util.Set;\n\n/** Records who visited today. */\npublic class VisitLog {\n    private final Set<CustomerId> visitors = new HashSet<>();\n\n    public void recordVisit(CustomerId customer) {\n        visitors.add(customer);\n    }\n\n    public int visitorCount() {\n        return visitors.size();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-1-4-equals-hashcode/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/loyalty/CustomerId.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.Locale;\nimport java.util.Objects;\n\n/** Identifies a loyalty member. Two ids with the same text are the same member. */\npublic final class CustomerId {\n    private final String value;\n\n    public CustomerId(String value) {\n        this.value = Objects.requireNonNull(value, \"value\").trim().toUpperCase(Locale.ROOT);\n    }\n\n    public String value() {\n        return value;\n    }\n\n    @Override\n    public boolean equals(Object other) {\n        if (this == other) {\n            return true;\n        }\n        if (!(other instanceof CustomerId that)) {\n            return false;\n        }\n        return value.equals(that.value);\n    }\n\n    @Override\n    public int hashCode() {\n        return value.hashCode();\n    }\n\n    @Override\n    public String toString() {\n        return \"CustomerId(\" + value + \")\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/FavoriteDrinks.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** Remembers each customer's usual drink. */\npublic class FavoriteDrinks {\n    private final Map<CustomerId, String> favorites = new HashMap<>();\n\n    public void remember(CustomerId customer, String drink) {\n        favorites.put(customer, drink);\n    }\n\n    public Optional<String> favoriteOf(CustomerId customer) {\n        return Optional.ofNullable(favorites.get(customer));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyTest.java",
+          "source": "package dailygrind.loyalty;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.Optional;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Loyalty features\")\nclass LoyaltyTest {\n    @Test\n    @DisplayName(\"stamps added under a typed id are found again\")\n    void stampsByTypedId() {\n        StampBook book = new StampBook();\n        book.addStamp(new CustomerId(\"C-42\"));\n        book.addStamp(new CustomerId(\"C-42\"));\n        assertEquals(2, book.stampsFor(new CustomerId(\"C-42\")));\n    }\n\n    @Test\n    @DisplayName(\"a customer who visits twice is counted once\")\n    void visitsCountedOnce() {\n        VisitLog log = new VisitLog();\n        log.recordVisit(new CustomerId(\"C-42\"));\n        log.recordVisit(new CustomerId(\"C-42\"));\n        assertEquals(1, log.visitorCount());\n    }\n\n    @Test\n    @DisplayName(\"a favorite drink is found by a typed id\")\n    void favoriteByTypedId() {\n        FavoriteDrinks favorites = new FavoriteDrinks();\n        favorites.remember(new CustomerId(\"C-42\"), \"flat white\");\n        assertEquals(Optional.of(\"flat white\"), favorites.favoriteOf(new CustomerId(\"C-42\")));\n    }\n\n    @Test\n    @DisplayName(\"an id typed in lower case with spaces still matches\")\n    void sloppyTypingMatches() {\n        StampBook book = new StampBook();\n        book.addStamp(new CustomerId(\"C-42\"));\n        assertEquals(1, book.stampsFor(new CustomerId(\" c-42 \")));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/StampBook.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** Counts stamps per customer. */\npublic class StampBook {\n    private final Map<CustomerId, Integer> stamps = new HashMap<>();\n\n    public void addStamp(CustomerId customer) {\n        stamps.merge(customer, 1, Integer::sum);\n    }\n\n    public int stampsFor(CustomerId customer) {\n        return stamps.getOrDefault(customer, 0);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/VisitLog.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.HashSet;\nimport java.util.Set;\n\n/** Records who visited today. */\npublic class VisitLog {\n    private final Set<CustomerId> visitors = new HashSet<>();\n\n    public void recordVisit(CustomerId customer) {\n        visitors.add(customer);\n    }\n\n    public int visitorCount() {\n        return visitors.size();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-1-4-equals-hashcode/before": {
+      "files": [
+        {
+          "path": "dailygrind/loyalty/CustomerId.java",
+          "source": "package dailygrind.loyalty;\n\n/** Identifies a Daily Grind loyalty member, such as \"C-42\". */\npublic class CustomerId {\n    private final String value;\n\n    public CustomerId(String value) {\n        this.value = value;\n    }\n\n    public String value() {\n        return value;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/FavoriteDrinks.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** Remembers each customer's usual drink, keyed by the id's text because CustomerId has no equals. */\npublic class FavoriteDrinks {\n    private final Map<String, String> favorites = new HashMap<>();\n\n    public void remember(CustomerId customer, String drink) {\n        favorites.put(customer.value(), drink);\n    }\n\n    public Optional<String> favoriteOf(CustomerId customer) {\n        return Optional.ofNullable(favorites.get(customer.value()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyTest.java",
+          "source": "package dailygrind.loyalty;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.Optional;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Loyalty features\")\nclass LoyaltyTest {\n    @Test\n    @DisplayName(\"stamps added under a typed id are found again\")\n    void stampsByTypedId() {\n        StampBook book = new StampBook();\n        book.addStamp(new CustomerId(\"C-42\"));\n        book.addStamp(new CustomerId(\"C-42\"));\n        assertEquals(2, book.stampsFor(new CustomerId(\"C-42\")));\n    }\n\n    @Test\n    @DisplayName(\"a customer who visits twice is counted once\")\n    void visitsCountedOnce() {\n        VisitLog log = new VisitLog();\n        log.recordVisit(new CustomerId(\"C-42\"));\n        log.recordVisit(new CustomerId(\"C-42\"));\n        assertEquals(1, log.visitorCount());\n    }\n\n    @Test\n    @DisplayName(\"a favorite drink is found by a typed id\")\n    void favoriteByTypedId() {\n        FavoriteDrinks favorites = new FavoriteDrinks();\n        favorites.remember(new CustomerId(\"C-42\"), \"flat white\");\n        assertEquals(Optional.of(\"flat white\"), favorites.favoriteOf(new CustomerId(\"C-42\")));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/StampBook.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** Counts stamps per customer, keyed by the id's text because CustomerId has no equals. */\npublic class StampBook {\n    private final Map<String, Integer> stamps = new HashMap<>();\n\n    public void addStamp(CustomerId customer) {\n        stamps.merge(customer.value(), 1, Integer::sum);\n    }\n\n    public int stampsFor(CustomerId customer) {\n        return stamps.getOrDefault(customer.value(), 0);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/VisitLog.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.HashSet;\nimport java.util.Set;\n\n/** Records who visited today, keyed by the id's text because CustomerId has no equals. */\npublic class VisitLog {\n    private final Set<String> visitors = new HashSet<>();\n\n    public void recordVisit(CustomerId customer) {\n        visitors.add(customer.value());\n    }\n\n    public int visitorCount() {\n        return visitors.size();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-1-4-equals-hashcode/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/loyalty/CustomerId.java",
+          "source": "package dailygrind.loyalty;\n\n/** Identifies a Daily Grind loyalty member, such as \"C-42\". */\npublic class CustomerId {\n    private final String value;\n\n    public CustomerId(String value) {\n        this.value = value;\n    }\n\n    public String value() {\n        return value;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/FavoriteDrinks.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.HashMap;\nimport java.util.Locale;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** Remembers each customer's usual drink, keyed by the id's text because CustomerId has no equals. */\npublic class FavoriteDrinks {\n    private final Map<String, String> favorites = new HashMap<>();\n\n    public void remember(CustomerId customer, String drink) {\n        favorites.put(key(customer), drink);\n    }\n\n    public Optional<String> favoriteOf(CustomerId customer) {\n        return Optional.ofNullable(favorites.get(key(customer)));\n    }\n\n    private static String key(CustomerId customer) {\n        return customer.value().trim().toUpperCase(Locale.ROOT);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyTest.java",
+          "source": "package dailygrind.loyalty;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.Optional;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Loyalty features\")\nclass LoyaltyTest {\n    @Test\n    @DisplayName(\"stamps added under a typed id are found again\")\n    void stampsByTypedId() {\n        StampBook book = new StampBook();\n        book.addStamp(new CustomerId(\"C-42\"));\n        book.addStamp(new CustomerId(\"C-42\"));\n        assertEquals(2, book.stampsFor(new CustomerId(\"C-42\")));\n    }\n\n    @Test\n    @DisplayName(\"a customer who visits twice is counted once\")\n    void visitsCountedOnce() {\n        VisitLog log = new VisitLog();\n        log.recordVisit(new CustomerId(\"C-42\"));\n        log.recordVisit(new CustomerId(\"C-42\"));\n        assertEquals(1, log.visitorCount());\n    }\n\n    @Test\n    @DisplayName(\"a favorite drink is found by a typed id\")\n    void favoriteByTypedId() {\n        FavoriteDrinks favorites = new FavoriteDrinks();\n        favorites.remember(new CustomerId(\"C-42\"), \"flat white\");\n        assertEquals(Optional.of(\"flat white\"), favorites.favoriteOf(new CustomerId(\"C-42\")));\n    }\n\n    @Test\n    @DisplayName(\"an id typed in lower case with spaces still matches\")\n    void sloppyTypingMatches() {\n        StampBook book = new StampBook();\n        book.addStamp(new CustomerId(\"C-42\"));\n        assertEquals(1, book.stampsFor(new CustomerId(\" c-42 \")));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/StampBook.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.HashMap;\nimport java.util.Locale;\nimport java.util.Map;\n\n/** Counts stamps per customer, keyed by the id's text because CustomerId has no equals. */\npublic class StampBook {\n    private final Map<String, Integer> stamps = new HashMap<>();\n\n    public void addStamp(CustomerId customer) {\n        stamps.merge(key(customer), 1, Integer::sum);\n    }\n\n    public int stampsFor(CustomerId customer) {\n        return stamps.getOrDefault(key(customer), 0);\n    }\n\n    private static String key(CustomerId customer) {\n        return customer.value().trim().toUpperCase(Locale.ROOT);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/VisitLog.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.HashSet;\nimport java.util.Locale;\nimport java.util.Set;\n\n/** Records who visited today, keyed by the id's text because CustomerId has no equals. */\npublic class VisitLog {\n    private final Set<String> visitors = new HashSet<>();\n\n    public void recordVisit(CustomerId customer) {\n        visitors.add(key(customer));\n    }\n\n    public int visitorCount() {\n        return visitors.size();\n    }\n\n    private static String key(CustomerId customer) {\n        return customer.value().trim().toUpperCase(Locale.ROOT);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-1-4-equals-hashcode/deeper-classic": {
+      "files": [
+        {
+          "path": "dailygrind/loyalty/CustomerId.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.Objects;\n\n/** CustomerId's equals written without pattern matching, for Java 8 to 15. */\npublic final class CustomerId {\n    private final String value;\n\n    public CustomerId(String value) {\n        this.value = Objects.requireNonNull(value, \"value\");\n    }\n\n    public String value() {\n        return value;\n    }\n\n    @Override\n    public boolean equals(Object other) {\n        if (this == other) {\n            return true;\n        }\n        if (!(other instanceof CustomerId)) {\n            return false;\n        }\n        CustomerId that = (CustomerId) other;\n        return value.equals(that.value);\n    }\n\n    @Override\n    public int hashCode() {\n        return value.hashCode();\n    }\n\n    @Override\n    public String toString() {\n        return \"CustomerId(\" + value + \")\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-4-equals-hashcode/deeper-record": {
+      "files": [
+        {
+          "path": "dailygrind/loyalty/CustomerId.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.Objects;\n\n/** The same value object as a record: equals, hashCode and toString are generated. */\npublic record CustomerId(String value) {\n    public CustomerId {\n        Objects.requireNonNull(value, \"value\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Main.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.HashSet;\nimport java.util.Set;\n\n/** Records compare by their components, so equal ids collapse into one set entry. */\npublic class Main {\n    public static void main(String[] args) {\n        Set<CustomerId> visitors = new HashSet<>();\n        visitors.add(new CustomerId(\"C-42\"));\n        visitors.add(new CustomerId(\"C-42\"));\n        System.out.println(visitors.size());\n        System.out.println(new CustomerId(\"C-42\"));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.loyalty.Main",
+      "stdout": "1\nCustomerId[value=C-42]\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-4-equals-hashcode/example": {
+      "files": [
+        {
+          "path": "dailygrind/loyalty/CustomerId.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.Objects;\n\n/** Identifies a loyalty member. Two ids with the same text are the same member. */\npublic final class CustomerId {\n    private final String value;\n\n    public CustomerId(String value) {\n        this.value = Objects.requireNonNull(value, \"value\");\n    }\n\n    public String value() {\n        return value;\n    }\n\n    @Override\n    public boolean equals(Object other) {\n        if (this == other) {\n            return true;\n        }\n        if (!(other instanceof CustomerId that)) {\n            return false;\n        }\n        return value.equals(that.value);\n    }\n\n    @Override\n    public int hashCode() {\n        return value.hashCode();\n    }\n\n    @Override\n    public String toString() {\n        return \"CustomerId(\" + value + \")\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Main.java",
+          "source": "package dailygrind.loyalty;\n\n/** A barista types an id at the till; equal ids now find the same stamps. */\npublic class Main {\n    public static void main(String[] args) {\n        StampBook book = new StampBook();\n        book.addStamp(new CustomerId(\"C-42\")); // at sign-up\n        book.addStamp(new CustomerId(\"C-42\")); // typed at the till: a new object\n\n        CustomerId typed = new CustomerId(\"C-42\");\n        System.out.println(book.stampsFor(typed));\n        System.out.println(typed.equals(new CustomerId(\"C-42\")));\n        System.out.println(typed == new CustomerId(\"C-42\"));\n        System.out.println(typed);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/StampBook.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** Counts loyalty stamps per customer; ten stamps earn a free drink. */\npublic class StampBook {\n    private final Map<CustomerId, Integer> stamps = new HashMap<>();\n\n    public void addStamp(CustomerId customer) {\n        stamps.merge(customer, 1, Integer::sum);\n    }\n\n    public int stampsFor(CustomerId customer) {\n        return stamps.getOrDefault(customer, 0);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.loyalty.Main",
+      "stdout": "2\ntrue\nfalse\nCustomerId(C-42)\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-4-equals-hashcode/pain": {
+      "files": [
+        {
+          "path": "dailygrind/loyalty/CustomerId.java",
+          "source": "package dailygrind.loyalty;\n\n/** Identifies a Daily Grind loyalty member, such as \"C-42\". */\npublic class CustomerId {\n    private final String value;\n\n    public CustomerId(String value) {\n        this.value = value;\n    }\n\n    public String value() {\n        return value;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Main.java",
+          "source": "package dailygrind.loyalty;\n\n/** Today's flow reuses one CustomerId object; a typed id is a new object. */\npublic class Main {\n    public static void main(String[] args) {\n        StampBook book = new StampBook();\n        CustomerId ana = new CustomerId(\"C-42\"); // created once, at sign-up\n\n        book.addStamp(ana);\n        book.addStamp(ana);\n        System.out.println(book.stampsFor(ana));\n\n        CustomerId typedAtTill = new CustomerId(\"C-42\"); // the change request\n        System.out.println(book.stampsFor(typedAtTill));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/StampBook.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** Counts loyalty stamps per customer; ten stamps earn a free drink. */\npublic class StampBook {\n    private final Map<CustomerId, Integer> stamps = new HashMap<>();\n\n    public void addStamp(CustomerId customer) {\n        stamps.merge(customer, 1, Integer::sum);\n    }\n\n    public int stampsFor(CustomerId customer) {\n        return stamps.getOrDefault(customer, 0);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.loyalty.Main",
+      "stdout": "2\n0\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

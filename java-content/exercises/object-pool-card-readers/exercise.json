@@ -1,0 +1,4 @@
+{
+  "mainClass": "dailygrind.payments.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 }
+}

@@ -1,0 +1,200 @@
+{
+  "units": {
+    "lessons/lesson-4-5-refactoring-safely/after": {
+      "files": [
+        {
+          "path": "dailygrind/counter/PhoneOrders.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.List;\n\n/** The phone-order screen. It asks Pricing for the total, the same as the till. */\npublic class PhoneOrders {\n    private final Pricing pricing = new Pricing();\n\n    public String quote(List<String> items, boolean member) {\n        return items.size() + \" drinks, \" + pricing.totalCents(items, member) + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Pricing.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.List;\n\n/** Daily Grind's drink prices, member discount and sales tax, in one place. */\npublic class Pricing {\n    private static final long ESPRESSO_CENTS = 250;\n    private static final long LATTE_CENTS = 400;\n    private static final long OAT_MILK_CENTS = 50;\n    private static final long UNKNOWN_DRINK_CENTS = 300;\n    private static final int MEMBER_MIN_DRINKS = 3;\n    private static final int MEMBER_PERCENT_OFF = 10;\n    private static final int TAX_PERCENT = 8;\n\n    public long totalCents(List<String> drinks, boolean member) {\n        long subtotal = 0;\n        for (String drink : drinks) {\n            subtotal += priceOf(drink);\n        }\n        return withTax(discounted(subtotal, member, drinks.size()));\n    }\n\n    private long priceOf(String drink) {\n        if (drink.equals(\"ESPRESSO\")) {\n            return ESPRESSO_CENTS;\n        }\n        if (drink.startsWith(\"LATTE\")) {\n            return drink.endsWith(\"+OAT\") ? LATTE_CENTS + OAT_MILK_CENTS : LATTE_CENTS;\n        }\n        return UNKNOWN_DRINK_CENTS;\n    }\n\n    private long discounted(long subtotal, boolean member, int drinkCount) {\n        if (member && drinkCount >= MEMBER_MIN_DRINKS) {\n            return subtotal - subtotal * MEMBER_PERCENT_OFF / 100;\n        }\n        return subtotal;\n    }\n\n    private long withTax(long cents) {\n        return cents + cents * TAX_PERCENT / 100;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Till.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.List;\n\n/** Rings up counter orders, using the café's pricing rules. */\npublic class Till {\n    private final Pricing pricing = new Pricing();\n\n    public long total(List<String> drinks, boolean member) {\n        return pricing.totalCents(drinks, member);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/TillCharacterizationTest.java",
+          "source": "package dailygrind.counter;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n/** Pins what the till and the phone screen do today, odd results included. */\n@DisplayName(\"What the till does today\")\nclass TillCharacterizationTest {\n    private final Till till = new Till();\n    private final PhoneOrders phone = new PhoneOrders();\n\n    @Test\n    @DisplayName(\"an oat latte and an espresso cost 756 cents with tax\")\n    void oatLatteAndEspresso() {\n        assertEquals(756, till.total(List.of(\"LATTE+OAT\", \"ESPRESSO\"), false));\n    }\n\n    @Test\n    @DisplayName(\"members get 10% off three drinks, and the tax rounds down\")\n    void memberDiscount() {\n        assertEquals(1020, till.total(List.of(\"LATTE\", \"LATTE\", \"ESPRESSO\"), true));\n    }\n\n    @Test\n    @DisplayName(\"members with two drinks pay full price\")\n    void twoDrinksNoDiscount() {\n        assertEquals(702, till.total(List.of(\"LATTE\", \"ESPRESSO\"), true));\n    }\n\n    @Test\n    @DisplayName(\"a drink the till does not know costs 300 cents before tax\")\n    void unknownDrink() {\n        assertEquals(324, till.total(List.of(\"CHAI\"), false));\n    }\n\n    @Test\n    @DisplayName(\"the phone screen quotes the same total as the till\")\n    void phoneQuote() {\n        assertEquals(\"2 drinks, 756 cents\", phone.quote(List.of(\"LATTE+OAT\", \"ESPRESSO\"), false));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-4-5-refactoring-safely/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/counter/PhoneOrders.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.List;\n\n/** The phone-order screen. It asks Pricing for the total, the same as the till. */\npublic class PhoneOrders {\n    private final Pricing pricing = new Pricing();\n\n    public String quote(List<String> items, boolean member) {\n        return items.size() + \" drinks, \" + pricing.totalCents(items, member) + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Pricing.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.List;\n\n/** Daily Grind's drink prices, member discount and sales tax, in one place. */\npublic class Pricing {\n    private static final long ESPRESSO_CENTS = 250;\n    private static final long LATTE_CENTS = 400;\n    private static final long OAT_MILK_CENTS = 70;\n    private static final long UNKNOWN_DRINK_CENTS = 300;\n    private static final int MEMBER_MIN_DRINKS = 3;\n    private static final int MEMBER_PERCENT_OFF = 10;\n    private static final int TAX_PERCENT = 8;\n\n    public long totalCents(List<String> drinks, boolean member) {\n        long subtotal = 0;\n        for (String drink : drinks) {\n            subtotal += priceOf(drink);\n        }\n        return withTax(discounted(subtotal, member, drinks.size()));\n    }\n\n    private long priceOf(String drink) {\n        if (drink.equals(\"ESPRESSO\")) {\n            return ESPRESSO_CENTS;\n        }\n        if (drink.startsWith(\"LATTE\")) {\n            return drink.endsWith(\"+OAT\") ? LATTE_CENTS + OAT_MILK_CENTS : LATTE_CENTS;\n        }\n        return UNKNOWN_DRINK_CENTS;\n    }\n\n    private long discounted(long subtotal, boolean member, int drinkCount) {\n        if (member && drinkCount >= MEMBER_MIN_DRINKS) {\n            return subtotal - subtotal * MEMBER_PERCENT_OFF / 100;\n        }\n        return subtotal;\n    }\n\n    private long withTax(long cents) {\n        return cents + cents * TAX_PERCENT / 100;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Till.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.List;\n\n/** Rings up counter orders, using the café's pricing rules. */\npublic class Till {\n    private final Pricing pricing = new Pricing();\n\n    public long total(List<String> drinks, boolean member) {\n        return pricing.totalCents(drinks, member);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/TillCharacterizationTest.java",
+          "source": "package dailygrind.counter;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n/** Pins what the till and the phone screen do today, odd results included. */\n@DisplayName(\"What the till does today\")\nclass TillCharacterizationTest {\n    private final Till till = new Till();\n    private final PhoneOrders phone = new PhoneOrders();\n\n    @Test\n    @DisplayName(\"an oat latte and an espresso cost 777 cents with tax\")\n    void oatLatteAndEspresso() {\n        assertEquals(777, till.total(List.of(\"LATTE+OAT\", \"ESPRESSO\"), false));\n    }\n\n    @Test\n    @DisplayName(\"members get 10% off three drinks, and the tax rounds down\")\n    void memberDiscount() {\n        assertEquals(1020, till.total(List.of(\"LATTE\", \"LATTE\", \"ESPRESSO\"), true));\n    }\n\n    @Test\n    @DisplayName(\"members with two drinks pay full price\")\n    void twoDrinksNoDiscount() {\n        assertEquals(702, till.total(List.of(\"LATTE\", \"ESPRESSO\"), true));\n    }\n\n    @Test\n    @DisplayName(\"a drink the till does not know costs 300 cents before tax\")\n    void unknownDrink() {\n        assertEquals(324, till.total(List.of(\"CHAI\"), false));\n    }\n\n    @Test\n    @DisplayName(\"the phone screen quotes the same total as the till\")\n    void phoneQuote() {\n        assertEquals(\"2 drinks, 777 cents\", phone.quote(List.of(\"LATTE+OAT\", \"ESPRESSO\"), false));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-4-5-refactoring-safely/before": {
+      "files": [
+        {
+          "path": "dailygrind/counter/PhoneOrders.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.List;\n\n/** The phone-order screen. Its pricing was pasted from Till years ago. */\npublic class PhoneOrders {\n    public String quote(List<String> items, boolean isMember) {\n        long sum = 0;\n        for (String item : items) {\n            if (item.equals(\"ESPRESSO\")) {\n                sum += 250;\n            } else if (item.startsWith(\"LATTE\")) {\n                sum += 400;\n                if (item.endsWith(\"+OAT\")) {\n                    sum += 50;\n                }\n            } else {\n                sum += 300;\n            }\n        }\n        if (isMember && items.size() >= 3) {\n            sum -= sum / 10;\n        }\n        sum += sum * 8 / 100;\n        return items.size() + \" drinks, \" + sum + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Till.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.List;\n\n/** Rings up counter orders. The oldest code in the café, and it has never had a test. */\npublic class Till {\n    public long total(List<String> drinks, boolean member) {\n        long t = 0;\n        for (String d : drinks) {\n            if (d.equals(\"ESPRESSO\")) {\n                t += 250;\n            } else if (d.startsWith(\"LATTE\")) {\n                t += 400;\n                if (d.endsWith(\"+OAT\")) {\n                    t += 50;\n                }\n            } else {\n                t += 300;\n            }\n        }\n        if (member && drinks.size() >= 3) {\n            t -= t / 10;\n        }\n        return t + t * 8 / 100;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/TillCharacterizationTest.java",
+          "source": "package dailygrind.counter;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n/** Pins what the till and the phone screen do today, odd results included. */\n@DisplayName(\"What the till does today\")\nclass TillCharacterizationTest {\n    private final Till till = new Till();\n    private final PhoneOrders phone = new PhoneOrders();\n\n    @Test\n    @DisplayName(\"an oat latte and an espresso cost 756 cents with tax\")\n    void oatLatteAndEspresso() {\n        assertEquals(756, till.total(List.of(\"LATTE+OAT\", \"ESPRESSO\"), false));\n    }\n\n    @Test\n    @DisplayName(\"members get 10% off three drinks, and the tax rounds down\")\n    void memberDiscount() {\n        assertEquals(1020, till.total(List.of(\"LATTE\", \"LATTE\", \"ESPRESSO\"), true));\n    }\n\n    @Test\n    @DisplayName(\"members with two drinks pay full price\")\n    void twoDrinksNoDiscount() {\n        assertEquals(702, till.total(List.of(\"LATTE\", \"ESPRESSO\"), true));\n    }\n\n    @Test\n    @DisplayName(\"a drink the till does not know costs 300 cents before tax\")\n    void unknownDrink() {\n        assertEquals(324, till.total(List.of(\"CHAI\"), false));\n    }\n\n    @Test\n    @DisplayName(\"the phone screen quotes the same total as the till\")\n    void phoneQuote() {\n        assertEquals(\"2 drinks, 756 cents\", phone.quote(List.of(\"LATTE+OAT\", \"ESPRESSO\"), false));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-4-5-refactoring-safely/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/counter/PhoneOrders.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.List;\n\n/** The phone-order screen. Its pricing was pasted from Till years ago. */\npublic class PhoneOrders {\n    public String quote(List<String> items, boolean isMember) {\n        long sum = 0;\n        for (String item : items) {\n            if (item.equals(\"ESPRESSO\")) {\n                sum += 250;\n            } else if (item.startsWith(\"LATTE\")) {\n                sum += 400;\n                if (item.endsWith(\"+OAT\")) {\n                    sum += 70;\n                }\n            } else {\n                sum += 300;\n            }\n        }\n        if (isMember && items.size() >= 3) {\n            sum -= sum / 10;\n        }\n        sum += sum * 8 / 100;\n        return items.size() + \" drinks, \" + sum + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Till.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.List;\n\n/** Rings up counter orders. The oldest code in the café, and it has never had a test. */\npublic class Till {\n    public long total(List<String> drinks, boolean member) {\n        long t = 0;\n        for (String d : drinks) {\n            if (d.equals(\"ESPRESSO\")) {\n                t += 250;\n            } else if (d.startsWith(\"LATTE\")) {\n                t += 400;\n                if (d.endsWith(\"+OAT\")) {\n                    t += 70;\n                }\n            } else {\n                t += 300;\n            }\n        }\n        if (member && drinks.size() >= 3) {\n            t -= t / 10;\n        }\n        return t + t * 8 / 100;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/TillCharacterizationTest.java",
+          "source": "package dailygrind.counter;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n/** Pins what the till and the phone screen do today, odd results included. */\n@DisplayName(\"What the till does today\")\nclass TillCharacterizationTest {\n    private final Till till = new Till();\n    private final PhoneOrders phone = new PhoneOrders();\n\n    @Test\n    @DisplayName(\"an oat latte and an espresso cost 777 cents with tax\")\n    void oatLatteAndEspresso() {\n        assertEquals(777, till.total(List.of(\"LATTE+OAT\", \"ESPRESSO\"), false));\n    }\n\n    @Test\n    @DisplayName(\"members get 10% off three drinks, and the tax rounds down\")\n    void memberDiscount() {\n        assertEquals(1020, till.total(List.of(\"LATTE\", \"LATTE\", \"ESPRESSO\"), true));\n    }\n\n    @Test\n    @DisplayName(\"members with two drinks pay full price\")\n    void twoDrinksNoDiscount() {\n        assertEquals(702, till.total(List.of(\"LATTE\", \"ESPRESSO\"), true));\n    }\n\n    @Test\n    @DisplayName(\"a drink the till does not know costs 300 cents before tax\")\n    void unknownDrink() {\n        assertEquals(324, till.total(List.of(\"CHAI\"), false));\n    }\n\n    @Test\n    @DisplayName(\"the phone screen quotes the same total as the till\")\n    void phoneQuote() {\n        assertEquals(\"2 drinks, 777 cents\", phone.quote(List.of(\"LATTE+OAT\", \"ESPRESSO\"), false));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-4-5-refactoring-safely/example": {
+      "files": [
+        {
+          "path": "dailygrind/counter/Main.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.List;\n\n/** Rings up three counter orders and quotes one phone order. */\npublic class Main {\n    public static void main(String[] args) {\n        Till till = new Till();\n        PhoneOrders phone = new PhoneOrders();\n        List<String> oatAndEspresso = List.of(\"LATTE+OAT\", \"ESPRESSO\");\n        List<String> threeDrinks = List.of(\"LATTE\", \"LATTE\", \"ESPRESSO\");\n        System.out.println(\"oat latte and espresso: \" + till.total(oatAndEspresso, false));\n        System.out.println(\"member, three drinks: \" + till.total(threeDrinks, true));\n        System.out.println(\"chai, not on the menu: \" + till.total(List.of(\"CHAI\"), false));\n        System.out.println(\"phone quote: \" + phone.quote(oatAndEspresso, false));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/PhoneOrders.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.List;\n\n/** The phone-order screen. It asks Pricing for the total, the same as the till. */\npublic class PhoneOrders {\n    private final Pricing pricing = new Pricing();\n\n    public String quote(List<String> items, boolean member) {\n        return items.size() + \" drinks, \" + pricing.totalCents(items, member) + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Pricing.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.List;\n\n/** Daily Grind's drink prices, member discount and sales tax, in one place. */\npublic class Pricing {\n    private static final long ESPRESSO_CENTS = 250;\n    private static final long LATTE_CENTS = 400;\n    private static final long OAT_MILK_CENTS = 50;\n    private static final long UNKNOWN_DRINK_CENTS = 300;\n    private static final int MEMBER_MIN_DRINKS = 3;\n    private static final int MEMBER_PERCENT_OFF = 10;\n    private static final int TAX_PERCENT = 8;\n\n    public long totalCents(List<String> drinks, boolean member) {\n        long subtotal = 0;\n        for (String drink : drinks) {\n            subtotal += priceOf(drink);\n        }\n        return withTax(discounted(subtotal, member, drinks.size()));\n    }\n\n    private long priceOf(String drink) {\n        if (drink.equals(\"ESPRESSO\")) {\n            return ESPRESSO_CENTS;\n        }\n        if (drink.startsWith(\"LATTE\")) {\n            return drink.endsWith(\"+OAT\") ? LATTE_CENTS + OAT_MILK_CENTS : LATTE_CENTS;\n        }\n        return UNKNOWN_DRINK_CENTS;\n    }\n\n    private long discounted(long subtotal, boolean member, int drinkCount) {\n        if (member && drinkCount >= MEMBER_MIN_DRINKS) {\n            return subtotal - subtotal * MEMBER_PERCENT_OFF / 100;\n        }\n        return subtotal;\n    }\n\n    private long withTax(long cents) {\n        return cents + cents * TAX_PERCENT / 100;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Till.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.List;\n\n/** Rings up counter orders, using the café's pricing rules. */\npublic class Till {\n    private final Pricing pricing = new Pricing();\n\n    public long total(List<String> drinks, boolean member) {\n        return pricing.totalCents(drinks, member);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/TillCharacterizationTest.java",
+          "source": "package dailygrind.counter;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n/** Pins what the till and the phone screen do today, odd results included. */\n@DisplayName(\"What the till does today\")\nclass TillCharacterizationTest {\n    private final Till till = new Till();\n    private final PhoneOrders phone = new PhoneOrders();\n\n    @Test\n    @DisplayName(\"an oat latte and an espresso cost 756 cents with tax\")\n    void oatLatteAndEspresso() {\n        assertEquals(756, till.total(List.of(\"LATTE+OAT\", \"ESPRESSO\"), false));\n    }\n\n    @Test\n    @DisplayName(\"members get 10% off three drinks, and the tax rounds down\")\n    void memberDiscount() {\n        assertEquals(1020, till.total(List.of(\"LATTE\", \"LATTE\", \"ESPRESSO\"), true));\n    }\n\n    @Test\n    @DisplayName(\"members with two drinks pay full price\")\n    void twoDrinksNoDiscount() {\n        assertEquals(702, till.total(List.of(\"LATTE\", \"ESPRESSO\"), true));\n    }\n\n    @Test\n    @DisplayName(\"a drink the till does not know costs 300 cents before tax\")\n    void unknownDrink() {\n        assertEquals(324, till.total(List.of(\"CHAI\"), false));\n    }\n\n    @Test\n    @DisplayName(\"the phone screen quotes the same total as the till\")\n    void phoneQuote() {\n        assertEquals(\"2 drinks, 756 cents\", phone.quote(List.of(\"LATTE+OAT\", \"ESPRESSO\"), false));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.counter.Main",
+      "stdout": "oat latte and espresso: 756\nmember, three drinks: 1020\nchai, not on the menu: 324\nphone quote: 2 drinks, 756 cents\n",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-4-5-refactoring-safely/pain": {
+      "files": [
+        {
+          "path": "dailygrind/counter/Main.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.List;\n\n/** Rings up three counter orders and quotes one phone order. */\npublic class Main {\n    public static void main(String[] args) {\n        Till till = new Till();\n        PhoneOrders phone = new PhoneOrders();\n        List<String> oatAndEspresso = List.of(\"LATTE+OAT\", \"ESPRESSO\");\n        List<String> threeDrinks = List.of(\"LATTE\", \"LATTE\", \"ESPRESSO\");\n        System.out.println(\"oat latte and espresso: \" + till.total(oatAndEspresso, false));\n        System.out.println(\"member, three drinks: \" + till.total(threeDrinks, true));\n        System.out.println(\"chai, not on the menu: \" + till.total(List.of(\"CHAI\"), false));\n        System.out.println(\"phone quote: \" + phone.quote(oatAndEspresso, false));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/PhoneOrders.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.List;\n\n/** The phone-order screen. Its pricing was pasted from Till years ago. */\npublic class PhoneOrders {\n    public String quote(List<String> items, boolean isMember) {\n        long sum = 0;\n        for (String item : items) {\n            if (item.equals(\"ESPRESSO\")) {\n                sum += 250;\n            } else if (item.startsWith(\"LATTE\")) {\n                sum += 400;\n                if (item.endsWith(\"+OAT\")) {\n                    sum += 50;\n                }\n            } else {\n                sum += 300;\n            }\n        }\n        if (isMember && items.size() >= 3) {\n            sum -= sum / 10;\n        }\n        sum += sum * 8 / 100;\n        return items.size() + \" drinks, \" + sum + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Till.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.List;\n\n/** Rings up counter orders. The oldest code in the café, and it has never had a test. */\npublic class Till {\n    public long total(List<String> drinks, boolean member) {\n        long t = 0;\n        for (String d : drinks) {\n            if (d.equals(\"ESPRESSO\")) {\n                t += 250;\n            } else if (d.startsWith(\"LATTE\")) {\n                t += 400;\n                if (d.endsWith(\"+OAT\")) {\n                    t += 50;\n                }\n            } else {\n                t += 300;\n            }\n        }\n        if (member && drinks.size() >= 3) {\n            t -= t / 10;\n        }\n        return t + t * 8 / 100;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.counter.Main",
+      "stdout": "oat latte and espresso: 756\nmember, three drinks: 1020\nchai, not on the menu: 324\nphone quote: 2 drinks, 756 cents\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-4-5-refactoring-safely/step-2-extract-method": {
+      "files": [
+        {
+          "path": "dailygrind/counter/PhoneOrders.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.List;\n\n/** The phone-order screen. Its pricing was pasted from Till years ago. */\npublic class PhoneOrders {\n    public String quote(List<String> items, boolean isMember) {\n        long sum = 0;\n        for (String item : items) {\n            if (item.equals(\"ESPRESSO\")) {\n                sum += 250;\n            } else if (item.startsWith(\"LATTE\")) {\n                sum += 400;\n                if (item.endsWith(\"+OAT\")) {\n                    sum += 50;\n                }\n            } else {\n                sum += 300;\n            }\n        }\n        if (isMember && items.size() >= 3) {\n            sum -= sum / 10;\n        }\n        sum += sum * 8 / 100;\n        return items.size() + \" drinks, \" + sum + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Till.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.List;\n\n/** Rings up counter orders. */\npublic class Till {\n    private static final long ESPRESSO_CENTS = 250;\n    private static final long LATTE_CENTS = 400;\n    private static final long OAT_MILK_CENTS = 50;\n    private static final long UNKNOWN_DRINK_CENTS = 300;\n    private static final int MEMBER_MIN_DRINKS = 3;\n    private static final int MEMBER_PERCENT_OFF = 10;\n    private static final int TAX_PERCENT = 8;\n\n    public long total(List<String> drinks, boolean member) {\n        long subtotal = 0;\n        for (String drink : drinks) {\n            subtotal += priceOf(drink);\n        }\n        return withTax(discounted(subtotal, member, drinks.size()));\n    }\n\n    private long priceOf(String drink) {\n        if (drink.equals(\"ESPRESSO\")) {\n            return ESPRESSO_CENTS;\n        }\n        if (drink.startsWith(\"LATTE\")) {\n            return drink.endsWith(\"+OAT\") ? LATTE_CENTS + OAT_MILK_CENTS : LATTE_CENTS;\n        }\n        return UNKNOWN_DRINK_CENTS;\n    }\n\n    private long discounted(long subtotal, boolean member, int drinkCount) {\n        if (member && drinkCount >= MEMBER_MIN_DRINKS) {\n            return subtotal - subtotal * MEMBER_PERCENT_OFF / 100;\n        }\n        return subtotal;\n    }\n\n    private long withTax(long cents) {\n        return cents + cents * TAX_PERCENT / 100;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/TillCharacterizationTest.java",
+          "source": "package dailygrind.counter;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n/** Pins what the till and the phone screen do today, odd results included. */\n@DisplayName(\"What the till does today\")\nclass TillCharacterizationTest {\n    private final Till till = new Till();\n    private final PhoneOrders phone = new PhoneOrders();\n\n    @Test\n    @DisplayName(\"an oat latte and an espresso cost 756 cents with tax\")\n    void oatLatteAndEspresso() {\n        assertEquals(756, till.total(List.of(\"LATTE+OAT\", \"ESPRESSO\"), false));\n    }\n\n    @Test\n    @DisplayName(\"members get 10% off three drinks, and the tax rounds down\")\n    void memberDiscount() {\n        assertEquals(1020, till.total(List.of(\"LATTE\", \"LATTE\", \"ESPRESSO\"), true));\n    }\n\n    @Test\n    @DisplayName(\"members with two drinks pay full price\")\n    void twoDrinksNoDiscount() {\n        assertEquals(702, till.total(List.of(\"LATTE\", \"ESPRESSO\"), true));\n    }\n\n    @Test\n    @DisplayName(\"a drink the till does not know costs 300 cents before tax\")\n    void unknownDrink() {\n        assertEquals(324, till.total(List.of(\"CHAI\"), false));\n    }\n\n    @Test\n    @DisplayName(\"the phone screen quotes the same total as the till\")\n    void phoneQuote() {\n        assertEquals(\"2 drinks, 756 cents\", phone.quote(List.of(\"LATTE+OAT\", \"ESPRESSO\"), false));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-4-5-refactoring-safely/step-3-move-method": {
+      "files": [
+        {
+          "path": "dailygrind/counter/PhoneOrders.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.List;\n\n/** The phone-order screen. Its pricing was pasted from Till years ago. */\npublic class PhoneOrders {\n    public String quote(List<String> items, boolean isMember) {\n        long sum = 0;\n        for (String item : items) {\n            if (item.equals(\"ESPRESSO\")) {\n                sum += 250;\n            } else if (item.startsWith(\"LATTE\")) {\n                sum += 400;\n                if (item.endsWith(\"+OAT\")) {\n                    sum += 50;\n                }\n            } else {\n                sum += 300;\n            }\n        }\n        if (isMember && items.size() >= 3) {\n            sum -= sum / 10;\n        }\n        sum += sum * 8 / 100;\n        return items.size() + \" drinks, \" + sum + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Pricing.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.List;\n\n/** Daily Grind's drink prices, member discount and sales tax, in one place. */\npublic class Pricing {\n    private static final long ESPRESSO_CENTS = 250;\n    private static final long LATTE_CENTS = 400;\n    private static final long OAT_MILK_CENTS = 50;\n    private static final long UNKNOWN_DRINK_CENTS = 300;\n    private static final int MEMBER_MIN_DRINKS = 3;\n    private static final int MEMBER_PERCENT_OFF = 10;\n    private static final int TAX_PERCENT = 8;\n\n    public long totalCents(List<String> drinks, boolean member) {\n        long subtotal = 0;\n        for (String drink : drinks) {\n            subtotal += priceOf(drink);\n        }\n        return withTax(discounted(subtotal, member, drinks.size()));\n    }\n\n    private long priceOf(String drink) {\n        if (drink.equals(\"ESPRESSO\")) {\n            return ESPRESSO_CENTS;\n        }\n        if (drink.startsWith(\"LATTE\")) {\n            return drink.endsWith(\"+OAT\") ? LATTE_CENTS + OAT_MILK_CENTS : LATTE_CENTS;\n        }\n        return UNKNOWN_DRINK_CENTS;\n    }\n\n    private long discounted(long subtotal, boolean member, int drinkCount) {\n        if (member && drinkCount >= MEMBER_MIN_DRINKS) {\n            return subtotal - subtotal * MEMBER_PERCENT_OFF / 100;\n        }\n        return subtotal;\n    }\n\n    private long withTax(long cents) {\n        return cents + cents * TAX_PERCENT / 100;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Till.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.List;\n\n/** Rings up counter orders, using the café's pricing rules. */\npublic class Till {\n    private final Pricing pricing = new Pricing();\n\n    public long total(List<String> drinks, boolean member) {\n        return pricing.totalCents(drinks, member);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/TillCharacterizationTest.java",
+          "source": "package dailygrind.counter;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n/** Pins what the till and the phone screen do today, odd results included. */\n@DisplayName(\"What the till does today\")\nclass TillCharacterizationTest {\n    private final Till till = new Till();\n    private final PhoneOrders phone = new PhoneOrders();\n\n    @Test\n    @DisplayName(\"an oat latte and an espresso cost 756 cents with tax\")\n    void oatLatteAndEspresso() {\n        assertEquals(756, till.total(List.of(\"LATTE+OAT\", \"ESPRESSO\"), false));\n    }\n\n    @Test\n    @DisplayName(\"members get 10% off three drinks, and the tax rounds down\")\n    void memberDiscount() {\n        assertEquals(1020, till.total(List.of(\"LATTE\", \"LATTE\", \"ESPRESSO\"), true));\n    }\n\n    @Test\n    @DisplayName(\"members with two drinks pay full price\")\n    void twoDrinksNoDiscount() {\n        assertEquals(702, till.total(List.of(\"LATTE\", \"ESPRESSO\"), true));\n    }\n\n    @Test\n    @DisplayName(\"a drink the till does not know costs 300 cents before tax\")\n    void unknownDrink() {\n        assertEquals(324, till.total(List.of(\"CHAI\"), false));\n    }\n\n    @Test\n    @DisplayName(\"the phone screen quotes the same total as the till\")\n    void phoneQuote() {\n        assertEquals(\"2 drinks, 756 cents\", phone.quote(List.of(\"LATTE+OAT\", \"ESPRESSO\"), false));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    }
+  }
+}

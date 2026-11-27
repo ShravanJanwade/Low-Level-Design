@@ -1,0 +1,1 @@
+{ "mainClass": "greet.Main", "unchangedFiles": ["greet/Main.java"], "repeat": { "tag": "concurrency", "runs": 20 } }

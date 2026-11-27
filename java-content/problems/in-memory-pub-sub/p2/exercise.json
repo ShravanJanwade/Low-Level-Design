@@ -1,0 +1,9 @@
+{
+  "mainClass": "inmemorypubsub.Main",
+  "unchangedFiles": [
+    "inmemorypubsub/ManualClock.java",
+    "inmemorypubsub/repository/OffsetStore.java",
+    "inmemorypubsub/repository/InMemoryOffsetStore.java",
+    "inmemorypubsub/strategy/PartitionAssignor.java"
+  ]
+}

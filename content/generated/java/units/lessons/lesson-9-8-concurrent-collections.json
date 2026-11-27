@@ -1,0 +1,196 @@
+{
+  "units": {
+    "lessons/lesson-9-8-concurrent-collections/after": {
+      "files": [
+        {
+          "path": "dailygrind/board/BaristaBoard.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\n\n/** The screen above the espresso machine: how many of each drink have been ordered. */\npublic final class BaristaBoard {\n    private final DrinkTally tally;\n\n    public BaristaBoard(DrinkTally tally) {\n        this.tally = Objects.requireNonNull(tally, \"tally\");\n    }\n\n    /** Every drink and its count, sorted by name. */\n    public String render() {\n        return tally.snapshot().toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/DrinkTally.java",
+          "source": "package dailygrind.board;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.TreeMap;\n\n/** Counts today's orders per drink. Every compound job on the map happens in here. */\npublic final class DrinkTally {\n    private final Map<String, Integer> counts = new HashMap<>(); // guarded by this\n\n    /** Counts one more order of the drink and returns the new count. */\n    public synchronized int record(String drink) {\n        int now = counts.getOrDefault(drink, 0) + 1;\n        counts.put(drink, now);\n        return now;\n    }\n\n    /** Every count, sorted by drink. */\n    public synchronized Map<String, Integer> snapshot() {\n        return new TreeMap<>(counts);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/OrderApp.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\n\n/** Takes orders from the phone app and counts them on the shared tally. */\npublic final class OrderApp {\n    private final DrinkTally tally;\n\n    public OrderApp(DrinkTally tally) {\n        this.tally = Objects.requireNonNull(tally, \"tally\");\n    }\n\n    /** Counts one more order of the drink. */\n    public void order(String drink) {\n        tally.record(drink);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/OrderTest.java",
+          "source": "package dailygrind.board;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Barista board\")\nclass OrderTest {\n    @Test\n    @DisplayName(\"the board counts drinks from the till and the app together\")\n    void countsFromEverySeller() {\n        DrinkTally tally = new DrinkTally();\n        BaristaBoard board = new BaristaBoard(tally);\n\n        new Till(tally).ring(\"latte\");\n        new OrderApp(tally).order(\"latte\");\n        new OrderApp(tally).order(\"mocha\");\n\n        assertEquals(\"{latte=2, mocha=1}\", board.render());\n    }\n\n    @Test\n    @DisplayName(\"an empty board shows no drinks\")\n    void emptyBoard() {\n        assertEquals(\"{}\", new BaristaBoard(new DrinkTally()).render());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/Till.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\n\n/** Rings up drinks and counts each one on the shared tally. */\npublic final class Till {\n    private final DrinkTally tally;\n\n    public Till(DrinkTally tally) {\n        this.tally = Objects.requireNonNull(tally, \"tally\");\n    }\n\n    /** Counts one more order of the drink. */\n    public void ring(String drink) {\n        tally.record(drink);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-8-concurrent-collections/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/board/BaristaBoard.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\n\n/** The screen above the espresso machine: how many of each drink have been ordered. */\npublic final class BaristaBoard {\n    private final DrinkTally tally;\n\n    public BaristaBoard(DrinkTally tally) {\n        this.tally = Objects.requireNonNull(tally, \"tally\");\n    }\n\n    /** Every drink and its count, sorted by name. */\n    public String render() {\n        return tally.snapshot().toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/DrinkTally.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Map;\nimport java.util.TreeMap;\nimport java.util.concurrent.ConcurrentHashMap;\n\n/** Counts today's orders per drink. Every compound job on the map happens in here. */\npublic final class DrinkTally {\n    private final ConcurrentHashMap<String, Integer> counts = new ConcurrentHashMap<>();\n\n    /** Counts one more order of the drink and returns the new count. */\n    public int record(String drink) {\n        return counts.merge(drink, 1, Integer::sum);\n    }\n\n    /** Every count, sorted by drink. */\n    public Map<String, Integer> snapshot() {\n        return new TreeMap<>(counts);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/OrderApp.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\n\n/** Takes orders from the phone app and counts them on the shared tally. */\npublic final class OrderApp {\n    private final DrinkTally tally;\n\n    public OrderApp(DrinkTally tally) {\n        this.tally = Objects.requireNonNull(tally, \"tally\");\n    }\n\n    /** Counts one more order of the drink. */\n    public void order(String drink) {\n        tally.record(drink);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/OrderTest.java",
+          "source": "package dailygrind.board;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Barista board\")\nclass OrderTest {\n    @Test\n    @DisplayName(\"the board counts drinks from the till and the app together\")\n    void countsFromEverySeller() {\n        DrinkTally tally = new DrinkTally();\n        BaristaBoard board = new BaristaBoard(tally);\n\n        new Till(tally).ring(\"latte\");\n        new OrderApp(tally).order(\"latte\");\n        new OrderApp(tally).order(\"mocha\");\n\n        assertEquals(\"{latte=2, mocha=1}\", board.render());\n    }\n\n    @Test\n    @DisplayName(\"an empty board shows no drinks\")\n    void emptyBoard() {\n        assertEquals(\"{}\", new BaristaBoard(new DrinkTally()).render());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/Till.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\n\n/** Rings up drinks and counts each one on the shared tally. */\npublic final class Till {\n    private final DrinkTally tally;\n\n    public Till(DrinkTally tally) {\n        this.tally = Objects.requireNonNull(tally, \"tally\");\n    }\n\n    /** Counts one more order of the drink. */\n    public void ring(String drink) {\n        tally.record(drink);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-8-concurrent-collections/before": {
+      "files": [
+        {
+          "path": "dailygrind/board/BaristaBoard.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.TreeMap;\n\n/** The screen above the espresso machine: how many of each drink have been ordered. */\npublic final class BaristaBoard {\n    private final Map<String, Integer> orders; // a synchronized map; iterating locks it\n\n    public BaristaBoard(Map<String, Integer> orders) {\n        this.orders = Objects.requireNonNull(orders, \"orders\");\n    }\n\n    /** Every drink and its count, sorted by name. */\n    public String render() {\n        synchronized (orders) {\n            return new TreeMap<>(orders).toString();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/OrderApp.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Takes orders from the phone app and counts them on the shared order map. */\npublic final class OrderApp {\n    private final Map<String, Integer> orders; // a synchronized map; compound actions lock it\n\n    public OrderApp(Map<String, Integer> orders) {\n        this.orders = Objects.requireNonNull(orders, \"orders\");\n    }\n\n    /** Counts one more order of the drink. */\n    public void order(String drink) {\n        synchronized (orders) {\n            orders.put(drink, orders.getOrDefault(drink, 0) + 1);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/OrderTest.java",
+          "source": "package dailygrind.board;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.Collections;\nimport java.util.HashMap;\nimport java.util.Map;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Barista board\")\nclass OrderTest {\n    @Test\n    @DisplayName(\"the board counts drinks from the till and the app together\")\n    void countsFromEverySeller() {\n        Map<String, Integer> orders = Collections.synchronizedMap(new HashMap<>());\n        BaristaBoard board = new BaristaBoard(orders);\n\n        new Till(orders).ring(\"latte\");\n        new OrderApp(orders).order(\"latte\");\n        new OrderApp(orders).order(\"mocha\");\n\n        assertEquals(\"{latte=2, mocha=1}\", board.render());\n    }\n\n    @Test\n    @DisplayName(\"an empty board shows no drinks\")\n    void emptyBoard() {\n        Map<String, Integer> orders = Collections.synchronizedMap(new HashMap<>());\n\n        assertEquals(\"{}\", new BaristaBoard(orders).render());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/Till.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Rings up drinks and counts each one on the shared order map. */\npublic final class Till {\n    private final Map<String, Integer> orders; // a synchronized map; compound actions lock it\n\n    public Till(Map<String, Integer> orders) {\n        this.orders = Objects.requireNonNull(orders, \"orders\");\n    }\n\n    /** Counts one more order of the drink. */\n    public void ring(String drink) {\n        synchronized (orders) {\n            orders.put(drink, orders.getOrDefault(drink, 0) + 1);\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-8-concurrent-collections/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/board/BaristaBoard.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\nimport java.util.TreeMap;\nimport java.util.concurrent.ConcurrentMap;\n\n/** The screen above the espresso machine: how many of each drink have been ordered. */\npublic final class BaristaBoard {\n    private final ConcurrentMap<String, Integer> orders;\n\n    public BaristaBoard(ConcurrentMap<String, Integer> orders) {\n        this.orders = Objects.requireNonNull(orders, \"orders\");\n    }\n\n    /** Every drink and its count, sorted by name. */\n    public String render() {\n        return new TreeMap<>(orders).toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/OrderApp.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\nimport java.util.concurrent.ConcurrentMap;\n\n/** Takes orders from the phone app and counts them on the shared order map. */\npublic final class OrderApp {\n    private final ConcurrentMap<String, Integer> orders;\n\n    public OrderApp(ConcurrentMap<String, Integer> orders) {\n        this.orders = Objects.requireNonNull(orders, \"orders\");\n    }\n\n    /** Counts one more order of the drink. */\n    public void order(String drink) {\n        orders.merge(drink, 1, Integer::sum);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/OrderTest.java",
+          "source": "package dailygrind.board;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.concurrent.ConcurrentMap;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Barista board\")\nclass OrderTest {\n    @Test\n    @DisplayName(\"the board counts drinks from the till and the app together\")\n    void countsFromEverySeller() {\n        ConcurrentMap<String, Integer> orders = new ConcurrentHashMap<>();\n        BaristaBoard board = new BaristaBoard(orders);\n\n        new Till(orders).ring(\"latte\");\n        new OrderApp(orders).order(\"latte\");\n        new OrderApp(orders).order(\"mocha\");\n\n        assertEquals(\"{latte=2, mocha=1}\", board.render());\n    }\n\n    @Test\n    @DisplayName(\"an empty board shows no drinks\")\n    void emptyBoard() {\n        ConcurrentMap<String, Integer> orders = new ConcurrentHashMap<>();\n\n        assertEquals(\"{}\", new BaristaBoard(orders).render());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/Till.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\nimport java.util.concurrent.ConcurrentMap;\n\n/** Rings up drinks and counts each one on the shared order map. */\npublic final class Till {\n    private final ConcurrentMap<String, Integer> orders;\n\n    public Till(ConcurrentMap<String, Integer> orders) {\n        this.orders = Objects.requireNonNull(orders, \"orders\");\n    }\n\n    /** Counts one more order of the drink. */\n    public void ring(String drink) {\n        orders.merge(drink, 1, Integer::sum);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-8-concurrent-collections/example": {
+      "files": [
+        {
+          "path": "dailygrind/board/DrinkTally.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.TreeMap;\nimport java.util.concurrent.ConcurrentHashMap;\n\n/** Counts today's orders per drink for the barista board, from every till at once. */\npublic final class DrinkTally {\n    private final ConcurrentHashMap<String, Integer> counts = new ConcurrentHashMap<>();\n\n    /** Counts one more order of the drink and returns the new count. */\n    public int record(String drink) {\n        return counts.merge(Objects.requireNonNull(drink, \"drink\"), 1, Integer::sum);\n    }\n\n    /** How many of the drink have been ordered today. */\n    public int count(String drink) {\n        return counts.getOrDefault(Objects.requireNonNull(drink, \"drink\"), 0);\n    }\n\n    /** Every count, sorted by drink. Tills can keep ringing while this copies. */\n    public Map<String, Integer> snapshot() {\n        return new TreeMap<>(counts);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/Main.java",
+          "source": "package dailygrind.board;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Four tills ring lattes for Maya and mochas for Sam, all at the same time. */\npublic class Main {\n    private static final int TILLS = 4;\n    private static final int ROUNDS = 25;\n\n    public static void main(String[] args) throws InterruptedException {\n        DrinkTally tally = new DrinkTally();\n        OrderHistory history = new OrderHistory();\n\n        List<Thread> tills = new ArrayList<>();\n        for (int t = 0; t < TILLS; t++) {\n            Thread till =\n                    new Thread(\n                            () -> {\n                                for (int round = 0; round < ROUNDS; round++) {\n                                    tally.record(\"latte\");\n                                    history.add(\"Maya\", \"latte\");\n                                    tally.record(\"mocha\");\n                                    history.add(\"Sam\", \"mocha\");\n                                }\n                            });\n            tills.add(till);\n            till.start();\n        }\n        for (Thread till : tills) {\n            till.join();\n        }\n\n        System.out.println(\"Board: \" + tally.snapshot());\n        System.out.println(\"Orders for Maya: \" + history.ordersFor(\"Maya\").size());\n        System.out.println(\"Orders for Sam: \" + history.ordersFor(\"Sam\").size());\n        System.out.println(\"One more latte makes \" + tally.record(\"latte\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/OrderHistory.java",
+          "source": "package dailygrind.board;\n\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.Queue;\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.concurrent.ConcurrentLinkedQueue;\n\n/** Every customer's orders today, in the order the tills rang them up. */\npublic final class OrderHistory {\n    private final ConcurrentHashMap<String, Queue<String>> orders = new ConcurrentHashMap<>();\n\n    /** Adds a drink to the customer's history, starting one on their first order. */\n    public void add(String customer, String drink) {\n        Objects.requireNonNull(drink, \"drink\");\n        orders.computeIfAbsent(customer, name -> new ConcurrentLinkedQueue<>()).add(drink);\n    }\n\n    /** A copy of the customer's orders so far; empty for a customer with none. */\n    public List<String> ordersFor(String customer) {\n        Queue<String> found = orders.get(Objects.requireNonNull(customer, \"customer\"));\n        return found == null ? List.of() : List.copyOf(found);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.board.Main",
+      "stdout": "Board: {latte=100, mocha=100}\nOrders for Maya: 100\nOrders for Sam: 100\nOne more latte makes 101\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-9-8-concurrent-collections/pain": {
+      "files": [
+        {
+          "path": "dailygrind/board/BaristaBoard.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.TreeMap;\n\n/** The screen above the espresso machine: how many of each drink have been ordered. */\npublic final class BaristaBoard {\n    private final Map<String, Integer> orders;\n\n    public BaristaBoard(Map<String, Integer> orders) {\n        this.orders = Objects.requireNonNull(orders, \"orders\");\n    }\n\n    /** Every drink and its count, sorted by name. */\n    public String render() {\n        return new TreeMap<>(orders).toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/Main.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Collections;\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** Rings a few drinks, then replays two sellers ringing a latte at the same moment. */\npublic class Main {\n    public static void main(String[] args) {\n        Map<String, Integer> orders = Collections.synchronizedMap(new HashMap<>());\n        Till till = new Till(orders);\n        OrderApp app = new OrderApp(orders);\n        BaristaBoard board = new BaristaBoard(orders);\n\n        till.ring(\"latte\");\n        app.order(\"latte\");\n        app.order(\"mocha\");\n        System.out.println(\"Board: \" + board.render());\n\n        // The till and the app ring a latte at the same moment, replayed here step by step:\n        int tillSaw = orders.getOrDefault(\"latte\", 0); // the till reads 2\n        int appSaw = orders.getOrDefault(\"latte\", 0); // the app reads 2 before the till writes\n        orders.put(\"latte\", tillSaw + 1);\n        orders.put(\"latte\", appSaw + 1);\n        System.out.println(\"Two more lattes rung. Board: \" + board.render());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/OrderApp.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Takes orders from the phone app and counts them on the shared order map. */\npublic final class OrderApp {\n    private final Map<String, Integer> orders; // a synchronized map, shared with every seller\n\n    public OrderApp(Map<String, Integer> orders) {\n        this.orders = Objects.requireNonNull(orders, \"orders\");\n    }\n\n    /** Counts one more order of the drink. */\n    public void order(String drink) {\n        orders.put(drink, orders.getOrDefault(drink, 0) + 1);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/Till.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Rings up drinks and counts each one on the shared order map. */\npublic final class Till {\n    private final Map<String, Integer> orders; // a synchronized map, shared with every seller\n\n    public Till(Map<String, Integer> orders) {\n        this.orders = Objects.requireNonNull(orders, \"orders\");\n    }\n\n    /** Counts one more order of the drink. */\n    public void ring(String drink) {\n        orders.put(drink, orders.getOrDefault(drink, 0) + 1);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.board.Main",
+      "stdout": "Board: {latte=2, mocha=1}\nTwo more lattes rung. Board: {latte=3, mocha=1}\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-9-8-concurrent-collections/quiz-spot": {
+      "files": [
+        {
+          "path": "dailygrind/loyalty/StampLedger.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.concurrent.ConcurrentHashMap;\n\n/** Loyalty stamps for every customer, shared by all the tills. */\npublic final class StampLedger {\n    private final Map<String, Integer> stamps = new ConcurrentHashMap<>();\n    private final List<String> stampedToday = Collections.synchronizedList(new ArrayList<>());\n\n    /** Opens a card for a new customer; does nothing if the card already exists. */\n    public void open(String name) {\n        stamps.putIfAbsent(name, 0);\n    }\n\n    /** Adds one stamp to a customer's card. */\n    public void stamp(String name) {\n        stamps.put(name, stamps.getOrDefault(name, 0) + 1);\n        stampedToday.add(name);\n    }\n\n    /** Every name stamped today, one per line, for the closing report. */\n    public String report() {\n        StringBuilder names = new StringBuilder();\n        for (String name : stampedToday) {\n            names.append(name).append('\\n');\n        }\n        return names.toString();\n    }\n\n    /** How many stamps a customer has. */\n    public int stampsFor(String name) {\n        return stamps.getOrDefault(name, 0);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-9-8-concurrent-collections/screens": {
+      "files": [
+        {
+          "path": "dailygrind/screens/Main.java",
+          "source": "package dailygrind.screens;\n\nimport java.util.function.Consumer;\n\n/** A welcome screen shows the day's first order, then unsubscribes itself mid-announcement. */\npublic class Main {\n    public static void main(String[] args) {\n        OrderScreens screens = new OrderScreens();\n        screens.subscribe(order -> System.out.println(\"Kitchen: \" + order));\n        screens.subscribe(\n                new Consumer<>() {\n                    @Override\n                    public void accept(String order) {\n                        System.out.println(\"Welcome screen, first order only: \" + order);\n                        screens.unsubscribe(this); // safe: the loop walks the old array\n                    }\n                });\n\n        screens.announce(\"latte for Maya\");\n        screens.announce(\"mocha for Sam\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/screens/OrderScreens.java",
+          "source": "package dailygrind.screens;\n\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.concurrent.CopyOnWriteArrayList;\nimport java.util.function.Consumer;\n\n/** The screens that show each ready order: the kitchen, the pickup board, a welcome screen. */\npublic final class OrderScreens {\n    private final List<Consumer<String>> screens = new CopyOnWriteArrayList<>();\n\n    /** Adds a screen; it sees every order announced from now on. */\n    public void subscribe(Consumer<String> screen) {\n        screens.add(Objects.requireNonNull(screen, \"screen\"));\n    }\n\n    /** Removes a screen, even while an announcement is running. */\n    public void unsubscribe(Consumer<String> screen) {\n        screens.remove(screen);\n    }\n\n    /** Shows the order on every screen that was subscribed when the announcement began. */\n    public void announce(String order) {\n        for (Consumer<String> screen : screens) {\n            screen.accept(order);\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.screens.Main",
+      "stdout": "Kitchen: latte for Maya\nWelcome screen, first order only: latte for Maya\nKitchen: mocha for Sam\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

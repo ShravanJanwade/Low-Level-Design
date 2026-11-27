@@ -1,0 +1,127 @@
+/** Module 9 terms from lessons 9.6 to 9.8: explicit locks, atomics and compare-and-set, concurrent collections. */
+import type { GlossaryTerm } from '../../types';
+
+const LCK = 'explicit-locks';
+const CAS = 'atomics-cas';
+const CCOL = 'concurrent-collections';
+
+const terms: GlossaryTerm[] = [
+  {
+    id: 'reentrant-lock',
+    term: 'ReentrantLock',
+    aliases: ['reentrant lock', 'explicit lock', 'explicit locks'],
+    definition: 'A java.util.concurrent.locks lock object you take with lock() and release with unlock() in a finally block. The holding thread may lock it again.',
+    example: 'lock.lock(); try { total += cents; } finally { lock.unlock(); }',
+    category: 'concurrency',
+    lessons: [LCK, 'deadlock'],
+  },
+  {
+    id: 'try-lock',
+    term: 'tryLock',
+    aliases: ['tryLock()', 'try-lock', 'timed lock'],
+    definition: 'A Lock method that takes the lock only if it is free, or within a timeout, and returns false instead of waiting forever.',
+    example: 'if (lock.tryLock(50, TimeUnit.MILLISECONDS)) { ... }',
+    category: 'concurrency',
+    lessons: [LCK, 'deadlock'],
+  },
+  {
+    id: 'lock-fairness',
+    term: 'lock fairness',
+    aliases: ['fair lock', 'fair locks', 'fairness'],
+    definition: 'A fair lock goes to waiting threads in arrival order. It prevents starvation but lowers throughput, so Java locks are unfair by default.',
+    example: 'Lock lock = new ReentrantLock(true); // fair',
+    category: 'concurrency',
+    lessons: [LCK, 'deadlock'],
+  },
+  {
+    id: 'condition-variable',
+    term: 'Condition',
+    aliases: ['condition variable', 'condition variables', 'Condition object'],
+    definition: "Made by a Lock's newCondition(). await() releases the lock and waits until another thread calls signal(); the waiter then retakes the lock.",
+    example: 'while (cups.isEmpty()) { cupReady.await(); }',
+    category: 'concurrency',
+    lessons: [LCK, 'producer-consumer'],
+  },
+  {
+    id: 'read-write-lock',
+    term: 'ReadWriteLock',
+    aliases: ['read-write lock', 'read-write locks', 'ReentrantReadWriteLock', 'read lock', 'write lock'],
+    definition: 'A pair of locks: many threads may hold the read lock together, but the write lock is held by one thread with no readers.',
+    example: 'lock.readLock().lock();',
+    category: 'concurrency',
+    lessons: [LCK],
+  },
+  {
+    id: 'atomic-variable',
+    term: 'atomic variable',
+    aliases: ['atomic variables', 'atomics', 'AtomicInteger', 'AtomicLong', 'AtomicReference'],
+    definition: 'A java.util.concurrent.atomic object, such as AtomicInteger, whose read-modify-write methods, like incrementAndGet(), happen as one indivisible step without a lock.',
+    example: 'int next = counter.incrementAndGet();',
+    category: 'concurrency',
+    lessons: [CAS, CCOL],
+  },
+  {
+    id: 'compare-and-set',
+    term: 'compare-and-set',
+    aliases: ['compareAndSet', 'compare-and-swap', 'compare and set', 'CAS'],
+    definition: 'An atomic step that writes a new value only if the variable still holds the value you expected, and reports whether it did.',
+    example: 'boolean saved = stock.compareAndSet(5, 4);',
+    category: 'concurrency',
+    lessons: [CAS, 'optimistic-pessimistic'],
+  },
+  {
+    id: 'lock-free',
+    term: 'lock-free',
+    aliases: ['lock-free algorithm', 'lock free'],
+    definition: 'Thread-safe without locks, usually through compare-and-set retries: a thread that stalls can never stop the others from making progress.',
+    category: 'concurrency',
+    lessons: [CAS],
+  },
+  {
+    id: 'long-adder',
+    term: 'LongAdder',
+    aliases: ['long adder'],
+    definition: 'A java.util.concurrent.atomic counter that spreads updates over several cells, so many threads can add at once; sum() totals the cells.',
+    example: 'hits.increment(); long total = hits.sum();',
+    category: 'concurrency',
+    lessons: [CAS, CCOL],
+  },
+  {
+    id: 'concurrent-hash-map',
+    term: 'ConcurrentHashMap',
+    aliases: ['concurrent hash map'],
+    definition: 'A thread-safe HashMap whose compound methods, such as merge() and computeIfAbsent(), update one key atomically while other keys stay available.',
+    example: 'visits.merge(customer, 1, Integer::sum);',
+    category: 'concurrency',
+    lessons: [CCOL],
+  },
+  {
+    id: 'blocking-queue',
+    term: 'BlockingQueue',
+    aliases: ['blocking queue', 'blocking queues', 'ArrayBlockingQueue', 'LinkedBlockingQueue'],
+    definition: 'A thread-safe queue whose put() waits while it is full and whose take() waits while it is empty.',
+    example: 'Order next = orders.take();',
+    category: 'concurrency',
+    lessons: [CCOL, 'producer-consumer'],
+  },
+  {
+    id: 'synchronized-wrapper',
+    term: 'synchronized wrapper',
+    aliases: ['synchronized wrappers', 'Collections.synchronizedMap', 'Collections.synchronizedList'],
+    definition: 'A collection from Collections.synchronizedMap() or synchronizedList() that locks around each single call, but not around a sequence of calls.',
+    example: 'Map<String, Integer> visits = Collections.synchronizedMap(new HashMap<>());',
+    category: 'concurrency',
+    lessons: [CCOL],
+  },
+  {
+    id: 'compound-action',
+    term: 'compound action',
+    aliases: ['compound actions'],
+    definition: 'Several steps that must happen as one, such as check-then-act or read-modify-write. Making each step thread-safe does not make the sequence safe.',
+    example: 'if (!map.containsKey(k)) { map.put(k, v); } // two steps',
+    category: 'concurrency',
+    lessons: [CCOL, 'race-conditions'],
+  },
+];
+
+export default terms;

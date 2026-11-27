@@ -1,0 +1,86 @@
+{
+  "exercises": {
+    "strategy-loyalty-pricing": {
+      "meta": {
+        "mainClass": "dailygrind.pricing.Main",
+        "unchangedFiles": [
+          "dailygrind/pricing/Checkout.java"
+        ]
+      },
+      "starter": [
+        {
+          "path": "dailygrind/pricing/Checkout.java",
+          "source": "package dailygrind.pricing;\n\nimport java.util.Objects;\n\n/** Totals an order with whichever pricing rule it was given. */\npublic final class Checkout {\n    private final PricingStrategy pricing;\n\n    public Checkout(PricingStrategy pricing) {\n        this.pricing = Objects.requireNonNull(pricing, \"pricing\");\n    }\n\n    public long totalCents(long subtotalCents) {\n        if (subtotalCents < 0) {\n            throw new IllegalArgumentException(\"subtotal must not be negative\");\n        }\n        return pricing.apply(subtotalCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/HappyHourPricing.java",
+          "source": "package dailygrind.pricing;\n\n/** Happy hour: 20% off the subtotal. */\npublic final class HappyHourPricing implements PricingStrategy {\n    @Override\n    public long apply(long subtotalCents) {\n        return subtotalCents * 80 / 100; // 20% off, rounded down\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/Main.java",
+          "source": "package dailygrind.pricing;\n\n/** Prints a 500-cent order under each pricing rule. */\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Happy hour: \" + new Checkout(new HappyHourPricing()).totalCents(500));\n        System.out.println(\"Student: \" + new Checkout(new StudentPricing()).totalCents(500));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/PricingStrategy.java",
+          "source": "package dailygrind.pricing;\n\n/** A rule that turns an order's subtotal into the price the customer pays. */\npublic interface PricingStrategy {\n    long apply(long subtotalCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/StudentPricing.java",
+          "source": "package dailygrind.pricing;\n\n/** Student discount: one dollar off, never below zero. */\npublic final class StudentPricing implements PricingStrategy {\n    private static final long DISCOUNT_CENTS = 100;\n\n    @Override\n    public long apply(long subtotalCents) {\n        return Math.max(subtotalCents - DISCOUNT_CENTS, 0);\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/pricing/Checkout.java",
+          "source": "package dailygrind.pricing;\n\nimport java.util.Objects;\n\n/** Totals an order with whichever pricing rule it was given. */\npublic final class Checkout {\n    private final PricingStrategy pricing;\n\n    public Checkout(PricingStrategy pricing) {\n        this.pricing = Objects.requireNonNull(pricing, \"pricing\");\n    }\n\n    public long totalCents(long subtotalCents) {\n        if (subtotalCents < 0) {\n            throw new IllegalArgumentException(\"subtotal must not be negative\");\n        }\n        return pricing.apply(subtotalCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/HappyHourPricing.java",
+          "source": "package dailygrind.pricing;\n\n/** Happy hour: 20% off the subtotal. */\npublic final class HappyHourPricing implements PricingStrategy {\n    @Override\n    public long apply(long subtotalCents) {\n        return subtotalCents * 80 / 100; // 20% off, rounded down\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/LoyaltyPricing.java",
+          "source": "package dailygrind.pricing;\n\n/** Loyalty members: 10% off the subtotal. */\npublic final class LoyaltyPricing implements PricingStrategy {\n    @Override\n    public long apply(long subtotalCents) {\n        return subtotalCents * 90 / 100; // 10% off, rounded down\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/Main.java",
+          "source": "package dailygrind.pricing;\n\n/** Prints a 500-cent order under each pricing rule. */\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Happy hour: \" + new Checkout(new HappyHourPricing()).totalCents(500));\n        System.out.println(\"Student: \" + new Checkout(new StudentPricing()).totalCents(500));\n        System.out.println(\"Loyalty: \" + new Checkout(new LoyaltyPricing()).totalCents(500));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/PricingStrategy.java",
+          "source": "package dailygrind.pricing;\n\n/** A rule that turns an order's subtotal into the price the customer pays. */\npublic interface PricingStrategy {\n    long apply(long subtotalCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/StudentPricing.java",
+          "source": "package dailygrind.pricing;\n\n/** Student discount: one dollar off, never below zero. */\npublic final class StudentPricing implements PricingStrategy {\n    private static final long DISCOUNT_CENTS = 100;\n\n    @Override\n    public long apply(long subtotalCents) {\n        return Math.max(subtotalCents - DISCOUNT_CENTS, 0);\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/pricing/LoyaltyPricingTest.java",
+          "source": "package dailygrind.pricing;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"LoyaltyPricing\")\nclass LoyaltyPricingTest {\n    @Test\n    @DisplayName(\"charges 0 cents for an empty order\")\n    void emptyOrder() {\n        assertEquals(0, checkout().totalCents(0));\n    }\n\n    @Test\n    @DisplayName(\"takes 10% off 999 cents and rounds down to 899\")\n    void roundsDown() {\n        assertEquals(899, checkout().totalCents(999));\n    }\n\n    @Test\n    @DisplayName(\"takes 10% off 1,000 cents\")\n    void tenPercentOff() {\n        assertEquals(900, checkout().totalCents(1_000));\n    }\n\n    private static Checkout checkout() {\n        return new Checkout(loyaltyPricing());\n    }\n\n    /** Creates your LoyaltyPricing by name, so these tests compile before the class exists. */\n    private static PricingStrategy loyaltyPricing() {\n        try {\n            Object strategy = Class.forName(\"dailygrind.pricing.LoyaltyPricing\")\n                    .getDeclaredConstructor()\n                    .newInstance();\n            if (strategy instanceof PricingStrategy pricing) {\n                return pricing;\n            }\n            return fail(\"LoyaltyPricing must implement PricingStrategy\");\n        } catch (ClassNotFoundException e) {\n            return fail(\"Create a class named LoyaltyPricing in the dailygrind.pricing package\");\n        } catch (ReflectiveOperationException e) {\n            return fail(\"LoyaltyPricing needs a public constructor that takes no arguments\");\n        }\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/pricing/LoyaltyPricingHiddenTest.java",
+          "source": "package dailygrind.pricing;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"LoyaltyPricing, hidden cases\")\nclass LoyaltyPricingHiddenTest {\n    @Test\n    @DisplayName(\"rounds a 1-cent order down to 0\")\n    void oneCent() {\n        assertEquals(0, loyaltyPricing().apply(1));\n    }\n\n    @Test\n    @DisplayName(\"takes 10% off an odd amount and rounds down\")\n    void oddAmount() {\n        assertEquals(11_110, loyaltyPricing().apply(12_345));\n    }\n\n    @Test\n    @DisplayName(\"handles a large catering order\")\n    void largeOrder() {\n        assertEquals(900_000, loyaltyPricing().apply(1_000_000));\n    }\n\n    @Test\n    @DisplayName(\"Checkout still rejects a negative subtotal\")\n    void negativeSubtotal() {\n        Checkout checkout = new Checkout(loyaltyPricing());\n        assertThrows(IllegalArgumentException.class, () -> checkout.totalCents(-1));\n    }\n\n    @Test\n    @DisplayName(\"happy hour and student pricing still work\")\n    void existingRulesUnchanged() {\n        assertEquals(400, new Checkout(new HappyHourPricing()).totalCents(500));\n        assertEquals(400, new Checkout(new StudentPricing()).totalCents(500));\n    }\n\n    /** Creates your LoyaltyPricing by name, so these tests compile before the class exists. */\n    private static PricingStrategy loyaltyPricing() {\n        try {\n            Object strategy = Class.forName(\"dailygrind.pricing.LoyaltyPricing\")\n                    .getDeclaredConstructor()\n                    .newInstance();\n            if (strategy instanceof PricingStrategy pricing) {\n                return pricing;\n            }\n            return fail(\"LoyaltyPricing must implement PricingStrategy\");\n        } catch (ClassNotFoundException e) {\n            return fail(\"Create a class named LoyaltyPricing in the dailygrind.pricing package\");\n        } catch (ReflectiveOperationException e) {\n            return fail(\"LoyaltyPricing needs a public constructor that takes no arguments\");\n        }\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/pricing/LoyaltyPricingDesignTest.java",
+          "source": "package dailygrind.pricing;\n\nimport static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport java.lang.reflect.Field;\nimport java.lang.reflect.Modifier;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass LoyaltyPricingDesignTest {\n    @Test\n    @DisplayName(\"LoyaltyPricing implements PricingStrategy\")\n    void implementsTheStrategyInterface() {\n        assertTrue(\n                PricingStrategy.class.isAssignableFrom(loyaltyPricingClass()),\n                \"LoyaltyPricing must implement PricingStrategy, so Checkout can use it without knowing it exists\");\n    }\n\n    @Test\n    @DisplayName(\"Checkout depends on the PricingStrategy interface, not on concrete pricing classes\")\n    void checkoutDependsOnTheAbstraction() {\n        JavaClasses classes = new ClassFileImporter().importPackagesOf(Checkout.class);\n        noClasses()\n                .that().haveSimpleName(\"Checkout\")\n                .should().dependOnClassesThat().implement(PricingStrategy.class)\n                .because(\"Checkout should work with any pricing rule, including ones written later\")\n                .check(classes);\n    }\n\n    @Test\n    @DisplayName(\"LoyaltyPricing keeps no mutable state\")\n    void keepsNoMutableState() {\n        for (Field field : loyaltyPricingClass().getDeclaredFields()) {\n            assertTrue(\n                    Modifier.isFinal(field.getModifiers()),\n                    \"Make the field '\" + field.getName() + \"' final: one strategy object may serve many orders\");\n        }\n    }\n\n    private static Class<?> loyaltyPricingClass() {\n        try {\n            return Class.forName(\"dailygrind.pricing.LoyaltyPricing\");\n        } catch (ClassNotFoundException e) {\n            return fail(\"Create a class named LoyaltyPricing in the dailygrind.pricing package\");\n        }\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.pricing.Main",
+      "solutionStdout": "Happy hour: 400\nStudent: 400\nLoyalty: 450\n",
+      "verified": true,
+      "starterFailures": 9,
+      "solutionTests": {
+        "total": 11,
+        "passed": 11
+      }
+    }
+  }
+}

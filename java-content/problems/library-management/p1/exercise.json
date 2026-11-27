@@ -1,0 +1,15 @@
+{
+  "mainClass": "librarymanagement.Main",
+  "unchangedFiles": [
+    "librarymanagement/ManualClock.java",
+    "librarymanagement/model/Book.java",
+    "librarymanagement/model/Member.java",
+    "librarymanagement/model/Loan.java",
+    "librarymanagement/model/ReturnReceipt.java",
+    "librarymanagement/repository/BookRepository.java",
+    "librarymanagement/repository/MemberRepository.java",
+    "librarymanagement/repository/InMemoryBookRepository.java",
+    "librarymanagement/repository/InMemoryMemberRepository.java",
+    "librarymanagement/search/Specification.java"
+  ]
+}

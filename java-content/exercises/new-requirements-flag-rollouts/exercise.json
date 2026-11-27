@@ -1,0 +1,7 @@
+{
+  "mainClass": "featureflags.Main",
+  "unchangedFiles": [
+    "featureflags/FeatureFlags.java",
+    "featureflags/UnknownFlagException.java"
+  ]
+}

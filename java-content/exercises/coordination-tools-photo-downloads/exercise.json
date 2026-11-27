@@ -1,0 +1,5 @@
+{
+  "mainClass": "dailygrind.downloads.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 },
+  "unchangedFiles": ["dailygrind/downloads/PhotoServer.java"]
+}

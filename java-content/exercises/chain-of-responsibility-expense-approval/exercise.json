@@ -1,0 +1,4 @@
+{
+  "mainClass": "dailygrind.expenses.Main",
+  "unchangedFiles": ["dailygrind/expenses/Approver.java", "dailygrind/expenses/Expense.java", "dailygrind/expenses/Category.java"]
+}

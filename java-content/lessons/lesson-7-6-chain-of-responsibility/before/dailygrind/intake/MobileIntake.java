@@ -1,0 +1,26 @@
+package dailygrind.intake;
+
+import java.util.Set;
+
+/** Checks orders from the mobile app. Each rule is another if in one method. */
+public final class MobileIntake {
+    private static final int MAX_ITEMS = 6;
+
+    private final Set<String> soldOut;
+
+    public MobileIntake(Set<String> soldOut) {
+        this.soldOut = Set.copyOf(soldOut);
+    }
+
+    public String accept(Order order) {
+        if (order.items().size() > MAX_ITEMS) {
+            return "#" + order.number() + " rejected: more than " + MAX_ITEMS + " items";
+        }
+        for (String item : order.items()) {
+            if (soldOut.contains(item)) {
+                return "#" + order.number() + " rejected: " + item + " is sold out";
+            }
+        }
+        return "#" + order.number() + " sent to the kitchen";
+    }
+}

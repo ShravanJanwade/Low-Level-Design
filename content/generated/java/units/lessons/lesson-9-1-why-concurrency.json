@@ -1,0 +1,178 @@
+{
+  "units": {
+    "lessons/lesson-9-1-why-concurrency/after": {
+      "files": [
+        {
+          "path": "dailygrind/giftcards/Main.java",
+          "source": "package dailygrind.giftcards;\n\n/** Two tills charge the family card, one after the other. */\npublic class Main {\n    private static final String CARD = \"family-card\";\n    private static final long LATTE_AND_CAKE_CENTS = 450;\n\n    public static void main(String[] args) {\n        PaymentDesk desk = new PaymentDesk();\n        desk.issue(CARD, 500);\n        Till front = new Till(desk);\n        Till patio = new Till(desk);\n\n        System.out.println(\"Front till: \" + result(front.charge(CARD, LATTE_AND_CAKE_CENTS)));\n        System.out.println(\"Patio till: \" + result(patio.charge(CARD, LATTE_AND_CAKE_CENTS)));\n        System.out.println(\"Balance left: \" + desk.balanceOf(CARD) + \" cents\");\n        System.out.println(\"Takings: \" + desk.takingsCents() + \" cents\");\n    }\n\n    private static String result(boolean paid) {\n        return paid ? \"paid\" : \"declined\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/PaymentDesk.java",
+          "source": "package dailygrind.giftcards;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Owns every gift card balance and the day's takings: all the state a payment changes. */\npublic final class PaymentDesk {\n    private final Map<String, Long> balances = new HashMap<>();\n    private long takingsCents;\n\n    /** Adds a new card with its starting balance. */\n    public void issue(String card, long balanceCents) {\n        Objects.requireNonNull(card, \"card\");\n        if (balanceCents <= 0) {\n            throw new IllegalArgumentException(\"A card needs a positive balance\");\n        }\n        if (balances.putIfAbsent(card, balanceCents) != null) {\n            throw new IllegalArgumentException(card + \" already exists\");\n        }\n    }\n\n    /** Takes the payment if the card covers it, and adds it to the takings. */\n    public boolean pay(String card, long amountCents) {\n        long balance = balanceOf(card);\n        if (amountCents > balance) {\n            return false;\n        }\n        balances.put(card, balance - amountCents);\n        takingsCents += amountCents;\n        return true;\n    }\n\n    public long balanceOf(String card) {\n        Long balance = balances.get(card);\n        if (balance == null) {\n            throw new IllegalArgumentException(\"No card called \" + card);\n        }\n        return balance;\n    }\n\n    public long takingsCents() {\n        return takingsCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/Till.java",
+          "source": "package dailygrind.giftcards;\n\nimport java.util.Objects;\n\n/** One till, used by one thread at a time. The desk is shared; its own sales count is not. */\npublic final class Till {\n    private final PaymentDesk desk;\n    private int sales;\n\n    public Till(PaymentDesk desk) {\n        this.desk = Objects.requireNonNull(desk, \"desk\");\n    }\n\n    /** Charges the card at the shared desk, and counts the sale if it went through. */\n    public boolean charge(String card, long amountCents) {\n        boolean paid = desk.pay(card, amountCents);\n        if (paid) {\n            sales++;\n        }\n        return paid;\n    }\n\n    public int sales() {\n        return sales;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/TillTest.java",
+          "source": "package dailygrind.giftcards;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Till\")\nclass TillTest {\n    private final PaymentDesk desk = new PaymentDesk();\n    private final Till till = new Till(desk);\n\n    TillTest() {\n        desk.issue(\"family-card\", 500);\n    }\n\n    @Test\n    @DisplayName(\"a payment the card covers goes through and counts toward the takings\")\n    void paid() {\n        assertTrue(till.charge(\"family-card\", 450));\n        assertEquals(50, desk.balanceOf(\"family-card\"));\n        assertEquals(450, desk.takingsCents());\n    }\n\n    @Test\n    @DisplayName(\"a payment bigger than the balance is declined and changes nothing\")\n    void declined() {\n        till.charge(\"family-card\", 450);\n\n        assertFalse(till.charge(\"family-card\", 450));\n        assertEquals(50, desk.balanceOf(\"family-card\"));\n        assertEquals(450, desk.takingsCents());\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.giftcards.Main",
+      "stdout": "Front till: paid\nPatio till: declined\nBalance left: 50 cents\nTakings: 450 cents\n",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-1-why-concurrency/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/giftcards/Main.java",
+          "source": "package dailygrind.giftcards;\n\n/** Two tills charge the family card, one after the other. */\npublic class Main {\n    private static final String CARD = \"family-card\";\n    private static final long LATTE_AND_CAKE_CENTS = 450;\n\n    public static void main(String[] args) {\n        PaymentDesk desk = new PaymentDesk();\n        desk.issue(CARD, 500);\n        Till front = new Till(desk);\n        Till patio = new Till(desk);\n\n        System.out.println(\"Front till: \" + result(front.charge(CARD, LATTE_AND_CAKE_CENTS)));\n        System.out.println(\"Patio till: \" + result(patio.charge(CARD, LATTE_AND_CAKE_CENTS)));\n        System.out.println(\"Balance left: \" + desk.balanceOf(CARD) + \" cents\");\n        System.out.println(\"Takings: \" + desk.takingsCents() + \" cents\");\n    }\n\n    private static String result(boolean paid) {\n        return paid ? \"paid\" : \"declined\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/PaymentDesk.java",
+          "source": "package dailygrind.giftcards;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Owns every gift card balance and the day's takings; changes them one payment at a time. */\npublic final class PaymentDesk {\n    private final Map<String, Long> balances = new HashMap<>(); // guarded by this\n    private long takingsCents; // guarded by this\n\n    /** Adds a new card with its starting balance. */\n    public synchronized void issue(String card, long balanceCents) {\n        Objects.requireNonNull(card, \"card\");\n        if (balanceCents <= 0) {\n            throw new IllegalArgumentException(\"A card needs a positive balance\");\n        }\n        if (balances.putIfAbsent(card, balanceCents) != null) {\n            throw new IllegalArgumentException(card + \" already exists\");\n        }\n    }\n\n    /** Takes the payment if the card covers it, and adds it to the takings. */\n    public synchronized boolean pay(String card, long amountCents) {\n        long balance = balanceOf(card);\n        if (amountCents > balance) {\n            return false;\n        }\n        balances.put(card, balance - amountCents);\n        takingsCents += amountCents;\n        return true;\n    }\n\n    public synchronized long balanceOf(String card) {\n        Long balance = balances.get(card);\n        if (balance == null) {\n            throw new IllegalArgumentException(\"No card called \" + card);\n        }\n        return balance;\n    }\n\n    public synchronized long takingsCents() {\n        return takingsCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/Till.java",
+          "source": "package dailygrind.giftcards;\n\nimport java.util.Objects;\n\n/** One till, used by one thread at a time. The desk is shared; its own sales count is not. */\npublic final class Till {\n    private final PaymentDesk desk;\n    private int sales;\n\n    public Till(PaymentDesk desk) {\n        this.desk = Objects.requireNonNull(desk, \"desk\");\n    }\n\n    /** Charges the card at the shared desk, and counts the sale if it went through. */\n    public boolean charge(String card, long amountCents) {\n        boolean paid = desk.pay(card, amountCents);\n        if (paid) {\n            sales++;\n        }\n        return paid;\n    }\n\n    public int sales() {\n        return sales;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/TillTest.java",
+          "source": "package dailygrind.giftcards;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Till\")\nclass TillTest {\n    private final PaymentDesk desk = new PaymentDesk();\n    private final Till till = new Till(desk);\n\n    TillTest() {\n        desk.issue(\"family-card\", 500);\n    }\n\n    @Test\n    @DisplayName(\"a payment the card covers goes through and counts toward the takings\")\n    void paid() {\n        assertTrue(till.charge(\"family-card\", 450));\n        assertEquals(50, desk.balanceOf(\"family-card\"));\n        assertEquals(450, desk.takingsCents());\n    }\n\n    @Test\n    @DisplayName(\"a payment bigger than the balance is declined and changes nothing\")\n    void declined() {\n        till.charge(\"family-card\", 450);\n\n        assertFalse(till.charge(\"family-card\", 450));\n        assertEquals(50, desk.balanceOf(\"family-card\"));\n        assertEquals(450, desk.takingsCents());\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.giftcards.Main",
+      "stdout": "Front till: paid\nPatio till: declined\nBalance left: 50 cents\nTakings: 450 cents\n",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-1-why-concurrency/before": {
+      "files": [
+        {
+          "path": "dailygrind/giftcards/GiftCard.java",
+          "source": "package dailygrind.giftcards;\n\n/** A prepaid card that a whole family can pay with. */\npublic final class GiftCard {\n    private long balanceCents;\n\n    public GiftCard(long balanceCents) {\n        if (balanceCents <= 0) {\n            throw new IllegalArgumentException(\"A card needs a positive balance\");\n        }\n        this.balanceCents = balanceCents;\n    }\n\n    /** Takes the payment if the balance covers it. */\n    public boolean pay(long amountCents) {\n        if (amountCents > balanceCents) {\n            return false;\n        }\n        balanceCents -= amountCents;\n        return true;\n    }\n\n    public long balanceCents() {\n        return balanceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/Main.java",
+          "source": "package dailygrind.giftcards;\n\n/** Two tills charge the family card, one after the other, which is all a test ever does. */\npublic class Main {\n    private static final long LATTE_AND_CAKE_CENTS = 450;\n\n    public static void main(String[] args) {\n        Takings takings = new Takings();\n        GiftCard card = new GiftCard(500);\n        Till front = new Till(takings);\n        Till patio = new Till(takings);\n\n        System.out.println(\"Front till: \" + result(front.charge(card, LATTE_AND_CAKE_CENTS)));\n        System.out.println(\"Patio till: \" + result(patio.charge(card, LATTE_AND_CAKE_CENTS)));\n        System.out.println(\"Balance left: \" + card.balanceCents() + \" cents\");\n        System.out.println(\"Takings: \" + takings.totalCents() + \" cents\");\n    }\n\n    private static String result(boolean paid) {\n        return paid ? \"paid\" : \"declined\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/Takings.java",
+          "source": "package dailygrind.giftcards;\n\n/** The money the café took today, across every till. */\npublic final class Takings {\n    private long totalCents;\n\n    public void add(long cents) {\n        totalCents += cents;\n    }\n\n    public long totalCents() {\n        return totalCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/Till.java",
+          "source": "package dailygrind.giftcards;\n\nimport java.util.Objects;\n\n/** One till. It charges gift cards and adds what it took to the shared takings. */\npublic final class Till {\n    private final Takings takings;\n\n    public Till(Takings takings) {\n        this.takings = Objects.requireNonNull(takings, \"takings\");\n    }\n\n    /** Charges the card; true if the payment went through. */\n    public boolean charge(GiftCard card, long amountCents) {\n        if (!card.pay(amountCents)) {\n            return false;\n        }\n        takings.add(amountCents);\n        return true;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/TillTest.java",
+          "source": "package dailygrind.giftcards;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Till\")\nclass TillTest {\n    private final Takings takings = new Takings();\n    private final GiftCard card = new GiftCard(500);\n    private final Till till = new Till(takings);\n\n    @Test\n    @DisplayName(\"a payment the card covers goes through and counts toward the takings\")\n    void paid() {\n        assertTrue(till.charge(card, 450));\n        assertEquals(50, card.balanceCents());\n        assertEquals(450, takings.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"a payment bigger than the balance is declined and changes nothing\")\n    void declined() {\n        till.charge(card, 450);\n\n        assertFalse(till.charge(card, 450));\n        assertEquals(50, card.balanceCents());\n        assertEquals(450, takings.totalCents());\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.giftcards.Main",
+      "stdout": "Front till: paid\nPatio till: declined\nBalance left: 50 cents\nTakings: 450 cents\n",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-1-why-concurrency/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/giftcards/GiftCard.java",
+          "source": "package dailygrind.giftcards;\n\n/** A prepaid card that a whole family can pay with, from several tills at once. */\npublic final class GiftCard {\n    private long balanceCents; // guarded by this\n\n    public GiftCard(long balanceCents) {\n        if (balanceCents <= 0) {\n            throw new IllegalArgumentException(\"A card needs a positive balance\");\n        }\n        this.balanceCents = balanceCents;\n    }\n\n    /** Takes the payment if the balance covers it. */\n    public synchronized boolean pay(long amountCents) {\n        if (amountCents > balanceCents) {\n            return false;\n        }\n        balanceCents -= amountCents;\n        return true;\n    }\n\n    public synchronized long balanceCents() {\n        return balanceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/Main.java",
+          "source": "package dailygrind.giftcards;\n\n/** Two tills charge the family card, one after the other, which is all a test ever does. */\npublic class Main {\n    private static final long LATTE_AND_CAKE_CENTS = 450;\n\n    public static void main(String[] args) {\n        Takings takings = new Takings();\n        GiftCard card = new GiftCard(500);\n        Till front = new Till(takings);\n        Till patio = new Till(takings);\n\n        System.out.println(\"Front till: \" + result(front.charge(card, LATTE_AND_CAKE_CENTS)));\n        System.out.println(\"Patio till: \" + result(patio.charge(card, LATTE_AND_CAKE_CENTS)));\n        System.out.println(\"Balance left: \" + card.balanceCents() + \" cents\");\n        System.out.println(\"Takings: \" + takings.totalCents() + \" cents\");\n    }\n\n    private static String result(boolean paid) {\n        return paid ? \"paid\" : \"declined\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/Takings.java",
+          "source": "package dailygrind.giftcards;\n\n/** The money the café took today, across every till, added to from several threads. */\npublic final class Takings {\n    private long totalCents; // guarded by this\n\n    public synchronized void add(long cents) {\n        totalCents += cents;\n    }\n\n    public synchronized long totalCents() {\n        return totalCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/Till.java",
+          "source": "package dailygrind.giftcards;\n\nimport java.util.Objects;\n\n/** One till. It charges gift cards and adds what it took to the shared takings. */\npublic final class Till {\n    private final Takings takings;\n\n    public Till(Takings takings) {\n        this.takings = Objects.requireNonNull(takings, \"takings\");\n    }\n\n    /** Charges the card; true if the payment went through. */\n    public boolean charge(GiftCard card, long amountCents) {\n        if (!card.pay(amountCents)) {\n            return false;\n        }\n        takings.add(amountCents);\n        return true;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/TillTest.java",
+          "source": "package dailygrind.giftcards;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Till\")\nclass TillTest {\n    private final Takings takings = new Takings();\n    private final GiftCard card = new GiftCard(500);\n    private final Till till = new Till(takings);\n\n    @Test\n    @DisplayName(\"a payment the card covers goes through and counts toward the takings\")\n    void paid() {\n        assertTrue(till.charge(card, 450));\n        assertEquals(50, card.balanceCents());\n        assertEquals(450, takings.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"a payment bigger than the balance is declined and changes nothing\")\n    void declined() {\n        till.charge(card, 450);\n\n        assertFalse(till.charge(card, 450));\n        assertEquals(50, card.balanceCents());\n        assertEquals(450, takings.totalCents());\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.giftcards.Main",
+      "stdout": "Front till: paid\nPatio till: declined\nBalance left: 50 cents\nTakings: 450 cents\n",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-1-why-concurrency/example": {
+      "files": [
+        {
+          "path": "dailygrind/giftcards/Main.java",
+          "source": "package dailygrind.giftcards;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.concurrent.CountDownLatch;\n\n/** Two tills charge the same family card at the same moment. Only one payment fits. */\npublic class Main {\n    private static final String CARD = \"family-card\";\n    private static final long LATTE_AND_CAKE_CENTS = 450;\n\n    public static void main(String[] args) throws InterruptedException {\n        PaymentDesk desk = new PaymentDesk();\n        desk.issue(CARD, 500);\n        List<Till> tills = List.of(new Till(desk), new Till(desk));\n\n        CountDownLatch start = new CountDownLatch(1);\n        List<Thread> threads = new ArrayList<>();\n        for (Till till : tills) {\n            Thread thread = new Thread(() -> chargeAtTheSignal(till, start));\n            threads.add(thread);\n            thread.start();\n        }\n        start.countDown();\n        for (Thread thread : threads) {\n            thread.join();\n        }\n\n        int accepted = tills.stream().mapToInt(Till::sales).sum();\n        System.out.println(\"Payments accepted: \" + accepted + \" of \" + tills.size());\n        System.out.println(\"Balance left: \" + desk.balanceOf(CARD) + \" cents\");\n        System.out.println(\"Takings: \" + desk.takingsCents() + \" cents\");\n    }\n\n    private static void chargeAtTheSignal(Till till, CountDownLatch start) {\n        try {\n            start.await();\n            till.charge(CARD, LATTE_AND_CAKE_CENTS);\n        } catch (InterruptedException e) {\n            Thread.currentThread().interrupt();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/PaymentDesk.java",
+          "source": "package dailygrind.giftcards;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Owns every gift card balance and the day's takings; changes them one payment at a time. */\npublic final class PaymentDesk {\n    private final Map<String, Long> balances = new HashMap<>(); // guarded by this\n    private long takingsCents; // guarded by this\n\n    /** Adds a new card with its starting balance. */\n    public synchronized void issue(String card, long balanceCents) {\n        Objects.requireNonNull(card, \"card\");\n        if (balanceCents <= 0) {\n            throw new IllegalArgumentException(\"A card needs a positive balance\");\n        }\n        if (balances.putIfAbsent(card, balanceCents) != null) {\n            throw new IllegalArgumentException(card + \" already exists\");\n        }\n    }\n\n    /** Takes the payment if the card covers it, and adds it to the takings. */\n    public synchronized boolean pay(String card, long amountCents) {\n        long balance = balanceOf(card);\n        if (amountCents > balance) {\n            return false;\n        }\n        balances.put(card, balance - amountCents);\n        takingsCents += amountCents;\n        return true;\n    }\n\n    public synchronized long balanceOf(String card) {\n        Long balance = balances.get(card);\n        if (balance == null) {\n            throw new IllegalArgumentException(\"No card called \" + card);\n        }\n        return balance;\n    }\n\n    public synchronized long takingsCents() {\n        return takingsCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/Till.java",
+          "source": "package dailygrind.giftcards;\n\nimport java.util.Objects;\n\n/** One till, used by one thread at a time. The desk is shared; its own sales count is not. */\npublic final class Till {\n    private final PaymentDesk desk;\n    private int sales;\n\n    public Till(PaymentDesk desk) {\n        this.desk = Objects.requireNonNull(desk, \"desk\");\n    }\n\n    /** Charges the card at the shared desk, and counts the sale if it went through. */\n    public boolean charge(String card, long amountCents) {\n        boolean paid = desk.pay(card, amountCents);\n        if (paid) {\n            sales++;\n        }\n        return paid;\n    }\n\n    public int sales() {\n        return sales;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.giftcards.Main",
+      "stdout": "Payments accepted: 1 of 2\nBalance left: 50 cents\nTakings: 450 cents\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-9-1-why-concurrency/pain": {
+      "files": [
+        {
+          "path": "dailygrind/giftcards/GiftCard.java",
+          "source": "package dailygrind.giftcards;\n\n/** A prepaid card that a whole family can pay with. */\npublic final class GiftCard {\n    private long balanceCents;\n\n    public GiftCard(long balanceCents) {\n        if (balanceCents <= 0) {\n            throw new IllegalArgumentException(\"A card needs a positive balance\");\n        }\n        this.balanceCents = balanceCents;\n    }\n\n    /** Takes the payment if the balance covers it. */\n    public boolean pay(long amountCents) {\n        if (amountCents > balanceCents) {\n            return false;\n        }\n        balanceCents -= amountCents;\n        return true;\n    }\n\n    public long balanceCents() {\n        return balanceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/Main.java",
+          "source": "package dailygrind.giftcards;\n\n/** Two tills charge the family card, one after the other, which is all a test ever does. */\npublic class Main {\n    private static final long LATTE_AND_CAKE_CENTS = 450;\n\n    public static void main(String[] args) {\n        Takings takings = new Takings();\n        GiftCard card = new GiftCard(500);\n        Till front = new Till(takings);\n        Till patio = new Till(takings);\n\n        System.out.println(\"Front till: \" + result(front.charge(card, LATTE_AND_CAKE_CENTS)));\n        System.out.println(\"Patio till: \" + result(patio.charge(card, LATTE_AND_CAKE_CENTS)));\n        System.out.println(\"Balance left: \" + card.balanceCents() + \" cents\");\n        System.out.println(\"Takings: \" + takings.totalCents() + \" cents\");\n    }\n\n    private static String result(boolean paid) {\n        return paid ? \"paid\" : \"declined\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/Takings.java",
+          "source": "package dailygrind.giftcards;\n\n/** The money the café took today, across every till. */\npublic final class Takings {\n    private long totalCents;\n\n    public void add(long cents) {\n        totalCents += cents;\n    }\n\n    public long totalCents() {\n        return totalCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/Till.java",
+          "source": "package dailygrind.giftcards;\n\nimport java.util.Objects;\n\n/** One till. It charges gift cards and adds what it took to the shared takings. */\npublic final class Till {\n    private final Takings takings;\n\n    public Till(Takings takings) {\n        this.takings = Objects.requireNonNull(takings, \"takings\");\n    }\n\n    /** Charges the card; true if the payment went through. */\n    public boolean charge(GiftCard card, long amountCents) {\n        if (!card.pay(amountCents)) {\n            return false;\n        }\n        takings.add(amountCents);\n        return true;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.giftcards.Main",
+      "stdout": "Front till: paid\nPatio till: declined\nBalance left: 50 cents\nTakings: 450 cents\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-9-1-why-concurrency/quiz-spot": {
+      "files": [
+        {
+          "path": "dailygrind/workshops/WorkshopDesk.java",
+          "source": "package dailygrind.workshops;\n\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\n\n/** Books seats in the latte-art workshop. One desk serves every customer's thread. */\npublic final class WorkshopDesk {\n    private static int desksOpened;\n\n    private final String title;\n    private final List<String> seatNames = List.of(\"A1\", \"A2\", \"B1\", \"B2\");\n    private final Map<String, String> bookings = new HashMap<>();\n    private int turnedAway;\n\n    public WorkshopDesk(String title) {\n        this.title = title;\n        desksOpened++;\n    }\n\n    public boolean book(String seat, String customer) {\n        String wanted = seat.trim();\n        if (!seatNames.contains(wanted) || bookings.containsKey(wanted)) {\n            turnedAway++;\n            return false;\n        }\n        bookings.put(wanted, customer);\n        return true;\n    }\n\n    public String title() {\n        return title;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

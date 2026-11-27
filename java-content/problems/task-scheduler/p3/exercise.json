@@ -1,0 +1,8 @@
+{
+  "mainClass": "taskscheduler.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 },
+  "unchangedFiles": [
+    "taskscheduler/ManualClock.java",
+    "taskscheduler/strategy/RetryPolicy.java"
+  ]
+}

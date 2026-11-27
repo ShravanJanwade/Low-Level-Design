@@ -1,0 +1,87 @@
+{
+  "exercises": {
+    "uml-class-diagrams-implement": {
+      "meta": {
+        "mainClass": "dailygrind.rewards.Main"
+      },
+      "starter": [
+        {
+          "path": "dailygrind/rewards/DrinkReward.java",
+          "source": "package dailygrind.rewards;\n\nimport java.util.Objects;\n\n/** A reward involving one drink. Each kind of drink reward names itself and sets its cost. */\npublic class DrinkReward extends Reward {\n    public String drinkName;\n\n    public DrinkReward(String drinkName) {\n        this.drinkName = Objects.requireNonNull(drinkName, \"drinkName\");\n    }\n\n    @Override\n    public int costInStamps() {\n        throw new UnsupportedOperationException(\"Each kind of drink reward sets its own cost\");\n    }\n\n    @Override\n    public String describe() {\n        throw new UnsupportedOperationException(\"Return text such as Free latte (10 stamps)\");\n    }\n\n    public String kind() {\n        throw new UnsupportedOperationException(\"Each kind of drink reward names itself\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/FreeDrink.java",
+          "source": "package dailygrind.rewards;\n\n/** A free drink of the member's choice. */\npublic class FreeDrink extends DrinkReward {\n    public FreeDrink(String drinkName) {\n        super(drinkName);\n    }\n\n    @Override\n    public int costInStamps() {\n        return 10;\n    }\n\n    @Override\n    public String kind() {\n        return \"Free\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/Main.java",
+          "source": "package dailygrind.rewards;\n\n/** Prints two rewards. Build the house catalog here once withHouseRewards is static. */\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(new FreeDrink(\"latte\").describe());\n        System.out.println(new SizeUpgrade(\"mocha\").describe());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/Reward.java",
+          "source": "package dailygrind.rewards;\n\n/** Something a loyalty member can spend stamps on. */\npublic abstract class Reward {\n    public abstract int costInStamps();\n\n    public abstract String describe();\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/RewardCatalog.java",
+          "source": "package dailygrind.rewards;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Optional;\n\n/** The rewards a member can choose from. */\npublic class RewardCatalog {\n    public final int maxRewards = 20;\n    public List<Reward> rewards = new ArrayList<>();\n\n    public RewardCatalog withHouseRewards() {\n        RewardCatalog catalog = new RewardCatalog();\n        catalog.add(new FreeDrink(\"latte\"));\n        catalog.add(new SizeUpgrade(\"any drink\"));\n        return catalog;\n    }\n\n    public void add(Reward reward) {\n        if (rewards.size() >= maxRewards) {\n            throw new IllegalStateException(\"a catalog holds at most \" + maxRewards + \" rewards\");\n        }\n        rewards.add(reward);\n    }\n\n    public Optional<Reward> cheapest() {\n        throw new UnsupportedOperationException(\"Return the reward that costs the fewest stamps\");\n    }\n\n    public int size() {\n        return rewards.size();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/SizeUpgrade.java",
+          "source": "package dailygrind.rewards;\n\n/** A free size upgrade on one drink. */\npublic class SizeUpgrade extends DrinkReward {\n    public SizeUpgrade(String drinkName) {\n        super(drinkName);\n    }\n\n    @Override\n    public int costInStamps() {\n        return 4;\n    }\n\n    @Override\n    public String kind() {\n        return \"Upsize\";\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/rewards/DrinkReward.java",
+          "source": "package dailygrind.rewards;\n\nimport java.util.Objects;\n\n/** A reward involving one drink. Each kind of drink reward names itself and sets its cost. */\npublic abstract class DrinkReward implements Reward {\n    protected final String drinkName;\n\n    protected DrinkReward(String drinkName) {\n        this.drinkName = Objects.requireNonNull(drinkName, \"drinkName\");\n    }\n\n    @Override\n    public String describe() {\n        return kind() + \" \" + drinkName + \" (\" + costInStamps() + \" stamps)\";\n    }\n\n    protected abstract String kind();\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/FreeDrink.java",
+          "source": "package dailygrind.rewards;\n\n/** A free drink of the member's choice. */\npublic final class FreeDrink extends DrinkReward {\n    private static final int COST_IN_STAMPS = 10;\n\n    public FreeDrink(String drinkName) {\n        super(drinkName);\n    }\n\n    @Override\n    public int costInStamps() {\n        return COST_IN_STAMPS;\n    }\n\n    @Override\n    protected String kind() {\n        return \"Free\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/Main.java",
+          "source": "package dailygrind.rewards;\n\n/** Builds the house catalog, adds a reward, and prints the cheapest one. */\npublic class Main {\n    public static void main(String[] args) {\n        RewardCatalog<DrinkReward> catalog = RewardCatalog.withHouseRewards();\n        catalog.add(new FreeDrink(\"mocha\"));\n        DrinkReward cheapest = catalog.cheapest().orElseThrow();\n        System.out.println(\"Cheapest reward: \" + cheapest.describe());\n        System.out.println(\"Catalog limit: \" + RewardCatalog.MAX_REWARDS + \" rewards\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/Reward.java",
+          "source": "package dailygrind.rewards;\n\n/** Something a loyalty member can spend stamps on. */\npublic interface Reward {\n    int costInStamps();\n\n    String describe();\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/RewardCatalog.java",
+          "source": "package dailygrind.rewards;\n\nimport java.util.ArrayList;\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.Optional;\n\n/** The rewards a member can choose from. T is the kind of reward the catalog holds. */\npublic final class RewardCatalog<T extends Reward> {\n    public static final int MAX_REWARDS = 20;\n\n    private final List<T> rewards = new ArrayList<>();\n\n    public static RewardCatalog<DrinkReward> withHouseRewards() {\n        RewardCatalog<DrinkReward> catalog = new RewardCatalog<>();\n        catalog.add(new FreeDrink(\"latte\"));\n        catalog.add(new SizeUpgrade(\"any drink\"));\n        return catalog;\n    }\n\n    public void add(T reward) {\n        if (rewards.size() >= MAX_REWARDS) {\n            throw new IllegalStateException(\"a catalog holds at most \" + MAX_REWARDS + \" rewards\");\n        }\n        rewards.add(reward);\n    }\n\n    public Optional<T> cheapest() {\n        return rewards.stream().min(Comparator.comparingInt(Reward::costInStamps));\n    }\n\n    int size() {\n        return rewards.size();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/SizeUpgrade.java",
+          "source": "package dailygrind.rewards;\n\n/** A free size upgrade on one drink. */\npublic final class SizeUpgrade extends DrinkReward {\n    private static final int COST_IN_STAMPS = 4;\n\n    public SizeUpgrade(String drinkName) {\n        super(drinkName);\n    }\n\n    @Override\n    public int costInStamps() {\n        return COST_IN_STAMPS;\n    }\n\n    @Override\n    protected String kind() {\n        return \"Upsize\";\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/rewards/RewardsTest.java",
+          "source": "package dailygrind.rewards;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Rewards\")\nclass RewardsTest {\n    @Test\n    @DisplayName(\"a free drink costs 10 stamps\")\n    void freeDrinkCost() {\n        assertEquals(10, new FreeDrink(\"latte\").costInStamps());\n    }\n\n    @Test\n    @DisplayName(\"a free drink describes itself\")\n    void freeDrinkDescription() {\n        assertEquals(\"Free latte (10 stamps)\", new FreeDrink(\"latte\").describe());\n    }\n\n    @Test\n    @DisplayName(\"a size upgrade costs 4 stamps and describes itself\")\n    void sizeUpgrade() {\n        SizeUpgrade upsize = new SizeUpgrade(\"mocha\");\n        assertEquals(4, upsize.costInStamps());\n        assertEquals(\"Upsize mocha (4 stamps)\", upsize.describe());\n    }\n\n    @Test\n    @DisplayName(\"the catalog finds the cheapest reward\")\n    @SuppressWarnings({\"rawtypes\", \"unchecked\"})\n    void findsTheCheapestReward() {\n        RewardCatalog catalog = new RewardCatalog();\n        catalog.add(new FreeDrink(\"latte\"));\n        catalog.add(new SizeUpgrade(\"mocha\"));\n        Reward cheapest = (Reward) catalog.cheapest().orElseThrow();\n        assertEquals(\"Upsize mocha (4 stamps)\", cheapest.describe());\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/rewards/RewardsHiddenTest.java",
+          "source": "package dailygrind.rewards;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport java.lang.reflect.Method;\nimport java.lang.reflect.Modifier;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Rewards, hidden cases\")\nclass RewardsHiddenTest {\n    @Test\n    @DisplayName(\"an empty catalog has no cheapest reward\")\n    @SuppressWarnings(\"rawtypes\")\n    void emptyCatalog() {\n        RewardCatalog catalog = new RewardCatalog();\n        assertTrue(catalog.cheapest().isEmpty());\n    }\n\n    @Test\n    @DisplayName(\"the catalog refuses a 21st reward\")\n    @SuppressWarnings({\"rawtypes\", \"unchecked\"})\n    void refusesTooManyRewards() {\n        RewardCatalog catalog = new RewardCatalog();\n        for (int i = 0; i < 20; i++) {\n            catalog.add(new FreeDrink(\"latte\"));\n        }\n        assertThrows(IllegalStateException.class, () -> catalog.add(new FreeDrink(\"mocha\")));\n    }\n\n    @Test\n    @DisplayName(\"size counts the rewards added\")\n    @SuppressWarnings({\"rawtypes\", \"unchecked\"})\n    void sizeCountsRewards() {\n        RewardCatalog catalog = new RewardCatalog();\n        catalog.add(new FreeDrink(\"latte\"));\n        catalog.add(new SizeUpgrade(\"mocha\"));\n        assertEquals(2, catalog.size());\n    }\n\n    @Test\n    @DisplayName(\"the house catalog comes from a static method and holds two rewards\")\n    @SuppressWarnings(\"rawtypes\")\n    void houseCatalog() throws ReflectiveOperationException {\n        Method factory = RewardCatalog.class.getMethod(\"withHouseRewards\");\n        if (!Modifier.isStatic(factory.getModifiers())) {\n            fail(\"withHouseRewards is underlined in the diagram, so make it static\");\n        }\n        RewardCatalog catalog = (RewardCatalog) factory.invoke(null);\n        assertEquals(2, catalog.size());\n        assertEquals(\"Upsize any drink (4 stamps)\", ((Reward) catalog.cheapest().orElseThrow()).describe());\n    }\n\n    @Test\n    @DisplayName(\"describe uses each reward's own cost and kind\")\n    void describeUsesOwnCost() {\n        assertEquals(\"Upsize latte (4 stamps)\", new SizeUpgrade(\"latte\").describe());\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/rewards/RewardsDesignTest.java",
+          "source": "package dailygrind.rewards;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport java.lang.reflect.Constructor;\nimport java.lang.reflect.Field;\nimport java.lang.reflect.Method;\nimport java.lang.reflect.Modifier;\nimport java.lang.reflect.TypeVariable;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass RewardsDesignTest {\n    @Test\n    @DisplayName(\"Reward is an interface («interface»)\")\n    void rewardIsAnInterface() {\n        assertTrue(Reward.class.isInterface(), \"The diagram marks Reward «interface», so declare it as an interface\");\n    }\n\n    @Test\n    @DisplayName(\"DrinkReward is an abstract class that implements Reward (italic name)\")\n    void drinkRewardIsAbstract() {\n        assertFalse(DrinkReward.class.isInterface(), \"DrinkReward is a class, not an interface\");\n        assertTrue(Modifier.isAbstract(DrinkReward.class.getModifiers()), \"DrinkReward's name is in italics, so make the class abstract\");\n        assertTrue(Reward.class.isAssignableFrom(DrinkReward.class), \"DrinkReward implements Reward: the dashed line with a hollow triangle\");\n    }\n\n    @Test\n    @DisplayName(\"DrinkReward.kind() is protected and abstract (# and italics)\")\n    void kindIsProtectedAndAbstract() {\n        int modifiers = declaredMethod(DrinkReward.class, \"kind\").getModifiers();\n        assertTrue(Modifier.isProtected(modifiers), \"kind() is marked #, so make it protected\");\n        assertTrue(Modifier.isAbstract(modifiers), \"kind() is in italics, so make it abstract\");\n    }\n\n    @Test\n    @DisplayName(\"DrinkReward.drinkName is protected and final (#)\")\n    void drinkNameIsProtected() throws NoSuchFieldException {\n        int modifiers = DrinkReward.class.getDeclaredField(\"drinkName\").getModifiers();\n        assertTrue(Modifier.isProtected(modifiers), \"drinkName is marked #, so make it protected\");\n        assertTrue(Modifier.isFinal(modifiers), \"drinkName never changes after construction, so make it final\");\n    }\n\n    @Test\n    @DisplayName(\"DrinkReward's constructor is protected (#)\")\n    void constructorIsProtected() {\n        for (Constructor<?> constructor : DrinkReward.class.getDeclaredConstructors()) {\n            assertTrue(Modifier.isProtected(constructor.getModifiers()), \"The constructor is marked #, so make it protected\");\n        }\n    }\n\n    @Test\n    @DisplayName(\"RewardCatalog.MAX_REWARDS is a public static final int (+ and underlined)\")\n    void maxRewardsIsAStaticConstant() {\n        try {\n            Field field = RewardCatalog.class.getField(\"MAX_REWARDS\");\n            int modifiers = field.getModifiers();\n            assertTrue(Modifier.isStatic(modifiers), \"MAX_REWARDS is underlined, so make it static\");\n            assertTrue(Modifier.isFinal(modifiers), \"MAX_REWARDS is a constant, so make it final\");\n            assertEquals(int.class, field.getType(), \"MAX_REWARDS is an int\");\n        } catch (NoSuchFieldException e) {\n            fail(\"Declare public static final int MAX_REWARDS = 20 in RewardCatalog\");\n        }\n    }\n\n    @Test\n    @DisplayName(\"RewardCatalog.rewards is private (-)\")\n    void rewardsFieldIsPrivate() throws NoSuchFieldException {\n        int modifiers = RewardCatalog.class.getDeclaredField(\"rewards\").getModifiers();\n        assertTrue(Modifier.isPrivate(modifiers), \"rewards is marked -, so make it private\");\n    }\n\n    @Test\n    @DisplayName(\"RewardCatalog.size() is package-private (~)\")\n    void sizeIsPackagePrivate() {\n        int modifiers = declaredMethod(RewardCatalog.class, \"size\").getModifiers();\n        boolean packagePrivate = !Modifier.isPublic(modifiers) && !Modifier.isProtected(modifiers) && !Modifier.isPrivate(modifiers);\n        assertTrue(packagePrivate, \"size() is marked ~, so write it with no access modifier at all\");\n    }\n\n    @Test\n    @DisplayName(\"RewardCatalog.withHouseRewards() is static (underlined)\")\n    void factoryIsStatic() {\n        int modifiers = declaredMethod(RewardCatalog.class, \"withHouseRewards\").getModifiers();\n        assertTrue(Modifier.isStatic(modifiers), \"withHouseRewards() is underlined, so make it static\");\n    }\n\n    @Test\n    @DisplayName(\"RewardCatalog declares a type parameter T bounded by Reward\")\n    void catalogIsGeneric() {\n        TypeVariable<?>[] parameters = RewardCatalog.class.getTypeParameters();\n        assertEquals(1, parameters.length, \"The diagram names RewardCatalog<T extends Reward>: declare one type parameter\");\n        assertEquals(Reward.class, parameters[0].getBounds()[0], \"Bound the type parameter: <T extends Reward>\");\n    }\n\n    private static Method declaredMethod(Class<?> owner, String name) {\n        try {\n            return owner.getDeclaredMethod(name);\n        } catch (NoSuchMethodException e) {\n            return fail(owner.getSimpleName() + \" needs the method \" + name + \"() from the diagram\");\n        }\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.rewards.Main",
+      "solutionStdout": "Cheapest reward: Upsize any drink (4 stamps)\nCatalog limit: 20 rewards\n",
+      "verified": true,
+      "starterFailures": 16,
+      "solutionTests": {
+        "total": 19,
+        "passed": 19
+      }
+    }
+  }
+}

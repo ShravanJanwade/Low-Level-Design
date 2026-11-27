@@ -1,0 +1,4 @@
+{
+  "mainClass": "dailygrind.machine.Main",
+  "unchangedFiles": ["dailygrind/machine/MachineState.java", "dailygrind/machine/WaterTank.java"]
+}

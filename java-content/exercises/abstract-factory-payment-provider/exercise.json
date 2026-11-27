@@ -1,0 +1,4 @@
+{
+  "mainClass": "dailygrind.payments.Main",
+  "unchangedFiles": ["dailygrind/payments/PaymentDesk.java", "dailygrind/payments/PaymentProvider.java"]
+}

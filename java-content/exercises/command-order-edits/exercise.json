@@ -1,0 +1,9 @@
+{
+  "mainClass": "dailygrind.edits.Main",
+  "unchangedFiles": [
+    "dailygrind/edits/OrderEdit.java",
+    "dailygrind/edits/Order.java",
+    "dailygrind/edits/OrderLine.java",
+    "dailygrind/edits/Size.java"
+  ]
+}

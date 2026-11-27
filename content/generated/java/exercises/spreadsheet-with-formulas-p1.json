@@ -1,0 +1,55 @@
+{
+  "exercises": {
+    "spreadsheet-with-formulas-p1": {
+      "meta": {
+        "mainClass": "spreadsheet.Main"
+      },
+      "starter": [
+        {
+          "path": "spreadsheet/Main.java",
+          "source": "package spreadsheet;\n\nimport spreadsheet.sheet.Spreadsheet;\n\n/** Runs part 1: set whole numbers in cells, read them back, replace one and clear another. */\npublic final class Main {\n    public static void main(String[] args) {\n        Spreadsheet sheet = new Spreadsheet();\n        sheet.set(\"A1\", \"120\");\n        sheet.set(\"A2\", \"-45\");\n        sheet.set(\"B1\", \"7\");\n        show(sheet, \"A1\", \"A2\", \"B1\", \"C9\");\n\n        sheet.set(\"A1\", \"150\");\n        sheet.set(\"B1\", \"\");\n        System.out.println(\"After A1 = 150 and clearing B1:\");\n        show(sheet, \"A1\", \"B1\");\n        try {\n            sheet.set(\"A3\", \"12.5\");\n        } catch (IllegalArgumentException refused) {\n            System.out.println(\"Refused: \" + refused.getMessage());\n        }\n    }\n\n    private static void show(Spreadsheet sheet, String... cells) {\n        for (String cell : cells) {\n            System.out.println(\"  \" + cell + \" = \" + sheet.get(cell) + \" (contents \\\"\" + sheet.contents(cell) + \"\\\")\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "spreadsheet/sheet/Spreadsheet.java",
+          "source": "package spreadsheet.sheet;\n\n/** A grid of cells named like A1 or AB12. Each holds a whole number, and an empty cell reads as 0. */\npublic final class Spreadsheet {\n\n    /** Stores a whole number in the cell, or clears the cell when the input is empty. */\n    public void set(String cell, String input) {\n        throw new UnsupportedOperationException(\"Part 1: check the cell name and the number, then store it\");\n    }\n\n    /** The cell's value; an empty cell reads as 0. */\n    public long get(String cell) {\n        throw new UnsupportedOperationException(\"Part 1: return the cell's number, or 0 when it is empty\");\n    }\n\n    /** Exactly what was set in the cell, or \"\" for an empty cell. */\n    public String contents(String cell) {\n        throw new UnsupportedOperationException(\"Part 1: return what was set, or an empty string\");\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "spreadsheet/Main.java",
+          "source": "package spreadsheet;\n\nimport spreadsheet.sheet.Spreadsheet;\n\n/** Runs part 1: set whole numbers in cells, read them back, replace one and clear another. */\npublic final class Main {\n    public static void main(String[] args) {\n        Spreadsheet sheet = new Spreadsheet();\n        sheet.set(\"A1\", \"120\");\n        sheet.set(\"A2\", \"-45\");\n        sheet.set(\"B1\", \"7\");\n        show(sheet, \"A1\", \"A2\", \"B1\", \"C9\");\n\n        sheet.set(\"A1\", \"150\");\n        sheet.set(\"B1\", \"\");\n        System.out.println(\"After A1 = 150 and clearing B1:\");\n        show(sheet, \"A1\", \"B1\");\n        try {\n            sheet.set(\"A3\", \"12.5\");\n        } catch (IllegalArgumentException refused) {\n            System.out.println(\"Refused: \" + refused.getMessage());\n        }\n    }\n\n    private static void show(Spreadsheet sheet, String... cells) {\n        for (String cell : cells) {\n            System.out.println(\"  \" + cell + \" = \" + sheet.get(cell) + \" (contents \\\"\" + sheet.contents(cell) + \"\\\")\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "spreadsheet/sheet/Spreadsheet.java",
+          "source": "package spreadsheet.sheet;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.regex.Pattern;\n\n/** A grid of cells named like A1 or AB12. Each holds a whole number, and an empty cell reads as 0. */\npublic final class Spreadsheet {\n    private static final Pattern CELL_NAME = Pattern.compile(\"[A-Z]+[1-9][0-9]*\");\n\n    private final Map<String, String> contents = new HashMap<>();\n\n    /** Stores a whole number in the cell, or clears the cell when the input is empty. */\n    public void set(String cell, String input) {\n        requireCellName(cell);\n        Objects.requireNonNull(input, \"input\");\n        if (input.isEmpty()) {\n            contents.remove(cell);\n            return;\n        }\n        parseNumber(cell, input);\n        contents.put(cell, input);\n    }\n\n    /** The cell's value; an empty cell reads as 0. */\n    public long get(String cell) {\n        requireCellName(cell);\n        String input = contents.get(cell);\n        return input == null ? 0 : parseNumber(cell, input);\n    }\n\n    /** Exactly what was set in the cell, or \"\" for an empty cell. */\n    public String contents(String cell) {\n        requireCellName(cell);\n        return contents.getOrDefault(cell, \"\");\n    }\n\n    private static long parseNumber(String cell, String input) {\n        try {\n            return Long.parseLong(input);\n        } catch (NumberFormatException notANumber) {\n            throw new IllegalArgumentException(cell + \" needs a whole number, not \" + input);\n        }\n    }\n\n    private static void requireCellName(String cell) {\n        if (cell == null || !CELL_NAME.matcher(cell).matches()) {\n            throw new IllegalArgumentException(\"A cell name is capital letters and a row from 1, such as A1, not \" + cell);\n        }\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "spreadsheet/sheet/SpreadsheetTest.java",
+          "source": "package spreadsheet.sheet;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Spreadsheet, part 1\")\nclass SpreadsheetTest {\n    private final Spreadsheet sheet = new Spreadsheet();\n\n    @Test\n    @DisplayName(\"a new sheet reads 0 in every cell\")\n    void emptyCellsReadZero() {\n        assertEquals(0, sheet.get(\"A1\"));\n        assertEquals(0, sheet.get(\"Z99\"));\n    }\n\n    @Test\n    @DisplayName(\"set stores a whole number and get reads it back\")\n    void setThenGet() {\n        sheet.set(\"A1\", \"42\");\n\n        assertEquals(42, sheet.get(\"A1\"));\n    }\n\n    @Test\n    @DisplayName(\"contents gives back exactly what was set\")\n    void contentsAsTyped() {\n        sheet.set(\"B2\", \"17\");\n\n        assertEquals(\"17\", sheet.contents(\"B2\"));\n        assertEquals(\"\", sheet.contents(\"B3\"));\n    }\n\n    @Test\n    @DisplayName(\"setting a cell again replaces its value\")\n    void replace() {\n        sheet.set(\"A1\", \"1\");\n\n        sheet.set(\"A1\", \"2\");\n\n        assertEquals(2, sheet.get(\"A1\"));\n    }\n\n    @Test\n    @DisplayName(\"negative numbers are whole numbers too\")\n    void negative() {\n        sheet.set(\"C3\", \"-45\");\n\n        assertEquals(-45, sheet.get(\"C3\"));\n    }\n\n    @Test\n    @DisplayName(\"setting an empty string clears the cell\")\n    void clear() {\n        sheet.set(\"A1\", \"9\");\n\n        sheet.set(\"A1\", \"\");\n\n        assertEquals(0, sheet.get(\"A1\"));\n        assertEquals(\"\", sheet.contents(\"A1\"));\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "spreadsheet/sheet/SpreadsheetHiddenTest.java",
+          "source": "package spreadsheet.sheet;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Spreadsheet, part 1, hidden cases\")\nclass SpreadsheetHiddenTest {\n    private final Spreadsheet sheet = new Spreadsheet();\n\n    @Test\n    @DisplayName(\"cell names with several letters and digits work, such as AB12\")\n    void longNames() {\n        sheet.set(\"AB12\", \"5\");\n\n        assertEquals(5, sheet.get(\"AB12\"));\n    }\n\n    @Test\n    @DisplayName(\"an invalid cell name is refused\")\n    void invalidNames() {\n        assertThrows(IllegalArgumentException.class, () -> sheet.set(\"a1\", \"5\"));\n        assertThrows(IllegalArgumentException.class, () -> sheet.set(\"1A\", \"5\"));\n        assertThrows(IllegalArgumentException.class, () -> sheet.set(\"A0\", \"5\"));\n        assertThrows(IllegalArgumentException.class, () -> sheet.get(\"\"));\n        assertThrows(IllegalArgumentException.class, () -> sheet.contents(\"A\"));\n    }\n\n    @Test\n    @DisplayName(\"text that is not a whole number is refused and changes nothing\")\n    void notANumber() {\n        sheet.set(\"A1\", \"3\");\n\n        assertThrows(IllegalArgumentException.class, () -> sheet.set(\"A1\", \"12.5\"));\n        assertThrows(IllegalArgumentException.class, () -> sheet.set(\"A1\", \"ten\"));\n        assertEquals(3, sheet.get(\"A1\"));\n        assertEquals(\"3\", sheet.contents(\"A1\"));\n    }\n\n    @Test\n    @DisplayName(\"a number too large for a long is refused\")\n    void tooLarge() {\n        assertThrows(IllegalArgumentException.class, () -> sheet.set(\"A1\", \"99999999999999999999\"));\n    }\n\n    @Test\n    @DisplayName(\"cells are independent of each other\")\n    void independentCells() {\n        sheet.set(\"A1\", \"1\");\n        sheet.set(\"A2\", \"2\");\n\n        sheet.set(\"A1\", \"10\");\n\n        assertEquals(10, sheet.get(\"A1\"));\n        assertEquals(2, sheet.get(\"A2\"));\n    }\n\n    @Test\n    @DisplayName(\"clearing an empty cell is fine\")\n    void clearEmpty() {\n        sheet.set(\"D4\", \"\");\n\n        assertEquals(0, sheet.get(\"D4\"));\n    }\n\n    @Test\n    @DisplayName(\"a null input is refused\")\n    void nullInput() {\n        assertThrows(NullPointerException.class, () -> sheet.set(\"A1\", null));\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "spreadsheet/DesignTest.java",
+          "source": "package spreadsheet;\n\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.lang.reflect.Field;\nimport java.lang.reflect.Modifier;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\nimport spreadsheet.sheet.Spreadsheet;\n\n@DisplayName(\"Design checks\")\nclass DesignTest {\n    @Test\n    @DisplayName(\"Spreadsheet keeps every field private\")\n    void fieldsArePrivate() {\n        for (Field field : Spreadsheet.class.getDeclaredFields()) {\n            assertTrue(\n                    Modifier.isPrivate(field.getModifiers()),\n                    field.getName() + \" should be private: only the sheet may change its cells\");\n        }\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "spreadsheet.Main",
+      "solutionStdout": "  A1 = 120 (contents \"120\")\n  A2 = -45 (contents \"-45\")\n  B1 = 7 (contents \"7\")\n  C9 = 0 (contents \"\")\nAfter A1 = 150 and clearing B1:\n  A1 = 150 (contents \"150\")\n  B1 = 0 (contents \"\")\nRefused: A3 needs a whole number, not 12.5\n",
+      "verified": true,
+      "starterFailures": 13,
+      "solutionTests": {
+        "total": 14,
+        "passed": 14
+      }
+    }
+  }
+}

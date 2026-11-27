@@ -1,0 +1,9 @@
+{
+  "mainClass": "dailygrind.transfers.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 },
+  "unchangedFiles": [
+    "dailygrind/transfers/GiftCard.java",
+    "dailygrind/transfers/FraudCheck.java",
+    "dailygrind/transfers/TransferRefusedException.java"
+  ]
+}

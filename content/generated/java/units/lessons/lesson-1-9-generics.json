@@ -1,0 +1,202 @@
+{
+  "units": {
+    "lessons/lesson-1-9-generics/after": {
+      "files": [
+        {
+          "path": "dailygrind/menu/Drink.java",
+          "source": "package dailygrind.menu;\n\n/** A drink on the menu, priced in cents. */\npublic record Drink(String name, long priceCents) implements MenuItem {}\n"
+        },
+        {
+          "path": "dailygrind/menu/Menu.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Optional;\n\n/** One section of the menu, for any kind of MenuItem. */\npublic class Menu<T extends MenuItem> {\n    private final List<T> items = new ArrayList<>();\n\n    public void add(T item) {\n        items.add(item);\n    }\n\n    public Optional<T> cheapest() {\n        T best = null;\n        for (T item : items) {\n            if (best == null || item.priceCents() < best.priceCents()) {\n                best = item;\n            }\n        }\n        return Optional.ofNullable(best);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuItem.java",
+          "source": "package dailygrind.menu;\n\n/** Anything the café sells: it has a name and a price in cents. */\npublic interface MenuItem {\n    String name();\n\n    long priceCents();\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuTest.java",
+          "source": "package dailygrind.menu;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.Optional;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Menus\")\nclass MenuTest {\n    @Test\n    @DisplayName(\"the drinks menu finds its cheapest drink\")\n    void cheapestDrink() {\n        Menu<Drink> drinks = new Menu<>();\n        drinks.add(new Drink(\"Latte\", 450));\n        drinks.add(new Drink(\"Espresso\", 300));\n        assertEquals(Optional.of(new Drink(\"Espresso\", 300)), drinks.cheapest());\n    }\n\n    @Test\n    @DisplayName(\"the pastries menu finds its cheapest pastry\")\n    void cheapestPastry() {\n        Menu<Pastry> pastries = new Menu<>();\n        pastries.add(new Pastry(\"Croissant\", 250));\n        assertEquals(Optional.of(new Pastry(\"Croissant\", 250)), pastries.cheapest());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Pastry.java",
+          "source": "package dailygrind.menu;\n\n/** A pastry on the menu, priced in cents. */\npublic record Pastry(String name, long priceCents) implements MenuItem {}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-1-9-generics/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/menu/Drink.java",
+          "source": "package dailygrind.menu;\n\n/** A drink on the menu, priced in cents. */\npublic record Drink(String name, long priceCents) implements MenuItem {}\n"
+        },
+        {
+          "path": "dailygrind/menu/Menu.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Optional;\n\n/** One section of the menu, for any kind of MenuItem. */\npublic class Menu<T extends MenuItem> {\n    private final List<T> items = new ArrayList<>();\n\n    public void add(T item) {\n        items.add(item);\n    }\n\n    public Optional<T> cheapest() {\n        T best = null;\n        for (T item : items) {\n            if (best == null || item.priceCents() < best.priceCents()) {\n                best = item;\n            }\n        }\n        return Optional.ofNullable(best);\n    }\n\n    public List<T> atMost(long maxCents) {\n        List<T> result = new ArrayList<>();\n        for (T item : items) {\n            if (item.priceCents() <= maxCents) {\n                result.add(item);\n            }\n        }\n        return result;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuItem.java",
+          "source": "package dailygrind.menu;\n\n/** Anything the café sells: it has a name and a price in cents. */\npublic interface MenuItem {\n    String name();\n\n    long priceCents();\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuTest.java",
+          "source": "package dailygrind.menu;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport java.util.Optional;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Menus\")\nclass MenuTest {\n    @Test\n    @DisplayName(\"the drinks menu finds its cheapest drink\")\n    void cheapestDrink() {\n        Menu<Drink> drinks = new Menu<>();\n        drinks.add(new Drink(\"Latte\", 450));\n        drinks.add(new Drink(\"Espresso\", 300));\n        assertEquals(Optional.of(new Drink(\"Espresso\", 300)), drinks.cheapest());\n    }\n\n    @Test\n    @DisplayName(\"the pastries menu finds its cheapest pastry\")\n    void cheapestPastry() {\n        Menu<Pastry> pastries = new Menu<>();\n        pastries.add(new Pastry(\"Croissant\", 250));\n        assertEquals(Optional.of(new Pastry(\"Croissant\", 250)), pastries.cheapest());\n    }\n\n    @Test\n    @DisplayName(\"each menu lists the items at or below a price\")\n    void atMost() {\n        Menu<Drink> drinks = new Menu<>();\n        drinks.add(new Drink(\"Latte\", 450));\n        drinks.add(new Drink(\"Espresso\", 300));\n        Menu<Pastry> pastries = new Menu<>();\n        pastries.add(new Pastry(\"Croissant\", 250));\n        assertEquals(List.of(new Drink(\"Espresso\", 300)), drinks.atMost(400));\n        assertEquals(List.of(new Pastry(\"Croissant\", 250)), pastries.atMost(400));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Pastry.java",
+          "source": "package dailygrind.menu;\n\n/** A pastry on the menu, priced in cents. */\npublic record Pastry(String name, long priceCents) implements MenuItem {}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-1-9-generics/before": {
+      "files": [
+        {
+          "path": "dailygrind/menu/Drink.java",
+          "source": "package dailygrind.menu;\n\n/** A drink on the menu, priced in cents. */\npublic record Drink(String name, long priceCents) {}\n"
+        },
+        {
+          "path": "dailygrind/menu/DrinkMenu.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Optional;\n\n/** The drinks section of the menu. The other section is the same code with the types changed. */\npublic class DrinkMenu {\n    private final List<Drink> drinks = new ArrayList<>();\n\n    public void add(Drink drink) {\n        drinks.add(drink);\n    }\n\n    public Optional<Drink> cheapest() {\n        Drink best = null;\n        for (Drink drink : drinks) {\n            if (best == null || drink.priceCents() < best.priceCents()) {\n                best = drink;\n            }\n        }\n        return Optional.ofNullable(best);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuTest.java",
+          "source": "package dailygrind.menu;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.Optional;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Menus\")\nclass MenuTest {\n    @Test\n    @DisplayName(\"the drinks menu finds its cheapest drink\")\n    void cheapestDrink() {\n        DrinkMenu drinks = new DrinkMenu();\n        drinks.add(new Drink(\"Latte\", 450));\n        drinks.add(new Drink(\"Espresso\", 300));\n        assertEquals(Optional.of(new Drink(\"Espresso\", 300)), drinks.cheapest());\n    }\n\n    @Test\n    @DisplayName(\"the pastries menu finds its cheapest pastry\")\n    void cheapestPastry() {\n        PastryMenu pastries = new PastryMenu();\n        pastries.add(new Pastry(\"Croissant\", 250));\n        assertEquals(Optional.of(new Pastry(\"Croissant\", 250)), pastries.cheapest());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Pastry.java",
+          "source": "package dailygrind.menu;\n\n/** A pastry on the menu, priced in cents. */\npublic record Pastry(String name, long priceCents) {}\n"
+        },
+        {
+          "path": "dailygrind/menu/PastryMenu.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Optional;\n\n/** The pastries section of the menu. The other section is the same code with the types changed. */\npublic class PastryMenu {\n    private final List<Pastry> pastries = new ArrayList<>();\n\n    public void add(Pastry pastry) {\n        pastries.add(pastry);\n    }\n\n    public Optional<Pastry> cheapest() {\n        Pastry best = null;\n        for (Pastry pastry : pastries) {\n            if (best == null || pastry.priceCents() < best.priceCents()) {\n                best = pastry;\n            }\n        }\n        return Optional.ofNullable(best);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-1-9-generics/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/menu/Drink.java",
+          "source": "package dailygrind.menu;\n\n/** A drink on the menu, priced in cents. */\npublic record Drink(String name, long priceCents) {}\n"
+        },
+        {
+          "path": "dailygrind/menu/DrinkMenu.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Optional;\n\n/** The drinks section of the menu. The other section is the same code with the types changed. */\npublic class DrinkMenu {\n    private final List<Drink> drinks = new ArrayList<>();\n\n    public void add(Drink drink) {\n        drinks.add(drink);\n    }\n\n    public Optional<Drink> cheapest() {\n        Drink best = null;\n        for (Drink drink : drinks) {\n            if (best == null || drink.priceCents() < best.priceCents()) {\n                best = drink;\n            }\n        }\n        return Optional.ofNullable(best);\n    }\n\n    public List<Drink> atMost(long maxCents) {\n        List<Drink> result = new ArrayList<>();\n        for (Drink drink : drinks) {\n            if (drink.priceCents() <= maxCents) {\n                result.add(drink);\n            }\n        }\n        return result;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuTest.java",
+          "source": "package dailygrind.menu;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport java.util.Optional;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Menus\")\nclass MenuTest {\n    @Test\n    @DisplayName(\"the drinks menu finds its cheapest drink\")\n    void cheapestDrink() {\n        DrinkMenu drinks = new DrinkMenu();\n        drinks.add(new Drink(\"Latte\", 450));\n        drinks.add(new Drink(\"Espresso\", 300));\n        assertEquals(Optional.of(new Drink(\"Espresso\", 300)), drinks.cheapest());\n    }\n\n    @Test\n    @DisplayName(\"the pastries menu finds its cheapest pastry\")\n    void cheapestPastry() {\n        PastryMenu pastries = new PastryMenu();\n        pastries.add(new Pastry(\"Croissant\", 250));\n        assertEquals(Optional.of(new Pastry(\"Croissant\", 250)), pastries.cheapest());\n    }\n\n    @Test\n    @DisplayName(\"each menu lists the items at or below a price\")\n    void atMost() {\n        DrinkMenu drinks = new DrinkMenu();\n        drinks.add(new Drink(\"Latte\", 450));\n        drinks.add(new Drink(\"Espresso\", 300));\n        PastryMenu pastries = new PastryMenu();\n        pastries.add(new Pastry(\"Croissant\", 250));\n        assertEquals(List.of(new Drink(\"Espresso\", 300)), drinks.atMost(400));\n        assertEquals(List.of(new Pastry(\"Croissant\", 250)), pastries.atMost(400));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Pastry.java",
+          "source": "package dailygrind.menu;\n\n/** A pastry on the menu, priced in cents. */\npublic record Pastry(String name, long priceCents) {}\n"
+        },
+        {
+          "path": "dailygrind/menu/PastryMenu.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Optional;\n\n/** The pastries section of the menu. The other section is the same code with the types changed. */\npublic class PastryMenu {\n    private final List<Pastry> pastries = new ArrayList<>();\n\n    public void add(Pastry pastry) {\n        pastries.add(pastry);\n    }\n\n    public Optional<Pastry> cheapest() {\n        Pastry best = null;\n        for (Pastry pastry : pastries) {\n            if (best == null || pastry.priceCents() < best.priceCents()) {\n                best = pastry;\n            }\n        }\n        return Optional.ofNullable(best);\n    }\n\n    public List<Pastry> atMost(long maxCents) {\n        List<Pastry> result = new ArrayList<>();\n        for (Pastry pastry : pastries) {\n            if (pastry.priceCents() <= maxCents) {\n                result.add(pastry);\n            }\n        }\n        return result;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-1-9-generics/deeper-classic": {
+      "files": [
+        {
+          "path": "dailygrind/menu/Drink.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Objects;\n\n/** Drink as a classic final class: by hand, everything the record generates for you. */\npublic final class Drink implements MenuItem {\n    private final String name;\n    private final long priceCents;\n\n    public Drink(String name, long priceCents) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"price must not be negative\");\n        }\n        this.priceCents = priceCents;\n    }\n\n    @Override\n    public String name() {\n        return name;\n    }\n\n    @Override\n    public long priceCents() {\n        return priceCents;\n    }\n\n    @Override\n    public boolean equals(Object other) {\n        if (this == other) {\n            return true;\n        }\n        if (!(other instanceof Drink)) {\n            return false;\n        }\n        Drink that = (Drink) other;\n        return priceCents == that.priceCents && name.equals(that.name);\n    }\n\n    @Override\n    public int hashCode() {\n        return Objects.hash(name, priceCents);\n    }\n\n    @Override\n    public String toString() {\n        return \"Drink[name=\" + name + \", priceCents=\" + priceCents + \"]\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuItem.java",
+          "source": "package dailygrind.menu;\n\n/** Anything the café sells: it has a name and a price in cents. */\npublic interface MenuItem {\n    String name();\n\n    long priceCents();\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-9-generics/example": {
+      "files": [
+        {
+          "path": "dailygrind/menu/Drink.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Objects;\n\n/** A drink on the menu. The record's accessors implement MenuItem. */\npublic record Drink(String name, long priceCents) implements MenuItem {\n    public Drink {\n        Objects.requireNonNull(name, \"name\");\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"price must not be negative\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Main.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Builds two typed menus, combines them, and shows they share one class at run time. */\npublic class Main {\n    public static void main(String[] args) {\n        Menu<Drink> drinks = new Menu<>();\n        drinks.add(new Drink(\"Latte\", 450));\n        drinks.add(new Drink(\"Espresso\", 300));\n        // drinks.add(new Pastry(\"Croissant\", 250)); is a compile error\n\n        Menu<Pastry> pastries = new Menu<>();\n        pastries.add(new Pastry(\"Croissant\", 250));\n\n        Menu<MenuItem> everything = new Menu<>();\n        everything.addAll(drinks.items());\n        everything.addAll(pastries.items());\n\n        List<MenuItem> board = new ArrayList<>();\n        drinks.copyTo(board);\n\n        Drink cheapestDrink = drinks.cheapest().orElseThrow();\n        System.out.println(\"Cheapest drink: \" + cheapestDrink.name());\n        System.out.println(\"Cheapest overall: \" + everything.cheapest().orElseThrow().name());\n        System.out.println(\"On the board: \" + board.size());\n        System.out.println(\"Same class at run time: \" + (drinks.getClass() == pastries.getClass()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Menu.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.ArrayList;\nimport java.util.Collection;\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.Optional;\n\n/** One section of the menu, holding items of exactly one kind, such as drinks or pastries. */\npublic final class Menu<T extends MenuItem> {\n    private final List<T> items = new ArrayList<>();\n\n    public void add(T item) {\n        items.add(Objects.requireNonNull(item, \"item\"));\n    }\n\n    /** Only reads from more, so it accepts a collection of T or of any subtype of T. */\n    public void addAll(Collection<? extends T> more) {\n        for (T item : more) {\n            add(item);\n        }\n    }\n\n    /** Only writes into target, so it accepts a collection of T or of any supertype of T. */\n    public void copyTo(Collection<? super T> target) {\n        target.addAll(items);\n    }\n\n    public Optional<T> cheapest() {\n        T best = null;\n        for (T item : items) {\n            if (best == null || item.priceCents() < best.priceCents()) {\n                best = item;\n            }\n        }\n        return Optional.ofNullable(best);\n    }\n\n    public List<T> items() {\n        return List.copyOf(items);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuItem.java",
+          "source": "package dailygrind.menu;\n\n/** Anything the café sells: it has a name and a price in cents. */\npublic interface MenuItem {\n    String name();\n\n    long priceCents();\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Pastry.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Objects;\n\n/** A pastry on the menu. The record's accessors implement MenuItem. */\npublic record Pastry(String name, long priceCents) implements MenuItem {\n    public Pastry {\n        Objects.requireNonNull(name, \"name\");\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"price must not be negative\");\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.menu.Main",
+      "stdout": "Cheapest drink: Espresso\nCheapest overall: Croissant\nOn the board: 2\nSame class at run time: true\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-9-generics/pain": {
+      "files": [
+        {
+          "path": "dailygrind/menu/Drink.java",
+          "source": "package dailygrind.menu;\n\n/** A drink on the menu, priced in cents. */\npublic record Drink(String name, long priceCents) {}\n"
+        },
+        {
+          "path": "dailygrind/menu/DrinkMenu.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Optional;\n\n/** The drinks section of the menu. */\npublic class DrinkMenu {\n    private final List<Drink> drinks = new ArrayList<>();\n\n    public void add(Drink drink) {\n        drinks.add(drink);\n    }\n\n    public Optional<Drink> cheapest() {\n        Drink best = null;\n        for (Drink drink : drinks) {\n            if (best == null || drink.priceCents() < best.priceCents()) {\n                best = drink;\n            }\n        }\n        return Optional.ofNullable(best);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Main.java",
+          "source": "package dailygrind.menu;\n\n/** Asks both menus for their cheapest item before the pastries arrive. */\npublic class Main {\n    public static void main(String[] args) {\n        DrinkMenu drinks = new DrinkMenu();\n        drinks.add(new Drink(\"Latte\", 450));\n        drinks.add(new Drink(\"Espresso\", 300));\n        PastryMenu pastries = new PastryMenu();\n\n        System.out.println(drinks.cheapest().map(Drink::name).orElse(\"none\"));\n        System.out.println(pastries.cheapest()); // the copy returns null\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Pastry.java",
+          "source": "package dailygrind.menu;\n\n/** A pastry on the menu, priced in cents. */\npublic record Pastry(String name, long priceCents) {}\n"
+        },
+        {
+          "path": "dailygrind/menu/PastryMenu.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The pastries section: DrinkMenu copied before it switched to Optional, with the types changed. */\npublic class PastryMenu {\n    private final List<Pastry> pastries = new ArrayList<>();\n\n    public void add(Pastry pastry) {\n        pastries.add(pastry);\n    }\n\n    public Pastry cheapest() {\n        Pastry best = null;\n        for (Pastry pastry : pastries) {\n            if (best == null || pastry.priceCents() < best.priceCents()) {\n                best = pastry;\n            }\n        }\n        return best;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.menu.Main",
+      "stdout": "Espresso\nnull\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,274 @@
+{
+  "units": {
+    "lessons/lesson-6-3-facade/after": {
+      "files": [
+        {
+          "path": "dailygrind/machine/Boiler.java",
+          "source": "package dailygrind.machine;\n\n/** The machine's boiler: heats water to brewing temperature before any shot. */\npublic final class Boiler {\n    private static final int BREWING_CELSIUS = 93;\n\n    private boolean hot;\n\n    public String heat() {\n        hot = true;\n        return \"water at \" + BREWING_CELSIUS + \" C\";\n    }\n\n    public boolean isHot() {\n        return hot;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/CoffeeMachine.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** The machine's front panel: one call per drink runs the grinder, boiler, pump and steamer in order. */\npublic final class CoffeeMachine {\n    private static final int DOSE_GRAMS = 18;\n    private static final int LATTE_MILK_ML = 180;\n\n    private final Grinder grinder;\n    private final Boiler boiler;\n    private final Pump pump;\n    private final MilkSteamer steamer;\n\n    public CoffeeMachine(Grinder grinder, Boiler boiler, Pump pump, MilkSteamer steamer) {\n        this.grinder = Objects.requireNonNull(grinder, \"grinder\");\n        this.boiler = Objects.requireNonNull(boiler, \"boiler\");\n        this.pump = Objects.requireNonNull(pump, \"pump\");\n        this.steamer = Objects.requireNonNull(steamer, \"steamer\");\n    }\n\n    public String espresso() {\n        return \"espresso: \" + pullShot();\n    }\n\n    public String latte() {\n        return \"latte: \" + pullShot() + \", \" + steamer.steam(LATTE_MILK_ML);\n    }\n\n    private String pullShot() {\n        return grinder.grind(DOSE_GRAMS) + \", \" + boiler.heat() + \", \" + pump.pullShot();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/CoffeeMachineTest.java",
+          "source": "package dailygrind.machine;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"CoffeeMachine\")\nclass CoffeeMachineTest {\n    private final Boiler boiler = new Boiler();\n    private final CoffeeMachine machine =\n            new CoffeeMachine(new Grinder(), boiler, new Pump(boiler), new MilkSteamer());\n\n    @Test\n    @DisplayName(\"an espresso grinds, heats and pulls a shot, in that order\")\n    void espresso() {\n        assertEquals(\"espresso: 18 g ground, water at 93 C, 30 ml shot\", machine.espresso());\n    }\n\n    @Test\n    @DisplayName(\"a latte adds 180 ml of steamed milk\")\n    void latte() {\n        assertEquals(\"latte: 18 g ground, water at 93 C, 30 ml shot, 180 ml milk steamed\", machine.latte());\n    }\n\n    @Test\n    @DisplayName(\"the till and the app make the same latte\")\n    void screensAgree() {\n        assertEquals(new Till(machine).latte(), new MobileApp(machine).latte());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/Grinder.java",
+          "source": "package dailygrind.machine;\n\n/** The machine's grinder: grinds beans for one shot and reports the dose. */\npublic final class Grinder {\n    public String grind(int grams) {\n        if (grams <= 0) {\n            throw new IllegalArgumentException(\"grams must be positive\");\n        }\n        return grams + \" g ground\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/MilkSteamer.java",
+          "source": "package dailygrind.machine;\n\n/** The machine's steam wand: steams milk for milk drinks. */\npublic final class MilkSteamer {\n    public String steam(int milliliters) {\n        if (milliliters <= 0) {\n            throw new IllegalArgumentException(\"milliliters must be positive\");\n        }\n        return milliliters + \" ml milk steamed\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/MobileApp.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** The mobile ordering app. It asks the same machine for drinks by name. */\npublic final class MobileApp {\n    private final CoffeeMachine machine;\n\n    public MobileApp(CoffeeMachine machine) {\n        this.machine = Objects.requireNonNull(machine, \"machine\");\n    }\n\n    public String espresso() {\n        return machine.espresso();\n    }\n\n    public String latte() {\n        return machine.latte();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/Pump.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** The machine's pump: flushes the group head, or pulls a shot once the boiler is hot. */\npublic final class Pump {\n    private static final int SHOT_MILLILITERS = 30;\n\n    private final Boiler boiler;\n\n    public Pump(Boiler boiler) {\n        this.boiler = Objects.requireNonNull(boiler, \"boiler\");\n    }\n\n    public String flush() {\n        return \"group head flushed\";\n    }\n\n    public String pullShot() {\n        if (!boiler.isHot()) {\n            throw new IllegalStateException(\"heat the boiler before pulling a shot\");\n        }\n        return SHOT_MILLILITERS + \" ml shot\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/Till.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** The counter till. It asks the machine for drinks by name. */\npublic final class Till {\n    private final CoffeeMachine machine;\n\n    public Till(CoffeeMachine machine) {\n        this.machine = Objects.requireNonNull(machine, \"machine\");\n    }\n\n    public String espresso() {\n        return machine.espresso();\n    }\n\n    public String latte() {\n        return machine.latte();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-6-3-facade/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/machine/Boiler.java",
+          "source": "package dailygrind.machine;\n\n/** The machine's boiler: heats water to brewing temperature before any shot. */\npublic final class Boiler {\n    private static final int BREWING_CELSIUS = 93;\n\n    private boolean hot;\n\n    public String heat() {\n        hot = true;\n        return \"water at \" + BREWING_CELSIUS + \" C\";\n    }\n\n    public boolean isHot() {\n        return hot;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/CoffeeMachine.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** The machine's front panel: one call per drink runs the grinder, boiler, pump and steamer in order. */\npublic final class CoffeeMachine {\n    private static final int DOSE_GRAMS = 18;\n    private static final int LATTE_MILK_ML = 180;\n\n    private final Grinder grinder;\n    private final Boiler boiler;\n    private final Pump pump;\n    private final MilkSteamer steamer;\n\n    public CoffeeMachine(Grinder grinder, Boiler boiler, Pump pump, MilkSteamer steamer) {\n        this.grinder = Objects.requireNonNull(grinder, \"grinder\");\n        this.boiler = Objects.requireNonNull(boiler, \"boiler\");\n        this.pump = Objects.requireNonNull(pump, \"pump\");\n        this.steamer = Objects.requireNonNull(steamer, \"steamer\");\n    }\n\n    public String espresso() {\n        return \"espresso: \" + pullShot();\n    }\n\n    public String latte() {\n        return \"latte: \" + pullShot() + \", \" + steamer.steam(LATTE_MILK_ML);\n    }\n\n    private String pullShot() {\n        return grinder.grind(DOSE_GRAMS) + \", \" + boiler.heat() + \", \" + pump.flush() + \", \" + pump.pullShot();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/CoffeeMachineTest.java",
+          "source": "package dailygrind.machine;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"CoffeeMachine\")\nclass CoffeeMachineTest {\n    private final Boiler boiler = new Boiler();\n    private final CoffeeMachine machine =\n            new CoffeeMachine(new Grinder(), boiler, new Pump(boiler), new MilkSteamer());\n\n    @Test\n    @DisplayName(\"an espresso grinds, heats, flushes and pulls a shot, in that order\")\n    void espresso() {\n        assertEquals(\"espresso: 18 g ground, water at 93 C, group head flushed, 30 ml shot\", machine.espresso());\n    }\n\n    @Test\n    @DisplayName(\"a latte adds 180 ml of steamed milk\")\n    void latte() {\n        assertEquals(\n                \"latte: 18 g ground, water at 93 C, group head flushed, 30 ml shot, 180 ml milk steamed\",\n                machine.latte());\n    }\n\n    @Test\n    @DisplayName(\"the till and the app make the same latte\")\n    void screensAgree() {\n        assertEquals(new Till(machine).latte(), new MobileApp(machine).latte());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/Grinder.java",
+          "source": "package dailygrind.machine;\n\n/** The machine's grinder: grinds beans for one shot and reports the dose. */\npublic final class Grinder {\n    public String grind(int grams) {\n        if (grams <= 0) {\n            throw new IllegalArgumentException(\"grams must be positive\");\n        }\n        return grams + \" g ground\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/MilkSteamer.java",
+          "source": "package dailygrind.machine;\n\n/** The machine's steam wand: steams milk for milk drinks. */\npublic final class MilkSteamer {\n    public String steam(int milliliters) {\n        if (milliliters <= 0) {\n            throw new IllegalArgumentException(\"milliliters must be positive\");\n        }\n        return milliliters + \" ml milk steamed\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/MobileApp.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** The mobile ordering app. It asks the same machine for drinks by name. */\npublic final class MobileApp {\n    private final CoffeeMachine machine;\n\n    public MobileApp(CoffeeMachine machine) {\n        this.machine = Objects.requireNonNull(machine, \"machine\");\n    }\n\n    public String espresso() {\n        return machine.espresso();\n    }\n\n    public String latte() {\n        return machine.latte();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/Pump.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** The machine's pump: flushes the group head, or pulls a shot once the boiler is hot. */\npublic final class Pump {\n    private static final int SHOT_MILLILITERS = 30;\n\n    private final Boiler boiler;\n\n    public Pump(Boiler boiler) {\n        this.boiler = Objects.requireNonNull(boiler, \"boiler\");\n    }\n\n    public String flush() {\n        return \"group head flushed\";\n    }\n\n    public String pullShot() {\n        if (!boiler.isHot()) {\n            throw new IllegalStateException(\"heat the boiler before pulling a shot\");\n        }\n        return SHOT_MILLILITERS + \" ml shot\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/Till.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** The counter till. It asks the machine for drinks by name. */\npublic final class Till {\n    private final CoffeeMachine machine;\n\n    public Till(CoffeeMachine machine) {\n        this.machine = Objects.requireNonNull(machine, \"machine\");\n    }\n\n    public String espresso() {\n        return machine.espresso();\n    }\n\n    public String latte() {\n        return machine.latte();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-6-3-facade/before": {
+      "files": [
+        {
+          "path": "dailygrind/machine/Boiler.java",
+          "source": "package dailygrind.machine;\n\n/** The machine's boiler: heats water to brewing temperature before any shot. */\npublic final class Boiler {\n    private static final int BREWING_CELSIUS = 93;\n\n    private boolean hot;\n\n    public String heat() {\n        hot = true;\n        return \"water at \" + BREWING_CELSIUS + \" C\";\n    }\n\n    public boolean isHot() {\n        return hot;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/Grinder.java",
+          "source": "package dailygrind.machine;\n\n/** The machine's grinder: grinds beans for one shot and reports the dose. */\npublic final class Grinder {\n    public String grind(int grams) {\n        if (grams <= 0) {\n            throw new IllegalArgumentException(\"grams must be positive\");\n        }\n        return grams + \" g ground\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/MilkSteamer.java",
+          "source": "package dailygrind.machine;\n\n/** The machine's steam wand: steams milk for milk drinks. */\npublic final class MilkSteamer {\n    public String steam(int milliliters) {\n        if (milliliters <= 0) {\n            throw new IllegalArgumentException(\"milliliters must be positive\");\n        }\n        return milliliters + \" ml milk steamed\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/MobileApp.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** The mobile ordering app. It drives every part of the machine too, in its own copy of the steps. */\npublic final class MobileApp {\n    private static final int DOSE_GRAMS = 18;\n    private static final int LATTE_MILK_ML = 180;\n\n    private final Grinder grinder;\n    private final Boiler boiler;\n    private final Pump pump;\n    private final MilkSteamer steamer;\n\n    public MobileApp(Grinder grinder, Boiler boiler, Pump pump, MilkSteamer steamer) {\n        this.grinder = Objects.requireNonNull(grinder, \"grinder\");\n        this.boiler = Objects.requireNonNull(boiler, \"boiler\");\n        this.pump = Objects.requireNonNull(pump, \"pump\");\n        this.steamer = Objects.requireNonNull(steamer, \"steamer\");\n    }\n\n    public String espresso() {\n        return \"espresso: \" + grinder.grind(DOSE_GRAMS) + \", \" + boiler.heat() + \", \" + pump.pullShot();\n    }\n\n    public String latte() {\n        return \"latte: \" + grinder.grind(DOSE_GRAMS) + \", \" + boiler.heat() + \", \" + pump.pullShot()\n                + \", \" + steamer.steam(LATTE_MILK_ML);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/MobileAppTest.java",
+          "source": "package dailygrind.machine;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"MobileApp\")\nclass MobileAppTest {\n    private final Boiler boiler = new Boiler();\n    private final MobileApp app = new MobileApp(new Grinder(), boiler, new Pump(boiler), new MilkSteamer());\n\n    @Test\n    @DisplayName(\"an espresso grinds, heats and pulls a shot, in that order\")\n    void espresso() {\n        assertEquals(\"espresso: 18 g ground, water at 93 C, 30 ml shot\", app.espresso());\n    }\n\n    @Test\n    @DisplayName(\"a latte adds 180 ml of steamed milk\")\n    void latte() {\n        assertEquals(\"latte: 18 g ground, water at 93 C, 30 ml shot, 180 ml milk steamed\", app.latte());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/Pump.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** The machine's pump: flushes the group head, or pulls a shot once the boiler is hot. */\npublic final class Pump {\n    private static final int SHOT_MILLILITERS = 30;\n\n    private final Boiler boiler;\n\n    public Pump(Boiler boiler) {\n        this.boiler = Objects.requireNonNull(boiler, \"boiler\");\n    }\n\n    public String flush() {\n        return \"group head flushed\";\n    }\n\n    public String pullShot() {\n        if (!boiler.isHot()) {\n            throw new IllegalStateException(\"heat the boiler before pulling a shot\");\n        }\n        return SHOT_MILLILITERS + \" ml shot\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/Till.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** The counter till. It makes each drink by driving every part of the machine itself. */\npublic final class Till {\n    private static final int DOSE_GRAMS = 18;\n    private static final int LATTE_MILK_ML = 180;\n\n    private final Grinder grinder;\n    private final Boiler boiler;\n    private final Pump pump;\n    private final MilkSteamer steamer;\n\n    public Till(Grinder grinder, Boiler boiler, Pump pump, MilkSteamer steamer) {\n        this.grinder = Objects.requireNonNull(grinder, \"grinder\");\n        this.boiler = Objects.requireNonNull(boiler, \"boiler\");\n        this.pump = Objects.requireNonNull(pump, \"pump\");\n        this.steamer = Objects.requireNonNull(steamer, \"steamer\");\n    }\n\n    public String espresso() {\n        return \"espresso: \" + grinder.grind(DOSE_GRAMS) + \", \" + boiler.heat() + \", \" + pump.pullShot();\n    }\n\n    public String latte() {\n        return \"latte: \" + grinder.grind(DOSE_GRAMS) + \", \" + boiler.heat() + \", \" + pump.pullShot()\n                + \", \" + steamer.steam(LATTE_MILK_ML);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/TillTest.java",
+          "source": "package dailygrind.machine;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Till\")\nclass TillTest {\n    private final Boiler boiler = new Boiler();\n    private final Till till = new Till(new Grinder(), boiler, new Pump(boiler), new MilkSteamer());\n\n    @Test\n    @DisplayName(\"an espresso grinds, heats and pulls a shot, in that order\")\n    void espresso() {\n        assertEquals(\"espresso: 18 g ground, water at 93 C, 30 ml shot\", till.espresso());\n    }\n\n    @Test\n    @DisplayName(\"a latte adds 180 ml of steamed milk\")\n    void latte() {\n        assertEquals(\"latte: 18 g ground, water at 93 C, 30 ml shot, 180 ml milk steamed\", till.latte());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-6-3-facade/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/machine/Boiler.java",
+          "source": "package dailygrind.machine;\n\n/** The machine's boiler: heats water to brewing temperature before any shot. */\npublic final class Boiler {\n    private static final int BREWING_CELSIUS = 93;\n\n    private boolean hot;\n\n    public String heat() {\n        hot = true;\n        return \"water at \" + BREWING_CELSIUS + \" C\";\n    }\n\n    public boolean isHot() {\n        return hot;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/Grinder.java",
+          "source": "package dailygrind.machine;\n\n/** The machine's grinder: grinds beans for one shot and reports the dose. */\npublic final class Grinder {\n    public String grind(int grams) {\n        if (grams <= 0) {\n            throw new IllegalArgumentException(\"grams must be positive\");\n        }\n        return grams + \" g ground\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/MilkSteamer.java",
+          "source": "package dailygrind.machine;\n\n/** The machine's steam wand: steams milk for milk drinks. */\npublic final class MilkSteamer {\n    public String steam(int milliliters) {\n        if (milliliters <= 0) {\n            throw new IllegalArgumentException(\"milliliters must be positive\");\n        }\n        return milliliters + \" ml milk steamed\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/MobileApp.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** The mobile ordering app. It drives every part of the machine too, in its own copy of the steps. */\npublic final class MobileApp {\n    private static final int DOSE_GRAMS = 18;\n    private static final int LATTE_MILK_ML = 180;\n\n    private final Grinder grinder;\n    private final Boiler boiler;\n    private final Pump pump;\n    private final MilkSteamer steamer;\n\n    public MobileApp(Grinder grinder, Boiler boiler, Pump pump, MilkSteamer steamer) {\n        this.grinder = Objects.requireNonNull(grinder, \"grinder\");\n        this.boiler = Objects.requireNonNull(boiler, \"boiler\");\n        this.pump = Objects.requireNonNull(pump, \"pump\");\n        this.steamer = Objects.requireNonNull(steamer, \"steamer\");\n    }\n\n    public String espresso() {\n        return \"espresso: \" + grinder.grind(DOSE_GRAMS) + \", \" + boiler.heat() + \", \" + pump.flush()\n                + \", \" + pump.pullShot();\n    }\n\n    public String latte() {\n        return \"latte: \" + grinder.grind(DOSE_GRAMS) + \", \" + boiler.heat() + \", \" + pump.flush()\n                + \", \" + pump.pullShot() + \", \" + steamer.steam(LATTE_MILK_ML);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/MobileAppTest.java",
+          "source": "package dailygrind.machine;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"MobileApp\")\nclass MobileAppTest {\n    private final Boiler boiler = new Boiler();\n    private final MobileApp app = new MobileApp(new Grinder(), boiler, new Pump(boiler), new MilkSteamer());\n\n    @Test\n    @DisplayName(\"an espresso grinds, heats, flushes and pulls a shot, in that order\")\n    void espresso() {\n        assertEquals(\"espresso: 18 g ground, water at 93 C, group head flushed, 30 ml shot\", app.espresso());\n    }\n\n    @Test\n    @DisplayName(\"a latte adds 180 ml of steamed milk\")\n    void latte() {\n        assertEquals(\n                \"latte: 18 g ground, water at 93 C, group head flushed, 30 ml shot, 180 ml milk steamed\",\n                app.latte());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/Pump.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** The machine's pump: flushes the group head, or pulls a shot once the boiler is hot. */\npublic final class Pump {\n    private static final int SHOT_MILLILITERS = 30;\n\n    private final Boiler boiler;\n\n    public Pump(Boiler boiler) {\n        this.boiler = Objects.requireNonNull(boiler, \"boiler\");\n    }\n\n    public String flush() {\n        return \"group head flushed\";\n    }\n\n    public String pullShot() {\n        if (!boiler.isHot()) {\n            throw new IllegalStateException(\"heat the boiler before pulling a shot\");\n        }\n        return SHOT_MILLILITERS + \" ml shot\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/Till.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** The counter till. It makes each drink by driving every part of the machine itself. */\npublic final class Till {\n    private static final int DOSE_GRAMS = 18;\n    private static final int LATTE_MILK_ML = 180;\n\n    private final Grinder grinder;\n    private final Boiler boiler;\n    private final Pump pump;\n    private final MilkSteamer steamer;\n\n    public Till(Grinder grinder, Boiler boiler, Pump pump, MilkSteamer steamer) {\n        this.grinder = Objects.requireNonNull(grinder, \"grinder\");\n        this.boiler = Objects.requireNonNull(boiler, \"boiler\");\n        this.pump = Objects.requireNonNull(pump, \"pump\");\n        this.steamer = Objects.requireNonNull(steamer, \"steamer\");\n    }\n\n    public String espresso() {\n        return \"espresso: \" + grinder.grind(DOSE_GRAMS) + \", \" + boiler.heat() + \", \" + pump.flush()\n                + \", \" + pump.pullShot();\n    }\n\n    public String latte() {\n        return \"latte: \" + grinder.grind(DOSE_GRAMS) + \", \" + boiler.heat() + \", \" + pump.flush()\n                + \", \" + pump.pullShot() + \", \" + steamer.steam(LATTE_MILK_ML);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/TillTest.java",
+          "source": "package dailygrind.machine;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Till\")\nclass TillTest {\n    private final Boiler boiler = new Boiler();\n    private final Till till = new Till(new Grinder(), boiler, new Pump(boiler), new MilkSteamer());\n\n    @Test\n    @DisplayName(\"an espresso grinds, heats, flushes and pulls a shot, in that order\")\n    void espresso() {\n        assertEquals(\"espresso: 18 g ground, water at 93 C, group head flushed, 30 ml shot\", till.espresso());\n    }\n\n    @Test\n    @DisplayName(\"a latte adds 180 ml of steamed milk\")\n    void latte() {\n        assertEquals(\n                \"latte: 18 g ground, water at 93 C, group head flushed, 30 ml shot, 180 ml milk steamed\",\n                till.latte());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-6-3-facade/example": {
+      "files": [
+        {
+          "path": "dailygrind/machine/Boiler.java",
+          "source": "package dailygrind.machine;\n\n/** The machine's boiler: heats water to brewing temperature before any shot. */\npublic final class Boiler {\n    private static final int BREWING_CELSIUS = 93;\n\n    private boolean hot;\n\n    public String heat() {\n        hot = true;\n        return \"water at \" + BREWING_CELSIUS + \" C\";\n    }\n\n    public boolean isHot() {\n        return hot;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/CoffeeMachine.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** The machine's front panel: one call per drink runs the grinder, boiler, pump and steamer in order. */\npublic final class CoffeeMachine {\n    private static final int DOSE_GRAMS = 18;\n    private static final int LATTE_MILK_ML = 180;\n\n    private final Grinder grinder;\n    private final Boiler boiler;\n    private final Pump pump;\n    private final MilkSteamer steamer;\n\n    public CoffeeMachine(Grinder grinder, Boiler boiler, Pump pump, MilkSteamer steamer) {\n        this.grinder = Objects.requireNonNull(grinder, \"grinder\");\n        this.boiler = Objects.requireNonNull(boiler, \"boiler\");\n        this.pump = Objects.requireNonNull(pump, \"pump\");\n        this.steamer = Objects.requireNonNull(steamer, \"steamer\");\n    }\n\n    public String espresso() {\n        return \"espresso: \" + pullShot();\n    }\n\n    public String latte() {\n        return \"latte: \" + pullShot() + \", \" + steamer.steam(LATTE_MILK_ML);\n    }\n\n    private String pullShot() {\n        return grinder.grind(DOSE_GRAMS) + \", \" + boiler.heat() + \", \" + pump.pullShot();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/Grinder.java",
+          "source": "package dailygrind.machine;\n\n/** The machine's grinder: grinds beans for one shot and reports the dose. */\npublic final class Grinder {\n    public String grind(int grams) {\n        if (grams <= 0) {\n            throw new IllegalArgumentException(\"grams must be positive\");\n        }\n        return grams + \" g ground\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/Main.java",
+          "source": "package dailygrind.machine;\n\n/** Wires the parts once; after that, anyone can ask the machine for a drink by name. */\npublic class Main {\n    public static void main(String[] args) {\n        Boiler boiler = new Boiler();\n        CoffeeMachine machine = new CoffeeMachine(new Grinder(), boiler, new Pump(boiler), new MilkSteamer());\n\n        System.out.println(machine.latte());\n        System.out.println(machine.espresso());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/MilkSteamer.java",
+          "source": "package dailygrind.machine;\n\n/** The machine's steam wand: steams milk for milk drinks. */\npublic final class MilkSteamer {\n    public String steam(int milliliters) {\n        if (milliliters <= 0) {\n            throw new IllegalArgumentException(\"milliliters must be positive\");\n        }\n        return milliliters + \" ml milk steamed\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/Pump.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** The machine's pump: flushes the group head, or pulls a shot once the boiler is hot. */\npublic final class Pump {\n    private static final int SHOT_MILLILITERS = 30;\n\n    private final Boiler boiler;\n\n    public Pump(Boiler boiler) {\n        this.boiler = Objects.requireNonNull(boiler, \"boiler\");\n    }\n\n    public String flush() {\n        return \"group head flushed\";\n    }\n\n    public String pullShot() {\n        if (!boiler.isHot()) {\n            throw new IllegalStateException(\"heat the boiler before pulling a shot\");\n        }\n        return SHOT_MILLILITERS + \" ml shot\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.machine.Main",
+      "stdout": "latte: 18 g ground, water at 93 C, 30 ml shot, 180 ml milk steamed\nespresso: 18 g ground, water at 93 C, 30 ml shot\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-6-3-facade/pain": {
+      "files": [
+        {
+          "path": "dailygrind/machine/Boiler.java",
+          "source": "package dailygrind.machine;\n\n/** The machine's boiler: heats water to brewing temperature before any shot. */\npublic final class Boiler {\n    private static final int BREWING_CELSIUS = 93;\n\n    private boolean hot;\n\n    public String heat() {\n        hot = true;\n        return \"water at \" + BREWING_CELSIUS + \" C\";\n    }\n\n    public boolean isHot() {\n        return hot;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/Grinder.java",
+          "source": "package dailygrind.machine;\n\n/** The machine's grinder: grinds beans for one shot and reports the dose. */\npublic final class Grinder {\n    public String grind(int grams) {\n        if (grams <= 0) {\n            throw new IllegalArgumentException(\"grams must be positive\");\n        }\n        return grams + \" g ground\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/Main.java",
+          "source": "package dailygrind.machine;\n\n/** Both screens make a latte by driving the machine's parts themselves. */\npublic class Main {\n    public static void main(String[] args) {\n        Grinder grinder = new Grinder();\n        Boiler boiler = new Boiler();\n        Pump pump = new Pump(boiler);\n        MilkSteamer steamer = new MilkSteamer();\n\n        Till till = new Till(grinder, boiler, pump, steamer);\n        MobileApp app = new MobileApp(grinder, boiler, pump, steamer);\n        System.out.println(\"till: \" + till.latte());\n        System.out.println(\"app:  \" + app.latte());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/MilkSteamer.java",
+          "source": "package dailygrind.machine;\n\n/** The machine's steam wand: steams milk for milk drinks. */\npublic final class MilkSteamer {\n    public String steam(int milliliters) {\n        if (milliliters <= 0) {\n            throw new IllegalArgumentException(\"milliliters must be positive\");\n        }\n        return milliliters + \" ml milk steamed\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/MobileApp.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** The mobile ordering app. It drives every part of the machine too, in its own copy of the steps. */\npublic final class MobileApp {\n    private static final int DOSE_GRAMS = 18;\n    private static final int LATTE_MILK_ML = 150;\n\n    private final Grinder grinder;\n    private final Boiler boiler;\n    private final Pump pump;\n    private final MilkSteamer steamer;\n\n    public MobileApp(Grinder grinder, Boiler boiler, Pump pump, MilkSteamer steamer) {\n        this.grinder = Objects.requireNonNull(grinder, \"grinder\");\n        this.boiler = Objects.requireNonNull(boiler, \"boiler\");\n        this.pump = Objects.requireNonNull(pump, \"pump\");\n        this.steamer = Objects.requireNonNull(steamer, \"steamer\");\n    }\n\n    public String espresso() {\n        return \"espresso: \" + grinder.grind(DOSE_GRAMS) + \", \" + boiler.heat() + \", \" + pump.pullShot();\n    }\n\n    public String latte() {\n        return \"latte: \" + grinder.grind(DOSE_GRAMS) + \", \" + boiler.heat() + \", \" + pump.pullShot()\n                + \", \" + steamer.steam(LATTE_MILK_ML);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/Pump.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** The machine's pump: flushes the group head, or pulls a shot once the boiler is hot. */\npublic final class Pump {\n    private static final int SHOT_MILLILITERS = 30;\n\n    private final Boiler boiler;\n\n    public Pump(Boiler boiler) {\n        this.boiler = Objects.requireNonNull(boiler, \"boiler\");\n    }\n\n    public String flush() {\n        return \"group head flushed\";\n    }\n\n    public String pullShot() {\n        if (!boiler.isHot()) {\n            throw new IllegalStateException(\"heat the boiler before pulling a shot\");\n        }\n        return SHOT_MILLILITERS + \" ml shot\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/Till.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** The counter till. It makes each drink by driving every part of the machine itself. */\npublic final class Till {\n    private static final int DOSE_GRAMS = 18;\n    private static final int LATTE_MILK_ML = 180;\n\n    private final Grinder grinder;\n    private final Boiler boiler;\n    private final Pump pump;\n    private final MilkSteamer steamer;\n\n    public Till(Grinder grinder, Boiler boiler, Pump pump, MilkSteamer steamer) {\n        this.grinder = Objects.requireNonNull(grinder, \"grinder\");\n        this.boiler = Objects.requireNonNull(boiler, \"boiler\");\n        this.pump = Objects.requireNonNull(pump, \"pump\");\n        this.steamer = Objects.requireNonNull(steamer, \"steamer\");\n    }\n\n    public String espresso() {\n        return \"espresso: \" + grinder.grind(DOSE_GRAMS) + \", \" + boiler.heat() + \", \" + pump.pullShot();\n    }\n\n    public String latte() {\n        return \"latte: \" + grinder.grind(DOSE_GRAMS) + \", \" + boiler.heat() + \", \" + pump.pullShot()\n                + \", \" + steamer.steam(LATTE_MILK_ML);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.machine.Main",
+      "stdout": "till: latte: 18 g ground, water at 93 C, 30 ml shot, 180 ml milk steamed\napp:  latte: 18 g ground, water at 93 C, 30 ml shot, 150 ml milk steamed\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-6-3-facade/quiz-spot": {
+      "files": [
+        {
+          "path": "dailygrind/machine/Boiler.java",
+          "source": "package dailygrind.machine;\n\n/** The machine's boiler: heats water to brewing temperature before any shot. */\npublic final class Boiler {\n    private static final int BREWING_CELSIUS = 93;\n\n    private boolean hot;\n\n    public String heat() {\n        hot = true;\n        return \"water at \" + BREWING_CELSIUS + \" C\";\n    }\n\n    public boolean isHot() {\n        return hot;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/CoffeeMachine.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** The machine's front panel, after a few busy weeks of additions. */\npublic final class CoffeeMachine {\n    private static final int DOSE_GRAMS = 18;\n\n    private final Grinder grinder;\n    private final Boiler boiler;\n    private final Pump pump;\n    private final MilkSteamer steamer;\n\n    public CoffeeMachine(Grinder grinder, Boiler boiler, Pump pump, MilkSteamer steamer) {\n        this.grinder = Objects.requireNonNull(grinder, \"grinder\");\n        this.boiler = Objects.requireNonNull(boiler, \"boiler\");\n        this.pump = Objects.requireNonNull(pump, \"pump\");\n        this.steamer = Objects.requireNonNull(steamer, \"steamer\");\n    }\n\n    public String espresso() {\n        return \"espresso: \" + pullShot();\n    }\n\n    public String latte(int doseGrams, int milkMilliliters) {\n        return \"latte: \" + grinder.grind(doseGrams) + \", \" + boiler.heat() + \", \" + pump.pullShot()\n                + \", \" + steamer.steam(milkMilliliters);\n    }\n\n    public Boiler boiler() {\n        return boiler;\n    }\n\n    public long priceCents(String drink) {\n        return drink.equals(\"latte\") ? 450 : 300;\n    }\n\n    private String pullShot() {\n        return grinder.grind(DOSE_GRAMS) + \", \" + boiler.heat() + \", \" + pump.pullShot();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/Grinder.java",
+          "source": "package dailygrind.machine;\n\n/** The machine's grinder: grinds beans for one shot and reports the dose. */\npublic final class Grinder {\n    public String grind(int grams) {\n        if (grams <= 0) {\n            throw new IllegalArgumentException(\"grams must be positive\");\n        }\n        return grams + \" g ground\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/MilkSteamer.java",
+          "source": "package dailygrind.machine;\n\n/** The machine's steam wand: steams milk for milk drinks. */\npublic final class MilkSteamer {\n    public String steam(int milliliters) {\n        if (milliliters <= 0) {\n            throw new IllegalArgumentException(\"milliliters must be positive\");\n        }\n        return milliliters + \" ml milk steamed\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/Pump.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** The machine's pump: flushes the group head, or pulls a shot once the boiler is hot. */\npublic final class Pump {\n    private static final int SHOT_MILLILITERS = 30;\n\n    private final Boiler boiler;\n\n    public Pump(Boiler boiler) {\n        this.boiler = Objects.requireNonNull(boiler, \"boiler\");\n    }\n\n    public String flush() {\n        return \"group head flushed\";\n    }\n\n    public String pullShot() {\n        if (!boiler.isHot()) {\n            throw new IllegalStateException(\"heat the boiler before pulling a shot\");\n        }\n        return SHOT_MILLILITERS + \" ml shot\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

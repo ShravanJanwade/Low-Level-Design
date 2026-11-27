@@ -1,0 +1,43 @@
+package dailygrind.catering;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+@DisplayName("Catering orders")
+class CateringOrderTest {
+    private static CateringOrder teamBreakfast() {
+        return new CateringOrder(
+                "Team breakfast",
+                10,
+                List.of(new CateringLine("croissants", 10), new CateringLine("coffees", 10)));
+    }
+
+    @Test
+    @DisplayName("a summary lists the title, the headcount and every line")
+    void summary() {
+        assertEquals("Team breakfast for 10: 10 croissants, 10 coffees", teamBreakfast().summary());
+    }
+
+    @Test
+    @DisplayName("a package copy starts with the package's lines")
+    void packageCopy() {
+        CateringPackages packages = new CateringPackages();
+        packages.add(teamBreakfast());
+
+        assertEquals(teamBreakfast().summary(), packages.copyOf("Team breakfast").summary());
+    }
+
+    @Test
+    @DisplayName("next week's standing order can change without touching last week's")
+    void standingOrderIsSeparate() {
+        CateringOrder lastWeek = teamBreakfast();
+
+        CateringOrder nextWeek = new StandingOrders().repeat(lastWeek);
+        nextWeek.line("coffees").setQuantity(12);
+
+        assertEquals(10, lastWeek.line("coffees").quantity());
+    }
+}

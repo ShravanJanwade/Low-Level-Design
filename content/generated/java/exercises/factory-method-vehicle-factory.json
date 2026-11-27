@@ -1,0 +1,115 @@
+{
+  "exercises": {
+    "factory-method-vehicle-factory": {
+      "meta": {
+        "mainClass": "dailygrind.parking.Main"
+      },
+      "starter": [
+        {
+          "path": "dailygrind/parking/Car.java",
+          "source": "package dailygrind.parking;\n\n/** A car needs a medium spot. */\npublic record Car(String plate) implements Vehicle {\n    @Override\n    public SpotSize spotSize() {\n        return SpotSize.MEDIUM;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/parking/EntryGate.java",
+          "source": "package dailygrind.parking;\n\nimport java.util.Objects;\n\n/** Lets vehicles into the lot as they arrive. */\npublic final class EntryGate {\n    private final ParkingLot lot;\n\n    public EntryGate(ParkingLot lot) {\n        this.lot = Objects.requireNonNull(lot, \"lot\");\n    }\n\n    public String admit(String type, String plate) {\n        Vehicle vehicle = switch (type) {\n            case \"MOTORCYCLE\" -> new Motorcycle(plate);\n            case \"CAR\" -> new Car(plate);\n            case \"VAN\" -> new Van(plate);\n            default -> throw new IllegalArgumentException(\"Unknown vehicle type: \" + type);\n        };\n        return lot.park(vehicle);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/parking/Main.java",
+          "source": "package dailygrind.parking;\n\n/** A morning at the drive-through lot: two arrivals and a phone reservation. */\npublic class Main {\n    public static void main(String[] args) {\n        EntryGate gate = new EntryGate(new ParkingLot(2, 4, 1));\n        System.out.println(gate.admit(\"CAR\", \"DG-101\"));\n        System.out.println(gate.admit(\"VAN\", \"DG-202\"));\n        System.out.println(new ReservationDesk().reserve(\"MOTORCYCLE\", \"DG-303\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/parking/Motorcycle.java",
+          "source": "package dailygrind.parking;\n\n/** A motorcycle fits a small spot. */\npublic record Motorcycle(String plate) implements Vehicle {\n    @Override\n    public SpotSize spotSize() {\n        return SpotSize.SMALL;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/parking/ParkingLot.java",
+          "source": "package dailygrind.parking;\n\nimport java.util.EnumMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Counts the free spots of each size and parks vehicles in them. */\npublic final class ParkingLot {\n    private final Map<SpotSize, Integer> free = new EnumMap<>(SpotSize.class);\n\n    public ParkingLot(int small, int medium, int large) {\n        free.put(SpotSize.SMALL, small);\n        free.put(SpotSize.MEDIUM, medium);\n        free.put(SpotSize.LARGE, large);\n    }\n\n    public String park(Vehicle vehicle) {\n        Objects.requireNonNull(vehicle, \"vehicle\");\n        SpotSize size = vehicle.spotSize();\n        int left = free.get(size);\n        if (left == 0) {\n            throw new IllegalStateException(\"No \" + size + \" spot is free\");\n        }\n        free.put(size, left - 1);\n        return vehicle.plate() + \" parked in a \" + size + \" spot\";\n    }\n\n    public int freeSpots(SpotSize size) {\n        return free.get(size);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/parking/ReservationDesk.java",
+          "source": "package dailygrind.parking;\n\n/** Takes phone reservations and says which size of spot each vehicle will need. */\npublic final class ReservationDesk {\n    public String reserve(String type, String plate) {\n        Vehicle vehicle;\n        if (type.equals(\"MOTORCYCLE\")) {\n            vehicle = new Motorcycle(plate);\n        } else if (type.equals(\"CAR\")) {\n            vehicle = new Car(plate);\n        } else if (type.equals(\"VAN\")) {\n            vehicle = new Van(plate);\n        } else {\n            throw new IllegalArgumentException(\"Unknown vehicle type: \" + type);\n        }\n        return \"Reserved a \" + vehicle.spotSize() + \" spot for \" + vehicle.plate();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/parking/SpotSize.java",
+          "source": "package dailygrind.parking;\n\n/** The sizes of spot in the lot. */\npublic enum SpotSize {\n    SMALL,\n    MEDIUM,\n    LARGE\n}\n"
+        },
+        {
+          "path": "dailygrind/parking/Van.java",
+          "source": "package dailygrind.parking;\n\n/** A delivery van needs a large spot. */\npublic record Van(String plate) implements Vehicle {\n    @Override\n    public SpotSize spotSize() {\n        return SpotSize.LARGE;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/parking/Vehicle.java",
+          "source": "package dailygrind.parking;\n\n/** Anything that can park: it has a plate and needs a spot of one size. */\npublic interface Vehicle {\n    String plate();\n\n    SpotSize spotSize();\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/parking/Car.java",
+          "source": "package dailygrind.parking;\n\n/** A car needs a medium spot. */\npublic record Car(String plate) implements Vehicle {\n    @Override\n    public SpotSize spotSize() {\n        return SpotSize.MEDIUM;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/parking/EntryGate.java",
+          "source": "package dailygrind.parking;\n\nimport java.util.Objects;\n\n/** Lets vehicles into the lot as they arrive. */\npublic final class EntryGate {\n    private final ParkingLot lot;\n\n    public EntryGate(ParkingLot lot) {\n        this.lot = Objects.requireNonNull(lot, \"lot\");\n    }\n\n    public String admit(String type, String plate) {\n        return lot.park(VehicleFactory.create(type, plate));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/parking/Main.java",
+          "source": "package dailygrind.parking;\n\n/** A morning at the drive-through lot: two arrivals and a phone reservation. */\npublic class Main {\n    public static void main(String[] args) {\n        EntryGate gate = new EntryGate(new ParkingLot(2, 4, 1));\n        System.out.println(gate.admit(\"CAR\", \"DG-101\"));\n        System.out.println(gate.admit(\"VAN\", \"DG-202\"));\n        System.out.println(new ReservationDesk().reserve(\"MOTORCYCLE\", \"DG-303\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/parking/Motorcycle.java",
+          "source": "package dailygrind.parking;\n\n/** A motorcycle fits a small spot. */\npublic record Motorcycle(String plate) implements Vehicle {\n    @Override\n    public SpotSize spotSize() {\n        return SpotSize.SMALL;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/parking/ParkingLot.java",
+          "source": "package dailygrind.parking;\n\nimport java.util.EnumMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Counts the free spots of each size and parks vehicles in them. */\npublic final class ParkingLot {\n    private final Map<SpotSize, Integer> free = new EnumMap<>(SpotSize.class);\n\n    public ParkingLot(int small, int medium, int large) {\n        free.put(SpotSize.SMALL, small);\n        free.put(SpotSize.MEDIUM, medium);\n        free.put(SpotSize.LARGE, large);\n    }\n\n    public String park(Vehicle vehicle) {\n        Objects.requireNonNull(vehicle, \"vehicle\");\n        SpotSize size = vehicle.spotSize();\n        int left = free.get(size);\n        if (left == 0) {\n            throw new IllegalStateException(\"No \" + size + \" spot is free\");\n        }\n        free.put(size, left - 1);\n        return vehicle.plate() + \" parked in a \" + size + \" spot\";\n    }\n\n    public int freeSpots(SpotSize size) {\n        return free.get(size);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/parking/ReservationDesk.java",
+          "source": "package dailygrind.parking;\n\n/** Takes phone reservations and says which size of spot each vehicle will need. */\npublic final class ReservationDesk {\n    public String reserve(String type, String plate) {\n        Vehicle vehicle = VehicleFactory.create(type, plate);\n        return \"Reserved a \" + vehicle.spotSize() + \" spot for \" + vehicle.plate();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/parking/SpotSize.java",
+          "source": "package dailygrind.parking;\n\n/** The sizes of spot in the lot. */\npublic enum SpotSize {\n    SMALL,\n    MEDIUM,\n    LARGE\n}\n"
+        },
+        {
+          "path": "dailygrind/parking/Van.java",
+          "source": "package dailygrind.parking;\n\n/** A delivery van needs a large spot. */\npublic record Van(String plate) implements Vehicle {\n    @Override\n    public SpotSize spotSize() {\n        return SpotSize.LARGE;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/parking/Vehicle.java",
+          "source": "package dailygrind.parking;\n\n/** Anything that can park: it has a plate and needs a spot of one size. */\npublic interface Vehicle {\n    String plate();\n\n    SpotSize spotSize();\n}\n"
+        },
+        {
+          "path": "dailygrind/parking/VehicleFactory.java",
+          "source": "package dailygrind.parking;\n\nimport java.util.Locale;\nimport java.util.Objects;\n\n/** The one place that turns a vehicle type and a plate into a Vehicle. */\npublic final class VehicleFactory {\n    private VehicleFactory() {}\n\n    public static Vehicle create(String type, String plate) {\n        Objects.requireNonNull(type, \"type\");\n        Objects.requireNonNull(plate, \"plate\");\n        if (plate.isBlank()) {\n            throw new IllegalArgumentException(\"A plate cannot be blank\");\n        }\n        return switch (type.toUpperCase(Locale.ROOT)) {\n            case \"MOTORCYCLE\" -> new Motorcycle(plate);\n            case \"CAR\" -> new Car(plate);\n            case \"VAN\" -> new Van(plate);\n            default -> throw new IllegalArgumentException(\"Unknown vehicle type: \" + type);\n        };\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/parking/VehicleFactoryTest.java",
+          "source": "package dailygrind.parking;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertInstanceOf;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport java.lang.reflect.InvocationTargetException;\nimport java.lang.reflect.Method;\nimport java.lang.reflect.Modifier;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"VehicleFactory\")\nclass VehicleFactoryTest {\n    @Test\n    @DisplayName(\"makes a Car, which needs a medium spot, from the type CAR\")\n    void makesCar() {\n        Vehicle vehicle = create(\"CAR\", \"DG-101\");\n        assertInstanceOf(Car.class, vehicle);\n        assertEquals(SpotSize.MEDIUM, vehicle.spotSize());\n    }\n\n    @Test\n    @DisplayName(\"makes a Motorcycle from the type MOTORCYCLE\")\n    void makesMotorcycle() {\n        assertInstanceOf(Motorcycle.class, create(\"MOTORCYCLE\", \"DG-303\"));\n    }\n\n    @Test\n    @DisplayName(\"accepts a type written in lower case\")\n    void acceptsLowerCase() {\n        assertInstanceOf(Car.class, create(\"car\", \"DG-104\"));\n    }\n\n    @Test\n    @DisplayName(\"rejects a vehicle type it does not know\")\n    void rejectsUnknownType() {\n        assertThrows(IllegalArgumentException.class, () -> create(\"BUS\", \"DG-999\"));\n    }\n\n    @Test\n    @DisplayName(\"lets the entry gate park a van in a large spot\")\n    void gateParksVan() {\n        EntryGate gate = new EntryGate(new ParkingLot(1, 1, 1));\n        assertEquals(\"DG-202 parked in a LARGE spot\", gate.admit(\"VAN\", \"DG-202\"));\n    }\n\n    /** Calls your VehicleFactory.create by name, so these tests compile before the class exists. */\n    private static Vehicle create(String type, String plate) {\n        Method create = createMethod();\n        try {\n            Object vehicle = create.invoke(null, type, plate);\n            if (vehicle instanceof Vehicle made) {\n                return made;\n            }\n            return fail(\"VehicleFactory.create must return a Vehicle\");\n        } catch (InvocationTargetException e) {\n            if (e.getCause() instanceof RuntimeException problem) {\n                throw problem;\n            }\n            throw new AssertionError(e.getCause());\n        } catch (IllegalAccessException e) {\n            return fail(\"Make VehicleFactory.create public\");\n        }\n    }\n\n    private static Method createMethod() {\n        try {\n            Method create = Class.forName(\"dailygrind.parking.VehicleFactory\").getMethod(\"create\", String.class, String.class);\n            if (!Modifier.isStatic(create.getModifiers())) {\n                return fail(\"Make VehicleFactory.create static, so callers need no factory object\");\n            }\n            return create;\n        } catch (ClassNotFoundException e) {\n            return fail(\"Create a class named VehicleFactory in the dailygrind.parking package\");\n        } catch (NoSuchMethodException e) {\n            return fail(\"Give VehicleFactory a public static method create(String type, String plate)\");\n        }\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/parking/VehicleFactoryHiddenTest.java",
+          "source": "package dailygrind.parking;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertInstanceOf;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport java.lang.reflect.InvocationTargetException;\nimport java.lang.reflect.Method;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"VehicleFactory, more cases\")\nclass VehicleFactoryHiddenTest {\n    @Test\n    @DisplayName(\"makes a Van, which needs a large spot, from the type VAN\")\n    void makesVan() {\n        Vehicle vehicle = create(\"VAN\", \"DG-202\");\n        assertInstanceOf(Van.class, vehicle);\n        assertEquals(SpotSize.LARGE, vehicle.spotSize());\n    }\n\n    @Test\n    @DisplayName(\"keeps the plate it was given\")\n    void keepsPlate() {\n        assertEquals(\"DG-555\", create(\"Motorcycle\", \"DG-555\").plate());\n    }\n\n    @Test\n    @DisplayName(\"rejects a blank plate\")\n    void rejectsBlankPlate() {\n        assertThrows(IllegalArgumentException.class, () -> create(\"CAR\", \"  \"));\n    }\n\n    @Test\n    @DisplayName(\"names the unknown type in its error message\")\n    void namesUnknownType() {\n        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> create(\"BUS\", \"DG-999\"));\n        assertTrue(error.getMessage().contains(\"BUS\"), \"Say which type was unknown, for example: Unknown vehicle type: BUS\");\n    }\n\n    @Test\n    @DisplayName(\"lets the reservation desk take a type in lower case too\")\n    void deskAcceptsLowerCase() {\n        assertEquals(\"Reserved a LARGE spot for DG-202\", new ReservationDesk().reserve(\"van\", \"DG-202\"));\n    }\n\n    @Test\n    @DisplayName(\"stops a blank plate at the entry gate without using up a spot\")\n    void gateRejectsBlankPlate() {\n        ParkingLot lot = new ParkingLot(1, 1, 1);\n        EntryGate gate = new EntryGate(lot);\n        assertThrows(IllegalArgumentException.class, () -> gate.admit(\"CAR\", \" \"));\n        assertEquals(1, lot.freeSpots(SpotSize.MEDIUM));\n    }\n\n    /** Calls your VehicleFactory.create by name, so these tests compile before the class exists. */\n    private static Vehicle create(String type, String plate) {\n        try {\n            Method create = Class.forName(\"dailygrind.parking.VehicleFactory\").getMethod(\"create\", String.class, String.class);\n            Object vehicle = create.invoke(null, type, plate);\n            if (vehicle instanceof Vehicle made) {\n                return made;\n            }\n            return fail(\"VehicleFactory.create must return a Vehicle\");\n        } catch (InvocationTargetException e) {\n            if (e.getCause() instanceof RuntimeException problem) {\n                throw problem;\n            }\n            throw new AssertionError(e.getCause());\n        } catch (ClassNotFoundException e) {\n            return fail(\"Create a class named VehicleFactory in the dailygrind.parking package\");\n        } catch (ReflectiveOperationException | NullPointerException e) {\n            return fail(\"Give VehicleFactory a public static method create(String type, String plate)\");\n        }\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/parking/VehicleFactoryDesignTest.java",
+          "source": "package dailygrind.parking;\n\nimport static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport java.lang.reflect.Constructor;\nimport java.lang.reflect.Method;\nimport java.lang.reflect.Modifier;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass VehicleFactoryDesignTest {\n    @Test\n    @DisplayName(\"VehicleFactory.create is public and static, and returns a Vehicle\")\n    void createIsAStaticFactoryMethod() {\n        try {\n            Method create = factoryClass().getMethod(\"create\", String.class, String.class);\n            assertTrue(Modifier.isStatic(create.getModifiers()), \"Make create static, so callers need no factory object\");\n            assertEquals(Vehicle.class, create.getReturnType(), \"Return the Vehicle interface, so callers never see the concrete class\");\n        } catch (NoSuchMethodException e) {\n            fail(\"Give VehicleFactory a public static method create(String type, String plate)\");\n        }\n    }\n\n    @Test\n    @DisplayName(\"VehicleFactory cannot be instantiated: every constructor is private\")\n    void cannotBeInstantiated() {\n        for (Constructor<?> constructor : factoryClass().getDeclaredConstructors()) {\n            assertTrue(\n                    Modifier.isPrivate(constructor.getModifiers()),\n                    \"Add private VehicleFactory() {}: nobody needs a VehicleFactory object, only its static method\");\n        }\n    }\n\n    @Test\n    @DisplayName(\"EntryGate and ReservationDesk depend on Vehicle, not on Motorcycle, Car or Van\")\n    void clientsDependOnTheInterface() {\n        JavaClasses classes = new ClassFileImporter().importPackagesOf(EntryGate.class);\n        noClasses()\n                .that().haveSimpleName(\"EntryGate\")\n                .or().haveSimpleName(\"ReservationDesk\")\n                .should().dependOnClassesThat().implement(Vehicle.class)\n                .because(\"only VehicleFactory should know which class each vehicle type becomes\")\n                .check(classes);\n    }\n\n    private static Class<?> factoryClass() {\n        try {\n            return Class.forName(\"dailygrind.parking.VehicleFactory\");\n        } catch (ClassNotFoundException e) {\n            return fail(\"Create a class named VehicleFactory in the dailygrind.parking package\");\n        }\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.parking.Main",
+      "solutionStdout": "DG-101 parked in a MEDIUM spot\nDG-202 parked in a LARGE spot\nReserved a SMALL spot for DG-303\n",
+      "verified": true,
+      "starterFailures": 13,
+      "solutionTests": {
+        "total": 14,
+        "passed": 14
+      }
+    }
+  }
+}

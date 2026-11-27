@@ -1,0 +1,55 @@
+{
+  "exercises": {
+    "java-workspace-first-test": {
+      "meta": {
+        "mainClass": "dailygrind.welcome.Main"
+      },
+      "starter": [
+        {
+          "path": "dailygrind/welcome/Greeting.java",
+          "source": "package dailygrind.welcome;\n\nimport java.time.LocalTime;\n\n/** Builds the line the barista's screen shows when a regular walks in. */\npublic class Greeting {\n    private static final LocalTime NOON = LocalTime.of(11, 0);\n\n    public String forCustomer(String name, LocalTime time) {\n        String partOfDay = time.isBefore(NOON) ? \"Good morning\" : \"Good afternoon\";\n        return partOfDay + \", \" + name + \".\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/welcome/Main.java",
+          "source": "package dailygrind.welcome;\n\nimport java.time.LocalTime;\n\n/** Prints what the welcome screen shows at three times of day. */\npublic class Main {\n    public static void main(String[] args) {\n        Greeting greeting = new Greeting();\n        System.out.println(\"08:00 \" + greeting.forCustomer(\"Ana\", LocalTime.of(8, 0)));\n        System.out.println(\"11:30 \" + greeting.forCustomer(\"Ana\", LocalTime.of(11, 30)));\n        System.out.println(\"15:00 \" + greeting.forCustomer(\"Ana\", LocalTime.of(15, 0)));\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/welcome/Greeting.java",
+          "source": "package dailygrind.welcome;\n\nimport java.time.LocalTime;\n\n/** Builds the line the barista's screen shows when a regular walks in. */\npublic class Greeting {\n    public String forCustomer(String name, LocalTime time) {\n        String partOfDay = time.isBefore(LocalTime.NOON) ? \"Good morning\" : \"Good afternoon\";\n        return partOfDay + \", \" + name + \".\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/welcome/Main.java",
+          "source": "package dailygrind.welcome;\n\nimport java.time.LocalTime;\n\n/** Prints what the welcome screen shows at three times of day. */\npublic class Main {\n    public static void main(String[] args) {\n        Greeting greeting = new Greeting();\n        System.out.println(\"08:00 \" + greeting.forCustomer(\"Ana\", LocalTime.of(8, 0)));\n        System.out.println(\"11:30 \" + greeting.forCustomer(\"Ana\", LocalTime.of(11, 30)));\n        System.out.println(\"15:00 \" + greeting.forCustomer(\"Ana\", LocalTime.of(15, 0)));\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/welcome/GreetingTest.java",
+          "source": "package dailygrind.welcome;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.time.LocalTime;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Greeting\")\nclass GreetingTest {\n    private final Greeting greeting = new Greeting();\n\n    @Test\n    @DisplayName(\"says good morning at 8:00\")\n    void morningAtEight() {\n        String text = greeting.forCustomer(\"Ana\", LocalTime.of(8, 0));\n\n        assertEquals(\"Good morning, Ana.\", text);\n    }\n\n    @Test\n    @DisplayName(\"says good morning at 11:30\")\n    void morningAtHalfPastEleven() {\n        String text = greeting.forCustomer(\"Ana\", LocalTime.of(11, 30));\n\n        assertEquals(\"Good morning, Ana.\", text);\n    }\n\n    @Test\n    @DisplayName(\"says good afternoon at 15:00\")\n    void afternoonAtThree() {\n        String text = greeting.forCustomer(\"Ana\", LocalTime.of(15, 0));\n\n        assertEquals(\"Good afternoon, Ana.\", text);\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/welcome/GreetingHiddenTest.java",
+          "source": "package dailygrind.welcome;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.time.LocalTime;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Greeting, hidden cases\")\nclass GreetingHiddenTest {\n    private final Greeting greeting = new Greeting();\n\n    @Test\n    @DisplayName(\"says good morning one minute before noon\")\n    void morningAtElevenFiftyNine() {\n        assertEquals(\"Good morning, Ana.\", greeting.forCustomer(\"Ana\", LocalTime.of(11, 59)));\n    }\n\n    @Test\n    @DisplayName(\"says good afternoon at exactly noon\")\n    void afternoonAtNoon() {\n        assertEquals(\"Good afternoon, Ana.\", greeting.forCustomer(\"Ana\", LocalTime.of(12, 0)));\n    }\n\n    @Test\n    @DisplayName(\"says good morning just after midnight\")\n    void morningAfterMidnight() {\n        assertEquals(\"Good morning, Ana.\", greeting.forCustomer(\"Ana\", LocalTime.of(0, 5)));\n    }\n\n    @Test\n    @DisplayName(\"greets each customer by the name it is given\")\n    void usesTheGivenName() {\n        assertEquals(\"Good morning, Ben.\", greeting.forCustomer(\"Ben\", LocalTime.of(9, 15)));\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/welcome/GreetingDesignTest.java",
+          "source": "package dailygrind.welcome;\n\nimport static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;\n\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport java.time.LocalTime;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass GreetingDesignTest {\n    @Test\n    @DisplayName(\"Greeting uses the time it is given, not the system clock\")\n    void usesTheTimeItIsGiven() {\n        JavaClasses classes = new ClassFileImporter().importClasses(Greeting.class);\n        noClasses()\n                .that().haveSimpleName(\"Greeting\")\n                .should().callMethod(LocalTime.class, \"now\")\n                .because(\"a greeting that reads the clock gives different answers at different times, so its tests could never be repeated\")\n                .check(classes);\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.welcome.Main",
+      "solutionStdout": "08:00 Good morning, Ana.\n11:30 Good morning, Ana.\n15:00 Good afternoon, Ana.\n",
+      "verified": true,
+      "starterFailures": 2,
+      "solutionTests": {
+        "total": 8,
+        "passed": 8
+      }
+    }
+  }
+}

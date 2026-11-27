@@ -1,0 +1,184 @@
+{
+  "units": {
+    "lessons/lesson-1-12-lambdas-streams/after": {
+      "files": [
+        {
+          "path": "dailygrind/board/Order.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\n\n/** One order on the barista screen: who ordered which drink, its total, and whether it is paid. */\npublic record Order(String customer, String drink, long totalCents, boolean paid) {\n    public Order {\n        Objects.requireNonNull(customer, \"customer\");\n        Objects.requireNonNull(drink, \"drink\");\n        if (totalCents < 0) {\n            throw new IllegalArgumentException(\"totalCents must not be negative\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/OrderBoard.java",
+          "source": "package dailygrind.board;\n\nimport java.util.List;\nimport java.util.function.Predicate;\n\n/** The barista screen: today's orders, shown through whatever rule the caller passes in. */\npublic final class OrderBoard {\n    private final List<Order> orders;\n\n    public OrderBoard(List<Order> orders) {\n        this.orders = List.copyOf(orders);\n    }\n\n    public List<Order> matching(Predicate<Order> rule) {\n        return orders.stream().filter(rule).toList();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/OrderBoardTest.java",
+          "source": "package dailygrind.board;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"OrderBoard\")\nclass OrderBoardTest {\n    private static final Order ANA = new Order(\"Ana\", \"latte\", 450, true);\n    private static final Order BEN = new Order(\"Ben\", \"oat latte\", 2_400, false);\n    private final OrderBoard board = new OrderBoard(List.of(ANA, BEN));\n\n    @Test\n    @DisplayName(\"lists the unpaid orders when asked with a lambda\")\n    void unpaid() {\n        assertEquals(List.of(BEN), board.matching(order -> !order.paid()));\n    }\n\n    @Test\n    @DisplayName(\"lists orders of 20 dollars or more when asked with a lambda\")\n    void largeOrders() {\n        assertEquals(List.of(BEN), board.matching(order -> order.totalCents() >= 2_000));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-1-12-lambdas-streams/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/board/KitchenScreen.java",
+          "source": "package dailygrind.board;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** The kitchen's screen: oat-milk orders, so the barista can steam oat milk in one batch. */\npublic final class KitchenScreen {\n    private final OrderBoard board;\n\n    public KitchenScreen(OrderBoard board) {\n        this.board = Objects.requireNonNull(board, \"board\");\n    }\n\n    public List<Order> oatMilkOrders() {\n        return board.matching(order -> order.drink().startsWith(\"oat\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/KitchenScreenTest.java",
+          "source": "package dailygrind.board;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"KitchenScreen\")\nclass KitchenScreenTest {\n    @Test\n    @DisplayName(\"shows only the oat-milk orders\")\n    void oatMilkOrders() {\n        Order latte = new Order(\"Ana\", \"latte\", 450, true);\n        Order oatLatte = new Order(\"Ben\", \"oat latte\", 2_400, false);\n        KitchenScreen screen = new KitchenScreen(new OrderBoard(List.of(latte, oatLatte)));\n        assertEquals(List.of(oatLatte), screen.oatMilkOrders());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/Order.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\n\n/** One order on the barista screen: who ordered which drink, its total, and whether it is paid. */\npublic record Order(String customer, String drink, long totalCents, boolean paid) {\n    public Order {\n        Objects.requireNonNull(customer, \"customer\");\n        Objects.requireNonNull(drink, \"drink\");\n        if (totalCents < 0) {\n            throw new IllegalArgumentException(\"totalCents must not be negative\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/OrderBoard.java",
+          "source": "package dailygrind.board;\n\nimport java.util.List;\nimport java.util.function.Predicate;\n\n/** The barista screen: today's orders, shown through whatever rule the caller passes in. */\npublic final class OrderBoard {\n    private final List<Order> orders;\n\n    public OrderBoard(List<Order> orders) {\n        this.orders = List.copyOf(orders);\n    }\n\n    public List<Order> matching(Predicate<Order> rule) {\n        return orders.stream().filter(rule).toList();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/OrderBoardTest.java",
+          "source": "package dailygrind.board;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"OrderBoard\")\nclass OrderBoardTest {\n    private static final Order ANA = new Order(\"Ana\", \"latte\", 450, true);\n    private static final Order BEN = new Order(\"Ben\", \"oat latte\", 2_400, false);\n    private final OrderBoard board = new OrderBoard(List.of(ANA, BEN));\n\n    @Test\n    @DisplayName(\"lists the unpaid orders when asked with a lambda\")\n    void unpaid() {\n        assertEquals(List.of(BEN), board.matching(order -> !order.paid()));\n    }\n\n    @Test\n    @DisplayName(\"lists orders of 20 dollars or more when asked with a lambda\")\n    void largeOrders() {\n        assertEquals(List.of(BEN), board.matching(order -> order.totalCents() >= 2_000));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-1-12-lambdas-streams/before": {
+      "files": [
+        {
+          "path": "dailygrind/board/Order.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\n\n/** One order on the barista screen: who ordered which drink, its total, and whether it is paid. */\npublic record Order(String customer, String drink, long totalCents, boolean paid) {\n    public Order {\n        Objects.requireNonNull(customer, \"customer\");\n        Objects.requireNonNull(drink, \"drink\");\n        if (totalCents < 0) {\n            throw new IllegalArgumentException(\"totalCents must not be negative\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/OrderBoard.java",
+          "source": "package dailygrind.board;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The barista screen's views of today's orders. Each view is its own copy of the same loop. */\npublic class OrderBoard {\n    private final List<Order> orders;\n\n    public OrderBoard(List<Order> orders) {\n        this.orders = new ArrayList<>(orders);\n    }\n\n    public List<Order> unpaid() {\n        List<Order> result = new ArrayList<>();\n        for (Order order : orders) {\n            if (!order.paid()) {\n                result.add(order);\n            }\n        }\n        return result;\n    }\n\n    public List<Order> largeOrders() {\n        List<Order> result = new ArrayList<>();\n        for (Order order : orders) {\n            if (order.totalCents() >= 2_000) {\n                result.add(order);\n            }\n        }\n        return result;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/OrderBoardTest.java",
+          "source": "package dailygrind.board;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"OrderBoard\")\nclass OrderBoardTest {\n    private static final Order ANA = new Order(\"Ana\", \"latte\", 450, true);\n    private static final Order BEN = new Order(\"Ben\", \"oat latte\", 2_400, false);\n    private final OrderBoard board = new OrderBoard(List.of(ANA, BEN));\n\n    @Test\n    @DisplayName(\"lists the unpaid orders\")\n    void unpaid() {\n        assertEquals(List.of(BEN), board.unpaid());\n    }\n\n    @Test\n    @DisplayName(\"lists orders of 20 dollars or more\")\n    void largeOrders() {\n        assertEquals(List.of(BEN), board.largeOrders());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-1-12-lambdas-streams/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/board/KitchenScreen.java",
+          "source": "package dailygrind.board;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** The kitchen's screen: oat-milk orders, so the barista can steam oat milk in one batch. */\npublic final class KitchenScreen {\n    private final OrderBoard board;\n\n    public KitchenScreen(OrderBoard board) {\n        this.board = Objects.requireNonNull(board, \"board\");\n    }\n\n    public List<Order> oatMilkOrders() {\n        return board.oatMilkOrders();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/Order.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\n\n/** One order on the barista screen: who ordered which drink, its total, and whether it is paid. */\npublic record Order(String customer, String drink, long totalCents, boolean paid) {\n    public Order {\n        Objects.requireNonNull(customer, \"customer\");\n        Objects.requireNonNull(drink, \"drink\");\n        if (totalCents < 0) {\n            throw new IllegalArgumentException(\"totalCents must not be negative\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/OrderBoard.java",
+          "source": "package dailygrind.board;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The barista screen's views of today's orders. Each view is its own copy of the same loop. */\npublic class OrderBoard {\n    private final List<Order> orders;\n\n    public OrderBoard(List<Order> orders) {\n        this.orders = new ArrayList<>(orders);\n    }\n\n    public List<Order> unpaid() {\n        List<Order> result = new ArrayList<>();\n        for (Order order : orders) {\n            if (!order.paid()) {\n                result.add(order);\n            }\n        }\n        return result;\n    }\n\n    public List<Order> largeOrders() {\n        List<Order> result = new ArrayList<>();\n        for (Order order : orders) {\n            if (order.totalCents() >= 2_000) {\n                result.add(order);\n            }\n        }\n        return result;\n    }\n\n    public List<Order> oatMilkOrders() {\n        List<Order> result = new ArrayList<>();\n        for (Order order : orders) {\n            if (order.drink().startsWith(\"oat\")) {\n                result.add(order);\n            }\n        }\n        return result;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/OrderBoardTest.java",
+          "source": "package dailygrind.board;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"OrderBoard\")\nclass OrderBoardTest {\n    private static final Order ANA = new Order(\"Ana\", \"latte\", 450, true);\n    private static final Order BEN = new Order(\"Ben\", \"oat latte\", 2_400, false);\n    private final OrderBoard board = new OrderBoard(List.of(ANA, BEN));\n\n    @Test\n    @DisplayName(\"lists the unpaid orders\")\n    void unpaid() {\n        assertEquals(List.of(BEN), board.unpaid());\n    }\n\n    @Test\n    @DisplayName(\"lists orders of 20 dollars or more\")\n    void largeOrders() {\n        assertEquals(List.of(BEN), board.largeOrders());\n    }\n\n    @Test\n    @DisplayName(\"lists the oat-milk orders\")\n    void oatMilkOrders() {\n        assertEquals(List.of(BEN), board.oatMilkOrders());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-1-12-lambdas-streams/deeper-classic": {
+      "files": [
+        {
+          "path": "dailygrind/board/Main.java",
+          "source": "package dailygrind.board;\n\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.function.Predicate;\nimport java.util.stream.Collectors;\n\n/** The same rules as anonymous classes, and collect(Collectors.toList()) instead of toList(). */\npublic class Main {\n    public static void main(String[] args) {\n        List<Order> orders = List.of(\n                new Order(\"Ana\", \"latte\", 450, true),\n                new Order(\"Ben\", \"oat latte\", 2_400, false));\n\n        Predicate<Order> unpaid = new Predicate<Order>() {\n            @Override\n            public boolean test(Order order) {\n                return !order.paid();\n            }\n        };\n        List<Order> toChase = orders.stream().filter(unpaid).collect(Collectors.toList());\n        System.out.println(\"Unpaid orders: \" + toChase.size());\n\n        List<Order> sorted = new ArrayList<>(orders);\n        Collections.sort(sorted, new Comparator<Order>() {\n            @Override\n            public int compare(Order a, Order b) {\n                return Long.compare(b.totalCents(), a.totalCents());\n            }\n        });\n        System.out.println(\"Biggest order: \" + sorted.get(0).customer());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/Order.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\n\n/** The Order record written as a classic final class, for Java 8 to 15. */\npublic final class Order {\n    private final String customer;\n    private final String drink;\n    private final long totalCents;\n    private final boolean paid;\n\n    public Order(String customer, String drink, long totalCents, boolean paid) {\n        this.customer = Objects.requireNonNull(customer, \"customer\");\n        this.drink = Objects.requireNonNull(drink, \"drink\");\n        if (totalCents < 0) {\n            throw new IllegalArgumentException(\"totalCents must not be negative\");\n        }\n        this.totalCents = totalCents;\n        this.paid = paid;\n    }\n\n    public String customer() {\n        return customer;\n    }\n\n    public String drink() {\n        return drink;\n    }\n\n    public long totalCents() {\n        return totalCents;\n    }\n\n    public boolean paid() {\n        return paid;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.board.Main",
+      "stdout": "Unpaid orders: 1\nBiggest order: Ben\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-12-lambdas-streams/deeper-compose": {
+      "files": [
+        {
+          "path": "dailygrind/board/Main.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.function.Function;\nimport java.util.function.Predicate;\n\n/** Small rules combined into bigger ones with and, negate, thenComparing and andThen. */\npublic class Main {\n    public static void main(String[] args) {\n        List<Order> orders = List.of(\n                new Order(\"Ben\", \"oat latte\", 2_400, false),\n                new Order(\"Chloe\", \"mocha\", 520, false),\n                new Order(\"Ana\", \"oat latte\", 450, true));\n\n        Predicate<Order> paid = Order::paid;\n        Predicate<Order> oatMilk = order -> order.drink().startsWith(\"oat\");\n        long unpaidOat = orders.stream().filter(oatMilk.and(paid.negate())).count();\n        System.out.println(\"Unpaid oat-milk orders: \" + unpaidOat);\n\n        Comparator<Order> byDrinkThenTotal =\n                Comparator.comparing(Order::drink).thenComparingLong(Order::totalCents);\n        List<String> queue = orders.stream().sorted(byDrinkThenTotal).map(Order::customer).toList();\n        System.out.println(\"By drink, then total: \" + queue);\n\n        Function<Order, String> name = Order::customer;\n        Function<Order, String> shout = name.andThen(String::toUpperCase);\n        System.out.println(\"Called out: \" + shout.apply(orders.get(0)));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/Order.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\n\n/** One order on the barista screen: who ordered which drink, its total, and whether it is paid. */\npublic record Order(String customer, String drink, long totalCents, boolean paid) {\n    public Order {\n        Objects.requireNonNull(customer, \"customer\");\n        Objects.requireNonNull(drink, \"drink\");\n        if (totalCents < 0) {\n            throw new IllegalArgumentException(\"totalCents must not be negative\");\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.board.Main",
+      "stdout": "Unpaid oat-milk orders: 1\nBy drink, then total: [Chloe, Ana, Ben]\nCalled out: BEN\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-12-lambdas-streams/example": {
+      "files": [
+        {
+          "path": "dailygrind/board/Main.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.function.Predicate;\n\n/** Asks the board new questions with lambdas and method references; the board never changes. */\npublic class Main {\n    public static void main(String[] args) {\n        OrderBoard board = new OrderBoard(List.of(\n                new Order(\"Ana\", \"latte\", 450, true),\n                new Order(\"Ben\", \"oat latte\", 2_400, false),\n                new Order(\"Chloe\", \"mocha\", 520, false),\n                new Order(\"Dev\", \"oat cappuccino\", 480, true)));\n\n        System.out.println(\"Unpaid orders: \" + board.matching(order -> !order.paid()).size());\n\n        Predicate<Order> oatMilk = order -> order.drink().startsWith(\"oat\");\n        System.out.println(\"Oat-milk orders: \" + board.matching(oatMilk).size());\n\n        Comparator<Order> biggestFirst = Comparator.comparingLong(Order::totalCents).reversed();\n        System.out.println(\"Biggest order: \" + board.sortedBy(biggestFirst).get(0).customer());\n        System.out.println(\"Still to pay: \" + board.unpaidCustomers());\n\n        board.announce(order -> order.customer() + \", your \" + order.drink(), System.out::println);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/Order.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\n\n/** One order on the barista screen: who ordered which drink, its total, and whether it is paid. */\npublic record Order(String customer, String drink, long totalCents, boolean paid) {\n    public Order {\n        Objects.requireNonNull(customer, \"customer\");\n        Objects.requireNonNull(drink, \"drink\");\n        if (totalCents < 0) {\n            throw new IllegalArgumentException(\"totalCents must not be negative\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/OrderBoard.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.SortedSet;\nimport java.util.TreeSet;\nimport java.util.function.Consumer;\nimport java.util.function.Function;\nimport java.util.function.Predicate;\nimport java.util.stream.Collectors;\n\n/** The barista screen: today's orders, shown through whatever rule the caller passes in. */\npublic final class OrderBoard {\n    private final List<Order> orders;\n\n    public OrderBoard(List<Order> orders) {\n        this.orders = List.copyOf(orders);\n    }\n\n    public List<Order> matching(Predicate<Order> rule) {\n        return orders.stream().filter(rule).toList();\n    }\n\n    public List<Order> sortedBy(Comparator<Order> comparator) {\n        return orders.stream().sorted(comparator).toList();\n    }\n\n    public SortedSet<String> unpaidCustomers() {\n        return orders.stream()\n                .filter(order -> !order.paid())\n                .map(Order::customer)\n                .collect(Collectors.toCollection(TreeSet::new));\n    }\n\n    public void announce(Function<Order, String> format, Consumer<String> out) {\n        orders.stream().map(format).forEach(out);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.board.Main",
+      "stdout": "Unpaid orders: 2\nOat-milk orders: 2\nBiggest order: Ben\nStill to pay: [Ben, Chloe]\nAna, your latte\nBen, your oat latte\nChloe, your mocha\nDev, your oat cappuccino\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-12-lambdas-streams/pain": {
+      "files": [
+        {
+          "path": "dailygrind/board/Main.java",
+          "source": "package dailygrind.board;\n\nimport java.util.List;\n\n/** Prints three views of the morning's orders, each built by its own hand-written loop. */\npublic class Main {\n    public static void main(String[] args) {\n        OrderBoard board = new OrderBoard(List.of(\n                new Order(\"Ana\", \"latte\", 450, true),\n                new Order(\"Ben\", \"oat latte\", 2_400, false),\n                new Order(\"Chloe\", \"mocha\", 520, false)));\n        System.out.println(\"Unpaid orders: \" + board.unpaid().size());\n        System.out.println(\"Large orders: \" + board.largeOrders().size());\n        System.out.println(\"Biggest order: \" + board.biggestFirst().get(0).customer());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/Order.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\n\n/** One order on the barista screen: who ordered which drink, its total, and whether it is paid. */\npublic record Order(String customer, String drink, long totalCents, boolean paid) {\n    public Order {\n        Objects.requireNonNull(customer, \"customer\");\n        Objects.requireNonNull(drink, \"drink\");\n        if (totalCents < 0) {\n            throw new IllegalArgumentException(\"totalCents must not be negative\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/OrderBoard.java",
+          "source": "package dailygrind.board;\n\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.Comparator;\nimport java.util.List;\n\n/** The barista screen's views of today's orders. Each view is its own copy of the same loop. */\npublic class OrderBoard {\n    private final List<Order> orders;\n\n    public OrderBoard(List<Order> orders) {\n        this.orders = new ArrayList<>(orders);\n    }\n\n    public List<Order> unpaid() {\n        List<Order> result = new ArrayList<>();\n        for (Order order : orders) {\n            if (!order.paid()) {\n                result.add(order);\n            }\n        }\n        return result;\n    }\n\n    public List<Order> largeOrders() {\n        List<Order> result = new ArrayList<>();\n        for (Order order : orders) {\n            if (order.totalCents() >= 2_000) {\n                result.add(order);\n            }\n        }\n        return result;\n    }\n\n    public List<Order> biggestFirst() {\n        List<Order> sorted = new ArrayList<>(orders);\n        Collections.sort(sorted, new Comparator<Order>() {\n            @Override\n            public int compare(Order a, Order b) {\n                return Long.compare(b.totalCents(), a.totalCents());\n            }\n        });\n        return sorted;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.board.Main",
+      "stdout": "Unpaid orders: 2\nLarge orders: 1\nBiggest order: Ben\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

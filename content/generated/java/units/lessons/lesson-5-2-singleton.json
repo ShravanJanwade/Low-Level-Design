@@ -1,0 +1,220 @@
+{
+  "units": {
+    "lessons/lesson-5-2-singleton/after": {
+      "files": [
+        {
+          "path": "dailygrind/numbers/Kiosk.java",
+          "source": "package dailygrind.numbers;\n\nimport java.util.Objects;\n\n/** Takes orders at the self-order screen, numbered by the counter it was given. */\npublic final class Kiosk {\n    private final OrderNumbers numbers;\n\n    public Kiosk(OrderNumbers numbers) {\n        this.numbers = Objects.requireNonNull(numbers, \"numbers\");\n    }\n\n    public String takeOrder(String drink) {\n        return \"Kiosk: order #\" + numbers.next() + \", \" + drink;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/numbers/OrderNumbers.java",
+          "source": "package dailygrind.numbers;\n\nimport java.util.concurrent.atomic.AtomicInteger;\n\n/** Hands out order numbers for the tills it is given to: 1, 2, 3, and so on. */\npublic final class OrderNumbers {\n    private final AtomicInteger last = new AtomicInteger();\n\n    public int next() {\n        return last.incrementAndGet();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/numbers/Register.java",
+          "source": "package dailygrind.numbers;\n\nimport java.util.Objects;\n\n/** Takes orders at the counter, numbered by the counter it was given. */\npublic final class Register {\n    private final OrderNumbers numbers;\n\n    public Register(OrderNumbers numbers) {\n        this.numbers = Objects.requireNonNull(numbers, \"numbers\");\n    }\n\n    public String takeOrder(String drink) {\n        return \"Register: order #\" + numbers.next() + \", \" + drink;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/numbers/Shop.java",
+          "source": "package dailygrind.numbers;\n\n/** One café's tills, wired to one counter that only they share. */\npublic final class Shop {\n    private final Register register;\n    private final Kiosk kiosk;\n\n    public Shop() {\n        OrderNumbers numbers = new OrderNumbers();\n        this.register = new Register(numbers);\n        this.kiosk = new Kiosk(numbers);\n    }\n\n    public Register register() {\n        return register;\n    }\n\n    public Kiosk kiosk() {\n        return kiosk;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/numbers/ShopTest.java",
+          "source": "package dailygrind.numbers;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\nclass ShopTest {\n    @Test\n    @DisplayName(\"the register and the kiosk share one sequence of numbers\")\n    void tillsShareOneSequence() {\n        Shop shop = new Shop();\n        assertEquals(\"Register: order #1, latte\", shop.register().takeOrder(\"latte\"));\n        assertEquals(\"Kiosk: order #2, mocha\", shop.kiosk().takeOrder(\"mocha\"));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 1,
+        "passed": 1
+      }
+    },
+    "lessons/lesson-5-2-singleton/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/numbers/Kiosk.java",
+          "source": "package dailygrind.numbers;\n\nimport java.util.Objects;\n\n/** Takes orders at the self-order screen, numbered by the counter it was given. */\npublic final class Kiosk {\n    private final OrderNumbers numbers;\n\n    public Kiosk(OrderNumbers numbers) {\n        this.numbers = Objects.requireNonNull(numbers, \"numbers\");\n    }\n\n    public String takeOrder(String drink) {\n        return \"Kiosk: order #\" + numbers.next() + \", \" + drink;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/numbers/OrderNumbers.java",
+          "source": "package dailygrind.numbers;\n\nimport java.util.concurrent.atomic.AtomicInteger;\n\n/** Hands out order numbers for the tills it is given to: 1, 2, 3, and so on. */\npublic final class OrderNumbers {\n    private final AtomicInteger last = new AtomicInteger();\n\n    public int next() {\n        return last.incrementAndGet();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/numbers/Register.java",
+          "source": "package dailygrind.numbers;\n\nimport java.util.Objects;\n\n/** Takes orders at the counter, numbered by the counter it was given. */\npublic final class Register {\n    private final OrderNumbers numbers;\n\n    public Register(OrderNumbers numbers) {\n        this.numbers = Objects.requireNonNull(numbers, \"numbers\");\n    }\n\n    public String takeOrder(String drink) {\n        return \"Register: order #\" + numbers.next() + \", \" + drink;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/numbers/Shop.java",
+          "source": "package dailygrind.numbers;\n\n/** One café's tills, wired to one counter that only they share. */\npublic final class Shop {\n    private final Register register;\n    private final Kiosk kiosk;\n\n    public Shop() {\n        OrderNumbers numbers = new OrderNumbers();\n        this.register = new Register(numbers);\n        this.kiosk = new Kiosk(numbers);\n    }\n\n    public Register register() {\n        return register;\n    }\n\n    public Kiosk kiosk() {\n        return kiosk;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/numbers/ShopTest.java",
+          "source": "package dailygrind.numbers;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\nclass ShopTest {\n    @Test\n    @DisplayName(\"the register and the kiosk share one sequence of numbers\")\n    void tillsShareOneSequence() {\n        Shop shop = new Shop();\n        assertEquals(\"Register: order #1, latte\", shop.register().takeOrder(\"latte\"));\n        assertEquals(\"Kiosk: order #2, mocha\", shop.kiosk().takeOrder(\"mocha\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/numbers/TwoShopsTest.java",
+          "source": "package dailygrind.numbers;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\nclass TwoShopsTest {\n    @Test\n    @DisplayName(\"each shop numbers its own orders from 1\")\n    void eachShopCountsFromOne() {\n        Shop mainStreet = new Shop();\n        Shop harborStreet = new Shop();\n        assertEquals(\"Register: order #1, latte\", mainStreet.register().takeOrder(\"latte\"));\n        assertEquals(\"Register: order #1, mocha\", harborStreet.register().takeOrder(\"mocha\"));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-5-2-singleton/before": {
+      "files": [
+        {
+          "path": "dailygrind/numbers/Kiosk.java",
+          "source": "package dailygrind.numbers;\n\n/** Takes orders at the self-order screen by the door. */\npublic final class Kiosk {\n    public String takeOrder(String drink) {\n        return \"Kiosk: order #\" + OrderNumbers.getInstance().next() + \", \" + drink;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/numbers/OrderNumbers.java",
+          "source": "package dailygrind.numbers;\n\nimport java.util.concurrent.atomic.AtomicInteger;\n\n/** The one order-number counter, shared by every till through getInstance(). */\npublic final class OrderNumbers {\n    private static final OrderNumbers INSTANCE = new OrderNumbers();\n\n    private final AtomicInteger last = new AtomicInteger();\n\n    private OrderNumbers() {}\n\n    public static OrderNumbers getInstance() {\n        return INSTANCE;\n    }\n\n    public int next() {\n        return last.incrementAndGet();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/numbers/Register.java",
+          "source": "package dailygrind.numbers;\n\n/** Takes orders at the counter. */\npublic final class Register {\n    public String takeOrder(String drink) {\n        return \"Register: order #\" + OrderNumbers.getInstance().next() + \", \" + drink;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/numbers/Shop.java",
+          "source": "package dailygrind.numbers;\n\n/** One café's tills. */\npublic final class Shop {\n    private final Register register = new Register();\n    private final Kiosk kiosk = new Kiosk();\n\n    public Register register() {\n        return register;\n    }\n\n    public Kiosk kiosk() {\n        return kiosk;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/numbers/ShopTest.java",
+          "source": "package dailygrind.numbers;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\nclass ShopTest {\n    @Test\n    @DisplayName(\"the register and the kiosk share one sequence of numbers\")\n    void tillsShareOneSequence() {\n        Shop shop = new Shop();\n        int first = numberIn(shop.register().takeOrder(\"latte\"));\n        int second = numberIn(shop.kiosk().takeOrder(\"mocha\"));\n        // The count is global and never resets, so this test cannot know where it starts.\n        assertEquals(first + 1, second);\n    }\n\n    private static int numberIn(String ticket) {\n        return Integer.parseInt(ticket.replaceAll(\".*#(\\\\d+),.*\", \"$1\"));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 1,
+        "passed": 1
+      }
+    },
+    "lessons/lesson-5-2-singleton/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/numbers/Kiosk.java",
+          "source": "package dailygrind.numbers;\n\nimport java.util.Objects;\n\n/** Takes orders at the self-order screen of one shop. */\npublic final class Kiosk {\n    private final String shop;\n\n    public Kiosk(String shop) {\n        this.shop = Objects.requireNonNull(shop, \"shop\");\n    }\n\n    public String takeOrder(String drink) {\n        return \"Kiosk: order #\" + OrderNumbers.forShop(shop).next() + \", \" + drink;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/numbers/OrderNumbers.java",
+          "source": "package dailygrind.numbers;\n\nimport java.util.Map;\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.concurrent.atomic.AtomicInteger;\n\n/** One order-number counter per shop, shared by that shop's tills through forShop(). */\npublic final class OrderNumbers {\n    private static final Map<String, OrderNumbers> BY_SHOP = new ConcurrentHashMap<>();\n\n    private final AtomicInteger last = new AtomicInteger();\n\n    private OrderNumbers() {}\n\n    public static OrderNumbers forShop(String shop) {\n        return BY_SHOP.computeIfAbsent(shop, name -> new OrderNumbers());\n    }\n\n    public int next() {\n        return last.incrementAndGet();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/numbers/Register.java",
+          "source": "package dailygrind.numbers;\n\nimport java.util.Objects;\n\n/** Takes orders at the counter of one shop. */\npublic final class Register {\n    private final String shop;\n\n    public Register(String shop) {\n        this.shop = Objects.requireNonNull(shop, \"shop\");\n    }\n\n    public String takeOrder(String drink) {\n        return \"Register: order #\" + OrderNumbers.forShop(shop).next() + \", \" + drink;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/numbers/Shop.java",
+          "source": "package dailygrind.numbers;\n\n/** One café's tills, numbered by that café's counter. */\npublic final class Shop {\n    private final Register register;\n    private final Kiosk kiosk;\n\n    public Shop(String name) {\n        this.register = new Register(name);\n        this.kiosk = new Kiosk(name);\n    }\n\n    public Register register() {\n        return register;\n    }\n\n    public Kiosk kiosk() {\n        return kiosk;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/numbers/ShopTest.java",
+          "source": "package dailygrind.numbers;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\nclass ShopTest {\n    @Test\n    @DisplayName(\"the register and the kiosk share one sequence of numbers\")\n    void tillsShareOneSequence() {\n        Shop shop = new Shop(\"Main Street\");\n        int first = numberIn(shop.register().takeOrder(\"latte\"));\n        int second = numberIn(shop.kiosk().takeOrder(\"mocha\"));\n        // The counters are global and never reset, so this test cannot know where it starts.\n        assertEquals(first + 1, second);\n    }\n\n    @Test\n    @DisplayName(\"each shop numbers its own orders from 1\")\n    void eachShopCountsFromOne() {\n        // Every test must invent shop names no other test uses, or the counts collide.\n        Shop harbor = new Shop(\"Harbor Street\");\n        Shop mill = new Shop(\"Mill Lane\");\n        assertEquals(1, numberIn(harbor.register().takeOrder(\"latte\")));\n        assertEquals(1, numberIn(mill.register().takeOrder(\"mocha\")));\n    }\n\n    private static int numberIn(String ticket) {\n        return Integer.parseInt(ticket.replaceAll(\".*#(\\\\d+),.*\", \"$1\"));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-5-2-singleton/deeper-forms": {
+      "files": [
+        {
+          "path": "dailygrind/numbers/DoubleCheckedOrderNumbers.java",
+          "source": "package dailygrind.numbers;\n\nimport java.util.concurrent.atomic.AtomicInteger;\n\n/** Double-checked locking: locks only while the instance is missing, and needs volatile. */\npublic final class DoubleCheckedOrderNumbers {\n    // volatile: other threads see the reference only after the constructor has finished.\n    private static volatile DoubleCheckedOrderNumbers instance;\n\n    private final AtomicInteger last = new AtomicInteger();\n\n    private DoubleCheckedOrderNumbers() {}\n\n    public static DoubleCheckedOrderNumbers getInstance() {\n        DoubleCheckedOrderNumbers local = instance;\n        if (local == null) {\n            synchronized (DoubleCheckedOrderNumbers.class) {\n                local = instance;\n                if (local == null) {\n                    local = new DoubleCheckedOrderNumbers();\n                    instance = local;\n                }\n            }\n        }\n        return local;\n    }\n\n    public int next() {\n        return last.incrementAndGet();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/numbers/EagerOrderNumbers.java",
+          "source": "package dailygrind.numbers;\n\nimport java.util.concurrent.atomic.AtomicInteger;\n\n/** Eager: built when the class is initialized, so it is thread-safe with no locking at all. */\npublic final class EagerOrderNumbers {\n    private static final EagerOrderNumbers INSTANCE = new EagerOrderNumbers();\n\n    private final AtomicInteger last = new AtomicInteger();\n\n    private EagerOrderNumbers() {}\n\n    public static EagerOrderNumbers getInstance() {\n        return INSTANCE;\n    }\n\n    public int next() {\n        return last.incrementAndGet();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/numbers/EnumOrderNumbers.java",
+          "source": "package dailygrind.numbers;\n\nimport java.util.concurrent.atomic.AtomicInteger;\n\n/** An enum singleton: Java makes the one constant, and serialization or reflection cannot make another. */\npublic enum EnumOrderNumbers {\n    INSTANCE;\n\n    private final AtomicInteger last = new AtomicInteger();\n\n    public int next() {\n        return last.incrementAndGet();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/numbers/SynchronizedOrderNumbers.java",
+          "source": "package dailygrind.numbers;\n\nimport java.util.concurrent.atomic.AtomicInteger;\n\n/** Lazy and synchronized: simple and safe, but every call takes the class lock. */\npublic final class SynchronizedOrderNumbers {\n    // Guarded by the class lock, SynchronizedOrderNumbers.class.\n    private static SynchronizedOrderNumbers instance;\n\n    private final AtomicInteger last = new AtomicInteger();\n\n    private SynchronizedOrderNumbers() {}\n\n    public static synchronized SynchronizedOrderNumbers getInstance() {\n        if (instance == null) {\n            instance = new SynchronizedOrderNumbers();\n        }\n        return instance;\n    }\n\n    public int next() {\n        return last.incrementAndGet();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-5-2-singleton/example": {
+      "files": [
+        {
+          "path": "dailygrind/numbers/Kiosk.java",
+          "source": "package dailygrind.numbers;\n\n/** Takes orders at the self-order screen, numbered by the same shared counter. */\npublic final class Kiosk {\n    public String takeOrder(String drink) {\n        return \"Kiosk: order #\" + OrderNumbers.getInstance().next() + \", \" + drink;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/numbers/Main.java",
+          "source": "package dailygrind.numbers;\n\n/** The same morning rush, now with one counter for every till. */\npublic class Main {\n    public static void main(String[] args) {\n        Register register = new Register();\n        Kiosk kiosk = new Kiosk();\n        System.out.println(register.takeOrder(\"latte\"));\n        System.out.println(kiosk.takeOrder(\"mocha\"));\n        System.out.println(register.takeOrder(\"flat white\"));\n        System.out.println(\"One counter: \" + (OrderNumbers.getInstance() == OrderNumbers.getInstance()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/numbers/OrderNumbers.java",
+          "source": "package dailygrind.numbers;\n\nimport java.util.concurrent.atomic.AtomicInteger;\n\n/** The one order-number counter every till shares: a lazy, thread-safe singleton. */\npublic final class OrderNumbers {\n    private final AtomicInteger last = new AtomicInteger();\n\n    private OrderNumbers() {}\n\n    /** Holds the instance. The JVM builds it the first time Holder is used, exactly once. */\n    private static final class Holder {\n        private static final OrderNumbers INSTANCE = new OrderNumbers();\n    }\n\n    public static OrderNumbers getInstance() {\n        return Holder.INSTANCE;\n    }\n\n    public int next() {\n        return last.incrementAndGet();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/numbers/Register.java",
+          "source": "package dailygrind.numbers;\n\n/** Takes orders at the counter, numbered by the shared counter. */\npublic final class Register {\n    public String takeOrder(String drink) {\n        return \"Register: order #\" + OrderNumbers.getInstance().next() + \", \" + drink;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.numbers.Main",
+      "stdout": "Register: order #1, latte\nKiosk: order #2, mocha\nRegister: order #3, flat white\nOne counter: true\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-5-2-singleton/pain": {
+      "files": [
+        {
+          "path": "dailygrind/numbers/Kiosk.java",
+          "source": "package dailygrind.numbers;\n\n/** Takes orders at the self-order screen by the door. */\npublic final class Kiosk {\n    private final OrderNumbers numbers = new OrderNumbers();\n\n    public String takeOrder(String drink) {\n        return \"Kiosk: order #\" + numbers.next() + \", \" + drink;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/numbers/Main.java",
+          "source": "package dailygrind.numbers;\n\n/** A morning rush: orders arrive at the register and at the kiosk. */\npublic class Main {\n    public static void main(String[] args) {\n        Register register = new Register();\n        Kiosk kiosk = new Kiosk();\n        System.out.println(register.takeOrder(\"latte\"));\n        System.out.println(kiosk.takeOrder(\"mocha\"));\n        System.out.println(register.takeOrder(\"flat white\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/numbers/OrderNumbers.java",
+          "source": "package dailygrind.numbers;\n\nimport java.util.concurrent.atomic.AtomicInteger;\n\n/** Hands out order numbers so the barista can call them out: 1, 2, 3, and so on. */\npublic final class OrderNumbers {\n    private final AtomicInteger last = new AtomicInteger();\n\n    public int next() {\n        return last.incrementAndGet();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/numbers/Register.java",
+          "source": "package dailygrind.numbers;\n\n/** Takes orders at the counter. */\npublic final class Register {\n    private final OrderNumbers numbers = new OrderNumbers();\n\n    public String takeOrder(String drink) {\n        return \"Register: order #\" + numbers.next() + \", \" + drink;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.numbers.Main",
+      "stdout": "Register: order #1, latte\nKiosk: order #1, mocha\nRegister: order #2, flat white\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-5-2-singleton/quiz-spot": {
+      "files": [
+        {
+          "path": "dailygrind/numbers/OrderNumbers.java",
+          "source": "package dailygrind.numbers;\n\nimport java.util.concurrent.atomic.AtomicInteger;\n\n/** A lazy singleton with an unguarded getInstance(). */\npublic final class OrderNumbers {\n    private static OrderNumbers instance;\n\n    private final AtomicInteger last = new AtomicInteger();\n\n    private OrderNumbers() {}\n\n    public static OrderNumbers getInstance() {\n        if (instance == null) {\n            instance = new OrderNumbers();\n        }\n        return instance;\n    }\n\n    public int next() {\n        return last.incrementAndGet();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "mainClass": "connectionpool.Main",
+  "unchangedFiles": [
+    "connectionpool/db/Connection.java",
+    "connectionpool/db/ConnectionFactory.java",
+    "connectionpool/db/FakeConnection.java",
+    "connectionpool/db/FakeDatabase.java"
+  ]
+}

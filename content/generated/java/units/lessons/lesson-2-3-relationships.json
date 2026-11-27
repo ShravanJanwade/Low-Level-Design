@@ -1,0 +1,204 @@
+{
+  "units": {
+    "lessons/lesson-2-3-relationships/after": {
+      "files": [
+        {
+          "path": "dailygrind/bar/Barista.java",
+          "source": "package dailygrind.bar;\n\nimport java.util.Objects;\n\n/** A barista. Uses whichever espresso machine a drink needs, and keeps none of them. */\npublic final class Barista {\n    private final String name;\n\n    public Barista(String name) {\n        this.name = Objects.requireNonNull(name, \"name\");\n    }\n\n    public String makeLatte(EspressoMachine machine) {\n        return name + \" made a latte with \" + machine.pullShot();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/BaristaTest.java",
+          "source": "package dailygrind.bar;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Barista\")\nclass BaristaTest {\n    @Test\n    @DisplayName(\"makes a latte with a shot from the machine it is given\")\n    void makesLatte() {\n        assertEquals(\"Ana made a latte with shot 1\", new Barista(\"Ana\").makeLatte(new EspressoMachine()));\n    }\n\n    @Test\n    @DisplayName(\"the machine counts every shot pulled\")\n    void machineCountsShots() {\n        EspressoMachine machine = new EspressoMachine();\n        Barista ana = new Barista(\"Ana\");\n        ana.makeLatte(machine);\n        ana.makeLatte(machine);\n        assertEquals(2, machine.shotsPulled());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/EspressoMachine.java",
+          "source": "package dailygrind.bar;\n\n/** The café's espresso machine. It counts shots, so staff know when to descale it. */\npublic final class EspressoMachine {\n    private int shotsPulled;\n\n    public String pullShot() {\n        shotsPulled++;\n        return \"shot \" + shotsPulled;\n    }\n\n    public int shotsPulled() {\n        return shotsPulled;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-2-3-relationships/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/bar/Barista.java",
+          "source": "package dailygrind.bar;\n\nimport java.util.Objects;\n\n/** A barista. Uses whichever espresso machine a drink needs, and keeps none of them. */\npublic final class Barista {\n    private final String name;\n\n    public Barista(String name) {\n        this.name = Objects.requireNonNull(name, \"name\");\n    }\n\n    public String makeLatte(EspressoMachine machine) {\n        return name + \" made a latte with \" + machine.pullShot();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/BaristaTest.java",
+          "source": "package dailygrind.bar;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Barista\")\nclass BaristaTest {\n    @Test\n    @DisplayName(\"makes a latte with a shot from the machine it is given\")\n    void makesLatte() {\n        assertEquals(\"Ana made a latte with shot 1\", new Barista(\"Ana\").makeLatte(new EspressoMachine()));\n    }\n\n    @Test\n    @DisplayName(\"the machine counts every shot pulled\")\n    void machineCountsShots() {\n        EspressoMachine machine = new EspressoMachine();\n        Barista ana = new Barista(\"Ana\");\n        ana.makeLatte(machine);\n        ana.makeLatte(machine);\n        assertEquals(2, machine.shotsPulled());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/DecafMachineTest.java",
+          "source": "package dailygrind.bar;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"A second machine for decaf\")\nclass DecafMachineTest {\n    @Test\n    @DisplayName(\"each machine counts only its own shots\")\n    void eachMachineCountsItsOwnShots() {\n        EspressoMachine house = new EspressoMachine();\n        EspressoMachine decaf = new EspressoMachine();\n        Barista ana = new Barista(\"Ana\");\n        ana.makeLatte(house);\n        ana.makeLatte(house);\n        ana.makeLatte(decaf);\n        assertEquals(2, house.shotsPulled());\n        assertEquals(1, decaf.shotsPulled());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/EspressoMachine.java",
+          "source": "package dailygrind.bar;\n\n/** The café's espresso machine. It counts shots, so staff know when to descale it. */\npublic final class EspressoMachine {\n    private int shotsPulled;\n\n    public String pullShot() {\n        shotsPulled++;\n        return \"shot \" + shotsPulled;\n    }\n\n    public int shotsPulled() {\n        return shotsPulled;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-2-3-relationships/before": {
+      "files": [
+        {
+          "path": "dailygrind/bar/Barista.java",
+          "source": "package dailygrind.bar;\n\n/** A barista. It extends EspressoMachine so makeLatte can reuse pullShot. */\npublic class Barista extends EspressoMachine {\n    private final String name;\n\n    public Barista(String name) {\n        this.name = name;\n    }\n\n    public String makeLatte() {\n        return name + \" made a latte with \" + pullShot();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/BaristaTest.java",
+          "source": "package dailygrind.bar;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Barista\")\nclass BaristaTest {\n    @Test\n    @DisplayName(\"makes a latte with a numbered shot\")\n    void makesLatte() {\n        assertEquals(\"Ana made a latte with shot 1\", new Barista(\"Ana\").makeLatte());\n    }\n\n    @Test\n    @DisplayName(\"counts every shot pulled\")\n    void countsShots() {\n        Barista ana = new Barista(\"Ana\");\n        ana.makeLatte();\n        ana.makeLatte();\n        assertEquals(2, ana.shotsPulled());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/EspressoMachine.java",
+          "source": "package dailygrind.bar;\n\n/** The café's espresso machine. It counts shots, so staff know when to descale it. */\npublic class EspressoMachine {\n    private int shotsPulled;\n\n    public String pullShot() {\n        shotsPulled++;\n        return \"shot \" + shotsPulled;\n    }\n\n    public int shotsPulled() {\n        return shotsPulled;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-2-3-relationships/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/bar/Barista.java",
+          "source": "package dailygrind.bar;\n\nimport java.util.Objects;\n\n/** A barista. Uses whichever espresso machine a drink needs, and keeps none of them. */\npublic final class Barista {\n    private final String name;\n\n    public Barista(String name) {\n        this.name = Objects.requireNonNull(name, \"name\");\n    }\n\n    public String makeLatte(EspressoMachine machine) {\n        return name + \" made a latte with \" + machine.pullShot();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/BaristaTest.java",
+          "source": "package dailygrind.bar;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Barista\")\nclass BaristaTest {\n    @Test\n    @DisplayName(\"makes a latte with a shot from the machine it is given\")\n    void makesLatte() {\n        assertEquals(\"Ana made a latte with shot 1\", new Barista(\"Ana\").makeLatte(new EspressoMachine()));\n    }\n\n    @Test\n    @DisplayName(\"the machine counts every shot pulled\")\n    void machineCountsShots() {\n        EspressoMachine machine = new EspressoMachine();\n        Barista ana = new Barista(\"Ana\");\n        ana.makeLatte(machine);\n        ana.makeLatte(machine);\n        assertEquals(2, machine.shotsPulled());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/DecafMachineTest.java",
+          "source": "package dailygrind.bar;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"A second machine for decaf\")\nclass DecafMachineTest {\n    @Test\n    @DisplayName(\"each machine counts only its own shots\")\n    void eachMachineCountsItsOwnShots() {\n        EspressoMachine house = new EspressoMachine();\n        EspressoMachine decaf = new EspressoMachine();\n        Barista ana = new Barista(\"Ana\");\n        ana.makeLatte(house);\n        ana.makeLatte(house);\n        ana.makeLatte(decaf);\n        assertEquals(2, house.shotsPulled());\n        assertEquals(1, decaf.shotsPulled());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/EspressoMachine.java",
+          "source": "package dailygrind.bar;\n\n/** The café's espresso machine. It counts shots, so staff know when to descale it. */\npublic class EspressoMachine {\n    private int shotsPulled;\n\n    public String pullShot() {\n        shotsPulled++;\n        return \"shot \" + shotsPulled;\n    }\n\n    public int shotsPulled() {\n        return shotsPulled;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-2-3-relationships/deeper-classic": {
+      "files": [
+        {
+          "path": "dailygrind/cafe/Customer.java",
+          "source": "package dailygrind.cafe;\n\nimport java.util.Objects;\n\n/** Customer written the classic way, as it would be before records (Java 16). */\npublic final class Customer {\n    private final String name;\n\n    public Customer(String name) {\n        this.name = Objects.requireNonNull(name, \"name\");\n    }\n\n    public String name() {\n        return name;\n    }\n\n    @Override\n    public boolean equals(Object other) {\n        if (this == other) {\n            return true;\n        }\n        if (!(other instanceof Customer)) {\n            return false;\n        }\n        Customer that = (Customer) other;\n        return name.equals(that.name);\n    }\n\n    @Override\n    public int hashCode() {\n        return name.hashCode();\n    }\n\n    @Override\n    public String toString() {\n        return \"Customer[name=\" + name + \"]\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-2-3-relationships/deeper-sealed": {
+      "files": [
+        {
+          "path": "dailygrind/cafe/CardPayment.java",
+          "source": "package dailygrind.cafe;\n\n/** Pays by card. A permitted subclass must be final, sealed or non-sealed. */\npublic final class CardPayment implements PaymentMethod {\n    private final String lastFour;\n\n    public CardPayment(String lastFour) {\n        this.lastFour = lastFour;\n    }\n\n    @Override\n    public String charge(long cents) {\n        return cents + \" cents on the card ending \" + lastFour;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/cafe/CashPayment.java",
+          "source": "package dailygrind.cafe;\n\n/** Pays in cash. A record is implicitly final, so it can be a permitted subclass. */\npublic record CashPayment(long tenderedCents) implements PaymentMethod {\n    @Override\n    public String charge(long cents) {\n        return cents + \" cents in cash, change \" + (tenderedCents - cents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/cafe/PaymentMethod.java",
+          "source": "package dailygrind.cafe;\n\n/** A closed set of payment methods: only the classes listed after permits may implement it. */\npublic sealed interface PaymentMethod permits CardPayment, CashPayment {\n    String charge(long cents);\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-2-3-relationships/example": {
+      "files": [
+        {
+          "path": "dailygrind/cafe/CardPayment.java",
+          "source": "package dailygrind.cafe;\n\n/** Pays by card. It fulfills the PaymentMethod contract. */\npublic final class CardPayment implements PaymentMethod {\n    private final String lastFour;\n\n    public CardPayment(String lastFour) {\n        this.lastFour = lastFour;\n    }\n\n    @Override\n    public String charge(long cents) {\n        return cents + \" cents on the card ending \" + lastFour;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/cafe/Customer.java",
+          "source": "package dailygrind.cafe;\n\nimport java.util.Objects;\n\n/** A customer. Customers exist before, and after, any one order. */\npublic record Customer(String name) {\n    public Customer {\n        Objects.requireNonNull(name, \"name\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/cafe/Drink.java",
+          "source": "package dailygrind.cafe;\n\n/** A drink in one cup size. A drink is a kind of menu item. */\npublic final class Drink extends MenuItem {\n    private final int sizeMl;\n\n    public Drink(String name, long priceCents, int sizeMl) {\n        super(name, priceCents);\n        this.sizeMl = sizeMl;\n    }\n\n    @Override\n    public String label() {\n        return name() + \" (\" + sizeMl + \" ml)\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/cafe/Main.java",
+          "source": "package dailygrind.cafe;\n\nimport java.util.List;\n\n/** Builds a small café model with all six relationships, then takes one order. */\npublic class Main {\n    public static void main(String[] args) {\n        Drink latte = new Drink(\"Latte\", 450, 350);\n        Drink mocha = new Drink(\"Mocha\", 500, 350);\n        Menu morning = new Menu(\"Morning\", List.of(latte, mocha));\n        Menu evening = new Menu(\"Evening\", List.of(latte));\n        System.out.println(morning.describe());\n        System.out.println(evening.describe());\n\n        Order order = new Order(new Customer(\"Ana\"));\n        order.add(latte, 2);\n        System.out.println(\"Total: \" + order.totalCents() + \" cents\");\n        System.out.println(order.pay(new CardPayment(\"4242\")));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/cafe/Menu.java",
+          "source": "package dailygrind.cafe;\n\nimport java.util.List;\nimport java.util.stream.Collectors;\n\n/** A menu lists items that exist on their own, so one drink can sit on several menus. */\npublic final class Menu {\n    private final String title;\n    private final List<MenuItem> items;\n\n    public Menu(String title, List<MenuItem> items) {\n        this.title = title;\n        this.items = List.copyOf(items);\n    }\n\n    public String describe() {\n        return title + \": \" + items.stream().map(MenuItem::label).collect(Collectors.joining(\", \"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/cafe/MenuItem.java",
+          "source": "package dailygrind.cafe;\n\nimport java.util.Objects;\n\n/** Anything Daily Grind sells. Each kind of item extends this class and labels itself. */\npublic abstract class MenuItem {\n    private final String name;\n    private final long priceCents;\n\n    protected MenuItem(String name, long priceCents) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.priceCents = priceCents;\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public long priceCents() {\n        return priceCents;\n    }\n\n    public abstract String label();\n}\n"
+        },
+        {
+          "path": "dailygrind/cafe/Order.java",
+          "source": "package dailygrind.cafe;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** One customer's order. It knows its customer, owns its lines, and uses a payment method. */\npublic final class Order {\n    private final Customer customer;\n    private final List<OrderLine> lines = new ArrayList<>();\n\n    public Order(Customer customer) {\n        this.customer = Objects.requireNonNull(customer, \"customer\");\n    }\n\n    public void add(MenuItem item, int quantity) {\n        lines.add(new OrderLine(item, quantity));\n    }\n\n    public long totalCents() {\n        long total = 0;\n        for (OrderLine line : lines) {\n            total += line.subtotalCents();\n        }\n        return total;\n    }\n\n    public String pay(PaymentMethod payment) {\n        return customer.name() + \" paid \" + payment.charge(totalCents());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/cafe/OrderLine.java",
+          "source": "package dailygrind.cafe;\n\nimport java.util.Objects;\n\n/** One line of an order: an item and how many. Only an Order creates these. */\nrecord OrderLine(MenuItem item, int quantity) {\n    OrderLine {\n        Objects.requireNonNull(item, \"item\");\n        if (quantity < 1) {\n            throw new IllegalArgumentException(\"quantity must be at least 1\");\n        }\n    }\n\n    long subtotalCents() {\n        return item.priceCents() * quantity;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/cafe/PaymentMethod.java",
+          "source": "package dailygrind.cafe;\n\n/** Anything that can take a payment: a card today, perhaps a gift card later. */\npublic interface PaymentMethod {\n    String charge(long cents);\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.cafe.Main",
+      "stdout": "Morning: Latte (350 ml), Mocha (350 ml)\nEvening: Latte (350 ml)\nTotal: 900 cents\nAna paid 900 cents on the card ending 4242\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-2-3-relationships/pain": {
+      "files": [
+        {
+          "path": "dailygrind/bar/Barista.java",
+          "source": "package dailygrind.bar;\n\n/** A barista. It extends EspressoMachine so makeLatte can reuse pullShot. */\npublic class Barista extends EspressoMachine {\n    private final String name;\n\n    public Barista(String name) {\n        this.name = name;\n    }\n\n    public String makeLatte() {\n        return name + \" made a latte with \" + pullShot();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/EspressoMachine.java",
+          "source": "package dailygrind.bar;\n\n/** The café's espresso machine. It counts shots, so staff know when to descale it. */\npublic class EspressoMachine {\n    private int shotsPulled;\n\n    public String pullShot() {\n        shotsPulled++;\n        return \"shot \" + shotsPulled;\n    }\n\n    public int shotsPulled() {\n        return shotsPulled;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/Main.java",
+          "source": "package dailygrind.bar;\n\n/** Ana makes two lattes. The shot count she reports is really the machine's. */\npublic class Main {\n    public static void main(String[] args) {\n        Barista ana = new Barista(\"Ana\");\n        System.out.println(ana.makeLatte());\n        System.out.println(ana.makeLatte());\n        System.out.println(\"Shots since descaling: \" + ana.shotsPulled());\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.bar.Main",
+      "stdout": "Ana made a latte with shot 1\nAna made a latte with shot 2\nShots since descaling: 2\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

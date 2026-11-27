@@ -1,0 +1,9 @@
+{
+  "mainClass": "dailygrind.menu.Main",
+  "unchangedFiles": [
+    "dailygrind/menu/MenuComponent.java",
+    "dailygrind/menu/MenuItem.java",
+    "dailygrind/menu/MenuSection.java",
+    "dailygrind/menu/MenuVisitor.java"
+  ]
+}

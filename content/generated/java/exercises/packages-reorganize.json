@@ -1,0 +1,79 @@
+{
+  "exercises": {
+    "packages-reorganize": {
+      "meta": {
+        "mainClass": "dailygrind.cafe.Main"
+      },
+      "starter": [
+        {
+          "path": "dailygrind/cafe/Main.java",
+          "source": "package dailygrind.cafe;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Optional;\n\n/** The whole café app in one file, the way a single-file interview editor forced it. */\npublic class Main {\n    public static void main(String[] args) {\n        OrderService service = CafeApp.start();\n        Order order = service.place(\"latte\", 500);\n        System.out.println(order.id() + \" costs \" + order.totalCents());\n        try {\n            service.find(\"A-99\");\n        } catch (OrderNotFoundException e) {\n            System.out.println(e.getMessage());\n        }\n    }\n}\n\n/** Builds the app: it picks the repository and the pricing rule. */\nfinal class CafeApp {\n    private CafeApp() {}\n\n    static OrderService start() {\n        return new OrderService(new InMemoryOrderRepository(), new LoyaltyPricing());\n    }\n}\n\n/** One placed order: its number, the drink and what the customer pays. */\nrecord Order(String id, String drink, long totalCents) {\n    Order {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(drink, \"drink\");\n    }\n}\n\n/** Stores orders and finds them by id. */\ninterface OrderRepository {\n    void save(Order order);\n\n    Optional<Order> findById(String id);\n}\n\n/** Keeps orders in a map. */\nfinal class InMemoryOrderRepository implements OrderRepository {\n    private final Map<String, Order> orders = new HashMap<>();\n\n    @Override\n    public void save(Order order) {\n        orders.put(order.id(), order);\n    }\n\n    @Override\n    public Optional<Order> findById(String id) {\n        return Optional.ofNullable(orders.get(id));\n    }\n}\n\n/** A rule that turns a subtotal into the price the customer pays. */\ninterface PricingStrategy {\n    long apply(long subtotalCents);\n}\n\n/** Loyalty members get 10% off. */\nfinal class LoyaltyPricing implements PricingStrategy {\n    @Override\n    public long apply(long subtotalCents) {\n        return subtotalCents * 90 / 100;\n    }\n}\n\n/** Thrown when no order has the given id. */\nfinal class OrderNotFoundException extends RuntimeException {\n    OrderNotFoundException(String id) {\n        super(\"No order \" + id);\n    }\n}\n\n/** The use cases: place an order and find one. */\nfinal class OrderService {\n    private final OrderRepository repository;\n    private final PricingStrategy pricing;\n    private int lastNumber;\n\n    OrderService(OrderRepository repository, PricingStrategy pricing) {\n        this.repository = Objects.requireNonNull(repository, \"repository\");\n        this.pricing = Objects.requireNonNull(pricing, \"pricing\");\n    }\n\n    Order place(String drink, long subtotalCents) {\n        lastNumber++;\n        Order order = new Order(\"A-\" + lastNumber, drink, pricing.apply(subtotalCents));\n        repository.save(order);\n        return order;\n    }\n\n    Order find(String id) {\n        return repository.findById(id).orElseThrow(() -> new OrderNotFoundException(id));\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/cafe/CafeApp.java",
+          "source": "package dailygrind.cafe;\n\nimport dailygrind.cafe.repository.InMemoryOrderRepository;\nimport dailygrind.cafe.service.OrderService;\nimport dailygrind.cafe.strategy.LoyaltyPricing;\n\n/** Builds the app: it picks the repository and the pricing rule. */\nfinal class CafeApp {\n    private CafeApp() {}\n\n    static OrderService start() {\n        return new OrderService(new InMemoryOrderRepository(), new LoyaltyPricing());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/cafe/exception/OrderNotFoundException.java",
+          "source": "package dailygrind.cafe.exception;\n\n/** Thrown when no order has the given id. */\npublic final class OrderNotFoundException extends RuntimeException {\n    public OrderNotFoundException(String id) {\n        super(\"No order \" + id);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/cafe/Main.java",
+          "source": "package dailygrind.cafe;\n\nimport dailygrind.cafe.exception.OrderNotFoundException;\nimport dailygrind.cafe.model.Order;\nimport dailygrind.cafe.service.OrderService;\n\n/** Runs the café app's main flows. */\npublic class Main {\n    public static void main(String[] args) {\n        OrderService service = CafeApp.start();\n        Order order = service.place(\"latte\", 500);\n        System.out.println(order.id() + \" costs \" + order.totalCents());\n        try {\n            service.find(\"A-99\");\n        } catch (OrderNotFoundException e) {\n            System.out.println(e.getMessage());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/cafe/model/Order.java",
+          "source": "package dailygrind.cafe.model;\n\nimport java.util.Objects;\n\n/** One placed order: its number, the drink and what the customer pays. */\npublic record Order(String id, String drink, long totalCents) {\n    public Order {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(drink, \"drink\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/cafe/repository/InMemoryOrderRepository.java",
+          "source": "package dailygrind.cafe.repository;\n\nimport dailygrind.cafe.model.Order;\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** Keeps orders in a map. */\npublic final class InMemoryOrderRepository implements OrderRepository {\n    private final Map<String, Order> orders = new HashMap<>();\n\n    @Override\n    public void save(Order order) {\n        orders.put(order.id(), order);\n    }\n\n    @Override\n    public Optional<Order> findById(String id) {\n        return Optional.ofNullable(orders.get(id));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/cafe/repository/OrderRepository.java",
+          "source": "package dailygrind.cafe.repository;\n\nimport dailygrind.cafe.model.Order;\nimport java.util.Optional;\n\n/** Stores orders and finds them by id. */\npublic interface OrderRepository {\n    void save(Order order);\n\n    Optional<Order> findById(String id);\n}\n"
+        },
+        {
+          "path": "dailygrind/cafe/service/OrderService.java",
+          "source": "package dailygrind.cafe.service;\n\nimport dailygrind.cafe.exception.OrderNotFoundException;\nimport dailygrind.cafe.model.Order;\nimport dailygrind.cafe.repository.OrderRepository;\nimport dailygrind.cafe.strategy.PricingStrategy;\nimport java.util.Objects;\n\n/** The use cases: place an order and find one. */\npublic final class OrderService {\n    private final OrderRepository repository;\n    private final PricingStrategy pricing;\n    private int lastNumber;\n\n    public OrderService(OrderRepository repository, PricingStrategy pricing) {\n        this.repository = Objects.requireNonNull(repository, \"repository\");\n        this.pricing = Objects.requireNonNull(pricing, \"pricing\");\n    }\n\n    public Order place(String drink, long subtotalCents) {\n        lastNumber++;\n        Order order = new Order(\"A-\" + lastNumber, drink, pricing.apply(subtotalCents));\n        repository.save(order);\n        return order;\n    }\n\n    public Order find(String id) {\n        return repository.findById(id).orElseThrow(() -> new OrderNotFoundException(id));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/cafe/strategy/LoyaltyPricing.java",
+          "source": "package dailygrind.cafe.strategy;\n\n/** Loyalty members get 10% off. */\npublic final class LoyaltyPricing implements PricingStrategy {\n    @Override\n    public long apply(long subtotalCents) {\n        return subtotalCents * 90 / 100;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/cafe/strategy/PricingStrategy.java",
+          "source": "package dailygrind.cafe.strategy;\n\n/** A rule that turns a subtotal into the price the customer pays. */\npublic interface PricingStrategy {\n    long apply(long subtotalCents);\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/cafe/CafeTest.java",
+          "source": "package dailygrind.cafe;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n/** These tests never name a class that moves, so they pass before and after the reorganization. */\n@DisplayName(\"Café orders\")\nclass CafeTest {\n    @Test\n    @DisplayName(\"placing an order applies loyalty pricing\")\n    void placeOrder() {\n        var service = CafeApp.start();\n        var order = service.place(\"latte\", 500);\n        assertEquals(450, order.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"a placed order can be found again by its id\")\n    void findOrder() {\n        var service = CafeApp.start();\n        var order = service.place(\"mocha\", 400);\n        assertEquals(\"mocha\", service.find(order.id()).drink());\n    }\n\n    @Test\n    @DisplayName(\"an unknown id throws OrderNotFoundException\")\n    void unknownOrder() {\n        var service = CafeApp.start();\n        RuntimeException thrown = assertThrows(RuntimeException.class, () -> service.find(\"A-99\"));\n        assertEquals(\"OrderNotFoundException\", thrown.getClass().getSimpleName());\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/cafe/CafeHiddenTest.java",
+          "source": "package dailygrind.cafe;\n\nimport static org.junit.jupiter.api.Assertions.assertDoesNotThrow;\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Café orders, hidden cases\")\nclass CafeHiddenTest {\n    @Test\n    @DisplayName(\"order ids count up from A-1\")\n    void idsCountUp() {\n        var service = CafeApp.start();\n        assertEquals(\"A-1\", service.place(\"latte\", 500).id());\n        assertEquals(\"A-2\", service.place(\"mocha\", 400).id());\n    }\n\n    @Test\n    @DisplayName(\"each started app keeps its own orders\")\n    void separateApps() {\n        var first = CafeApp.start();\n        var second = CafeApp.start();\n        var order = first.place(\"latte\", 500);\n        assertThrows(RuntimeException.class, () -> second.find(order.id() + \"-missing\"));\n        assertEquals(\"latte\", first.find(order.id()).drink());\n    }\n\n    @Test\n    @DisplayName(\"a free drink stays free\")\n    void freeDrink() {\n        assertEquals(0, CafeApp.start().place(\"water\", 0).totalCents());\n    }\n\n    @Test\n    @DisplayName(\"Main still runs from start to finish\")\n    void mainRuns() {\n        assertDoesNotThrow(() -> Main.main(new String[0]));\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/cafe/PackageLayoutTest.java",
+          "source": "package dailygrind.cafe;\n\nimport static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport com.tngtech.archunit.core.domain.JavaClass;\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.domain.Source;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass PackageLayoutTest {\n    private static final String APP = \"dailygrind.cafe\";\n\n    @Test\n    @DisplayName(\"Order lives in the model package\")\n    void model() {\n        assertLivesIn(\"model\", \"Order\");\n    }\n\n    @Test\n    @DisplayName(\"OrderRepository and InMemoryOrderRepository live in the repository package\")\n    void repository() {\n        assertLivesIn(\"repository\", \"OrderRepository\", \"InMemoryOrderRepository\");\n    }\n\n    @Test\n    @DisplayName(\"PricingStrategy and LoyaltyPricing live in the strategy package\")\n    void strategy() {\n        assertLivesIn(\"strategy\", \"PricingStrategy\", \"LoyaltyPricing\");\n    }\n\n    @Test\n    @DisplayName(\"OrderService lives in the service package\")\n    void service() {\n        assertLivesIn(\"service\", \"OrderService\");\n    }\n\n    @Test\n    @DisplayName(\"OrderNotFoundException lives in the exception package\")\n    void exception() {\n        assertLivesIn(\"exception\", \"OrderNotFoundException\");\n    }\n\n    @Test\n    @DisplayName(\"every top-level class has a file of its own\")\n    void oneClassPerFile() {\n        for (JavaClass type : new ClassFileImporter().importPackages(APP)) {\n            if (!type.isTopLevelClass() || type.getSimpleName().endsWith(\"Test\")) {\n                continue;\n            }\n            String file = type.getSource().flatMap(Source::getFileName).orElse(\"an unknown file\");\n            String expected = type.getSimpleName() + \".java\";\n            assertEquals(expected, file, \"Move \" + type.getSimpleName() + \" out of \" + file + \" into its own file, \" + expected);\n        }\n    }\n\n    @Test\n    @DisplayName(\"the model depends on no other package of the app\")\n    void modelStandsAlone() {\n        JavaClasses classes = new ClassFileImporter().importPackages(APP);\n        noClasses()\n                .that().resideInAPackage(APP + \".model..\")\n                .should().dependOnClassesThat().resideInAnyPackage(\n                        APP + \".service..\", APP + \".repository..\", APP + \".strategy..\")\n                .because(\"the model sits at the center: other packages use it, and it uses none of them\")\n                .check(classes);\n    }\n\n    private static void assertLivesIn(String layer, String... simpleNames) {\n        for (String name : simpleNames) {\n            try {\n                Class.forName(APP + \".\" + layer + \".\" + name);\n            } catch (ClassNotFoundException e) {\n                fail(\"Move \" + name + \" into the package \" + APP + \".\" + layer\n                        + \" (the file dailygrind/cafe/\" + layer + \"/\" + name + \".java)\");\n            }\n        }\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.cafe.Main",
+      "solutionStdout": "A-1 costs 450\nNo order A-99\n",
+      "verified": true,
+      "starterFailures": 7,
+      "solutionTests": {
+        "total": 14,
+        "passed": 14
+      }
+    }
+  }
+}

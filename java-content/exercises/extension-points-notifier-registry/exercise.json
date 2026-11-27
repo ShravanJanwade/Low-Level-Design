@@ -1,0 +1,9 @@
+{
+  "mainClass": "dailygrind.alerts.Main",
+  "unchangedFiles": [
+    "dailygrind/alerts/Notifier.java",
+    "dailygrind/alerts/SmsNotifier.java",
+    "dailygrind/alerts/EmailNotifier.java",
+    "dailygrind/alerts/PushNotifier.java"
+  ]
+}

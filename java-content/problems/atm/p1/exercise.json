@@ -1,0 +1,10 @@
+{
+  "mainClass": "atm.Main",
+  "unchangedFiles": [
+    "atm/bank/Bank.java",
+    "atm/bank/Account.java",
+    "atm/bank/InMemoryBank.java",
+    "atm/bank/InsufficientFundsException.java",
+    "atm/machine/AtmStatus.java"
+  ]
+}

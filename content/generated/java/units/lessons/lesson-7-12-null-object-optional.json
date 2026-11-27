@@ -1,0 +1,224 @@
+{
+  "units": {
+    "lessons/lesson-7-12-null-object-optional/after": {
+      "files": [
+        {
+          "path": "dailygrind/loyalty/Customer.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.Objects;\n\n/** A café customer. Every customer has a card; walk-ins get a NoCard. */\npublic record Customer(String name, LoyaltyCard card) {\n    public Customer {\n        Objects.requireNonNull(name, \"name\");\n        Objects.requireNonNull(card, \"card\");\n    }\n\n    public static Customer walkIn() {\n        return new Customer(\"Guest\", new NoCard());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyCard.java",
+          "source": "package dailygrind.loyalty;\n\n/** A customer's loyalty card: what it takes off an order and what it prints on the receipt. */\npublic interface LoyaltyCard {\n    long rewardCents(long subtotalCents);\n\n    String receiptLine();\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyTest.java",
+          "source": "package dailygrind.loyalty;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Receipt and order screen\")\nclass LoyaltyTest {\n    private final Customer member = new Customer(\"Ben\", new StampCard(3));\n    private final Customer walkIn = Customer.walkIn();\n\n    @Test\n    @DisplayName(\"the receipt shows a member's stamps\")\n    void receiptForMember() {\n        assertEquals(\"Thanks, Ben. Stamps: 3 of 9\", new Receipt().footer(member));\n    }\n\n    @Test\n    @DisplayName(\"the receipt invites a walk-in to join\")\n    void receiptForWalkIn() {\n        assertEquals(\"Thanks, Guest. Join our loyalty club\", new Receipt().footer(walkIn));\n    }\n\n    @Test\n    @DisplayName(\"the order screen invites a walk-in to join\")\n    void screenForWalkIn() {\n        assertEquals(\"Guest: your drink is on its way. Join our loyalty club\", new OrderScreen().banner(walkIn));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/NoCard.java",
+          "source": "package dailygrind.loyalty;\n\n/** Stands in for a missing loyalty card: no reward, and an invitation to join. */\npublic final class NoCard implements LoyaltyCard {\n    @Override\n    public long rewardCents(long subtotalCents) {\n        return 0;\n    }\n\n    @Override\n    public String receiptLine() {\n        return \"Join our loyalty club\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/OrderScreen.java",
+          "source": "package dailygrind.loyalty;\n\n/** The screen above the counter that shows whose drink is being made. */\npublic final class OrderScreen {\n    public String banner(Customer customer) {\n        return customer.name() + \": your drink is on its way. \" + customer.card().receiptLine();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Receipt.java",
+          "source": "package dailygrind.loyalty;\n\n/** Prints the last line of a receipt. */\npublic final class Receipt {\n    public String footer(Customer customer) {\n        return \"Thanks, \" + customer.name() + \". \" + customer.card().receiptLine();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/StampCard.java",
+          "source": "package dailygrind.loyalty;\n\n/** A stamp card: with nine stamps, the next drink is free, up to the price of a latte. */\npublic final class StampCard implements LoyaltyCard {\n    private static final int STAMPS_FOR_REWARD = 9;\n    private static final long REWARD_CAP_CENTS = 450;\n\n    private final int stamps;\n\n    public StampCard(int stamps) {\n        if (stamps < 0 || stamps > STAMPS_FOR_REWARD) {\n            throw new IllegalArgumentException(\"stamps must be between 0 and \" + STAMPS_FOR_REWARD);\n        }\n        this.stamps = stamps;\n    }\n\n    @Override\n    public long rewardCents(long subtotalCents) {\n        return stamps == STAMPS_FOR_REWARD ? Math.min(subtotalCents, REWARD_CAP_CENTS) : 0;\n    }\n\n    @Override\n    public String receiptLine() {\n        return \"Stamps: \" + stamps + \" of \" + STAMPS_FOR_REWARD;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-7-12-null-object-optional/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/loyalty/Customer.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.Objects;\n\n/** A café customer. Every customer has a card; walk-ins get a NoCard. */\npublic record Customer(String name, LoyaltyCard card) {\n    public Customer {\n        Objects.requireNonNull(name, \"name\");\n        Objects.requireNonNull(card, \"card\");\n    }\n\n    public static Customer walkIn() {\n        return new Customer(\"Guest\", new NoCard());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyCard.java",
+          "source": "package dailygrind.loyalty;\n\n/** A customer's loyalty card: what it takes off an order and what it prints on the receipt. */\npublic interface LoyaltyCard {\n    long rewardCents(long subtotalCents);\n\n    String receiptLine();\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyTest.java",
+          "source": "package dailygrind.loyalty;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Receipt and order screen\")\nclass LoyaltyTest {\n    private final Customer member = new Customer(\"Ben\", new StampCard(3));\n    private final Customer walkIn = Customer.walkIn();\n\n    @Test\n    @DisplayName(\"the receipt shows a member's stamps\")\n    void receiptForMember() {\n        assertEquals(\"Thanks, Ben. Stamps: 3 of 9\", new Receipt().footer(member));\n    }\n\n    @Test\n    @DisplayName(\"the receipt invites a walk-in to ask about the card\")\n    void receiptForWalkIn() {\n        assertEquals(\"Thanks, Guest. Ask about our loyalty card\", new Receipt().footer(walkIn));\n    }\n\n    @Test\n    @DisplayName(\"the order screen invites a walk-in to ask about the card\")\n    void screenForWalkIn() {\n        assertEquals(\"Guest: your drink is on its way. Ask about our loyalty card\", new OrderScreen().banner(walkIn));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/NoCard.java",
+          "source": "package dailygrind.loyalty;\n\n/** Stands in for a missing loyalty card: no reward, and an invitation to join. */\npublic final class NoCard implements LoyaltyCard {\n    @Override\n    public long rewardCents(long subtotalCents) {\n        return 0;\n    }\n\n    @Override\n    public String receiptLine() {\n        return \"Ask about our loyalty card\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/OrderScreen.java",
+          "source": "package dailygrind.loyalty;\n\n/** The screen above the counter that shows whose drink is being made. */\npublic final class OrderScreen {\n    public String banner(Customer customer) {\n        return customer.name() + \": your drink is on its way. \" + customer.card().receiptLine();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Receipt.java",
+          "source": "package dailygrind.loyalty;\n\n/** Prints the last line of a receipt. */\npublic final class Receipt {\n    public String footer(Customer customer) {\n        return \"Thanks, \" + customer.name() + \". \" + customer.card().receiptLine();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/StampCard.java",
+          "source": "package dailygrind.loyalty;\n\n/** A stamp card: with nine stamps, the next drink is free, up to the price of a latte. */\npublic final class StampCard implements LoyaltyCard {\n    private static final int STAMPS_FOR_REWARD = 9;\n    private static final long REWARD_CAP_CENTS = 450;\n\n    private final int stamps;\n\n    public StampCard(int stamps) {\n        if (stamps < 0 || stamps > STAMPS_FOR_REWARD) {\n            throw new IllegalArgumentException(\"stamps must be between 0 and \" + STAMPS_FOR_REWARD);\n        }\n        this.stamps = stamps;\n    }\n\n    @Override\n    public long rewardCents(long subtotalCents) {\n        return stamps == STAMPS_FOR_REWARD ? Math.min(subtotalCents, REWARD_CAP_CENTS) : 0;\n    }\n\n    @Override\n    public String receiptLine() {\n        return \"Stamps: \" + stamps + \" of \" + STAMPS_FOR_REWARD;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-7-12-null-object-optional/before": {
+      "files": [
+        {
+          "path": "dailygrind/loyalty/Customer.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.Objects;\n\n/** A café customer. Walk-ins have no loyalty card, so their card is null. */\npublic record Customer(String name, LoyaltyCard card) {\n    public Customer {\n        Objects.requireNonNull(name, \"name\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyCard.java",
+          "source": "package dailygrind.loyalty;\n\n/** A customer's loyalty card: what it takes off an order and what it prints on the receipt. */\npublic interface LoyaltyCard {\n    long rewardCents(long subtotalCents);\n\n    String receiptLine();\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyTest.java",
+          "source": "package dailygrind.loyalty;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Receipt and order screen\")\nclass LoyaltyTest {\n    private final Customer member = new Customer(\"Ben\", new StampCard(3));\n    private final Customer walkIn = new Customer(\"Guest\", null);\n\n    @Test\n    @DisplayName(\"the receipt shows a member's stamps\")\n    void receiptForMember() {\n        assertEquals(\"Thanks, Ben. Stamps: 3 of 9\", new Receipt().footer(member));\n    }\n\n    @Test\n    @DisplayName(\"the receipt invites a walk-in to join\")\n    void receiptForWalkIn() {\n        assertEquals(\"Thanks, Guest. Join our loyalty club\", new Receipt().footer(walkIn));\n    }\n\n    @Test\n    @DisplayName(\"the order screen invites a walk-in to join\")\n    void screenForWalkIn() {\n        assertEquals(\"Guest: your drink is on its way. Join our loyalty club\", new OrderScreen().banner(walkIn));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/OrderScreen.java",
+          "source": "package dailygrind.loyalty;\n\n/** The screen above the counter that shows whose drink is being made. */\npublic final class OrderScreen {\n    public String banner(Customer customer) {\n        LoyaltyCard card = customer.card();\n        String loyalty = card == null ? \"Join our loyalty club\" : card.receiptLine();\n        return customer.name() + \": your drink is on its way. \" + loyalty;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Receipt.java",
+          "source": "package dailygrind.loyalty;\n\n/** Prints the last line of a receipt. */\npublic final class Receipt {\n    public String footer(Customer customer) {\n        LoyaltyCard card = customer.card();\n        if (card == null) {\n            return \"Thanks, \" + customer.name() + \". Join our loyalty club\";\n        }\n        return \"Thanks, \" + customer.name() + \". \" + card.receiptLine();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/StampCard.java",
+          "source": "package dailygrind.loyalty;\n\n/** A stamp card: with nine stamps, the next drink is free, up to the price of a latte. */\npublic final class StampCard implements LoyaltyCard {\n    private static final int STAMPS_FOR_REWARD = 9;\n    private static final long REWARD_CAP_CENTS = 450;\n\n    private final int stamps;\n\n    public StampCard(int stamps) {\n        if (stamps < 0 || stamps > STAMPS_FOR_REWARD) {\n            throw new IllegalArgumentException(\"stamps must be between 0 and \" + STAMPS_FOR_REWARD);\n        }\n        this.stamps = stamps;\n    }\n\n    @Override\n    public long rewardCents(long subtotalCents) {\n        return stamps == STAMPS_FOR_REWARD ? Math.min(subtotalCents, REWARD_CAP_CENTS) : 0;\n    }\n\n    @Override\n    public String receiptLine() {\n        return \"Stamps: \" + stamps + \" of \" + STAMPS_FOR_REWARD;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-7-12-null-object-optional/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/loyalty/Customer.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.Objects;\n\n/** A café customer. Walk-ins have no loyalty card, so their card is null. */\npublic record Customer(String name, LoyaltyCard card) {\n    public Customer {\n        Objects.requireNonNull(name, \"name\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyCard.java",
+          "source": "package dailygrind.loyalty;\n\n/** A customer's loyalty card: what it takes off an order and what it prints on the receipt. */\npublic interface LoyaltyCard {\n    long rewardCents(long subtotalCents);\n\n    String receiptLine();\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyTest.java",
+          "source": "package dailygrind.loyalty;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Receipt and order screen\")\nclass LoyaltyTest {\n    private final Customer member = new Customer(\"Ben\", new StampCard(3));\n    private final Customer walkIn = new Customer(\"Guest\", null);\n\n    @Test\n    @DisplayName(\"the receipt shows a member's stamps\")\n    void receiptForMember() {\n        assertEquals(\"Thanks, Ben. Stamps: 3 of 9\", new Receipt().footer(member));\n    }\n\n    @Test\n    @DisplayName(\"the receipt invites a walk-in to ask about the card\")\n    void receiptForWalkIn() {\n        assertEquals(\"Thanks, Guest. Ask about our loyalty card\", new Receipt().footer(walkIn));\n    }\n\n    @Test\n    @DisplayName(\"the order screen invites a walk-in to ask about the card\")\n    void screenForWalkIn() {\n        assertEquals(\"Guest: your drink is on its way. Ask about our loyalty card\", new OrderScreen().banner(walkIn));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/OrderScreen.java",
+          "source": "package dailygrind.loyalty;\n\n/** The screen above the counter that shows whose drink is being made. */\npublic final class OrderScreen {\n    public String banner(Customer customer) {\n        LoyaltyCard card = customer.card();\n        String loyalty = card == null ? \"Ask about our loyalty card\" : card.receiptLine();\n        return customer.name() + \": your drink is on its way. \" + loyalty;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Receipt.java",
+          "source": "package dailygrind.loyalty;\n\n/** Prints the last line of a receipt. */\npublic final class Receipt {\n    public String footer(Customer customer) {\n        LoyaltyCard card = customer.card();\n        if (card == null) {\n            return \"Thanks, \" + customer.name() + \". Ask about our loyalty card\";\n        }\n        return \"Thanks, \" + customer.name() + \". \" + card.receiptLine();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/StampCard.java",
+          "source": "package dailygrind.loyalty;\n\n/** A stamp card: with nine stamps, the next drink is free, up to the price of a latte. */\npublic final class StampCard implements LoyaltyCard {\n    private static final int STAMPS_FOR_REWARD = 9;\n    private static final long REWARD_CAP_CENTS = 450;\n\n    private final int stamps;\n\n    public StampCard(int stamps) {\n        if (stamps < 0 || stamps > STAMPS_FOR_REWARD) {\n            throw new IllegalArgumentException(\"stamps must be between 0 and \" + STAMPS_FOR_REWARD);\n        }\n        this.stamps = stamps;\n    }\n\n    @Override\n    public long rewardCents(long subtotalCents) {\n        return stamps == STAMPS_FOR_REWARD ? Math.min(subtotalCents, REWARD_CAP_CENTS) : 0;\n    }\n\n    @Override\n    public String receiptLine() {\n        return \"Stamps: \" + stamps + \" of \" + STAMPS_FOR_REWARD;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-7-12-null-object-optional/example": {
+      "files": [
+        {
+          "path": "dailygrind/loyalty/Checkout.java",
+          "source": "package dailygrind.loyalty;\n\n/** Totals an order, letting the customer's card take off its reward. */\npublic final class Checkout {\n    public long totalCents(Customer customer, long subtotalCents) {\n        return subtotalCents - customer.card().rewardCents(subtotalCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Customer.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.Objects;\n\n/** A café customer. Every customer has a card; walk-ins get a NoCard. */\npublic record Customer(String name, LoyaltyCard card) {\n    public Customer {\n        Objects.requireNonNull(name, \"name\");\n        Objects.requireNonNull(card, \"card\");\n    }\n\n    public static Customer walkIn() {\n        return new Customer(\"Guest\", new NoCard());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Customers.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.Map;\nimport java.util.Optional;\n\n/** The café's registered customers, looked up by phone number. */\npublic final class Customers {\n    private final Map<String, Customer> byPhone;\n\n    public Customers(Map<String, Customer> byPhone) {\n        this.byPhone = Map.copyOf(byPhone);\n    }\n\n    public Optional<Customer> findByPhone(String phone) {\n        return Optional.ofNullable(byPhone.get(phone));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyCard.java",
+          "source": "package dailygrind.loyalty;\n\n/** A customer's loyalty card: what it takes off an order and what it prints on the receipt. */\npublic interface LoyaltyCard {\n    long rewardCents(long subtotalCents);\n\n    String receiptLine();\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Main.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.List;\nimport java.util.Map;\n\n/** Serves two members and a walk-in with the same code and no null checks. */\npublic class Main {\n    private static final long LATTE_CENTS = 450;\n\n    public static void main(String[] args) {\n        Customers customers =\n                new Customers(\n                        Map.of(\n                                \"555-0101\", new Customer(\"Ana\", new StampCard(9)),\n                                \"555-0102\", new Customer(\"Ben\", new StampCard(3))));\n        Checkout checkout = new Checkout();\n        Receipt receipt = new Receipt();\n\n        for (String phone : List.of(\"555-0101\", \"555-0102\", \"555-0199\")) {\n            Customer customer = customers.findByPhone(phone).orElseGet(Customer::walkIn);\n            long total = checkout.totalCents(customer, LATTE_CENTS);\n            String footer = receipt.footer(customer);\n            System.out.println(customer.name() + \" pays \" + total + \" cents. \" + footer);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/NoCard.java",
+          "source": "package dailygrind.loyalty;\n\n/** Stands in for a missing loyalty card: no reward, and an invitation to join. */\npublic final class NoCard implements LoyaltyCard {\n    @Override\n    public long rewardCents(long subtotalCents) {\n        return 0;\n    }\n\n    @Override\n    public String receiptLine() {\n        return \"Join our loyalty club\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Receipt.java",
+          "source": "package dailygrind.loyalty;\n\n/** Prints the last line of a receipt. */\npublic final class Receipt {\n    public String footer(Customer customer) {\n        return \"Thanks, \" + customer.name() + \". \" + customer.card().receiptLine();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/StampCard.java",
+          "source": "package dailygrind.loyalty;\n\n/** A stamp card: with nine stamps, the next drink is free, up to the price of a latte. */\npublic final class StampCard implements LoyaltyCard {\n    private static final int STAMPS_FOR_REWARD = 9;\n    private static final long REWARD_CAP_CENTS = 450;\n\n    private final int stamps;\n\n    public StampCard(int stamps) {\n        if (stamps < 0 || stamps > STAMPS_FOR_REWARD) {\n            throw new IllegalArgumentException(\"stamps must be between 0 and \" + STAMPS_FOR_REWARD);\n        }\n        this.stamps = stamps;\n    }\n\n    @Override\n    public long rewardCents(long subtotalCents) {\n        return stamps == STAMPS_FOR_REWARD ? Math.min(subtotalCents, REWARD_CAP_CENTS) : 0;\n    }\n\n    @Override\n    public String receiptLine() {\n        return \"Stamps: \" + stamps + \" of \" + STAMPS_FOR_REWARD;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.loyalty.Main",
+      "stdout": "Ana pays 0 cents. Thanks, Ana. Stamps: 9 of 9\nBen pays 450 cents. Thanks, Ben. Stamps: 3 of 9\nGuest pays 450 cents. Thanks, Guest. Join our loyalty club\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-7-12-null-object-optional/pain": {
+      "files": [
+        {
+          "path": "dailygrind/loyalty/Checkout.java",
+          "source": "package dailygrind.loyalty;\n\n/** Totals an order, letting the customer's card, if there is one, take off its reward. */\npublic final class Checkout {\n    public long totalCents(Customer customer, long subtotalCents) {\n        LoyaltyCard card = customer.card();\n        if (card == null) {\n            return subtotalCents;\n        }\n        return subtotalCents - card.rewardCents(subtotalCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Customer.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.Objects;\n\n/** A café customer. Walk-ins have no loyalty card, so their card is null. */\npublic record Customer(String name, LoyaltyCard card) {\n    public Customer {\n        Objects.requireNonNull(name, \"name\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyCard.java",
+          "source": "package dailygrind.loyalty;\n\n/** A customer's loyalty card: what it takes off an order and what it prints on the receipt. */\npublic interface LoyaltyCard {\n    long rewardCents(long subtotalCents);\n\n    String receiptLine();\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Main.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.List;\nimport java.util.Map;\n\n/** Serves a member and a walk-in. Every class that touches a card checks for null first. */\npublic class Main {\n    private static final long LATTE_CENTS = 450;\n\n    public static void main(String[] args) {\n        Map<String, Customer> byPhone = Map.of(\"555-0102\", new Customer(\"Ben\", new StampCard(3)));\n        Checkout checkout = new Checkout();\n        Receipt receipt = new Receipt();\n\n        for (String phone : List.of(\"555-0102\", \"555-0199\")) {\n            Customer customer = byPhone.get(phone);\n            if (customer == null) {\n                customer = new Customer(\"Guest\", null);\n            }\n            long total = checkout.totalCents(customer, LATTE_CENTS);\n            System.out.println(total + \" cents. \" + receipt.footer(customer));\n        }\n\n        Customer guest = new Customer(\"Guest\", null);\n        try {\n            System.out.println(\"order screen: \" + guest.card().receiptLine()); // forgot the check\n        } catch (NullPointerException e) {\n            System.out.println(\"order screen: crashed with NullPointerException\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Receipt.java",
+          "source": "package dailygrind.loyalty;\n\n/** Prints the last line of a receipt. */\npublic final class Receipt {\n    public String footer(Customer customer) {\n        LoyaltyCard card = customer.card();\n        if (card == null) {\n            return \"Thanks, \" + customer.name() + \". Join our loyalty club\";\n        }\n        return \"Thanks, \" + customer.name() + \". \" + card.receiptLine();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/StampCard.java",
+          "source": "package dailygrind.loyalty;\n\n/** A stamp card: with nine stamps, the next drink is free, up to the price of a latte. */\npublic final class StampCard implements LoyaltyCard {\n    private static final int STAMPS_FOR_REWARD = 9;\n    private static final long REWARD_CAP_CENTS = 450;\n\n    private final int stamps;\n\n    public StampCard(int stamps) {\n        if (stamps < 0 || stamps > STAMPS_FOR_REWARD) {\n            throw new IllegalArgumentException(\"stamps must be between 0 and \" + STAMPS_FOR_REWARD);\n        }\n        this.stamps = stamps;\n    }\n\n    @Override\n    public long rewardCents(long subtotalCents) {\n        return stamps == STAMPS_FOR_REWARD ? Math.min(subtotalCents, REWARD_CAP_CENTS) : 0;\n    }\n\n    @Override\n    public String receiptLine() {\n        return \"Stamps: \" + stamps + \" of \" + STAMPS_FOR_REWARD;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.loyalty.Main",
+      "stdout": "450 cents. Thanks, Ben. Stamps: 3 of 9\n450 cents. Thanks, Guest. Join our loyalty club\norder screen: crashed with NullPointerException\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

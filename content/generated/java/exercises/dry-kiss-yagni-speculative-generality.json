@@ -1,0 +1,75 @@
+{
+  "exercises": {
+    "dry-kiss-yagni-speculative-generality": {
+      "meta": {
+        "mainClass": "dailygrind.loyalty.Main"
+      },
+      "starter": [
+        {
+          "path": "dailygrind/loyalty/LoyaltyCard.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** A loyalty card, built so that any reward program we might run one day can plug in. */\npublic class LoyaltyCard {\n    private final RewardRule rule;\n    private final LoyaltyOptions options;\n    private final List<LoyaltyListener> listeners = new ArrayList<>();\n    private int stamps;\n\n    public LoyaltyCard() {\n        this(RewardRuleFactory.create(\"ONE_PER_DRINK\"), LoyaltyOptions.forTier(\"standard\"));\n    }\n\n    public LoyaltyCard(RewardRule rule, LoyaltyOptions options) {\n        this.rule = rule;\n        this.options = options;\n    }\n\n    /** For integrations we may build later. */\n    public void addListener(LoyaltyListener listener) {\n        listeners.add(listener);\n    }\n\n    /** Adds the stamps the reward rule gives for these drinks. */\n    public void buy(int drinks) {\n        if (drinks <= 0) {\n            throw new IllegalArgumentException(\"Buy at least one drink\");\n        }\n        stamps += rule.stampsFor(drinks);\n        for (LoyaltyListener listener : listeners) {\n            listener.onStamp(stamps);\n        }\n    }\n\n    public int stamps() {\n        return stamps;\n    }\n\n    public boolean hasFreeDrink() {\n        return stamps >= options.stampsPerFreeDrink();\n    }\n\n    /** Spends a free drink's worth of stamps. */\n    public void redeemFreeDrink() {\n        if (!hasFreeDrink()) {\n            throw new IllegalStateException(\n                    \"A free drink takes \" + options.stampsPerFreeDrink() + \" stamps\");\n        }\n        stamps -= options.stampsPerFreeDrink();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyListener.java",
+          "source": "package dailygrind.loyalty;\n\n/** For integrations we might build later. Nothing implements it. */\npublic interface LoyaltyListener {\n    void onStamp(int totalStamps);\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyOptions.java",
+          "source": "package dailygrind.loyalty;\n\n/** Settings for every loyalty tier we might offer one day. Marketing has never asked for tiers. */\npublic record LoyaltyOptions(String tier, int stampsPerFreeDrink, String currency, int expiryDays) {\n    public static LoyaltyOptions forTier(String tier) {\n        return switch (tier) {\n            case \"standard\" -> new LoyaltyOptions(\"standard\", 12, \"USD\", 365);\n            case \"gold\" -> new LoyaltyOptions(\"gold\", 8, \"USD\", 730);\n            default -> throw new IllegalArgumentException(\"No tier named \" + tier);\n        };\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Main.java",
+          "source": "package dailygrind.loyalty;\n\n/** Ana buys ten drinks, then tries to claim her free latte. */\npublic class Main {\n    public static void main(String[] args) {\n        LoyaltyCard card = new LoyaltyCard();\n        card.buy(10);\n        System.out.println(\"10 drinks: \" + card.stamps() + \" stamps, free drink: \" + card.hasFreeDrink());\n        if (card.hasFreeDrink()) {\n            card.redeemFreeDrink();\n            System.out.println(\"free latte claimed, \" + card.stamps() + \" stamps left\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/OneStampPerDrink.java",
+          "source": "package dailygrind.loyalty;\n\n/** The only reward rule Daily Grind has ever run: one stamp per drink. */\npublic class OneStampPerDrink implements RewardRule {\n    @Override\n    public int stampsFor(int drinks) {\n        return drinks;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/RewardRule.java",
+          "source": "package dailygrind.loyalty;\n\n/** How many stamps a purchase earns, written so that any future reward scheme can plug in. */\npublic interface RewardRule {\n    int stampsFor(int drinks);\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/RewardRuleFactory.java",
+          "source": "package dailygrind.loyalty;\n\n/** Builds reward rules by name, ready for all the rules we might add one day. */\npublic final class RewardRuleFactory {\n    private RewardRuleFactory() {}\n\n    public static RewardRule create(String name) {\n        return switch (name) {\n            case \"ONE_PER_DRINK\" -> new OneStampPerDrink();\n            default -> throw new IllegalArgumentException(\"No reward rule named \" + name);\n        };\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/loyalty/LoyaltyCard.java",
+          "source": "package dailygrind.loyalty;\n\n/** A Daily Grind loyalty card: one stamp per drink, and ten stamps earn a free drink. */\npublic final class LoyaltyCard {\n    private static final int STAMPS_PER_FREE_DRINK = 10;\n\n    private int stamps;\n\n    /** Adds one stamp for each drink bought. */\n    public void buy(int drinks) {\n        if (drinks <= 0) {\n            throw new IllegalArgumentException(\"Buy at least one drink\");\n        }\n        stamps += drinks;\n    }\n\n    public int stamps() {\n        return stamps;\n    }\n\n    public boolean hasFreeDrink() {\n        return stamps >= STAMPS_PER_FREE_DRINK;\n    }\n\n    /** Spends ten stamps on a free drink. */\n    public void redeemFreeDrink() {\n        if (!hasFreeDrink()) {\n            throw new IllegalStateException(\"A free drink takes \" + STAMPS_PER_FREE_DRINK + \" stamps\");\n        }\n        stamps -= STAMPS_PER_FREE_DRINK;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Main.java",
+          "source": "package dailygrind.loyalty;\n\n/** Ana buys ten drinks, then tries to claim her free latte. */\npublic class Main {\n    public static void main(String[] args) {\n        LoyaltyCard card = new LoyaltyCard();\n        card.buy(10);\n        System.out.println(\"10 drinks: \" + card.stamps() + \" stamps, free drink: \" + card.hasFreeDrink());\n        if (card.hasFreeDrink()) {\n            card.redeemFreeDrink();\n            System.out.println(\"free latte claimed, \" + card.stamps() + \" stamps left\");\n        }\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/loyalty/LoyaltyCardTest.java",
+          "source": "package dailygrind.loyalty;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Loyalty card\")\nclass LoyaltyCardTest {\n    @Test\n    @DisplayName(\"each drink earns one stamp\")\n    void oneStampPerDrink() {\n        LoyaltyCard card = new LoyaltyCard();\n        card.buy(3);\n        assertEquals(3, card.stamps());\n    }\n\n    @Test\n    @DisplayName(\"ten stamps earn a free drink\")\n    void tenStampsEarnAFreeDrink() {\n        LoyaltyCard card = new LoyaltyCard();\n        card.buy(10);\n        assertTrue(card.hasFreeDrink());\n    }\n\n    @Test\n    @DisplayName(\"nine stamps are not enough\")\n    void nineStampsAreNotEnough() {\n        LoyaltyCard card = new LoyaltyCard();\n        card.buy(9);\n        assertFalse(card.hasFreeDrink());\n    }\n\n    @Test\n    @DisplayName(\"a free drink spends ten stamps\")\n    void freeDrinkSpendsTen() {\n        LoyaltyCard card = new LoyaltyCard();\n        card.buy(12);\n        card.redeemFreeDrink();\n        assertEquals(2, card.stamps());\n    }\n\n    @Test\n    @DisplayName(\"a free drink without enough stamps is refused\")\n    void freeDrinkTooEarly() {\n        LoyaltyCard card = new LoyaltyCard();\n        card.buy(4);\n        assertThrows(IllegalStateException.class, card::redeemFreeDrink);\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/loyalty/LoyaltyCardHiddenTest.java",
+          "source": "package dailygrind.loyalty;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Loyalty card, hidden cases\")\nclass LoyaltyCardHiddenTest {\n    @Test\n    @DisplayName(\"a new card has no stamps and no free drink\")\n    void newCardIsEmpty() {\n        LoyaltyCard card = new LoyaltyCard();\n        assertEquals(0, card.stamps());\n        assertFalse(card.hasFreeDrink());\n    }\n\n    @Test\n    @DisplayName(\"stamps add up across visits\")\n    void stampsAddUp() {\n        LoyaltyCard card = new LoyaltyCard();\n        card.buy(4);\n        card.buy(3);\n        assertEquals(7, card.stamps());\n    }\n\n    @Test\n    @DisplayName(\"twenty stamps pay for two free drinks\")\n    void twentyStampsTwoDrinks() {\n        LoyaltyCard card = new LoyaltyCard();\n        card.buy(20);\n        card.redeemFreeDrink();\n        card.redeemFreeDrink();\n        assertEquals(0, card.stamps());\n        assertFalse(card.hasFreeDrink());\n    }\n\n    @Test\n    @DisplayName(\"buying no drinks is refused\")\n    void noDrinksRefused() {\n        assertThrows(IllegalArgumentException.class, () -> new LoyaltyCard().buy(0));\n    }\n\n    @Test\n    @DisplayName(\"a refused free drink keeps the stamps\")\n    void refusedFreeDrinkKeepsStamps() {\n        LoyaltyCard card = new LoyaltyCard();\n        card.buy(4);\n        assertThrows(IllegalStateException.class, card::redeemFreeDrink);\n        assertEquals(4, card.stamps());\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/loyalty/SpeculativeGeneralityDesignTest.java",
+          "source": "package dailygrind.loyalty;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport java.lang.reflect.Constructor;\nimport java.lang.reflect.Field;\nimport java.lang.reflect.Modifier;\nimport java.util.Arrays;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass SpeculativeGeneralityDesignTest {\n    @Test\n    @DisplayName(\"RewardRule, its one implementation and its factory are gone\")\n    void noPlugInPointForOneRule() {\n        assertGone(\"RewardRule\", \"an interface with one implementation is a plug-in point nobody plugs into\");\n        assertGone(\"OneStampPerDrink\", \"one stamp per drink is a single line in LoyaltyCard\");\n        assertGone(\"RewardRuleFactory\", \"a factory that can build only one class is a detour\");\n    }\n\n    @Test\n    @DisplayName(\"LoyaltyOptions is gone: Daily Grind offers no tiers\")\n    void noOptionsForImaginaryTiers() {\n        assertGone(\"LoyaltyOptions\", \"nobody asked for tiers, currencies or expiry, and their guesses hid a bug\");\n    }\n\n    @Test\n    @DisplayName(\"LoyaltyListener is gone: nothing listens\")\n    void noListenerWithoutListeners() {\n        assertGone(\"LoyaltyListener\", \"nothing implements it, and nothing calls addListener\");\n    }\n\n    @Test\n    @DisplayName(\"LoyaltyCard is built without any configuration\")\n    void noConfiguration() {\n        for (Constructor<?> constructor : LoyaltyCard.class.getDeclaredConstructors()) {\n            assertEquals(\n                    0,\n                    constructor.getParameterCount(),\n                    \"Remove the constructor that takes \" + Arrays.toString(constructor.getParameterTypes()));\n        }\n    }\n\n    @Test\n    @DisplayName(\"LoyaltyCard's only state is its stamps\")\n    void onlyStamps() {\n        for (Field field : LoyaltyCard.class.getDeclaredFields()) {\n            if (!Modifier.isStatic(field.getModifiers())) {\n                assertTrue(\n                        field.getType().isPrimitive(),\n                        \"Remove the field \" + field.getName() + \": a card only needs to count its stamps\");\n            }\n        }\n    }\n\n    private static void assertGone(String simpleName, String why) {\n        try {\n            Class.forName(\"dailygrind.loyalty.\" + simpleName);\n        } catch (ClassNotFoundException expected) {\n            return;\n        }\n        fail(\"Remove \" + simpleName + \": \" + why);\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.loyalty.Main",
+      "solutionStdout": "10 drinks: 10 stamps, free drink: true\nfree latte claimed, 0 stamps left\n",
+      "verified": true,
+      "starterFailures": 8,
+      "solutionTests": {
+        "total": 15,
+        "passed": 15
+      }
+    }
+  }
+}

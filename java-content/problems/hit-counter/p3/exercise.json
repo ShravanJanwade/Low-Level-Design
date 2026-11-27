@@ -1,0 +1,5 @@
+{
+  "mainClass": "hitcounter.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 },
+  "unchangedFiles": ["hitcounter/ManualClock.java"]
+}

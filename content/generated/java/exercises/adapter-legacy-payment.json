@@ -1,0 +1,100 @@
+{
+  "exercises": {
+    "adapter-legacy-payment": {
+      "meta": {
+        "mainClass": "dailygrind.checkout.Main",
+        "unchangedFiles": [
+          "dailygrind/checkout/Checkout.java",
+          "dailygrind/checkout/PaymentProcessor.java",
+          "dailygrind/checkout/LegacyPaymentGateway.java"
+        ]
+      },
+      "starter": [
+        {
+          "path": "dailygrind/checkout/Checkout.java",
+          "source": "package dailygrind.checkout;\n\nimport java.util.Objects;\n\n/** Takes payment for an order through whatever PaymentProcessor it is given. */\npublic final class Checkout {\n    private final PaymentProcessor processor;\n\n    public Checkout(PaymentProcessor processor) {\n        this.processor = Objects.requireNonNull(processor, \"processor\");\n    }\n\n    public String pay(String cardToken, long totalCents) {\n        try {\n            PaymentReceipt receipt = processor.charge(cardToken, totalCents);\n            return \"Paid \" + receipt.amountCents() + \" cents, reference \" + receipt.reference();\n        } catch (PaymentDeclinedException e) {\n            return \"Declined: \" + e.getMessage();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/LegacyGatewayAdapter.java",
+          "source": "package dailygrind.checkout;\n\n/** Lets the old LegacyPaymentGateway stand in wherever Checkout expects a PaymentProcessor. */\npublic final class LegacyGatewayAdapter implements PaymentProcessor {\n\n    public LegacyGatewayAdapter(LegacyPaymentGateway gateway) {\n        throw new UnsupportedOperationException(\"Keep the gateway in a private final field\");\n    }\n\n    @Override\n    public PaymentReceipt charge(String cardToken, long amountCents) {\n        throw new UnsupportedOperationException(\n                \"Translate the call for the gateway, then translate its result code back\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/LegacyPaymentGateway.java",
+          "source": "package dailygrind.checkout;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The old payment provider's client library. It predates the checkout, and we cannot change it. */\npublic final class LegacyPaymentGateway {\n    public static final int APPROVED = 0;\n    public static final int DECLINED = 1;\n    public static final int CARD_EXPIRED = 2;\n    public static final int PROVIDER_ERROR = 3;\n\n    private final List<String> journal = new ArrayList<>();\n    private int approvals;\n\n    /**\n     * Submits a payment. The amount is text in dollars with exactly two decimals, such as \"4.50\".\n     * Returns one of the result codes above.\n     */\n    public int submit(String currency, String dollars, String cardToken) {\n        if (!dollars.matches(\"\\\\d+\\\\.\\\\d{2}\")) {\n            throw new IllegalArgumentException(\"the amount must look like 4.50, not \" + dollars);\n        }\n        journal.add(currency + \" \" + dollars + \" \" + cardToken);\n        if (cardToken.startsWith(\"tok_declined\")) {\n            return DECLINED;\n        }\n        if (cardToken.startsWith(\"tok_expired\")) {\n            return CARD_EXPIRED;\n        }\n        if (cardToken.startsWith(\"tok_outage\")) {\n            return PROVIDER_ERROR;\n        }\n        approvals++;\n        return APPROVED;\n    }\n\n    /** The provider's reference for the most recent approved payment, such as \"LGW-1\". */\n    public String lastReference() {\n        return \"LGW-\" + approvals;\n    }\n\n    /** Every submission so far, oldest first. The provider's test mode keeps this list. */\n    public List<String> journal() {\n        return List.copyOf(journal);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/Main.java",
+          "source": "package dailygrind.checkout;\n\n/** Takes two payments at the checkout through the old gateway. */\npublic class Main {\n    public static void main(String[] args) {\n        LegacyPaymentGateway gateway = new LegacyPaymentGateway();\n        Checkout checkout = new Checkout(new LegacyGatewayAdapter(gateway));\n\n        System.out.println(checkout.pay(\"tok_visa\", 450));\n        System.out.println(checkout.pay(\"tok_declined\", 325));\n        System.out.println(\"The gateway saw: \" + gateway.journal());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/PaymentDeclinedException.java",
+          "source": "package dailygrind.checkout;\n\n/** Thrown when the card is refused, such as a declined or expired card. */\npublic final class PaymentDeclinedException extends RuntimeException {\n    public PaymentDeclinedException(String reason) {\n        super(reason);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/PaymentProcessor.java",
+          "source": "package dailygrind.checkout;\n\n/** What Daily Grind's checkout needs from any way of taking a card payment. */\npublic interface PaymentProcessor {\n    /**\n     * Charges a card. Returns the receipt for an approved payment, and throws\n     * PaymentDeclinedException when the card is refused.\n     */\n    PaymentReceipt charge(String cardToken, long amountCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/PaymentReceipt.java",
+          "source": "package dailygrind.checkout;\n\nimport java.util.Objects;\n\n/** Proof of an approved payment: the provider's reference and the amount charged. */\npublic record PaymentReceipt(String reference, long amountCents) {\n    public PaymentReceipt {\n        Objects.requireNonNull(reference, \"reference\");\n        if (amountCents <= 0) {\n            throw new IllegalArgumentException(\"a receipt is for a positive amount\");\n        }\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/checkout/Checkout.java",
+          "source": "package dailygrind.checkout;\n\nimport java.util.Objects;\n\n/** Takes payment for an order through whatever PaymentProcessor it is given. */\npublic final class Checkout {\n    private final PaymentProcessor processor;\n\n    public Checkout(PaymentProcessor processor) {\n        this.processor = Objects.requireNonNull(processor, \"processor\");\n    }\n\n    public String pay(String cardToken, long totalCents) {\n        try {\n            PaymentReceipt receipt = processor.charge(cardToken, totalCents);\n            return \"Paid \" + receipt.amountCents() + \" cents, reference \" + receipt.reference();\n        } catch (PaymentDeclinedException e) {\n            return \"Declined: \" + e.getMessage();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/LegacyGatewayAdapter.java",
+          "source": "package dailygrind.checkout;\n\nimport java.math.BigDecimal;\nimport java.util.Objects;\n\n/** Lets the old LegacyPaymentGateway stand in wherever Checkout expects a PaymentProcessor. */\npublic final class LegacyGatewayAdapter implements PaymentProcessor {\n    private static final String CURRENCY = \"USD\";\n\n    private final LegacyPaymentGateway gateway;\n\n    public LegacyGatewayAdapter(LegacyPaymentGateway gateway) {\n        this.gateway = Objects.requireNonNull(gateway, \"gateway\");\n    }\n\n    @Override\n    public PaymentReceipt charge(String cardToken, long amountCents) {\n        Objects.requireNonNull(cardToken, \"cardToken\");\n        if (amountCents <= 0) {\n            throw new IllegalArgumentException(\"the amount must be positive\");\n        }\n        int result = gateway.submit(CURRENCY, dollars(amountCents), cardToken);\n        return switch (result) {\n            case LegacyPaymentGateway.APPROVED ->\n                    new PaymentReceipt(gateway.lastReference(), amountCents);\n            case LegacyPaymentGateway.DECLINED ->\n                    throw new PaymentDeclinedException(\"card declined\");\n            case LegacyPaymentGateway.CARD_EXPIRED ->\n                    throw new PaymentDeclinedException(\"card expired\");\n            default -> throw new IllegalStateException(\"payment provider error, code \" + result);\n        };\n    }\n\n    /** 450 cents becomes \"4.50\": two decimals, no grouping, whatever the locale. */\n    private static String dollars(long cents) {\n        return BigDecimal.valueOf(cents, 2).toPlainString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/LegacyPaymentGateway.java",
+          "source": "package dailygrind.checkout;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The old payment provider's client library. It predates the checkout, and we cannot change it. */\npublic final class LegacyPaymentGateway {\n    public static final int APPROVED = 0;\n    public static final int DECLINED = 1;\n    public static final int CARD_EXPIRED = 2;\n    public static final int PROVIDER_ERROR = 3;\n\n    private final List<String> journal = new ArrayList<>();\n    private int approvals;\n\n    /**\n     * Submits a payment. The amount is text in dollars with exactly two decimals, such as \"4.50\".\n     * Returns one of the result codes above.\n     */\n    public int submit(String currency, String dollars, String cardToken) {\n        if (!dollars.matches(\"\\\\d+\\\\.\\\\d{2}\")) {\n            throw new IllegalArgumentException(\"the amount must look like 4.50, not \" + dollars);\n        }\n        journal.add(currency + \" \" + dollars + \" \" + cardToken);\n        if (cardToken.startsWith(\"tok_declined\")) {\n            return DECLINED;\n        }\n        if (cardToken.startsWith(\"tok_expired\")) {\n            return CARD_EXPIRED;\n        }\n        if (cardToken.startsWith(\"tok_outage\")) {\n            return PROVIDER_ERROR;\n        }\n        approvals++;\n        return APPROVED;\n    }\n\n    /** The provider's reference for the most recent approved payment, such as \"LGW-1\". */\n    public String lastReference() {\n        return \"LGW-\" + approvals;\n    }\n\n    /** Every submission so far, oldest first. The provider's test mode keeps this list. */\n    public List<String> journal() {\n        return List.copyOf(journal);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/Main.java",
+          "source": "package dailygrind.checkout;\n\n/** Takes two payments at the checkout through the old gateway. */\npublic class Main {\n    public static void main(String[] args) {\n        LegacyPaymentGateway gateway = new LegacyPaymentGateway();\n        Checkout checkout = new Checkout(new LegacyGatewayAdapter(gateway));\n\n        System.out.println(checkout.pay(\"tok_visa\", 450));\n        System.out.println(checkout.pay(\"tok_declined\", 325));\n        System.out.println(\"The gateway saw: \" + gateway.journal());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/PaymentDeclinedException.java",
+          "source": "package dailygrind.checkout;\n\n/** Thrown when the card is refused, such as a declined or expired card. */\npublic final class PaymentDeclinedException extends RuntimeException {\n    public PaymentDeclinedException(String reason) {\n        super(reason);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/PaymentProcessor.java",
+          "source": "package dailygrind.checkout;\n\n/** What Daily Grind's checkout needs from any way of taking a card payment. */\npublic interface PaymentProcessor {\n    /**\n     * Charges a card. Returns the receipt for an approved payment, and throws\n     * PaymentDeclinedException when the card is refused.\n     */\n    PaymentReceipt charge(String cardToken, long amountCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/PaymentReceipt.java",
+          "source": "package dailygrind.checkout;\n\nimport java.util.Objects;\n\n/** Proof of an approved payment: the provider's reference and the amount charged. */\npublic record PaymentReceipt(String reference, long amountCents) {\n    public PaymentReceipt {\n        Objects.requireNonNull(reference, \"reference\");\n        if (amountCents <= 0) {\n            throw new IllegalArgumentException(\"a receipt is for a positive amount\");\n        }\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/checkout/LegacyGatewayAdapterTest.java",
+          "source": "package dailygrind.checkout;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"LegacyGatewayAdapter\")\nclass LegacyGatewayAdapterTest {\n    private final LegacyPaymentGateway gateway = new LegacyPaymentGateway();\n    private final PaymentProcessor processor = new LegacyGatewayAdapter(gateway);\n\n    @Test\n    @DisplayName(\"an approved payment becomes a receipt with the gateway's reference and the amount\")\n    void approved() {\n        PaymentReceipt receipt = processor.charge(\"tok_visa\", 450);\n\n        assertEquals(new PaymentReceipt(\"LGW-1\", 450), receipt);\n    }\n\n    @Test\n    @DisplayName(\"sends the gateway US dollars with two decimals, then the card token\")\n    void translatesTheCall() {\n        processor.charge(\"tok_visa\", 450);\n\n        assertEquals(List.of(\"USD 4.50 tok_visa\"), gateway.journal());\n    }\n\n    @Test\n    @DisplayName(\"a declined card throws PaymentDeclinedException\")\n    void declined() {\n        assertThrows(PaymentDeclinedException.class, () -> processor.charge(\"tok_declined\", 450));\n    }\n\n    @Test\n    @DisplayName(\"an expired card is declined, and the reason says the card expired\")\n    void expired() {\n        PaymentDeclinedException e =\n                assertThrows(\n                        PaymentDeclinedException.class, () -> processor.charge(\"tok_expired\", 450));\n\n        assertTrue(e.getMessage().contains(\"expired\"), \"the reason should mention the expired card\");\n    }\n\n    @Test\n    @DisplayName(\"Checkout takes payment through the adapter without any change to Checkout\")\n    void checkoutUnchanged() {\n        Checkout checkout = new Checkout(processor);\n\n        assertEquals(\"Paid 450 cents, reference LGW-1\", checkout.pay(\"tok_visa\", 450));\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/checkout/LegacyGatewayAdapterHiddenTest.java",
+          "source": "package dailygrind.checkout;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"LegacyGatewayAdapter, hidden cases\")\nclass LegacyGatewayAdapterHiddenTest {\n    private final LegacyPaymentGateway gateway = new LegacyPaymentGateway();\n    private final PaymentProcessor processor = new LegacyGatewayAdapter(gateway);\n\n    @Test\n    @DisplayName(\"sends 5 cents as 0.05\")\n    void fiveCents() {\n        processor.charge(\"tok_visa\", 5);\n\n        assertEquals(List.of(\"USD 0.05 tok_visa\"), gateway.journal());\n    }\n\n    @Test\n    @DisplayName(\"sends 1999 cents as 19.99 and 100000 cents as 1000.00\")\n    void largerAmounts() {\n        processor.charge(\"tok_visa\", 1999);\n        processor.charge(\"tok_amex\", 100_000);\n\n        assertEquals(List.of(\"USD 19.99 tok_visa\", \"USD 1000.00 tok_amex\"), gateway.journal());\n    }\n\n    @Test\n    @DisplayName(\"rejects a zero or negative amount without calling the gateway\")\n    void rejectsBadAmounts() {\n        assertThrows(IllegalArgumentException.class, () -> processor.charge(\"tok_visa\", 0));\n        assertThrows(IllegalArgumentException.class, () -> processor.charge(\"tok_visa\", -450));\n\n        assertEquals(List.of(), gateway.journal());\n    }\n\n    @Test\n    @DisplayName(\"each approved payment gets the gateway's own reference\")\n    void references() {\n        PaymentReceipt first = processor.charge(\"tok_visa\", 450);\n        PaymentReceipt second = processor.charge(\"tok_visa\", 325);\n\n        assertEquals(\"LGW-1\", first.reference());\n        assertEquals(\"LGW-2\", second.reference());\n    }\n\n    @Test\n    @DisplayName(\"a provider error is reported as IllegalStateException, never taken for an approval\")\n    void providerError() {\n        assertThrows(IllegalStateException.class, () -> processor.charge(\"tok_outage\", 450));\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/checkout/AdapterDesignTest.java",
+          "source": "package dailygrind.checkout;\n\nimport static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport java.lang.reflect.Field;\nimport java.lang.reflect.Modifier;\nimport java.util.Arrays;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass AdapterDesignTest {\n    @Test\n    @DisplayName(\"LegacyGatewayAdapter implements PaymentProcessor, the interface Checkout expects\")\n    void implementsTheTarget() {\n        assertTrue(PaymentProcessor.class.isAssignableFrom(LegacyGatewayAdapter.class));\n    }\n\n    @Test\n    @DisplayName(\"LegacyGatewayAdapter holds the gateway in a private final field instead of extending anything\")\n    void wrapsTheGateway() {\n        assertEquals(Object.class, LegacyGatewayAdapter.class.getSuperclass());\n        boolean holdsGateway =\n                Arrays.stream(LegacyGatewayAdapter.class.getDeclaredFields())\n                        .anyMatch(AdapterDesignTest::isPrivateFinalGateway);\n        assertTrue(holdsGateway, \"Keep the LegacyPaymentGateway in a private final field\");\n    }\n\n    @Test\n    @DisplayName(\"Checkout depends on PaymentProcessor, never on the legacy gateway\")\n    void checkoutKnowsOnlyTheTarget() {\n        JavaClasses classes = new ClassFileImporter().importPackagesOf(Checkout.class);\n        noClasses()\n                .that()\n                .haveSimpleName(\"Checkout\")\n                .should()\n                .dependOnClassesThat()\n                .haveSimpleName(\"LegacyPaymentGateway\")\n                .because(\"the adapter is the only class that should know the old gateway\")\n                .check(classes);\n    }\n\n    private static boolean isPrivateFinalGateway(Field field) {\n        int modifiers = field.getModifiers();\n        return field.getType() == LegacyPaymentGateway.class\n                && Modifier.isPrivate(modifiers)\n                && Modifier.isFinal(modifiers);\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.checkout.Main",
+      "solutionStdout": "Paid 450 cents, reference LGW-1\nDeclined: card declined\nThe gateway saw: [USD 4.50 tok_visa, USD 3.25 tok_declined]\n",
+      "verified": true,
+      "starterFailures": 11,
+      "solutionTests": {
+        "total": 13,
+        "passed": 13
+      }
+    }
+  }
+}

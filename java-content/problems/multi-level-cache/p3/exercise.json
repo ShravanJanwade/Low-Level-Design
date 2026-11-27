@@ -1,0 +1,12 @@
+{
+  "mainClass": "multilevelcache.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 },
+  "unchangedFiles": [
+    "multilevelcache/store/BackingStore.java",
+    "multilevelcache/store/InMemoryStore.java",
+    "multilevelcache/eviction/EvictionPolicy.java",
+    "multilevelcache/eviction/LruEviction.java",
+    "multilevelcache/write/WritePolicy.java",
+    "multilevelcache/cache/CacheStats.java"
+  ]
+}

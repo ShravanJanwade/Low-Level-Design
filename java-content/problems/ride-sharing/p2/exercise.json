@@ -1,0 +1,8 @@
+{
+  "mainClass": "ridesharing.Main",
+  "unchangedFiles": [
+    "ridesharing/ManualClock.java",
+    "ridesharing/strategy/MatchingStrategy.java",
+    "ridesharing/strategy/SurgePricing.java"
+  ]
+}

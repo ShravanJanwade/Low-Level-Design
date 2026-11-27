@@ -1,0 +1,164 @@
+{
+  "units": {
+    "lessons/lesson-9-3-race-conditions/after": {
+      "files": [
+        {
+          "path": "dailygrind/sales/CupCounter.java",
+          "source": "package dailygrind.sales;\n\n/** Today's cup count, shared by every till. It changes its own number; callers only ask. */\npublic final class CupCounter {\n    private int cups;\n\n    /** Records one cup sold. The whole read-modify-write lives here, in one place. */\n    public void record() {\n        cups++;\n    }\n\n    public int total() {\n        return cups;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/CupCounterTest.java",
+          "source": "package dailygrind.sales;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Cup counter\")\nclass CupCounterTest {\n    @Test\n    @DisplayName(\"sales from both tills add up\")\n    void bothTillsCount() {\n        CupCounter counter = new CupCounter();\n\n        new FrontTill(counter).sellCoffee();\n        new DriveThrough(counter).sellCoffee();\n\n        assertEquals(2, counter.total());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/DriveThrough.java",
+          "source": "package dailygrind.sales;\n\nimport java.util.Objects;\n\n/** The drive-through window. */\npublic final class DriveThrough {\n    private final CupCounter counter;\n\n    public DriveThrough(CupCounter counter) {\n        this.counter = Objects.requireNonNull(counter, \"counter\");\n    }\n\n    /** Rings up one coffee handed through the window. */\n    public void sellCoffee() {\n        counter.record();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/FrontTill.java",
+          "source": "package dailygrind.sales;\n\nimport java.util.Objects;\n\n/** The till at the front counter. */\npublic final class FrontTill {\n    private final CupCounter counter;\n\n    public FrontTill(CupCounter counter) {\n        this.counter = Objects.requireNonNull(counter, \"counter\");\n    }\n\n    /** Rings up one coffee. */\n    public void sellCoffee() {\n        counter.record();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 1,
+        "passed": 1
+      }
+    },
+    "lessons/lesson-9-3-race-conditions/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/sales/CupCounter.java",
+          "source": "package dailygrind.sales;\n\nimport java.util.concurrent.atomic.AtomicInteger;\n\n/** Today's cup count, shared by every till. It changes its own number; callers only ask. */\npublic final class CupCounter {\n    private final AtomicInteger cups = new AtomicInteger();\n\n    /** Records one cup sold, now as one indivisible step. */\n    public void record() {\n        cups.incrementAndGet();\n    }\n\n    public int total() {\n        return cups.get();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/CupCounterTest.java",
+          "source": "package dailygrind.sales;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.concurrent.CountDownLatch;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Cup counter\")\nclass CupCounterTest {\n    private static final int SALES = 10_000;\n\n    @Test\n    @DisplayName(\"sales from both tills add up\")\n    void bothTillsCount() {\n        CupCounter counter = new CupCounter();\n\n        new FrontTill(counter).sellCoffee();\n        new DriveThrough(counter).sellCoffee();\n\n        assertEquals(2, counter.total());\n    }\n\n    @Test\n    @DisplayName(\"both tills selling at once lose no sales\")\n    void bothTillsAtOnce() throws InterruptedException {\n        CupCounter counter = new CupCounter();\n        FrontTill front = new FrontTill(counter);\n        DriveThrough window = new DriveThrough(counter);\n        CountDownLatch open = new CountDownLatch(1);\n        Thread first = start(open, front::sellCoffee);\n        Thread second = start(open, window::sellCoffee);\n\n        open.countDown();\n        first.join();\n        second.join();\n\n        assertEquals(2 * SALES, counter.total());\n    }\n\n    private static Thread start(CountDownLatch open, Runnable sale) {\n        Thread till =\n                new Thread(\n                        () -> {\n                            try {\n                                open.await();\n                            } catch (InterruptedException e) {\n                                Thread.currentThread().interrupt();\n                                return;\n                            }\n                            for (int i = 0; i < SALES; i++) {\n                                sale.run();\n                            }\n                        });\n        till.start();\n        return till;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/DriveThrough.java",
+          "source": "package dailygrind.sales;\n\nimport java.util.Objects;\n\n/** The drive-through window. */\npublic final class DriveThrough {\n    private final CupCounter counter;\n\n    public DriveThrough(CupCounter counter) {\n        this.counter = Objects.requireNonNull(counter, \"counter\");\n    }\n\n    /** Rings up one coffee handed through the window. */\n    public void sellCoffee() {\n        counter.record();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/FrontTill.java",
+          "source": "package dailygrind.sales;\n\nimport java.util.Objects;\n\n/** The till at the front counter. */\npublic final class FrontTill {\n    private final CupCounter counter;\n\n    public FrontTill(CupCounter counter) {\n        this.counter = Objects.requireNonNull(counter, \"counter\");\n    }\n\n    /** Rings up one coffee. */\n    public void sellCoffee() {\n        counter.record();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-3-race-conditions/before": {
+      "files": [
+        {
+          "path": "dailygrind/sales/CupCounter.java",
+          "source": "package dailygrind.sales;\n\n/** Today's cup count, shared by every till. Callers read it and write it back themselves. */\npublic final class CupCounter {\n    private int cups;\n\n    public int getCups() {\n        return cups;\n    }\n\n    public void setCups(int cups) {\n        this.cups = cups;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/CupCounterTest.java",
+          "source": "package dailygrind.sales;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Cup counter\")\nclass CupCounterTest {\n    @Test\n    @DisplayName(\"sales from both tills add up\")\n    void bothTillsCount() {\n        CupCounter counter = new CupCounter();\n\n        new FrontTill(counter).sellCoffee();\n        new DriveThrough(counter).sellCoffee();\n\n        assertEquals(2, counter.getCups());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/DriveThrough.java",
+          "source": "package dailygrind.sales;\n\nimport java.util.Objects;\n\n/** The drive-through window. */\npublic final class DriveThrough {\n    private final CupCounter counter;\n\n    public DriveThrough(CupCounter counter) {\n        this.counter = Objects.requireNonNull(counter, \"counter\");\n    }\n\n    /** Rings up one coffee handed through the window. */\n    public void sellCoffee() {\n        counter.setCups(counter.getCups() + 1);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/FrontTill.java",
+          "source": "package dailygrind.sales;\n\nimport java.util.Objects;\n\n/** The till at the front counter. */\npublic final class FrontTill {\n    private final CupCounter counter;\n\n    public FrontTill(CupCounter counter) {\n        this.counter = Objects.requireNonNull(counter, \"counter\");\n    }\n\n    /** Rings up one coffee. */\n    public void sellCoffee() {\n        counter.setCups(counter.getCups() + 1);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 1,
+        "passed": 1
+      }
+    },
+    "lessons/lesson-9-3-race-conditions/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/sales/CupCounter.java",
+          "source": "package dailygrind.sales;\n\n/**\n * Today's cup count, shared by every till. A caller that reads and then writes must hold this\n * counter's lock around both calls, or a sale can be lost.\n */\npublic final class CupCounter {\n    private int cups; // guarded by this\n\n    public synchronized int getCups() {\n        return cups;\n    }\n\n    public synchronized void setCups(int cups) {\n        this.cups = cups;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/CupCounterTest.java",
+          "source": "package dailygrind.sales;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.concurrent.CountDownLatch;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Cup counter\")\nclass CupCounterTest {\n    private static final int SALES = 10_000;\n\n    @Test\n    @DisplayName(\"sales from both tills add up\")\n    void bothTillsCount() {\n        CupCounter counter = new CupCounter();\n\n        new FrontTill(counter).sellCoffee();\n        new DriveThrough(counter).sellCoffee();\n\n        assertEquals(2, counter.getCups());\n    }\n\n    @Test\n    @DisplayName(\"both tills selling at once lose no sales\")\n    void bothTillsAtOnce() throws InterruptedException {\n        CupCounter counter = new CupCounter();\n        FrontTill front = new FrontTill(counter);\n        DriveThrough window = new DriveThrough(counter);\n        CountDownLatch open = new CountDownLatch(1);\n        Thread first = start(open, front::sellCoffee);\n        Thread second = start(open, window::sellCoffee);\n\n        open.countDown();\n        first.join();\n        second.join();\n\n        assertEquals(2 * SALES, counter.getCups());\n    }\n\n    private static Thread start(CountDownLatch open, Runnable sale) {\n        Thread till =\n                new Thread(\n                        () -> {\n                            try {\n                                open.await();\n                            } catch (InterruptedException e) {\n                                Thread.currentThread().interrupt();\n                                return;\n                            }\n                            for (int i = 0; i < SALES; i++) {\n                                sale.run();\n                            }\n                        });\n        till.start();\n        return till;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/DriveThrough.java",
+          "source": "package dailygrind.sales;\n\nimport java.util.Objects;\n\n/** The drive-through window. */\npublic final class DriveThrough {\n    private final CupCounter counter;\n\n    public DriveThrough(CupCounter counter) {\n        this.counter = Objects.requireNonNull(counter, \"counter\");\n    }\n\n    /** Rings up one coffee, and must remember the same lock as every other till. */\n    public void sellCoffee() {\n        synchronized (counter) {\n            counter.setCups(counter.getCups() + 1);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/FrontTill.java",
+          "source": "package dailygrind.sales;\n\nimport java.util.Objects;\n\n/** The till at the front counter. */\npublic final class FrontTill {\n    private final CupCounter counter;\n\n    public FrontTill(CupCounter counter) {\n        this.counter = Objects.requireNonNull(counter, \"counter\");\n    }\n\n    /** Rings up one coffee, holding the counter's lock across the read and the write. */\n    public void sellCoffee() {\n        synchronized (counter) {\n            counter.setCups(counter.getCups() + 1);\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-3-race-conditions/example": {
+      "files": [
+        {
+          "path": "dailygrind/sales/CupCounter.java",
+          "source": "package dailygrind.sales;\n\nimport java.util.concurrent.atomic.AtomicInteger;\n\n/** Counts the cups the café sells today. Safe for every till to share. */\npublic final class CupCounter {\n    private final AtomicInteger cups = new AtomicInteger();\n\n    /** Records one cup sold, as one indivisible read-modify-write. */\n    public void record() {\n        cups.incrementAndGet();\n    }\n\n    public int total() {\n        return cups.get();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/CupCounterTest.java",
+          "source": "package dailygrind.sales;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.concurrent.CountDownLatch;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Cup counter under a Saturday rush\")\nclass CupCounterTest {\n    private static final int TILLS = 4;\n    private static final int SALES_PER_TILL = 10_000;\n\n    @Test\n    @DisplayName(\"four tills recording at once lose no sales\")\n    void noLostSales() throws InterruptedException {\n        CupCounter cups = new CupCounter();\n        CountDownLatch open = new CountDownLatch(1);\n        List<Thread> tills = new ArrayList<>();\n        for (int i = 0; i < TILLS; i++) {\n            Thread till = new Thread(() -> recordSales(cups, open));\n            till.start();\n            tills.add(till);\n        }\n\n        open.countDown();\n        for (Thread till : tills) {\n            till.join();\n        }\n\n        assertEquals(TILLS * SALES_PER_TILL, cups.total());\n    }\n\n    private static void recordSales(CupCounter cups, CountDownLatch open) {\n        try {\n            open.await();\n        } catch (InterruptedException e) {\n            Thread.currentThread().interrupt();\n            return;\n        }\n        for (int sale = 0; sale < SALES_PER_TILL; sale++) {\n            cups.record();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/Main.java",
+          "source": "package dailygrind.sales;\n\nimport java.util.concurrent.ExecutorService;\nimport java.util.concurrent.Executors;\nimport java.util.concurrent.Future;\n\n/** A busy Saturday: two tills ring up 1,000 customers each, at the same time. */\npublic class Main {\n    private static final int CUSTOMERS_PER_TILL = 1_000;\n    private static final int CROISSANTS = 100;\n\n    public static void main(String[] args) throws Exception {\n        CupCounter cups = new CupCounter();\n        PastryCase pastries = new PastryCase(CROISSANTS);\n        ExecutorService tills = Executors.newFixedThreadPool(2);\n        try {\n            Future<Integer> front = tills.submit(() -> ringUpAll(new Till(cups, pastries)));\n            Future<Integer> window = tills.submit(() -> ringUpAll(new Till(cups, pastries)));\n            int croissantsSold = front.get() + window.get();\n\n            System.out.println(\"Cups sold: \" + cups.total());\n            System.out.println(\"Croissants sold: \" + croissantsSold);\n            System.out.println(\"Croissants left: \" + pastries.left());\n        } finally {\n            tills.shutdown();\n        }\n    }\n\n    /** One till's day; returns how many of its customers got a croissant. */\n    private static int ringUpAll(Till till) {\n        int croissants = 0;\n        for (int customer = 0; customer < CUSTOMERS_PER_TILL; customer++) {\n            if (till.ringUp()) {\n                croissants++;\n            }\n        }\n        return croissants;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/PastryCase.java",
+          "source": "package dailygrind.sales;\n\n/** The pastry case: a fixed number of croissants each morning, shared by every till. */\npublic final class PastryCase {\n    private int croissants; // guarded by this\n\n    public PastryCase(int croissants) {\n        if (croissants < 0) {\n            throw new IllegalArgumentException(\"Croissants cannot be negative: \" + croissants);\n        }\n        this.croissants = croissants;\n    }\n\n    /** Sells one croissant if any are left; the check and the take happen as one step. */\n    public synchronized boolean sellCroissant() {\n        if (croissants > 0) {\n            croissants--;\n            return true;\n        }\n        return false;\n    }\n\n    public synchronized int left() {\n        return croissants;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/Till.java",
+          "source": "package dailygrind.sales;\n\nimport java.util.Objects;\n\n/** One till. Every customer buys a coffee and asks for a croissant. */\npublic final class Till {\n    private final CupCounter cups;\n    private final PastryCase pastries;\n\n    public Till(CupCounter cups, PastryCase pastries) {\n        this.cups = Objects.requireNonNull(cups, \"cups\");\n        this.pastries = Objects.requireNonNull(pastries, \"pastries\");\n    }\n\n    /** Rings up one customer; returns true if they got a croissant too. */\n    public boolean ringUp() {\n        cups.record();\n        return pastries.sellCroissant();\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.sales.Main",
+      "stdout": "Cups sold: 2000\nCroissants sold: 100\nCroissants left: 0\n",
+      "tests": {
+        "total": 1,
+        "passed": 1
+      }
+    },
+    "lessons/lesson-9-3-race-conditions/pain": {
+      "files": [
+        {
+          "path": "dailygrind/sales/CupCounter.java",
+          "source": "package dailygrind.sales;\n\n/** Counts the cups the café sells today. Every till shares the one counter. */\npublic final class CupCounter {\n    private int cups;\n\n    /** Records one cup sold. */\n    public void record() {\n        cups++;\n    }\n\n    public int total() {\n        return cups;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/Main.java",
+          "source": "package dailygrind.sales;\n\n/** A quiet morning: one till, three customers, two croissants. */\npublic class Main {\n    public static void main(String[] args) {\n        CupCounter cups = new CupCounter();\n        PastryCase pastries = new PastryCase(2);\n        Till front = new Till(cups, pastries);\n\n        for (int customer = 1; customer <= 3; customer++) {\n            boolean croissant = front.ringUp();\n            System.out.println(\"Customer \" + customer + \" gets a croissant: \" + croissant);\n        }\n        System.out.println(\"Cups sold: \" + cups.total());\n        System.out.println(\"Croissants left: \" + pastries.left());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/PastryCase.java",
+          "source": "package dailygrind.sales;\n\n/** The pastry case: a fixed number of croissants each morning, shared by every till. */\npublic final class PastryCase {\n    private int croissants;\n\n    public PastryCase(int croissants) {\n        if (croissants < 0) {\n            throw new IllegalArgumentException(\"Croissants cannot be negative: \" + croissants);\n        }\n        this.croissants = croissants;\n    }\n\n    /** Sells one croissant if any are left; returns whether the customer got one. */\n    public boolean sellCroissant() {\n        if (croissants > 0) {\n            croissants--;\n            return true;\n        }\n        return false;\n    }\n\n    public int left() {\n        return croissants;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sales/Till.java",
+          "source": "package dailygrind.sales;\n\nimport java.util.Objects;\n\n/** One till. Every customer buys a coffee and asks for a croissant. */\npublic final class Till {\n    private final CupCounter cups;\n    private final PastryCase pastries;\n\n    public Till(CupCounter cups, PastryCase pastries) {\n        this.cups = Objects.requireNonNull(cups, \"cups\");\n        this.pastries = Objects.requireNonNull(pastries, \"pastries\");\n    }\n\n    /** Rings up one customer; returns true if they got a croissant too. */\n    public boolean ringUp() {\n        cups.record();\n        return pastries.sellCroissant();\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.sales.Main",
+      "stdout": "Customer 1 gets a croissant: true\nCustomer 2 gets a croissant: true\nCustomer 3 gets a croissant: false\nCups sold: 3\nCroissants left: 0\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

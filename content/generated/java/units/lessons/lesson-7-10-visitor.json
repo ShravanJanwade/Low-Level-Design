@@ -1,0 +1,210 @@
+{
+  "units": {
+    "lessons/lesson-7-10-visitor/after": {
+      "files": [
+        {
+          "path": "dailygrind/menu/ItemCounter.java",
+          "source": "package dailygrind.menu;\n\n/** Counts the items in any part of the menu, however deeply the sections nest. */\npublic final class ItemCounter implements MenuVisitor<Integer> {\n    @Override\n    public Integer visit(MenuItem item) {\n        return 1;\n    }\n\n    @Override\n    public Integer visit(MenuSection section) {\n        int count = 0;\n        for (MenuComponent child : section.children()) {\n            count += child.accept(this);\n        }\n        return count;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/ItemCounterTest.java",
+          "source": "package dailygrind.menu;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"ItemCounter\")\nclass ItemCounterTest {\n    private final MenuComponent menu =\n            new MenuSection(\n                    \"Menu\",\n                    List.of(\n                            new MenuSection(\"Drinks\", List.of(new MenuItem(\"Latte\", 450, 190))),\n                            new MenuItem(\"Muffin\", 350, 420)));\n\n    @Test\n    @DisplayName(\"counts the items at every level of the menu\")\n    void countsItems() {\n        assertEquals(2, menu.accept(new ItemCounter()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuComponent.java",
+          "source": "package dailygrind.menu;\n\n/** A part of the menu tree: a single item or a section of items. */\npublic interface MenuComponent {\n    <R> R accept(MenuVisitor<R> visitor);\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuItem.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Objects;\n\n/** One thing a customer can order, with its price and calories. */\npublic record MenuItem(String name, long priceCents, int calories) implements MenuComponent {\n    public MenuItem {\n        Objects.requireNonNull(name, \"name\");\n        if (priceCents < 0 || calories < 0) {\n            throw new IllegalArgumentException(\"price and calories cannot be negative\");\n        }\n    }\n\n    @Override\n    public <R> R accept(MenuVisitor<R> visitor) {\n        return visitor.visit(this);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuSection.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** A named group of menu components, such as Drinks, which may hold smaller sections. */\npublic record MenuSection(String name, List<MenuComponent> children) implements MenuComponent {\n    public MenuSection {\n        Objects.requireNonNull(name, \"name\");\n        children = List.copyOf(children);\n    }\n\n    @Override\n    public <R> R accept(MenuVisitor<R> visitor) {\n        return visitor.visit(this);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuVisitor.java",
+          "source": "package dailygrind.menu;\n\n/** One operation over the menu tree, with a visit method for each kind of component. */\npublic interface MenuVisitor<R> {\n    R visit(MenuItem item);\n\n    R visit(MenuSection section);\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 1,
+        "passed": 1
+      }
+    },
+    "lessons/lesson-7-10-visitor/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/menu/CalorieTotal.java",
+          "source": "package dailygrind.menu;\n\n/** Adds up the calories in any part of the menu, however deeply the sections nest. */\npublic final class CalorieTotal implements MenuVisitor<Integer> {\n    @Override\n    public Integer visit(MenuItem item) {\n        return item.calories();\n    }\n\n    @Override\n    public Integer visit(MenuSection section) {\n        int total = 0;\n        for (MenuComponent child : section.children()) {\n            total += child.accept(this);\n        }\n        return total;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/CalorieTotalTest.java",
+          "source": "package dailygrind.menu;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"CalorieTotal\")\nclass CalorieTotalTest {\n    private final MenuComponent menu =\n            new MenuSection(\n                    \"Menu\",\n                    List.of(\n                            new MenuSection(\"Drinks\", List.of(new MenuItem(\"Latte\", 450, 190))),\n                            new MenuItem(\"Muffin\", 350, 420)));\n\n    @Test\n    @DisplayName(\"adds up the calories at every level of the menu\")\n    void totalsCalories() {\n        assertEquals(610, menu.accept(new CalorieTotal()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/ItemCounter.java",
+          "source": "package dailygrind.menu;\n\n/** Counts the items in any part of the menu, however deeply the sections nest. */\npublic final class ItemCounter implements MenuVisitor<Integer> {\n    @Override\n    public Integer visit(MenuItem item) {\n        return 1;\n    }\n\n    @Override\n    public Integer visit(MenuSection section) {\n        int count = 0;\n        for (MenuComponent child : section.children()) {\n            count += child.accept(this);\n        }\n        return count;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/ItemCounterTest.java",
+          "source": "package dailygrind.menu;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"ItemCounter\")\nclass ItemCounterTest {\n    private final MenuComponent menu =\n            new MenuSection(\n                    \"Menu\",\n                    List.of(\n                            new MenuSection(\"Drinks\", List.of(new MenuItem(\"Latte\", 450, 190))),\n                            new MenuItem(\"Muffin\", 350, 420)));\n\n    @Test\n    @DisplayName(\"counts the items at every level of the menu\")\n    void countsItems() {\n        assertEquals(2, menu.accept(new ItemCounter()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuComponent.java",
+          "source": "package dailygrind.menu;\n\n/** A part of the menu tree: a single item or a section of items. */\npublic interface MenuComponent {\n    <R> R accept(MenuVisitor<R> visitor);\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuItem.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Objects;\n\n/** One thing a customer can order, with its price and calories. */\npublic record MenuItem(String name, long priceCents, int calories) implements MenuComponent {\n    public MenuItem {\n        Objects.requireNonNull(name, \"name\");\n        if (priceCents < 0 || calories < 0) {\n            throw new IllegalArgumentException(\"price and calories cannot be negative\");\n        }\n    }\n\n    @Override\n    public <R> R accept(MenuVisitor<R> visitor) {\n        return visitor.visit(this);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuSection.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** A named group of menu components, such as Drinks, which may hold smaller sections. */\npublic record MenuSection(String name, List<MenuComponent> children) implements MenuComponent {\n    public MenuSection {\n        Objects.requireNonNull(name, \"name\");\n        children = List.copyOf(children);\n    }\n\n    @Override\n    public <R> R accept(MenuVisitor<R> visitor) {\n        return visitor.visit(this);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuVisitor.java",
+          "source": "package dailygrind.menu;\n\n/** One operation over the menu tree, with a visit method for each kind of component. */\npublic interface MenuVisitor<R> {\n    R visit(MenuItem item);\n\n    R visit(MenuSection section);\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-7-10-visitor/before": {
+      "files": [
+        {
+          "path": "dailygrind/menu/MenuComponent.java",
+          "source": "package dailygrind.menu;\n\n/** A part of the menu tree. Every report the café wants becomes another method here. */\npublic interface MenuComponent {\n    int itemCount();\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuItem.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Objects;\n\n/** One thing a customer can order, plus the code of every report that mentions it. */\npublic record MenuItem(String name, long priceCents, int calories) implements MenuComponent {\n    public MenuItem {\n        Objects.requireNonNull(name, \"name\");\n    }\n\n    @Override\n    public int itemCount() {\n        return 1;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuSection.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** A named group of menu components, plus its own copy of every report's logic. */\npublic record MenuSection(String name, List<MenuComponent> children) implements MenuComponent {\n    public MenuSection {\n        Objects.requireNonNull(name, \"name\");\n        children = List.copyOf(children);\n    }\n\n    @Override\n    public int itemCount() {\n        int count = 0;\n        for (MenuComponent child : children) {\n            count += child.itemCount();\n        }\n        return count;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuTest.java",
+          "source": "package dailygrind.menu;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Menu reports\")\nclass MenuTest {\n    private final MenuComponent menu =\n            new MenuSection(\n                    \"Menu\",\n                    List.of(\n                            new MenuSection(\"Drinks\", List.of(new MenuItem(\"Latte\", 450, 190))),\n                            new MenuItem(\"Muffin\", 350, 420)));\n\n    @Test\n    @DisplayName(\"counts the items at every level of the menu\")\n    void countsItems() {\n        assertEquals(2, menu.itemCount());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 1,
+        "passed": 1
+      }
+    },
+    "lessons/lesson-7-10-visitor/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/menu/MenuComponent.java",
+          "source": "package dailygrind.menu;\n\n/** A part of the menu tree. Every report the café wants becomes another method here. */\npublic interface MenuComponent {\n    int itemCount();\n\n    int totalCalories();\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuItem.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Objects;\n\n/** One thing a customer can order, plus the code of every report that mentions it. */\npublic record MenuItem(String name, long priceCents, int calories) implements MenuComponent {\n    public MenuItem {\n        Objects.requireNonNull(name, \"name\");\n    }\n\n    @Override\n    public int itemCount() {\n        return 1;\n    }\n\n    @Override\n    public int totalCalories() {\n        return calories;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuSection.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** A named group of menu components, plus its own copy of every report's logic. */\npublic record MenuSection(String name, List<MenuComponent> children) implements MenuComponent {\n    public MenuSection {\n        Objects.requireNonNull(name, \"name\");\n        children = List.copyOf(children);\n    }\n\n    @Override\n    public int itemCount() {\n        int count = 0;\n        for (MenuComponent child : children) {\n            count += child.itemCount();\n        }\n        return count;\n    }\n\n    @Override\n    public int totalCalories() {\n        int total = 0;\n        for (MenuComponent child : children) {\n            total += child.totalCalories();\n        }\n        return total;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuTest.java",
+          "source": "package dailygrind.menu;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Menu reports\")\nclass MenuTest {\n    private final MenuComponent menu =\n            new MenuSection(\n                    \"Menu\",\n                    List.of(\n                            new MenuSection(\"Drinks\", List.of(new MenuItem(\"Latte\", 450, 190))),\n                            new MenuItem(\"Muffin\", 350, 420)));\n\n    @Test\n    @DisplayName(\"counts the items at every level of the menu\")\n    void countsItems() {\n        assertEquals(2, menu.itemCount());\n    }\n\n    @Test\n    @DisplayName(\"adds up the calories at every level of the menu\")\n    void totalsCalories() {\n        assertEquals(610, menu.totalCalories());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-7-10-visitor/deeper-switch-java21": {
+      "files": [
+        {
+          "path": "dailygrind/menu/Main.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.List;\n\n/** Java 21: a sealed menu tree, with each operation written as a switch the compiler checks. */\npublic class Main {\n    sealed interface MenuComponent permits MenuItem, MenuSection {}\n\n    record MenuItem(String name, long priceCents, int calories) implements MenuComponent {}\n\n    record MenuSection(String name, List<MenuComponent> children) implements MenuComponent {}\n\n    static int itemCount(MenuComponent component) {\n        return switch (component) {\n            case MenuItem item -> 1;\n            case MenuSection section -> section.children().stream().mapToInt(Main::itemCount).sum();\n        };\n    }\n\n    static int calories(MenuComponent component) {\n        return switch (component) {\n            case MenuItem item -> item.calories();\n            case MenuSection section -> section.children().stream().mapToInt(Main::calories).sum();\n        };\n    }\n\n    public static void main(String[] args) {\n        MenuComponent drinks = new MenuSection(\"Drinks\", List.of(new MenuItem(\"Latte\", 450, 190)));\n        MenuComponent menu = new MenuSection(\"Menu\", List.of(drinks, new MenuItem(\"Muffin\", 350, 420)));\n        System.out.println(\"items: \" + itemCount(menu));\n        System.out.println(\"calories: \" + calories(menu));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.menu.Main",
+      "stdout": "items: 2\ncalories: 610\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-7-10-visitor/example": {
+      "files": [
+        {
+          "path": "dailygrind/menu/ItemCounter.java",
+          "source": "package dailygrind.menu;\n\n/** Counts the items in any part of the menu, however deeply the sections nest. */\npublic final class ItemCounter implements MenuVisitor<Integer> {\n    @Override\n    public Integer visit(MenuItem item) {\n        return 1;\n    }\n\n    @Override\n    public Integer visit(MenuSection section) {\n        int count = 0;\n        for (MenuComponent child : section.children()) {\n            count += child.accept(this);\n        }\n        return count;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Main.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.List;\n\n/** Runs two operations, a board and a count, over the same menu tree. */\npublic class Main {\n    public static void main(String[] args) {\n        MenuItem latte = new MenuItem(\"Latte\", 450, 190);\n        MenuItem tea = new MenuItem(\"Tea\", 300, 0);\n        MenuItem muffin = new MenuItem(\"Muffin\", 350, 420);\n        MenuSection drinks = new MenuSection(\"Drinks\", List.of(latte, tea));\n        MenuSection food = new MenuSection(\"Food\", List.of(muffin));\n        MenuComponent menu = new MenuSection(\"Menu\", List.of(drinks, food));\n\n        System.out.println(menu.accept(new MenuBoard()));\n        System.out.println(\"items: \" + menu.accept(new ItemCounter()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuBoard.java",
+          "source": "package dailygrind.menu;\n\n/** Prints the menu as a board: section names in capitals, with their contents indented below. */\npublic final class MenuBoard implements MenuVisitor<String> {\n    private static final int INDENT = 2;\n    private static final long CENTS_PER_DOLLAR = 100;\n\n    @Override\n    public String visit(MenuItem item) {\n        long dollars = item.priceCents() / CENTS_PER_DOLLAR;\n        long cents = item.priceCents() % CENTS_PER_DOLLAR;\n        return String.format(\"%s $%d.%02d\", item.name(), dollars, cents);\n    }\n\n    @Override\n    public String visit(MenuSection section) {\n        StringBuilder board = new StringBuilder(section.name().toUpperCase());\n        for (MenuComponent child : section.children()) {\n            board.append('\\n').append(child.accept(this).indent(INDENT).stripTrailing());\n        }\n        return board.toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuComponent.java",
+          "source": "package dailygrind.menu;\n\n/** A part of the menu tree: a single item or a section of items. */\npublic interface MenuComponent {\n    <R> R accept(MenuVisitor<R> visitor);\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuItem.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Objects;\n\n/** One thing a customer can order, with its price and calories. */\npublic record MenuItem(String name, long priceCents, int calories) implements MenuComponent {\n    public MenuItem {\n        Objects.requireNonNull(name, \"name\");\n        if (priceCents < 0 || calories < 0) {\n            throw new IllegalArgumentException(\"price and calories cannot be negative\");\n        }\n    }\n\n    @Override\n    public <R> R accept(MenuVisitor<R> visitor) {\n        return visitor.visit(this);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuSection.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** A named group of menu components, such as Drinks, which may hold smaller sections. */\npublic record MenuSection(String name, List<MenuComponent> children) implements MenuComponent {\n    public MenuSection {\n        Objects.requireNonNull(name, \"name\");\n        children = List.copyOf(children);\n    }\n\n    @Override\n    public <R> R accept(MenuVisitor<R> visitor) {\n        return visitor.visit(this);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuVisitor.java",
+          "source": "package dailygrind.menu;\n\n/** One operation over the menu tree, with a visit method for each kind of component. */\npublic interface MenuVisitor<R> {\n    R visit(MenuItem item);\n\n    R visit(MenuSection section);\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.menu.Main",
+      "stdout": "MENU\n  DRINKS\n    Latte $4.50\n    Tea $3.00\n  FOOD\n    Muffin $3.50\nitems: 3\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-7-10-visitor/pain": {
+      "files": [
+        {
+          "path": "dailygrind/menu/Main.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.List;\n\n/** Prints the board and the item count, each written into every menu class. */\npublic class Main {\n    public static void main(String[] args) {\n        MenuItem latte = new MenuItem(\"Latte\", 450, 190);\n        MenuItem tea = new MenuItem(\"Tea\", 300, 0);\n        MenuSection drinks = new MenuSection(\"Drinks\", List.of(latte, tea));\n        MenuComponent menu = new MenuSection(\"Menu\", List.of(drinks, new MenuItem(\"Muffin\", 350, 420)));\n\n        System.out.println(menu.board());\n        System.out.println(\"items: \" + menu.itemCount());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuComponent.java",
+          "source": "package dailygrind.menu;\n\n/** A part of the menu tree. Every report the café wants becomes another method here. */\npublic interface MenuComponent {\n    int itemCount();\n\n    String board();\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuItem.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Objects;\n\n/** One thing a customer can order, plus the code of every report that mentions it. */\npublic record MenuItem(String name, long priceCents, int calories) implements MenuComponent {\n    private static final long CENTS_PER_DOLLAR = 100;\n\n    public MenuItem {\n        Objects.requireNonNull(name, \"name\");\n    }\n\n    @Override\n    public int itemCount() {\n        return 1;\n    }\n\n    @Override\n    public String board() {\n        long dollars = priceCents / CENTS_PER_DOLLAR;\n        return String.format(\"%s $%d.%02d\", name, dollars, priceCents % CENTS_PER_DOLLAR);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuSection.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** A named group of menu components, plus its own copy of every report's logic. */\npublic record MenuSection(String name, List<MenuComponent> children) implements MenuComponent {\n    private static final int INDENT = 2;\n\n    public MenuSection {\n        Objects.requireNonNull(name, \"name\");\n        children = List.copyOf(children);\n    }\n\n    @Override\n    public int itemCount() {\n        int count = 0;\n        for (MenuComponent child : children) {\n            count += child.itemCount();\n        }\n        return count;\n    }\n\n    @Override\n    public String board() {\n        StringBuilder board = new StringBuilder(name.toUpperCase());\n        for (MenuComponent child : children) {\n            board.append('\\n').append(child.board().indent(INDENT).stripTrailing());\n        }\n        return board.toString();\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.menu.Main",
+      "stdout": "MENU\n  DRINKS\n    Latte $4.50\n    Tea $3.00\n  Muffin $3.50\nitems: 3\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

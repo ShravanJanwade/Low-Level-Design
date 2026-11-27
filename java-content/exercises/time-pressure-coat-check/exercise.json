@@ -1,0 +1,4 @@
+{
+  "mainClass": "coatcheck.Main",
+  "unchangedFiles": ["coatcheck/model/Tag.java", "coatcheck/repository/TagRepository.java"]
+}

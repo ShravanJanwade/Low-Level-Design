@@ -1,0 +1,206 @@
+{
+  "units": {
+    "lessons/lesson-5-5-builder/after": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/DrinkOrder.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.Objects;\nimport java.util.StringJoiner;\n\n/** One customized drink. Built step by step through its Builder, and immutable once built. */\npublic final class DrinkOrder {\n    private final String drink;\n    private final Size size;\n    private final Milk milk;\n    private final int shots;\n    private final String syrup;\n    private final boolean extraHot;\n    private final boolean decaf;\n\n    private DrinkOrder(Builder builder) {\n        this.drink = builder.drink;\n        this.size = builder.size;\n        this.milk = builder.milk;\n        this.shots = builder.shots;\n        this.syrup = builder.syrup;\n        this.extraHot = builder.extraHot;\n        this.decaf = builder.decaf;\n    }\n\n    public static Builder builder(String drink) {\n        return new Builder(drink);\n    }\n\n    public String label() {\n        StringJoiner parts = new StringJoiner(\", \", drink + \": \", \"\");\n        parts.add(size.label()).add(milk.label()).add(shots + (shots == 1 ? \" shot\" : \" shots\"));\n        if (syrup != null) {\n            parts.add(syrup);\n        }\n        if (extraHot) {\n            parts.add(\"extra hot\");\n        }\n        if (decaf) {\n            parts.add(\"decaf\");\n        }\n        return parts.toString();\n    }\n\n    /** Collects a drink's options one call at a time, then checks them all in build(). */\n    public static final class Builder {\n        private final String drink;\n        private Size size = Size.MEDIUM;\n        private Milk milk = Milk.WHOLE;\n        private int shots = 1;\n        private String syrup;\n        private boolean extraHot;\n        private boolean decaf;\n\n        private Builder(String drink) {\n            this.drink = Objects.requireNonNull(drink, \"drink\");\n        }\n\n        public Builder size(Size size) {\n            this.size = Objects.requireNonNull(size, \"size\");\n            return this;\n        }\n\n        public Builder milk(Milk milk) {\n            this.milk = Objects.requireNonNull(milk, \"milk\");\n            return this;\n        }\n\n        public Builder shots(int shots) {\n            if (shots < 0) {\n                throw new IllegalArgumentException(\"shots must not be negative\");\n            }\n            this.shots = shots;\n            return this;\n        }\n\n        public Builder syrup(String syrup) {\n            this.syrup = Objects.requireNonNull(syrup, \"syrup\");\n            return this;\n        }\n\n        public Builder extraHot() {\n            this.extraHot = true;\n            return this;\n        }\n\n        public Builder decaf() {\n            this.decaf = true;\n            return this;\n        }\n\n        public DrinkOrder build() {\n            if (shots > size.maxShots()) {\n                throw new IllegalStateException(\n                        \"a \" + size.label() + \" cup holds at most \" + size.maxShots()\n                                + \" shots, not \" + shots);\n            }\n            return new DrinkOrder(this);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/DrinkOrderTest.java",
+          "source": "package dailygrind.drinks;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"DrinkOrder\")\nclass DrinkOrderTest {\n    @Test\n    @DisplayName(\"fills in the defaults: medium, whole milk and one shot\")\n    void defaults() {\n        DrinkOrder flatWhite = DrinkOrder.builder(\"Flat white\").build();\n        assertEquals(\"Flat white: medium, whole milk, 1 shot\", flatWhite.label());\n    }\n\n    @Test\n    @DisplayName(\"lists the syrup and the extras\")\n    void syrupAndExtras() {\n        DrinkOrder mocha =\n                DrinkOrder.builder(\"Mocha\")\n                        .size(Size.LARGE)\n                        .milk(Milk.OAT)\n                        .shots(2)\n                        .syrup(\"chocolate\")\n                        .extraHot()\n                        .build();\n        assertEquals(\"Mocha: large, oat milk, 2 shots, chocolate, extra hot\", mocha.label());\n    }\n\n    @Test\n    @DisplayName(\"rejects more shots than the cup holds\")\n    void tooManyShots() {\n        DrinkOrder.Builder cortado = DrinkOrder.builder(\"Cortado\").size(Size.SMALL).shots(3);\n        assertThrows(IllegalStateException.class, cortado::build);\n    }\n\n    @Test\n    @DisplayName(\"the house latte comes large with oat milk and vanilla\")\n    void houseLatte() {\n        assertEquals(\n                \"Latte: large, oat milk, 2 shots, vanilla\", HouseDrinks.vanillaOatLatte().label());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/HouseDrinks.java",
+          "source": "package dailygrind.drinks;\n\n/** The café's named house drinks, ready to ring up. */\npublic final class HouseDrinks {\n    private HouseDrinks() {}\n\n    public static DrinkOrder vanillaOatLatte() {\n        return DrinkOrder.builder(\"Latte\")\n                .size(Size.LARGE)\n                .milk(Milk.OAT)\n                .shots(2)\n                .syrup(\"vanilla\")\n                .build();\n    }\n\n    public static DrinkOrder decafHazelnutMocha() {\n        return DrinkOrder.builder(\"Mocha\").syrup(\"hazelnut\").decaf().build();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Kiosk.java",
+          "source": "package dailygrind.drinks;\n\n/** Turns a customer's taps on the self-service screen into a drink order. */\npublic final class Kiosk {\n    public DrinkOrder flavoredLatte(Size size, String syrup) {\n        return DrinkOrder.builder(\"Latte\").size(size).syrup(syrup).build();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Milk.java",
+          "source": "package dailygrind.drinks;\n\n/** The milk that goes into a drink. */\npublic enum Milk {\n    WHOLE(\"whole milk\"),\n    OAT(\"oat milk\"),\n    NONE(\"no milk\");\n\n    private final String label;\n\n    Milk(String label) {\n        this.label = label;\n    }\n\n    public String label() {\n        return label;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Size.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.Locale;\n\n/** Cup sizes, each with the most espresso shots it holds. */\npublic enum Size {\n    SMALL(2),\n    MEDIUM(4),\n    LARGE(4);\n\n    private final int maxShots;\n\n    Size(int maxShots) {\n        this.maxShots = maxShots;\n    }\n\n    public int maxShots() {\n        return maxShots;\n    }\n\n    public String label() {\n        return name().toLowerCase(Locale.ROOT);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-5-5-builder/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/DrinkOrder.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.StringJoiner;\n\n/** One customized drink. Built step by step through its Builder, and immutable once built. */\npublic final class DrinkOrder {\n    private final String drink;\n    private final Size size;\n    private final Milk milk;\n    private final int shots;\n    private final List<String> syrups;\n    private final boolean extraHot;\n    private final boolean decaf;\n\n    private DrinkOrder(Builder builder) {\n        this.drink = builder.drink;\n        this.size = builder.size;\n        this.milk = builder.milk;\n        this.shots = builder.shots;\n        this.syrups = List.copyOf(builder.syrups);\n        this.extraHot = builder.extraHot;\n        this.decaf = builder.decaf;\n    }\n\n    public static Builder builder(String drink) {\n        return new Builder(drink);\n    }\n\n    public String label() {\n        StringJoiner parts = new StringJoiner(\", \", drink + \": \", \"\");\n        parts.add(size.label()).add(milk.label()).add(shots + (shots == 1 ? \" shot\" : \" shots\"));\n        syrups.forEach(parts::add);\n        if (extraHot) {\n            parts.add(\"extra hot\");\n        }\n        if (decaf) {\n            parts.add(\"decaf\");\n        }\n        return parts.toString();\n    }\n\n    /** Collects a drink's options one call at a time, then checks them all in build(). */\n    public static final class Builder {\n        private final String drink;\n        private Size size = Size.MEDIUM;\n        private Milk milk = Milk.WHOLE;\n        private int shots = 1;\n        private final List<String> syrups = new ArrayList<>();\n        private boolean extraHot;\n        private boolean decaf;\n\n        private Builder(String drink) {\n            this.drink = Objects.requireNonNull(drink, \"drink\");\n        }\n\n        public Builder size(Size size) {\n            this.size = Objects.requireNonNull(size, \"size\");\n            return this;\n        }\n\n        public Builder milk(Milk milk) {\n            this.milk = Objects.requireNonNull(milk, \"milk\");\n            return this;\n        }\n\n        public Builder shots(int shots) {\n            if (shots < 0) {\n                throw new IllegalArgumentException(\"shots must not be negative\");\n            }\n            this.shots = shots;\n            return this;\n        }\n\n        public Builder syrup(String syrup) {\n            syrups.add(Objects.requireNonNull(syrup, \"syrup\"));\n            return this;\n        }\n\n        public Builder extraHot() {\n            this.extraHot = true;\n            return this;\n        }\n\n        public Builder decaf() {\n            this.decaf = true;\n            return this;\n        }\n\n        public DrinkOrder build() {\n            if (shots > size.maxShots()) {\n                throw new IllegalStateException(\n                        \"a \" + size.label() + \" cup holds at most \" + size.maxShots()\n                                + \" shots, not \" + shots);\n            }\n            return new DrinkOrder(this);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/DrinkOrderTest.java",
+          "source": "package dailygrind.drinks;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"DrinkOrder\")\nclass DrinkOrderTest {\n    @Test\n    @DisplayName(\"fills in the defaults: medium, whole milk and one shot\")\n    void defaults() {\n        DrinkOrder flatWhite = DrinkOrder.builder(\"Flat white\").build();\n        assertEquals(\"Flat white: medium, whole milk, 1 shot\", flatWhite.label());\n    }\n\n    @Test\n    @DisplayName(\"lists the syrup and the extras\")\n    void syrupAndExtras() {\n        DrinkOrder mocha =\n                DrinkOrder.builder(\"Mocha\")\n                        .size(Size.LARGE)\n                        .milk(Milk.OAT)\n                        .shots(2)\n                        .syrup(\"chocolate\")\n                        .extraHot()\n                        .build();\n        assertEquals(\"Mocha: large, oat milk, 2 shots, chocolate, extra hot\", mocha.label());\n    }\n\n    @Test\n    @DisplayName(\"rejects more shots than the cup holds\")\n    void tooManyShots() {\n        DrinkOrder.Builder cortado = DrinkOrder.builder(\"Cortado\").size(Size.SMALL).shots(3);\n        assertThrows(IllegalStateException.class, cortado::build);\n    }\n\n    @Test\n    @DisplayName(\"the house latte comes large with oat milk and vanilla\")\n    void houseLatte() {\n        assertEquals(\n                \"Latte: large, oat milk, 2 shots, vanilla\", HouseDrinks.vanillaOatLatte().label());\n    }\n\n    @Test\n    @DisplayName(\"lists two syrups in the order they were added\")\n    void twoSyrups() {\n        DrinkOrder latte = DrinkOrder.builder(\"Latte\").syrup(\"vanilla\").syrup(\"caramel\").build();\n        assertEquals(\"Latte: medium, whole milk, 1 shot, vanilla, caramel\", latte.label());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/HouseDrinks.java",
+          "source": "package dailygrind.drinks;\n\n/** The café's named house drinks, ready to ring up. */\npublic final class HouseDrinks {\n    private HouseDrinks() {}\n\n    public static DrinkOrder vanillaOatLatte() {\n        return DrinkOrder.builder(\"Latte\")\n                .size(Size.LARGE)\n                .milk(Milk.OAT)\n                .shots(2)\n                .syrup(\"vanilla\")\n                .build();\n    }\n\n    public static DrinkOrder decafHazelnutMocha() {\n        return DrinkOrder.builder(\"Mocha\").syrup(\"hazelnut\").decaf().build();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Kiosk.java",
+          "source": "package dailygrind.drinks;\n\n/** Turns a customer's taps on the self-service screen into a drink order. */\npublic final class Kiosk {\n    public DrinkOrder flavoredLatte(Size size, String syrup) {\n        return DrinkOrder.builder(\"Latte\").size(size).syrup(syrup).build();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Milk.java",
+          "source": "package dailygrind.drinks;\n\n/** The milk that goes into a drink. */\npublic enum Milk {\n    WHOLE(\"whole milk\"),\n    OAT(\"oat milk\"),\n    NONE(\"no milk\");\n\n    private final String label;\n\n    Milk(String label) {\n        this.label = label;\n    }\n\n    public String label() {\n        return label;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Size.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.Locale;\n\n/** Cup sizes, each with the most espresso shots it holds. */\npublic enum Size {\n    SMALL(2),\n    MEDIUM(4),\n    LARGE(4);\n\n    private final int maxShots;\n\n    Size(int maxShots) {\n        this.maxShots = maxShots;\n    }\n\n    public int maxShots() {\n        return maxShots;\n    }\n\n    public String label() {\n        return name().toLowerCase(Locale.ROOT);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-5-5-builder/before": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/DrinkOrder.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.Objects;\nimport java.util.StringJoiner;\n\n/** One customized drink, made through a chain of ever-longer constructors. */\npublic final class DrinkOrder {\n    private final String drink;\n    private final Size size;\n    private final Milk milk;\n    private final int shots;\n    private final String syrup;\n    private final boolean extraHot;\n    private final boolean decaf;\n\n    public DrinkOrder(String drink) {\n        this(drink, Size.MEDIUM);\n    }\n\n    public DrinkOrder(String drink, Size size) {\n        this(drink, size, Milk.WHOLE);\n    }\n\n    public DrinkOrder(String drink, Size size, Milk milk) {\n        this(drink, size, milk, 1);\n    }\n\n    public DrinkOrder(String drink, Size size, Milk milk, int shots) {\n        this(drink, size, milk, shots, null);\n    }\n\n    public DrinkOrder(String drink, Size size, Milk milk, int shots, String syrup) {\n        this(drink, size, milk, shots, syrup, false, false);\n    }\n\n    public DrinkOrder(\n            String drink, Size size, Milk milk, int shots, String syrup, boolean extraHot, boolean decaf) {\n        this.drink = Objects.requireNonNull(drink, \"drink\");\n        this.size = Objects.requireNonNull(size, \"size\");\n        this.milk = Objects.requireNonNull(milk, \"milk\");\n        if (shots < 0 || shots > size.maxShots()) {\n            throw new IllegalArgumentException(\n                    \"a \" + size.label() + \" cup holds at most \" + size.maxShots() + \" shots\");\n        }\n        this.shots = shots;\n        this.syrup = syrup;\n        this.extraHot = extraHot;\n        this.decaf = decaf;\n    }\n\n    public String label() {\n        StringJoiner parts = new StringJoiner(\", \", drink + \": \", \"\");\n        parts.add(size.label()).add(milk.label()).add(shots + (shots == 1 ? \" shot\" : \" shots\"));\n        if (syrup != null) {\n            parts.add(syrup);\n        }\n        if (extraHot) {\n            parts.add(\"extra hot\");\n        }\n        if (decaf) {\n            parts.add(\"decaf\");\n        }\n        return parts.toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/DrinkOrderTest.java",
+          "source": "package dailygrind.drinks;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"DrinkOrder\")\nclass DrinkOrderTest {\n    @Test\n    @DisplayName(\"fills in the defaults: medium, whole milk and one shot\")\n    void defaults() {\n        assertEquals(\"Flat white: medium, whole milk, 1 shot\", new DrinkOrder(\"Flat white\").label());\n    }\n\n    @Test\n    @DisplayName(\"lists the syrup and the extras\")\n    void syrupAndExtras() {\n        DrinkOrder mocha = new DrinkOrder(\"Mocha\", Size.LARGE, Milk.OAT, 2, \"chocolate\", true, false);\n        assertEquals(\"Mocha: large, oat milk, 2 shots, chocolate, extra hot\", mocha.label());\n    }\n\n    @Test\n    @DisplayName(\"rejects more shots than the cup holds\")\n    void tooManyShots() {\n        assertThrows(\n                IllegalArgumentException.class,\n                () -> new DrinkOrder(\"Cortado\", Size.SMALL, Milk.WHOLE, 3));\n    }\n\n    @Test\n    @DisplayName(\"the house latte comes large with oat milk and vanilla\")\n    void houseLatte() {\n        assertEquals(\n                \"Latte: large, oat milk, 2 shots, vanilla\", HouseDrinks.vanillaOatLatte().label());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/HouseDrinks.java",
+          "source": "package dailygrind.drinks;\n\n/** The café's named house drinks, ready to ring up. */\npublic final class HouseDrinks {\n    private HouseDrinks() {}\n\n    public static DrinkOrder vanillaOatLatte() {\n        return new DrinkOrder(\"Latte\", Size.LARGE, Milk.OAT, 2, \"vanilla\");\n    }\n\n    public static DrinkOrder decafHazelnutMocha() {\n        return new DrinkOrder(\"Mocha\", Size.MEDIUM, Milk.WHOLE, 1, \"hazelnut\", false, true);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Kiosk.java",
+          "source": "package dailygrind.drinks;\n\n/** Turns a customer's taps on the self-service screen into a drink order. */\npublic final class Kiosk {\n    public DrinkOrder flavoredLatte(Size size, String syrup) {\n        return new DrinkOrder(\"Latte\", size, Milk.WHOLE, 1, syrup);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Milk.java",
+          "source": "package dailygrind.drinks;\n\n/** The milk that goes into a drink. */\npublic enum Milk {\n    WHOLE(\"whole milk\"),\n    OAT(\"oat milk\"),\n    NONE(\"no milk\");\n\n    private final String label;\n\n    Milk(String label) {\n        this.label = label;\n    }\n\n    public String label() {\n        return label;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Size.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.Locale;\n\n/** Cup sizes, each with the most espresso shots it holds. */\npublic enum Size {\n    SMALL(2),\n    MEDIUM(4),\n    LARGE(4);\n\n    private final int maxShots;\n\n    Size(int maxShots) {\n        this.maxShots = maxShots;\n    }\n\n    public int maxShots() {\n        return maxShots;\n    }\n\n    public String label() {\n        return name().toLowerCase(Locale.ROOT);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-5-5-builder/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/DrinkOrder.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.StringJoiner;\n\n/** One customized drink, made through a chain of ever-longer constructors. */\npublic final class DrinkOrder {\n    private final String drink;\n    private final Size size;\n    private final Milk milk;\n    private final int shots;\n    private final List<String> syrups;\n    private final boolean extraHot;\n    private final boolean decaf;\n\n    public DrinkOrder(String drink) {\n        this(drink, Size.MEDIUM);\n    }\n\n    public DrinkOrder(String drink, Size size) {\n        this(drink, size, Milk.WHOLE);\n    }\n\n    public DrinkOrder(String drink, Size size, Milk milk) {\n        this(drink, size, milk, 1);\n    }\n\n    public DrinkOrder(String drink, Size size, Milk milk, int shots) {\n        this(drink, size, milk, shots, List.of());\n    }\n\n    public DrinkOrder(String drink, Size size, Milk milk, int shots, List<String> syrups) {\n        this(drink, size, milk, shots, syrups, false, false);\n    }\n\n    public DrinkOrder(\n            String drink,\n            Size size,\n            Milk milk,\n            int shots,\n            List<String> syrups,\n            boolean extraHot,\n            boolean decaf) {\n        this.drink = Objects.requireNonNull(drink, \"drink\");\n        this.size = Objects.requireNonNull(size, \"size\");\n        this.milk = Objects.requireNonNull(milk, \"milk\");\n        if (shots < 0 || shots > size.maxShots()) {\n            throw new IllegalArgumentException(\n                    \"a \" + size.label() + \" cup holds at most \" + size.maxShots() + \" shots\");\n        }\n        this.shots = shots;\n        this.syrups = List.copyOf(syrups);\n        this.extraHot = extraHot;\n        this.decaf = decaf;\n    }\n\n    public String label() {\n        StringJoiner parts = new StringJoiner(\", \", drink + \": \", \"\");\n        parts.add(size.label()).add(milk.label()).add(shots + (shots == 1 ? \" shot\" : \" shots\"));\n        syrups.forEach(parts::add);\n        if (extraHot) {\n            parts.add(\"extra hot\");\n        }\n        if (decaf) {\n            parts.add(\"decaf\");\n        }\n        return parts.toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/DrinkOrderTest.java",
+          "source": "package dailygrind.drinks;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"DrinkOrder\")\nclass DrinkOrderTest {\n    @Test\n    @DisplayName(\"fills in the defaults: medium, whole milk and one shot\")\n    void defaults() {\n        assertEquals(\"Flat white: medium, whole milk, 1 shot\", new DrinkOrder(\"Flat white\").label());\n    }\n\n    @Test\n    @DisplayName(\"lists the syrup and the extras\")\n    void syrupAndExtras() {\n        DrinkOrder mocha =\n                new DrinkOrder(\"Mocha\", Size.LARGE, Milk.OAT, 2, List.of(\"chocolate\"), true, false);\n        assertEquals(\"Mocha: large, oat milk, 2 shots, chocolate, extra hot\", mocha.label());\n    }\n\n    @Test\n    @DisplayName(\"rejects more shots than the cup holds\")\n    void tooManyShots() {\n        assertThrows(\n                IllegalArgumentException.class,\n                () -> new DrinkOrder(\"Cortado\", Size.SMALL, Milk.WHOLE, 3));\n    }\n\n    @Test\n    @DisplayName(\"the house latte comes large with oat milk and vanilla\")\n    void houseLatte() {\n        assertEquals(\n                \"Latte: large, oat milk, 2 shots, vanilla\", HouseDrinks.vanillaOatLatte().label());\n    }\n\n    @Test\n    @DisplayName(\"lists two syrups in the order they were added\")\n    void twoSyrups() {\n        DrinkOrder latte =\n                new DrinkOrder(\"Latte\", Size.MEDIUM, Milk.WHOLE, 1, List.of(\"vanilla\", \"caramel\"));\n        assertEquals(\"Latte: medium, whole milk, 1 shot, vanilla, caramel\", latte.label());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/HouseDrinks.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.List;\n\n/** The café's named house drinks, ready to ring up. */\npublic final class HouseDrinks {\n    private HouseDrinks() {}\n\n    public static DrinkOrder vanillaOatLatte() {\n        return new DrinkOrder(\"Latte\", Size.LARGE, Milk.OAT, 2, List.of(\"vanilla\"));\n    }\n\n    public static DrinkOrder decafHazelnutMocha() {\n        return new DrinkOrder(\"Mocha\", Size.MEDIUM, Milk.WHOLE, 1, List.of(\"hazelnut\"), false, true);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Kiosk.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.List;\n\n/** Turns a customer's taps on the self-service screen into a drink order. */\npublic final class Kiosk {\n    public DrinkOrder flavoredLatte(Size size, String syrup) {\n        return new DrinkOrder(\"Latte\", size, Milk.WHOLE, 1, List.of(syrup));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Milk.java",
+          "source": "package dailygrind.drinks;\n\n/** The milk that goes into a drink. */\npublic enum Milk {\n    WHOLE(\"whole milk\"),\n    OAT(\"oat milk\"),\n    NONE(\"no milk\");\n\n    private final String label;\n\n    Milk(String label) {\n        this.label = label;\n    }\n\n    public String label() {\n        return label;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Size.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.Locale;\n\n/** Cup sizes, each with the most espresso shots it holds. */\npublic enum Size {\n    SMALL(2),\n    MEDIUM(4),\n    LARGE(4);\n\n    private final int maxShots;\n\n    Size(int maxShots) {\n        this.maxShots = maxShots;\n    }\n\n    public int maxShots() {\n        return maxShots;\n    }\n\n    public String label() {\n        return name().toLowerCase(Locale.ROOT);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-5-5-builder/example": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/DrinkOrder.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.Objects;\nimport java.util.StringJoiner;\n\n/** One customized drink. Built step by step through its Builder, and immutable once built. */\npublic final class DrinkOrder {\n    private final String drink;\n    private final Size size;\n    private final Milk milk;\n    private final int shots;\n    private final String syrup;\n    private final boolean extraHot;\n    private final boolean decaf;\n\n    private DrinkOrder(Builder builder) {\n        this.drink = builder.drink;\n        this.size = builder.size;\n        this.milk = builder.milk;\n        this.shots = builder.shots;\n        this.syrup = builder.syrup;\n        this.extraHot = builder.extraHot;\n        this.decaf = builder.decaf;\n    }\n\n    public static Builder builder(String drink) {\n        return new Builder(drink);\n    }\n\n    public String label() {\n        StringJoiner parts = new StringJoiner(\", \", drink + \": \", \"\");\n        parts.add(size.label()).add(milk.label()).add(shots + (shots == 1 ? \" shot\" : \" shots\"));\n        if (syrup != null) {\n            parts.add(syrup);\n        }\n        if (extraHot) {\n            parts.add(\"extra hot\");\n        }\n        if (decaf) {\n            parts.add(\"decaf\");\n        }\n        return parts.toString();\n    }\n\n    /** Collects a drink's options one call at a time, then checks them all in build(). */\n    public static final class Builder {\n        private final String drink;\n        private Size size = Size.MEDIUM;\n        private Milk milk = Milk.WHOLE;\n        private int shots = 1;\n        private String syrup;\n        private boolean extraHot;\n        private boolean decaf;\n\n        private Builder(String drink) {\n            this.drink = Objects.requireNonNull(drink, \"drink\");\n        }\n\n        public Builder size(Size size) {\n            this.size = Objects.requireNonNull(size, \"size\");\n            return this;\n        }\n\n        public Builder milk(Milk milk) {\n            this.milk = Objects.requireNonNull(milk, \"milk\");\n            return this;\n        }\n\n        public Builder shots(int shots) {\n            if (shots < 0) {\n                throw new IllegalArgumentException(\"shots must not be negative\");\n            }\n            this.shots = shots;\n            return this;\n        }\n\n        public Builder syrup(String syrup) {\n            this.syrup = Objects.requireNonNull(syrup, \"syrup\");\n            return this;\n        }\n\n        public Builder extraHot() {\n            this.extraHot = true;\n            return this;\n        }\n\n        public Builder decaf() {\n            this.decaf = true;\n            return this;\n        }\n\n        public DrinkOrder build() {\n            if (shots > size.maxShots()) {\n                throw new IllegalStateException(\n                        \"a \" + size.label() + \" cup holds at most \" + size.maxShots()\n                                + \" shots, not \" + shots);\n            }\n            return new DrinkOrder(this);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Main.java",
+          "source": "package dailygrind.drinks;\n\n/** Builds a drink with every option, a drink with the defaults, and one that breaks a rule. */\npublic class Main {\n    public static void main(String[] args) {\n        DrinkOrder mocha =\n                DrinkOrder.builder(\"Mocha\")\n                        .size(Size.LARGE)\n                        .milk(Milk.OAT)\n                        .shots(2)\n                        .syrup(\"hazelnut\")\n                        .extraHot()\n                        .build();\n        System.out.println(mocha.label());\n\n        System.out.println(DrinkOrder.builder(\"Flat white\").build().label());\n\n        DrinkOrder.Builder cortado = DrinkOrder.builder(\"Cortado\").shots(3).size(Size.SMALL);\n        try {\n            cortado.build();\n        } catch (IllegalStateException e) {\n            System.out.println(\"Rejected: \" + e.getMessage());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Milk.java",
+          "source": "package dailygrind.drinks;\n\n/** The milk that goes into a drink. */\npublic enum Milk {\n    WHOLE(\"whole milk\"),\n    OAT(\"oat milk\"),\n    NONE(\"no milk\");\n\n    private final String label;\n\n    Milk(String label) {\n        this.label = label;\n    }\n\n    public String label() {\n        return label;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Size.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.Locale;\n\n/** Cup sizes, each with the most espresso shots it holds. */\npublic enum Size {\n    SMALL(2),\n    MEDIUM(4),\n    LARGE(4);\n\n    private final int maxShots;\n\n    Size(int maxShots) {\n        this.maxShots = maxShots;\n    }\n\n    public int maxShots() {\n        return maxShots;\n    }\n\n    public String label() {\n        return name().toLowerCase(Locale.ROOT);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.drinks.Main",
+      "stdout": "Mocha: large, oat milk, 2 shots, hazelnut, extra hot\nFlat white: medium, whole milk, 1 shot\nRejected: a small cup holds at most 2 shots, not 3\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-5-5-builder/pain": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/DrinkOrder.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.Objects;\nimport java.util.StringJoiner;\n\n/** One customized drink, made through a chain of ever-longer constructors. */\npublic final class DrinkOrder {\n    private final String drink;\n    private final Size size;\n    private final Milk milk;\n    private final int shots;\n    private final String syrup;\n    private final boolean extraHot;\n    private final boolean decaf;\n\n    public DrinkOrder(String drink) {\n        this(drink, Size.MEDIUM);\n    }\n\n    public DrinkOrder(String drink, Size size) {\n        this(drink, size, Milk.WHOLE);\n    }\n\n    public DrinkOrder(String drink, Size size, Milk milk) {\n        this(drink, size, milk, 1);\n    }\n\n    public DrinkOrder(String drink, Size size, Milk milk, int shots) {\n        this(drink, size, milk, shots, null);\n    }\n\n    public DrinkOrder(String drink, Size size, Milk milk, int shots, String syrup) {\n        this(drink, size, milk, shots, syrup, false, false);\n    }\n\n    public DrinkOrder(\n            String drink, Size size, Milk milk, int shots, String syrup, boolean extraHot, boolean decaf) {\n        this.drink = Objects.requireNonNull(drink, \"drink\");\n        this.size = Objects.requireNonNull(size, \"size\");\n        this.milk = Objects.requireNonNull(milk, \"milk\");\n        if (shots < 0 || shots > size.maxShots()) {\n            throw new IllegalArgumentException(\n                    \"a \" + size.label() + \" cup holds at most \" + size.maxShots() + \" shots\");\n        }\n        this.shots = shots;\n        this.syrup = syrup;\n        this.extraHot = extraHot;\n        this.decaf = decaf;\n    }\n\n    public String label() {\n        StringJoiner parts = new StringJoiner(\", \", drink + \": \", \"\");\n        parts.add(size.label()).add(milk.label()).add(shots + (shots == 1 ? \" shot\" : \" shots\"));\n        if (syrup != null) {\n            parts.add(syrup);\n        }\n        if (extraHot) {\n            parts.add(\"extra hot\");\n        }\n        if (decaf) {\n            parts.add(\"decaf\");\n        }\n        return parts.toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Main.java",
+          "source": "package dailygrind.drinks;\n\n/** Rings up three drinks with the telescoping constructors. */\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(new DrinkOrder(\"Flat white\", Size.SMALL).label());\n        System.out.println(new DrinkOrder(\"Latte\", Size.LARGE, Milk.OAT, 2, \"vanilla\").label());\n\n        // The customer asked for an extra-hot mocha.\n        DrinkOrder mocha = new DrinkOrder(\"Mocha\", Size.LARGE, Milk.OAT, 2, null, false, true);\n        System.out.println(mocha.label());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Milk.java",
+          "source": "package dailygrind.drinks;\n\n/** The milk that goes into a drink. */\npublic enum Milk {\n    WHOLE(\"whole milk\"),\n    OAT(\"oat milk\"),\n    NONE(\"no milk\");\n\n    private final String label;\n\n    Milk(String label) {\n        this.label = label;\n    }\n\n    public String label() {\n        return label;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Size.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.Locale;\n\n/** Cup sizes, each with the most espresso shots it holds. */\npublic enum Size {\n    SMALL(2),\n    MEDIUM(4),\n    LARGE(4);\n\n    private final int maxShots;\n\n    Size(int maxShots) {\n        this.maxShots = maxShots;\n    }\n\n    public int maxShots() {\n        return maxShots;\n    }\n\n    public String label() {\n        return name().toLowerCase(Locale.ROOT);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.drinks.Main",
+      "stdout": "Flat white: small, whole milk, 1 shot\nLatte: large, oat milk, 2 shots, vanilla\nMocha: large, oat milk, 2 shots, decaf\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-5-5-builder/quiz-spot": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/DrinkOrder.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.Objects;\n\n/** A drink order meant to be checked in build() and immutable afterwards. */\npublic final class DrinkOrder {\n    private final String drink;\n    private final boolean small;\n    private int shots;\n\n    private DrinkOrder(Builder builder) {\n        this.drink = builder.drink;\n        this.small = builder.small;\n        this.shots = builder.shots;\n    }\n\n    public static Builder builder(String drink) {\n        return new Builder(drink);\n    }\n\n    public void setShots(int shots) {\n        this.shots = shots;\n    }\n\n    public String label() {\n        return drink + (small ? \", small, \" : \", medium, \") + shots + \" shots\";\n    }\n\n    /** Collects the options, then builds the order. */\n    public static final class Builder {\n        private static final int SMALL_CUP_SHOTS = 2;\n\n        private final String drink;\n        private boolean small;\n        private int shots = 1;\n\n        private Builder(String drink) {\n            this.drink = Objects.requireNonNull(drink, \"drink\");\n        }\n\n        public Builder small() {\n            this.small = true;\n            return this;\n        }\n\n        public Builder shots(int shots) {\n            if (small && shots > SMALL_CUP_SHOTS) {\n                throw new IllegalArgumentException(\"a small cup holds at most 2 shots\");\n            }\n            this.shots = shots;\n            return this;\n        }\n\n        public DrinkOrder build() {\n            return new DrinkOrder(this);\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

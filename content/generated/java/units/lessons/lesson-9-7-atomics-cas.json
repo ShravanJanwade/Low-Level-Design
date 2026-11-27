@@ -1,0 +1,198 @@
+{
+  "units": {
+    "lessons/lesson-9-7-atomics-cas/after": {
+      "files": [
+        {
+          "path": "dailygrind/bakery/CroissantStock.java",
+          "source": "package dailygrind.bakery;\n\nimport java.util.concurrent.atomic.AtomicInteger;\n\n/** Today's croissants: checking and taking happen in one compare-and-set, so no croissant sells twice. */\npublic final class CroissantStock {\n    private final AtomicInteger left;\n\n    public CroissantStock(int baked) {\n        this.left = new AtomicInteger(baked);\n    }\n\n    /** How many croissants are in the case right now. */\n    public int left() {\n        return left.get();\n    }\n\n    /** Takes one croissant if the case is not empty; false when it is. */\n    public boolean trySell() {\n        while (true) {\n            int seen = left.get();\n            if (seen == 0) {\n                return false;\n            }\n            if (left.compareAndSet(seen, seen - 1)) {\n                return true;\n            }\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bakery/Kiosk.java",
+          "source": "package dailygrind.bakery;\n\nimport java.util.Objects;\n\n/** The self-service kiosk by the door. */\npublic final class Kiosk {\n    private final CroissantStock stock;\n\n    public Kiosk(CroissantStock stock) {\n        this.stock = Objects.requireNonNull(stock, \"stock\");\n    }\n\n    /** Sells one croissant if the stock allows it. */\n    public boolean buyCroissant() {\n        return stock.trySell();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bakery/OrderApp.java",
+          "source": "package dailygrind.bakery;\n\nimport java.util.Objects;\n\n/** Takes croissant orders from the phone app, for collection at the counter. */\npublic final class OrderApp {\n    private final CroissantStock stock;\n\n    public OrderApp(CroissantStock stock) {\n        this.stock = Objects.requireNonNull(stock, \"stock\");\n    }\n\n    /** Reserves one croissant if the stock allows it. */\n    public boolean preOrderCroissant() {\n        return stock.trySell();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bakery/StockTest.java",
+          "source": "package dailygrind.bakery;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Croissant stock\")\nclass StockTest {\n    @Test\n    @DisplayName(\"a sale takes one croissant out of the case\")\n    void saleTakesOne() {\n        CroissantStock stock = new CroissantStock(5);\n\n        assertTrue(new Till(stock).sellCroissant());\n\n        assertEquals(4, stock.left());\n    }\n\n    @Test\n    @DisplayName(\"the till, the app and the kiosk sell from the same case\")\n    void sellersShareTheCase() {\n        CroissantStock stock = new CroissantStock(5);\n\n        new Till(stock).sellCroissant();\n        new OrderApp(stock).preOrderCroissant();\n        new Kiosk(stock).buyCroissant();\n\n        assertEquals(2, stock.left());\n    }\n\n    @Test\n    @DisplayName(\"a customer is turned away when the case is empty\")\n    void emptyCase() {\n        assertFalse(new Till(new CroissantStock(0)).sellCroissant());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bakery/Till.java",
+          "source": "package dailygrind.bakery;\n\nimport java.util.Objects;\n\n/** Sells croissants at the counter. */\npublic final class Till {\n    private final CroissantStock stock;\n\n    public Till(CroissantStock stock) {\n        this.stock = Objects.requireNonNull(stock, \"stock\");\n    }\n\n    /** Sells one croissant if the stock allows it. */\n    public boolean sellCroissant() {\n        return stock.trySell();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-9-7-atomics-cas/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/bakery/CroissantStock.java",
+          "source": "package dailygrind.bakery;\n\nimport java.util.concurrent.atomic.AtomicInteger;\n\n/** Today's croissants: checking and taking happen in one compare-and-set, so no croissant sells twice. */\npublic final class CroissantStock {\n    private static final int KEEP_FOR_WINDOW = 1;\n\n    private final AtomicInteger left;\n\n    public CroissantStock(int baked) {\n        this.left = new AtomicInteger(baked);\n    }\n\n    /** How many croissants are in the case right now. */\n    public int left() {\n        return left.get();\n    }\n\n    /** Takes one croissant, keeping the last one for the window display; false when it cannot. */\n    public boolean trySell() {\n        while (true) {\n            int seen = left.get();\n            if (seen <= KEEP_FOR_WINDOW) {\n                return false;\n            }\n            if (left.compareAndSet(seen, seen - 1)) {\n                return true;\n            }\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bakery/Kiosk.java",
+          "source": "package dailygrind.bakery;\n\nimport java.util.Objects;\n\n/** The self-service kiosk by the door. */\npublic final class Kiosk {\n    private final CroissantStock stock;\n\n    public Kiosk(CroissantStock stock) {\n        this.stock = Objects.requireNonNull(stock, \"stock\");\n    }\n\n    /** Sells one croissant if the stock allows it. */\n    public boolean buyCroissant() {\n        return stock.trySell();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bakery/OrderApp.java",
+          "source": "package dailygrind.bakery;\n\nimport java.util.Objects;\n\n/** Takes croissant orders from the phone app, for collection at the counter. */\npublic final class OrderApp {\n    private final CroissantStock stock;\n\n    public OrderApp(CroissantStock stock) {\n        this.stock = Objects.requireNonNull(stock, \"stock\");\n    }\n\n    /** Reserves one croissant if the stock allows it. */\n    public boolean preOrderCroissant() {\n        return stock.trySell();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bakery/StockTest.java",
+          "source": "package dailygrind.bakery;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Croissant stock\")\nclass StockTest {\n    @Test\n    @DisplayName(\"a sale takes one croissant out of the case\")\n    void saleTakesOne() {\n        CroissantStock stock = new CroissantStock(5);\n\n        assertTrue(new Till(stock).sellCroissant());\n\n        assertEquals(4, stock.left());\n    }\n\n    @Test\n    @DisplayName(\"the till, the app and the kiosk sell from the same case\")\n    void sellersShareTheCase() {\n        CroissantStock stock = new CroissantStock(5);\n\n        new Till(stock).sellCroissant();\n        new OrderApp(stock).preOrderCroissant();\n        new Kiosk(stock).buyCroissant();\n\n        assertEquals(2, stock.left());\n    }\n\n    @Test\n    @DisplayName(\"a customer is turned away when the case is empty\")\n    void emptyCase() {\n        assertFalse(new Till(new CroissantStock(0)).sellCroissant());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bakery/Till.java",
+          "source": "package dailygrind.bakery;\n\nimport java.util.Objects;\n\n/** Sells croissants at the counter. */\npublic final class Till {\n    private final CroissantStock stock;\n\n    public Till(CroissantStock stock) {\n        this.stock = Objects.requireNonNull(stock, \"stock\");\n    }\n\n    /** Sells one croissant if the stock allows it. */\n    public boolean sellCroissant() {\n        return stock.trySell();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bakery/WindowDisplayTest.java",
+          "source": "package dailygrind.bakery;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Window display\")\nclass WindowDisplayTest {\n    @Test\n    @DisplayName(\"the last croissant stays in the case for the window display\")\n    void lastCroissantStays() {\n        CroissantStock stock = new CroissantStock(2);\n        Till till = new Till(stock);\n\n        assertTrue(till.sellCroissant());\n        assertFalse(till.sellCroissant());\n\n        assertEquals(1, stock.left());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-9-7-atomics-cas/before": {
+      "files": [
+        {
+          "path": "dailygrind/bakery/CroissantStock.java",
+          "source": "package dailygrind.bakery;\n\nimport java.util.concurrent.atomic.AtomicInteger;\n\n/** Today's croissants, counted in an AtomicInteger so every single call is thread-safe. */\npublic final class CroissantStock {\n    private final AtomicInteger left;\n\n    public CroissantStock(int baked) {\n        this.left = new AtomicInteger(baked);\n    }\n\n    /** How many croissants are in the case right now. */\n    public int left() {\n        return left.get();\n    }\n\n    /** Takes one croissant out of the case. */\n    public void takeOne() {\n        left.decrementAndGet();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bakery/Kiosk.java",
+          "source": "package dailygrind.bakery;\n\nimport java.util.Objects;\n\n/** The self-service kiosk by the door. */\npublic final class Kiosk {\n    private final CroissantStock stock;\n\n    public Kiosk(CroissantStock stock) {\n        this.stock = Objects.requireNonNull(stock, \"stock\");\n    }\n\n    /** Sells one croissant if the case is not empty. */\n    public boolean buyCroissant() {\n        if (stock.left() > 0) {\n            stock.takeOne();\n            return true;\n        }\n        return false;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bakery/OrderApp.java",
+          "source": "package dailygrind.bakery;\n\nimport java.util.Objects;\n\n/** Takes croissant orders from the phone app, for collection at the counter. */\npublic final class OrderApp {\n    private final CroissantStock stock;\n\n    public OrderApp(CroissantStock stock) {\n        this.stock = Objects.requireNonNull(stock, \"stock\");\n    }\n\n    /** Reserves one croissant if the case is not empty. */\n    public boolean preOrderCroissant() {\n        if (stock.left() > 0) {\n            stock.takeOne();\n            return true;\n        }\n        return false;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bakery/StockTest.java",
+          "source": "package dailygrind.bakery;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Croissant stock\")\nclass StockTest {\n    @Test\n    @DisplayName(\"a sale takes one croissant out of the case\")\n    void saleTakesOne() {\n        CroissantStock stock = new CroissantStock(5);\n\n        assertTrue(new Till(stock).sellCroissant());\n\n        assertEquals(4, stock.left());\n    }\n\n    @Test\n    @DisplayName(\"the till, the app and the kiosk sell from the same case\")\n    void sellersShareTheCase() {\n        CroissantStock stock = new CroissantStock(5);\n\n        new Till(stock).sellCroissant();\n        new OrderApp(stock).preOrderCroissant();\n        new Kiosk(stock).buyCroissant();\n\n        assertEquals(2, stock.left());\n    }\n\n    @Test\n    @DisplayName(\"a customer is turned away when the case is empty\")\n    void emptyCase() {\n        assertFalse(new Till(new CroissantStock(0)).sellCroissant());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bakery/Till.java",
+          "source": "package dailygrind.bakery;\n\nimport java.util.Objects;\n\n/** Sells croissants at the counter. */\npublic final class Till {\n    private final CroissantStock stock;\n\n    public Till(CroissantStock stock) {\n        this.stock = Objects.requireNonNull(stock, \"stock\");\n    }\n\n    /** Sells one croissant if the case is not empty. */\n    public boolean sellCroissant() {\n        if (stock.left() > 0) {\n            stock.takeOne();\n            return true;\n        }\n        return false;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-9-7-atomics-cas/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/bakery/CroissantStock.java",
+          "source": "package dailygrind.bakery;\n\nimport java.util.concurrent.atomic.AtomicInteger;\n\n/** Today's croissants, counted in an AtomicInteger so every single call is thread-safe. */\npublic final class CroissantStock {\n    private final AtomicInteger left;\n\n    public CroissantStock(int baked) {\n        this.left = new AtomicInteger(baked);\n    }\n\n    /** How many croissants are in the case right now. */\n    public int left() {\n        return left.get();\n    }\n\n    /** Takes one croissant out of the case. */\n    public void takeOne() {\n        left.decrementAndGet();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bakery/Kiosk.java",
+          "source": "package dailygrind.bakery;\n\nimport java.util.Objects;\n\n/** The self-service kiosk by the door. */\npublic final class Kiosk {\n    private static final int KEEP_FOR_WINDOW = 1;\n\n    private final CroissantStock stock;\n\n    public Kiosk(CroissantStock stock) {\n        this.stock = Objects.requireNonNull(stock, \"stock\");\n    }\n\n    /** Sells one croissant, keeping the last one for the window display. */\n    public boolean buyCroissant() {\n        if (stock.left() > KEEP_FOR_WINDOW) {\n            stock.takeOne();\n            return true;\n        }\n        return false;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bakery/OrderApp.java",
+          "source": "package dailygrind.bakery;\n\nimport java.util.Objects;\n\n/** Takes croissant orders from the phone app, for collection at the counter. */\npublic final class OrderApp {\n    private static final int KEEP_FOR_WINDOW = 1;\n\n    private final CroissantStock stock;\n\n    public OrderApp(CroissantStock stock) {\n        this.stock = Objects.requireNonNull(stock, \"stock\");\n    }\n\n    /** Reserves one croissant, keeping the last one for the window display. */\n    public boolean preOrderCroissant() {\n        if (stock.left() > KEEP_FOR_WINDOW) {\n            stock.takeOne();\n            return true;\n        }\n        return false;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bakery/StockTest.java",
+          "source": "package dailygrind.bakery;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Croissant stock\")\nclass StockTest {\n    @Test\n    @DisplayName(\"a sale takes one croissant out of the case\")\n    void saleTakesOne() {\n        CroissantStock stock = new CroissantStock(5);\n\n        assertTrue(new Till(stock).sellCroissant());\n\n        assertEquals(4, stock.left());\n    }\n\n    @Test\n    @DisplayName(\"the till, the app and the kiosk sell from the same case\")\n    void sellersShareTheCase() {\n        CroissantStock stock = new CroissantStock(5);\n\n        new Till(stock).sellCroissant();\n        new OrderApp(stock).preOrderCroissant();\n        new Kiosk(stock).buyCroissant();\n\n        assertEquals(2, stock.left());\n    }\n\n    @Test\n    @DisplayName(\"a customer is turned away when the case is empty\")\n    void emptyCase() {\n        assertFalse(new Till(new CroissantStock(0)).sellCroissant());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bakery/Till.java",
+          "source": "package dailygrind.bakery;\n\nimport java.util.Objects;\n\n/** Sells croissants at the counter. */\npublic final class Till {\n    private static final int KEEP_FOR_WINDOW = 1;\n\n    private final CroissantStock stock;\n\n    public Till(CroissantStock stock) {\n        this.stock = Objects.requireNonNull(stock, \"stock\");\n    }\n\n    /** Sells one croissant, keeping the last one for the window display. */\n    public boolean sellCroissant() {\n        if (stock.left() > KEEP_FOR_WINDOW) {\n            stock.takeOne();\n            return true;\n        }\n        return false;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bakery/WindowDisplayTest.java",
+          "source": "package dailygrind.bakery;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Window display\")\nclass WindowDisplayTest {\n    @Test\n    @DisplayName(\"the last croissant stays in the case for the window display\")\n    void lastCroissantStays() {\n        CroissantStock stock = new CroissantStock(2);\n        Till till = new Till(stock);\n\n        assertTrue(till.sellCroissant());\n        assertFalse(till.sellCroissant());\n\n        assertEquals(1, stock.left());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-9-7-atomics-cas/example": {
+      "files": [
+        {
+          "path": "dailygrind/bakery/CroissantStock.java",
+          "source": "package dailygrind.bakery;\n\nimport java.util.concurrent.atomic.AtomicInteger;\n\n/** Today's croissants: every seller takes from one case, and the count never goes below zero. */\npublic final class CroissantStock {\n    private final AtomicInteger left;\n\n    public CroissantStock(int baked) {\n        if (baked < 0) {\n            throw new IllegalArgumentException(\"Cannot bake a negative number of croissants: \" + baked);\n        }\n        this.left = new AtomicInteger(baked);\n    }\n\n    /** Takes one croissant if the case is not empty; false when it is. */\n    public boolean trySell() {\n        while (true) {\n            int seen = left.get();\n            if (seen == 0) {\n                return false;\n            }\n            if (left.compareAndSet(seen, seen - 1)) {\n                return true;\n            }\n            // Another seller changed the count since we looked, so look again.\n        }\n    }\n\n    /** Puts a fresh batch in the case and returns the new count. */\n    public int bake(int count) {\n        if (count < 1) {\n            throw new IllegalArgumentException(\"A batch needs at least one croissant: \" + count);\n        }\n        return left.addAndGet(count);\n    }\n\n    /** How many croissants are in the case right now. */\n    public int left() {\n        return left.get();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bakery/Main.java",
+          "source": "package dailygrind.bakery;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.concurrent.atomic.LongAdder;\n\n/** Four sellers each serve ten customers from a case of 24 croissants, all at the same time. */\npublic class Main {\n    private static final int SELLERS = 4;\n    private static final int CUSTOMERS_EACH = 10;\n\n    public static void main(String[] args) throws InterruptedException {\n        CroissantStock stock = new CroissantStock(24);\n        LongAdder sold = new LongAdder();\n        LongAdder turnedAway = new LongAdder();\n\n        List<Thread> sellers = new ArrayList<>();\n        for (int s = 0; s < SELLERS; s++) {\n            Thread seller =\n                    new Thread(\n                            () -> {\n                                for (int c = 0; c < CUSTOMERS_EACH; c++) {\n                                    if (stock.trySell()) {\n                                        sold.increment();\n                                    } else {\n                                        turnedAway.increment();\n                                    }\n                                }\n                            });\n            sellers.add(seller);\n            seller.start();\n        }\n        for (Thread seller : sellers) {\n            seller.join();\n        }\n\n        System.out.println(\"Croissants sold: \" + sold.sum());\n        System.out.println(\"Customers turned away: \" + turnedAway.sum());\n        System.out.println(\"Left in the case: \" + stock.left());\n        System.out.println(\"After a second batch: \" + stock.bake(12));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.bakery.Main",
+      "stdout": "Croissants sold: 24\nCustomers turned away: 16\nLeft in the case: 0\nAfter a second batch: 12\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-9-7-atomics-cas/pain": {
+      "files": [
+        {
+          "path": "dailygrind/bakery/CroissantStock.java",
+          "source": "package dailygrind.bakery;\n\nimport java.util.concurrent.atomic.AtomicInteger;\n\n/** Today's croissants, counted in an AtomicInteger so every single call is thread-safe. */\npublic final class CroissantStock {\n    private final AtomicInteger left;\n\n    public CroissantStock(int baked) {\n        this.left = new AtomicInteger(baked);\n    }\n\n    /** How many croissants are in the case right now. */\n    public int left() {\n        return left.get();\n    }\n\n    /** Takes one croissant out of the case. */\n    public void takeOne() {\n        left.decrementAndGet();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bakery/Main.java",
+          "source": "package dailygrind.bakery;\n\n/** Sells croissants, then replays on one thread what happens when two sellers want the last one. */\npublic class Main {\n    public static void main(String[] args) {\n        CroissantStock stock = new CroissantStock(3);\n        Till till = new Till(stock);\n        OrderApp app = new OrderApp(stock);\n\n        System.out.println(\"The till sells one: \" + till.sellCroissant());\n        System.out.println(\"The app sells one: \" + app.preOrderCroissant());\n        System.out.println(\"Left: \" + stock.left());\n\n        // Both now sell the last one at the same moment, replayed here step by step:\n        boolean tillSeesOne = stock.left() > 0; // the till checks\n        boolean appSeesOne = stock.left() > 0; // the app checks before the till has taken it\n        if (tillSeesOne) {\n            stock.takeOne();\n        }\n        if (appSeesOne) {\n            stock.takeOne();\n        }\n        System.out.println(\"Both saw one left and both took it. Left: \" + stock.left());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bakery/OrderApp.java",
+          "source": "package dailygrind.bakery;\n\nimport java.util.Objects;\n\n/** Takes croissant orders from the phone app, for collection at the counter. */\npublic final class OrderApp {\n    private final CroissantStock stock;\n\n    public OrderApp(CroissantStock stock) {\n        this.stock = Objects.requireNonNull(stock, \"stock\");\n    }\n\n    /** Reserves one croissant if the case is not empty. */\n    public boolean preOrderCroissant() {\n        if (stock.left() > 0) {\n            stock.takeOne();\n            return true;\n        }\n        return false;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bakery/Till.java",
+          "source": "package dailygrind.bakery;\n\nimport java.util.Objects;\n\n/** Sells croissants at the counter. */\npublic final class Till {\n    private final CroissantStock stock;\n\n    public Till(CroissantStock stock) {\n        this.stock = Objects.requireNonNull(stock, \"stock\");\n    }\n\n    /** Sells one croissant if the case is not empty. */\n    public boolean sellCroissant() {\n        if (stock.left() > 0) {\n            stock.takeOne();\n            return true;\n        }\n        return false;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.bakery.Main",
+      "stdout": "The till sells one: true\nThe app sells one: true\nLeft: 1\nBoth saw one left and both took it. Left: -1\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-9-7-atomics-cas/reference": {
+      "files": [
+        {
+          "path": "dailygrind/menu/Main.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Map;\n\n/** Two managers raise prices at the same moment, and no raise is lost. */\npublic class Main {\n    public static void main(String[] args) throws InterruptedException {\n        MenuBoard board = new MenuBoard(new Menu(Map.of(\"latte\", 450L, \"mocha\", 500L)));\n        System.out.println(\"Before: \" + board.current());\n\n        Thread latte = new Thread(() -> raiseOneCentAtATime(board, \"latte\"));\n        Thread mocha = new Thread(() -> raiseOneCentAtATime(board, \"mocha\"));\n        latte.start();\n        mocha.start();\n        latte.join();\n        mocha.join();\n\n        System.out.println(\"After 200 raises at once: \" + board.current());\n    }\n\n    private static void raiseOneCentAtATime(MenuBoard board, String item) {\n        for (int i = 0; i < 100; i++) {\n            board.raise(item, 1);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Menu.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Collections;\nimport java.util.Map;\nimport java.util.SortedMap;\nimport java.util.TreeMap;\n\n/** One version of the menu. It never changes: a new price means a new Menu. */\npublic record Menu(Map<String, Long> prices) {\n    public Menu {\n        prices = Collections.unmodifiableSortedMap(new TreeMap<>(prices));\n    }\n\n    /** The price of one drink, in cents. */\n    public long priceOf(String item) {\n        Long cents = prices.get(item);\n        if (cents == null) {\n            throw new IllegalArgumentException(\"Not on the menu: \" + item);\n        }\n        return cents;\n    }\n\n    /** A copy of this menu with one price changed. */\n    public Menu withPrice(String item, long cents) {\n        SortedMap<String, Long> changed = new TreeMap<>(prices);\n        changed.put(item, cents);\n        return new Menu(changed);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuBoard.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Objects;\nimport java.util.concurrent.atomic.AtomicReference;\n\n/** The menu every till reads. Readers never wait; a change swaps in a whole new Menu. */\npublic final class MenuBoard {\n    private final AtomicReference<Menu> current;\n\n    public MenuBoard(Menu first) {\n        this.current = new AtomicReference<>(Objects.requireNonNull(first, \"first\"));\n    }\n\n    /** The menu right now: one consistent version, read without a lock. */\n    public Menu current() {\n        return current.get();\n    }\n\n    /** Raises one price. If another change got in first, the function runs again on the new menu. */\n    public Menu raise(String item, long cents) {\n        return current.updateAndGet(menu -> menu.withPrice(item, menu.priceOf(item) + cents));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.menu.Main",
+      "stdout": "Before: Menu[prices={latte=450, mocha=500}]\nAfter 200 raises at once: Menu[prices={latte=550, mocha=600}]\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

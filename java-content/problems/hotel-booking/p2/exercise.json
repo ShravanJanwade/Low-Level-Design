@@ -1,0 +1,9 @@
+{
+  "mainClass": "hotelbooking.Main",
+  "unchangedFiles": [
+    "hotelbooking/ManualClock.java",
+    "hotelbooking/model/Booking.java",
+    "hotelbooking/strategy/PricingPolicy.java",
+    "hotelbooking/strategy/CancellationPolicy.java"
+  ]
+}

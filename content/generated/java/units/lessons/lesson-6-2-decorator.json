@@ -1,0 +1,232 @@
+{
+  "units": {
+    "lessons/lesson-6-2-decorator/after": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/AddOn.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.Objects;\n\n/** Base class for add-ons: a Drink that wraps another Drink and forwards every call to it. */\npublic abstract class AddOn implements Drink {\n    private final Drink inner;\n\n    protected AddOn(Drink inner) {\n        this.inner = Objects.requireNonNull(inner, \"inner\");\n    }\n\n    @Override\n    public long priceCents() {\n        return inner.priceCents();\n    }\n\n    @Override\n    public String description() {\n        return inner.description();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/AddOnTest.java",
+          "source": "package dailygrind.drinks;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Add-ons\")\nclass AddOnTest {\n    @Test\n    @DisplayName(\"a plain espresso costs 300 cents\")\n    void plainEspresso() {\n        assertEquals(300, new Espresso().priceCents());\n    }\n\n    @Test\n    @DisplayName(\"oat milk adds 60 cents\")\n    void oatMilk() {\n        assertEquals(360, new OatMilk(new Espresso()).priceCents());\n    }\n\n    @Test\n    @DisplayName(\"two pumps of syrup are two layers of 50 cents\")\n    void syrupPumps() {\n        assertEquals(400, Menu.doubleVanilla().priceCents());\n    }\n\n    @Test\n    @DisplayName(\"the vanilla cloud lists every add-on in order\")\n    void vanillaCloud() {\n        assertEquals(\"Espresso, oat milk, vanilla syrup, whipped cream\", Menu.vanillaCloud().description());\n    }\n\n    @Test\n    @DisplayName(\"an add-on needs a drink to wrap\")\n    void rejectsMissingDrink() {\n        assertThrows(NullPointerException.class, () -> new WhippedCream(null));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Drink.java",
+          "source": "package dailygrind.drinks;\n\n/** Anything the register can price and describe: a plain drink or a drink with add-ons. */\npublic interface Drink {\n    long priceCents();\n\n    String description();\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Espresso.java",
+          "source": "package dailygrind.drinks;\n\n/** A plain espresso: the core drink that add-ons wrap. */\npublic final class Espresso implements Drink {\n    private static final long PRICE_CENTS = 300;\n\n    @Override\n    public long priceCents() {\n        return PRICE_CENTS;\n    }\n\n    @Override\n    public String description() {\n        return \"Espresso\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Menu.java",
+          "source": "package dailygrind.drinks;\n\n/** The café's signature drinks, each built by wrapping an espresso. */\npublic final class Menu {\n    private Menu() {\n    }\n\n    public static Drink vanillaCloud() {\n        return new WhippedCream(new VanillaSyrup(new OatMilk(new Espresso())));\n    }\n\n    public static Drink doubleVanilla() {\n        return new VanillaSyrup(new VanillaSyrup(new Espresso()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/OatMilk.java",
+          "source": "package dailygrind.drinks;\n\n/** Oat milk: 60 cents on top of whatever drink it wraps. */\npublic final class OatMilk extends AddOn {\n    private static final long PRICE_CENTS = 60;\n\n    public OatMilk(Drink inner) {\n        super(inner);\n    }\n\n    @Override\n    public long priceCents() {\n        return super.priceCents() + PRICE_CENTS;\n    }\n\n    @Override\n    public String description() {\n        return super.description() + \", oat milk\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/VanillaSyrup.java",
+          "source": "package dailygrind.drinks;\n\n/** One pump of vanilla syrup: 50 cents on top of whatever drink it wraps. */\npublic final class VanillaSyrup extends AddOn {\n    private static final long PRICE_CENTS = 50;\n\n    public VanillaSyrup(Drink inner) {\n        super(inner);\n    }\n\n    @Override\n    public long priceCents() {\n        return super.priceCents() + PRICE_CENTS;\n    }\n\n    @Override\n    public String description() {\n        return super.description() + \", vanilla syrup\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/WhippedCream.java",
+          "source": "package dailygrind.drinks;\n\n/** Whipped cream: 40 cents on top of whatever drink it wraps. */\npublic final class WhippedCream extends AddOn {\n    private static final long PRICE_CENTS = 40;\n\n    public WhippedCream(Drink inner) {\n        super(inner);\n    }\n\n    @Override\n    public long priceCents() {\n        return super.priceCents() + PRICE_CENTS;\n    }\n\n    @Override\n    public String description() {\n        return super.description() + \", whipped cream\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-6-2-decorator/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/AddOn.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.Objects;\n\n/** Base class for add-ons: a Drink that wraps another Drink and forwards every call to it. */\npublic abstract class AddOn implements Drink {\n    private final Drink inner;\n\n    protected AddOn(Drink inner) {\n        this.inner = Objects.requireNonNull(inner, \"inner\");\n    }\n\n    @Override\n    public long priceCents() {\n        return inner.priceCents();\n    }\n\n    @Override\n    public String description() {\n        return inner.description();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/AddOnTest.java",
+          "source": "package dailygrind.drinks;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Add-ons\")\nclass AddOnTest {\n    @Test\n    @DisplayName(\"a plain espresso costs 300 cents\")\n    void plainEspresso() {\n        assertEquals(300, new Espresso().priceCents());\n    }\n\n    @Test\n    @DisplayName(\"oat milk adds 60 cents\")\n    void oatMilk() {\n        assertEquals(360, new OatMilk(new Espresso()).priceCents());\n    }\n\n    @Test\n    @DisplayName(\"two pumps of syrup are two layers of 50 cents\")\n    void syrupPumps() {\n        assertEquals(400, Menu.doubleVanilla().priceCents());\n    }\n\n    @Test\n    @DisplayName(\"the vanilla cloud lists every add-on in order\")\n    void vanillaCloud() {\n        assertEquals(\"Espresso, oat milk, vanilla syrup, whipped cream\", Menu.vanillaCloud().description());\n    }\n\n    @Test\n    @DisplayName(\"an add-on needs a drink to wrap\")\n    void rejectsMissingDrink() {\n        assertThrows(NullPointerException.class, () -> new WhippedCream(null));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/CaramelDrizzle.java",
+          "source": "package dailygrind.drinks;\n\n/** Caramel drizzle: 50 cents on top of whatever drink it wraps. */\npublic final class CaramelDrizzle extends AddOn {\n    private static final long PRICE_CENTS = 50;\n\n    public CaramelDrizzle(Drink inner) {\n        super(inner);\n    }\n\n    @Override\n    public long priceCents() {\n        return super.priceCents() + PRICE_CENTS;\n    }\n\n    @Override\n    public String description() {\n        return super.description() + \", caramel drizzle\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/CaramelDrizzleTest.java",
+          "source": "package dailygrind.drinks;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"CaramelDrizzle\")\nclass CaramelDrizzleTest {\n    @Test\n    @DisplayName(\"adds 50 cents to an espresso\")\n    void addsFiftyCents() {\n        assertEquals(350, new CaramelDrizzle(new Espresso()).priceCents());\n    }\n\n    @Test\n    @DisplayName(\"goes on top of a signature drink\")\n    void wrapsASignatureDrink() {\n        assertEquals(\n                \"Espresso, oat milk, vanilla syrup, whipped cream, caramel drizzle\",\n                new CaramelDrizzle(Menu.vanillaCloud()).description());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Drink.java",
+          "source": "package dailygrind.drinks;\n\n/** Anything the register can price and describe: a plain drink or a drink with add-ons. */\npublic interface Drink {\n    long priceCents();\n\n    String description();\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Espresso.java",
+          "source": "package dailygrind.drinks;\n\n/** A plain espresso: the core drink that add-ons wrap. */\npublic final class Espresso implements Drink {\n    private static final long PRICE_CENTS = 300;\n\n    @Override\n    public long priceCents() {\n        return PRICE_CENTS;\n    }\n\n    @Override\n    public String description() {\n        return \"Espresso\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Menu.java",
+          "source": "package dailygrind.drinks;\n\n/** The café's signature drinks, each built by wrapping an espresso. */\npublic final class Menu {\n    private Menu() {\n    }\n\n    public static Drink vanillaCloud() {\n        return new WhippedCream(new VanillaSyrup(new OatMilk(new Espresso())));\n    }\n\n    public static Drink doubleVanilla() {\n        return new VanillaSyrup(new VanillaSyrup(new Espresso()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/OatMilk.java",
+          "source": "package dailygrind.drinks;\n\n/** Oat milk: 60 cents on top of whatever drink it wraps. */\npublic final class OatMilk extends AddOn {\n    private static final long PRICE_CENTS = 60;\n\n    public OatMilk(Drink inner) {\n        super(inner);\n    }\n\n    @Override\n    public long priceCents() {\n        return super.priceCents() + PRICE_CENTS;\n    }\n\n    @Override\n    public String description() {\n        return super.description() + \", oat milk\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/VanillaSyrup.java",
+          "source": "package dailygrind.drinks;\n\n/** One pump of vanilla syrup: 50 cents on top of whatever drink it wraps. */\npublic final class VanillaSyrup extends AddOn {\n    private static final long PRICE_CENTS = 50;\n\n    public VanillaSyrup(Drink inner) {\n        super(inner);\n    }\n\n    @Override\n    public long priceCents() {\n        return super.priceCents() + PRICE_CENTS;\n    }\n\n    @Override\n    public String description() {\n        return super.description() + \", vanilla syrup\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/WhippedCream.java",
+          "source": "package dailygrind.drinks;\n\n/** Whipped cream: 40 cents on top of whatever drink it wraps. */\npublic final class WhippedCream extends AddOn {\n    private static final long PRICE_CENTS = 40;\n\n    public WhippedCream(Drink inner) {\n        super(inner);\n    }\n\n    @Override\n    public long priceCents() {\n        return super.priceCents() + PRICE_CENTS;\n    }\n\n    @Override\n    public String description() {\n        return super.description() + \", whipped cream\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 7,
+        "passed": 7
+      }
+    },
+    "lessons/lesson-6-2-decorator/before": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/Drink.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.Objects;\n\n/** A drink with every add-on the café sells as a field of its own. */\npublic final class Drink {\n    private static final long OAT_MILK_CENTS = 60;\n    private static final long SYRUP_PUMP_CENTS = 50;\n    private static final long WHIPPED_CREAM_CENTS = 40;\n\n    private final String name;\n    private final long baseCents;\n    private final boolean oatMilk;\n    private final int syrupPumps;\n    private final boolean whippedCream;\n\n    public Drink(String name, long baseCents, boolean oatMilk, int syrupPumps, boolean whippedCream) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.baseCents = baseCents;\n        this.oatMilk = oatMilk;\n        this.syrupPumps = syrupPumps;\n        this.whippedCream = whippedCream;\n    }\n\n    public long priceCents() {\n        long total = baseCents;\n        if (oatMilk) {\n            total += OAT_MILK_CENTS;\n        }\n        total += syrupPumps * SYRUP_PUMP_CENTS;\n        if (whippedCream) {\n            total += WHIPPED_CREAM_CENTS;\n        }\n        return total;\n    }\n\n    public String description() {\n        StringBuilder text = new StringBuilder(name);\n        if (oatMilk) {\n            text.append(\", oat milk\");\n        }\n        for (int pump = 0; pump < syrupPumps; pump++) {\n            text.append(\", vanilla syrup\");\n        }\n        if (whippedCream) {\n            text.append(\", whipped cream\");\n        }\n        return text.toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/DrinkTest.java",
+          "source": "package dailygrind.drinks;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Drink\")\nclass DrinkTest {\n    @Test\n    @DisplayName(\"a plain espresso costs 300 cents\")\n    void plainEspresso() {\n        assertEquals(300, new Drink(\"Espresso\", 300, false, 0, false).priceCents());\n    }\n\n    @Test\n    @DisplayName(\"oat milk adds 60 cents\")\n    void oatMilk() {\n        assertEquals(360, new Drink(\"Espresso\", 300, true, 0, false).priceCents());\n    }\n\n    @Test\n    @DisplayName(\"each pump of syrup adds 50 cents\")\n    void syrupPumps() {\n        assertEquals(400, Menu.doubleVanilla().priceCents());\n    }\n\n    @Test\n    @DisplayName(\"the vanilla cloud lists every add-on in order\")\n    void vanillaCloud() {\n        assertEquals(\"Espresso, oat milk, vanilla syrup, whipped cream\", Menu.vanillaCloud().description());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Menu.java",
+          "source": "package dailygrind.drinks;\n\n/** The café's signature drinks. */\npublic final class Menu {\n    private static final long ESPRESSO_CENTS = 300;\n\n    private Menu() {\n    }\n\n    public static Drink vanillaCloud() {\n        return new Drink(\"Espresso\", ESPRESSO_CENTS, true, 1, true);\n    }\n\n    public static Drink doubleVanilla() {\n        return new Drink(\"Espresso\", ESPRESSO_CENTS, false, 2, false);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-6-2-decorator/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/Drink.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.Objects;\n\n/** A drink with every add-on the café sells as a field of its own. */\npublic final class Drink {\n    private static final long OAT_MILK_CENTS = 60;\n    private static final long SYRUP_PUMP_CENTS = 50;\n    private static final long WHIPPED_CREAM_CENTS = 40;\n    private static final long CARAMEL_DRIZZLE_CENTS = 50;\n\n    private final String name;\n    private final long baseCents;\n    private final boolean oatMilk;\n    private final int syrupPumps;\n    private final boolean whippedCream;\n    private final boolean caramelDrizzle;\n\n    public Drink(\n            String name,\n            long baseCents,\n            boolean oatMilk,\n            int syrupPumps,\n            boolean whippedCream,\n            boolean caramelDrizzle) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.baseCents = baseCents;\n        this.oatMilk = oatMilk;\n        this.syrupPumps = syrupPumps;\n        this.whippedCream = whippedCream;\n        this.caramelDrizzle = caramelDrizzle;\n    }\n\n    public long priceCents() {\n        long total = baseCents;\n        if (oatMilk) {\n            total += OAT_MILK_CENTS;\n        }\n        total += syrupPumps * SYRUP_PUMP_CENTS;\n        if (whippedCream) {\n            total += WHIPPED_CREAM_CENTS;\n        }\n        if (caramelDrizzle) {\n            total += CARAMEL_DRIZZLE_CENTS;\n        }\n        return total;\n    }\n\n    public String description() {\n        StringBuilder text = new StringBuilder(name);\n        if (oatMilk) {\n            text.append(\", oat milk\");\n        }\n        for (int pump = 0; pump < syrupPumps; pump++) {\n            text.append(\", vanilla syrup\");\n        }\n        if (whippedCream) {\n            text.append(\", whipped cream\");\n        }\n        if (caramelDrizzle) {\n            text.append(\", caramel drizzle\");\n        }\n        return text.toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/DrinkTest.java",
+          "source": "package dailygrind.drinks;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Drink\")\nclass DrinkTest {\n    @Test\n    @DisplayName(\"a plain espresso costs 300 cents\")\n    void plainEspresso() {\n        assertEquals(300, new Drink(\"Espresso\", 300, false, 0, false, false).priceCents());\n    }\n\n    @Test\n    @DisplayName(\"oat milk adds 60 cents\")\n    void oatMilk() {\n        assertEquals(360, new Drink(\"Espresso\", 300, true, 0, false, false).priceCents());\n    }\n\n    @Test\n    @DisplayName(\"each pump of syrup adds 50 cents\")\n    void syrupPumps() {\n        assertEquals(400, Menu.doubleVanilla().priceCents());\n    }\n\n    @Test\n    @DisplayName(\"the vanilla cloud lists every add-on in order\")\n    void vanillaCloud() {\n        assertEquals(\"Espresso, oat milk, vanilla syrup, whipped cream\", Menu.vanillaCloud().description());\n    }\n\n    @Test\n    @DisplayName(\"caramel drizzle adds 50 cents\")\n    void caramelDrizzle() {\n        assertEquals(350, new Drink(\"Espresso\", 300, false, 0, false, true).priceCents());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Menu.java",
+          "source": "package dailygrind.drinks;\n\n/** The café's signature drinks. */\npublic final class Menu {\n    private static final long ESPRESSO_CENTS = 300;\n\n    private Menu() {\n    }\n\n    public static Drink vanillaCloud() {\n        return new Drink(\"Espresso\", ESPRESSO_CENTS, true, 1, true, false);\n    }\n\n    public static Drink doubleVanilla() {\n        return new Drink(\"Espresso\", ESPRESSO_CENTS, false, 2, false, false);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-6-2-decorator/deeper-streams": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\nimport java.io.BufferedReader;\nimport java.io.ByteArrayInputStream;\nimport java.io.ByteArrayOutputStream;\nimport java.io.IOException;\nimport java.io.InputStream;\nimport java.io.InputStreamReader;\nimport java.io.OutputStreamWriter;\nimport java.io.Writer;\nimport java.nio.charset.StandardCharsets;\nimport java.util.zip.GZIPInputStream;\nimport java.util.zip.GZIPOutputStream;\n\n/** Saves the order log through a compressing layer, then reads it back through four layers. */\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        ByteArrayOutputStream storage = new ByteArrayOutputStream();\n        try (Writer out = new OutputStreamWriter(new GZIPOutputStream(storage), StandardCharsets.UTF_8)) {\n            out.write(\"latte,450\\n\");\n            out.write(\"espresso,300\\n\");\n        }\n\n        InputStream saved = new ByteArrayInputStream(storage.toByteArray());\n        try (BufferedReader in = new BufferedReader(\n                new InputStreamReader(new GZIPInputStream(saved), StandardCharsets.UTF_8))) {\n            String line;\n            while ((line = in.readLine()) != null) {\n                System.out.println(\"read back: \" + line);\n            }\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "read back: latte,450\nread back: espresso,300\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-6-2-decorator/example": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/AddOn.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.Objects;\n\n/** Base class for add-ons: a Drink that wraps another Drink and forwards every call to it. */\npublic abstract class AddOn implements Drink {\n    private final Drink inner;\n\n    protected AddOn(Drink inner) {\n        this.inner = Objects.requireNonNull(inner, \"inner\");\n    }\n\n    @Override\n    public long priceCents() {\n        return inner.priceCents();\n    }\n\n    @Override\n    public String description() {\n        return inner.description();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Drink.java",
+          "source": "package dailygrind.drinks;\n\n/** Anything the register can price and describe: a plain drink or a drink with add-ons. */\npublic interface Drink {\n    long priceCents();\n\n    String description();\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Espresso.java",
+          "source": "package dailygrind.drinks;\n\n/** A plain espresso: the core drink that add-ons wrap. */\npublic final class Espresso implements Drink {\n    private static final long PRICE_CENTS = 300;\n\n    @Override\n    public long priceCents() {\n        return PRICE_CENTS;\n    }\n\n    @Override\n    public String description() {\n        return \"Espresso\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Main.java",
+          "source": "package dailygrind.drinks;\n\n/** Builds a drink one layer at a time, then stacks the same add-on twice. */\npublic class Main {\n    public static void main(String[] args) {\n        Drink drink = new Espresso();\n        drink = new OatMilk(drink);\n        drink = new VanillaSyrup(drink);\n        drink = new WhippedCream(drink);\n        System.out.println(drink.description() + \": \" + drink.priceCents() + \" cents\");\n\n        Drink sweet = new VanillaSyrup(new VanillaSyrup(new Espresso()));\n        System.out.println(sweet.description() + \": \" + sweet.priceCents() + \" cents\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/OatMilk.java",
+          "source": "package dailygrind.drinks;\n\n/** Oat milk: 60 cents on top of whatever drink it wraps. */\npublic final class OatMilk extends AddOn {\n    private static final long PRICE_CENTS = 60;\n\n    public OatMilk(Drink inner) {\n        super(inner);\n    }\n\n    @Override\n    public long priceCents() {\n        return super.priceCents() + PRICE_CENTS;\n    }\n\n    @Override\n    public String description() {\n        return super.description() + \", oat milk\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/VanillaSyrup.java",
+          "source": "package dailygrind.drinks;\n\n/** One pump of vanilla syrup: 50 cents on top of whatever drink it wraps. */\npublic final class VanillaSyrup extends AddOn {\n    private static final long PRICE_CENTS = 50;\n\n    public VanillaSyrup(Drink inner) {\n        super(inner);\n    }\n\n    @Override\n    public long priceCents() {\n        return super.priceCents() + PRICE_CENTS;\n    }\n\n    @Override\n    public String description() {\n        return super.description() + \", vanilla syrup\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/WhippedCream.java",
+          "source": "package dailygrind.drinks;\n\n/** Whipped cream: 40 cents on top of whatever drink it wraps. */\npublic final class WhippedCream extends AddOn {\n    private static final long PRICE_CENTS = 40;\n\n    public WhippedCream(Drink inner) {\n        super(inner);\n    }\n\n    @Override\n    public long priceCents() {\n        return super.priceCents() + PRICE_CENTS;\n    }\n\n    @Override\n    public String description() {\n        return super.description() + \", whipped cream\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.drinks.Main",
+      "stdout": "Espresso, oat milk, vanilla syrup, whipped cream: 450 cents\nEspresso, vanilla syrup, vanilla syrup: 400 cents\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-6-2-decorator/pain": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/Drink.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.Objects;\n\n/** A drink with every add-on the café sells as a field of its own. */\npublic final class Drink {\n    private static final long OAT_MILK_CENTS = 60;\n    private static final long SYRUP_PUMP_CENTS = 50;\n    private static final long WHIPPED_CREAM_CENTS = 40;\n\n    private final String name;\n    private final long baseCents;\n    private final boolean oatMilk;\n    private final int syrupPumps;\n    private final boolean whippedCream;\n\n    public Drink(String name, long baseCents, boolean oatMilk, int syrupPumps, boolean whippedCream) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.baseCents = baseCents;\n        this.oatMilk = oatMilk;\n        this.syrupPumps = syrupPumps;\n        this.whippedCream = whippedCream;\n    }\n\n    public long priceCents() {\n        long total = baseCents;\n        if (oatMilk) {\n            total += OAT_MILK_CENTS;\n        }\n        total += syrupPumps * SYRUP_PUMP_CENTS;\n        if (whippedCream) {\n            total += WHIPPED_CREAM_CENTS;\n        }\n        return total;\n    }\n\n    public String description() {\n        StringBuilder text = new StringBuilder(name);\n        if (oatMilk) {\n            text.append(\", oat milk\");\n        }\n        for (int pump = 0; pump < syrupPumps; pump++) {\n            text.append(\", vanilla syrup\");\n        }\n        if (whippedCream) {\n            text.append(\", whipped cream\");\n        }\n        return text.toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Main.java",
+          "source": "package dailygrind.drinks;\n\n/** Rings up two drinks whose add-ons are constructor flags. */\npublic class Main {\n    public static void main(String[] args) {\n        Drink usual = new Drink(\"Espresso\", 300, true, 1, true);\n        System.out.println(usual.description() + \": \" + usual.priceCents() + \" cents\");\n\n        Drink sweet = new Drink(\"Espresso\", 300, false, 2, false);\n        System.out.println(sweet.description() + \": \" + sweet.priceCents() + \" cents\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.drinks.Main",
+      "stdout": "Espresso, oat milk, vanilla syrup, whipped cream: 450 cents\nEspresso, vanilla syrup, vanilla syrup: 400 cents\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-6-2-decorator/quiz-spot": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/CaramelDrizzle.java",
+          "source": "package dailygrind.drinks;\n\n/** Caramel drizzle: meant to add 50 cents to any drink. */\npublic final class CaramelDrizzle implements Drink {\n    private static final long PRICE_CENTS = 50;\n\n    private final Espresso inner;\n\n    public CaramelDrizzle(Espresso inner) {\n        this.inner = inner;\n    }\n\n    @Override\n    public long priceCents() {\n        return PRICE_CENTS;\n    }\n\n    @Override\n    public String description() {\n        return inner.description() + \", caramel drizzle\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Drink.java",
+          "source": "package dailygrind.drinks;\n\n/** Anything the register can price and describe: a plain drink or a drink with add-ons. */\npublic interface Drink {\n    long priceCents();\n\n    String description();\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Espresso.java",
+          "source": "package dailygrind.drinks;\n\n/** A plain espresso: the core drink that add-ons wrap. */\npublic final class Espresso implements Drink {\n    private static final long PRICE_CENTS = 300;\n\n    @Override\n    public long priceCents() {\n        return PRICE_CENTS;\n    }\n\n    @Override\n    public String description() {\n        return \"Espresso\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

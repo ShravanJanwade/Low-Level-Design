@@ -1,0 +1,178 @@
+{
+  "units": {
+    "lessons/lesson-2-1-requirements-to-objects/after": {
+      "files": [
+        {
+          "path": "dailygrind/ordering/KitchenTicket.java",
+          "source": "package dailygrind.ordering;\n\n/** Tells the kitchen which cup to grab for each drink. */\npublic final class KitchenTicket {\n    public String cupFor(OrderLine line) {\n        return line.size().cupOunces() + \" oz cup\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/MenuItem.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.Objects;\n\n/** A drink as the menu lists it: a name and a base price, before size or extras. */\npublic record MenuItem(String name, long basePriceCents) {\n    public MenuItem {\n        Objects.requireNonNull(name, \"name\");\n        if (basePriceCents < 0) {\n            throw new IllegalArgumentException(\"basePriceCents must not be negative\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Order.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** A customer's order: the drinks they chose and the total. */\npublic final class Order {\n    private final String customerName;\n    private final List<OrderLine> lines = new ArrayList<>();\n\n    public Order(String customerName) {\n        this.customerName = Objects.requireNonNull(customerName, \"customerName\");\n    }\n\n    public void add(MenuItem item, Size size) {\n        lines.add(new OrderLine(item, size));\n    }\n\n    public long totalCents() {\n        return lines.stream().mapToLong(OrderLine::priceCents).sum();\n    }\n\n    public String customerName() {\n        return customerName;\n    }\n\n    public List<OrderLine> lines() {\n        return List.copyOf(lines);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/OrderLine.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.Objects;\n\n/** One drink as ordered: a menu item in a size. */\npublic record OrderLine(MenuItem item, Size size) {\n    public OrderLine {\n        Objects.requireNonNull(item, \"item\");\n        Objects.requireNonNull(size, \"size\");\n    }\n\n    public long priceCents() {\n        return item.basePriceCents() + size.extraCents();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/OrderTest.java",
+          "source": "package dailygrind.ordering;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Order\")\nclass OrderTest {\n    private static final MenuItem LATTE = new MenuItem(\"latte\", 380);\n\n    @Test\n    @DisplayName(\"a medium costs 50 cents more\")\n    void medium() {\n        Order order = new Order(\"Ana\");\n        order.add(LATTE, Size.MEDIUM);\n        assertEquals(430, order.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"the kitchen grabs a 12 oz cup for a medium\")\n    void mediumCup() {\n        assertEquals(\"12 oz cup\", new KitchenTicket().cupFor(new OrderLine(LATTE, Size.MEDIUM)));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Size.java",
+          "source": "package dailygrind.ordering;\n\n/** The cup sizes Daily Grind sells, each with its price step and its cup. */\npublic enum Size {\n    SMALL(0, 8),\n    MEDIUM(50, 12);\n\n    private final long extraCents;\n    private final int cupOunces;\n\n    Size(long extraCents, int cupOunces) {\n        this.extraCents = extraCents;\n        this.cupOunces = cupOunces;\n    }\n\n    public long extraCents() {\n        return extraCents;\n    }\n\n    public int cupOunces() {\n        return cupOunces;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-2-1-requirements-to-objects/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/ordering/KitchenTicket.java",
+          "source": "package dailygrind.ordering;\n\n/** Tells the kitchen which cup to grab for each drink. */\npublic final class KitchenTicket {\n    public String cupFor(OrderLine line) {\n        return line.size().cupOunces() + \" oz cup\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/MenuItem.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.Objects;\n\n/** A drink as the menu lists it: a name and a base price, before size or extras. */\npublic record MenuItem(String name, long basePriceCents) {\n    public MenuItem {\n        Objects.requireNonNull(name, \"name\");\n        if (basePriceCents < 0) {\n            throw new IllegalArgumentException(\"basePriceCents must not be negative\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Order.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** A customer's order: the drinks they chose and the total. */\npublic final class Order {\n    private final String customerName;\n    private final List<OrderLine> lines = new ArrayList<>();\n\n    public Order(String customerName) {\n        this.customerName = Objects.requireNonNull(customerName, \"customerName\");\n    }\n\n    public void add(MenuItem item, Size size) {\n        lines.add(new OrderLine(item, size));\n    }\n\n    public long totalCents() {\n        return lines.stream().mapToLong(OrderLine::priceCents).sum();\n    }\n\n    public String customerName() {\n        return customerName;\n    }\n\n    public List<OrderLine> lines() {\n        return List.copyOf(lines);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/OrderLine.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.Objects;\n\n/** One drink as ordered: a menu item in a size. */\npublic record OrderLine(MenuItem item, Size size) {\n    public OrderLine {\n        Objects.requireNonNull(item, \"item\");\n        Objects.requireNonNull(size, \"size\");\n    }\n\n    public long priceCents() {\n        return item.basePriceCents() + size.extraCents();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/OrderTest.java",
+          "source": "package dailygrind.ordering;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Order\")\nclass OrderTest {\n    private static final MenuItem LATTE = new MenuItem(\"latte\", 380);\n\n    @Test\n    @DisplayName(\"a medium costs 50 cents more\")\n    void medium() {\n        Order order = new Order(\"Ana\");\n        order.add(LATTE, Size.MEDIUM);\n        assertEquals(430, order.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"the kitchen grabs a 12 oz cup for a medium\")\n    void mediumCup() {\n        assertEquals(\"12 oz cup\", new KitchenTicket().cupFor(new OrderLine(LATTE, Size.MEDIUM)));\n    }\n\n    @Test\n    @DisplayName(\"a large costs 100 cents more and gets a 16 oz cup\")\n    void large() {\n        Order order = new Order(\"Ana\");\n        order.add(LATTE, Size.LARGE);\n        assertEquals(480, order.totalCents());\n        assertEquals(\"16 oz cup\", new KitchenTicket().cupFor(order.lines().get(0)));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Size.java",
+          "source": "package dailygrind.ordering;\n\n/** The cup sizes Daily Grind sells, each with its price step and its cup. */\npublic enum Size {\n    SMALL(0, 8),\n    MEDIUM(50, 12),\n    LARGE(100, 16);\n\n    private final long extraCents;\n    private final int cupOunces;\n\n    Size(long extraCents, int cupOunces) {\n        this.extraCents = extraCents;\n        this.cupOunces = cupOunces;\n    }\n\n    public long extraCents() {\n        return extraCents;\n    }\n\n    public int cupOunces() {\n        return cupOunces;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-2-1-requirements-to-objects/before": {
+      "files": [
+        {
+          "path": "dailygrind/ordering/KitchenTicket.java",
+          "source": "package dailygrind.ordering;\n\n/** Tells the kitchen which cup to grab for each drink. */\npublic class KitchenTicket {\n    public String cupFor(String size) {\n        if (size.equals(\"SMALL\")) {\n            return \"8 oz cup\";\n        }\n        return \"12 oz cup\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/OrderTaker.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Takes café orders. Sizes are strings, and each drink's data lives in parallel lists. */\npublic class OrderTaker {\n    private final List<String> drinks = new ArrayList<>();\n    private final List<String> sizes = new ArrayList<>();\n    private final List<Long> prices = new ArrayList<>();\n\n    public void add(String drink, String size, long basePriceCents) {\n        if (!size.equals(\"SMALL\") && !size.equals(\"MEDIUM\")) {\n            throw new IllegalArgumentException(\"Unknown size: \" + size);\n        }\n        drinks.add(drink);\n        sizes.add(size);\n        prices.add(size.equals(\"MEDIUM\") ? basePriceCents + 50 : basePriceCents);\n    }\n\n    public long totalCents() {\n        long total = 0;\n        for (long price : prices) {\n            total += price;\n        }\n        return total;\n    }\n\n    public String drinkOf(int line) {\n        return drinks.get(line);\n    }\n\n    public String sizeOf(int line) {\n        return sizes.get(line);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/OrderTakerTest.java",
+          "source": "package dailygrind.ordering;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"OrderTaker\")\nclass OrderTakerTest {\n    @Test\n    @DisplayName(\"a medium costs 50 cents more\")\n    void medium() {\n        OrderTaker taker = new OrderTaker();\n        taker.add(\"latte\", \"MEDIUM\", 380);\n        assertEquals(430, taker.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"the kitchen grabs a 12 oz cup for a medium\")\n    void mediumCup() {\n        assertEquals(\"12 oz cup\", new KitchenTicket().cupFor(\"MEDIUM\"));\n    }\n\n    @Test\n    @DisplayName(\"an unknown size is rejected\")\n    void unknownSize() {\n        assertThrows(IllegalArgumentException.class, () -> new OrderTaker().add(\"latte\", \"HUGE\", 380));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-2-1-requirements-to-objects/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/ordering/KitchenTicket.java",
+          "source": "package dailygrind.ordering;\n\n/** Tells the kitchen which cup to grab for each drink. */\npublic class KitchenTicket {\n    public String cupFor(String size) {\n        if (size.equals(\"SMALL\")) {\n            return \"8 oz cup\";\n        }\n        if (size.equals(\"LARGE\")) {\n            return \"16 oz cup\";\n        }\n        return \"12 oz cup\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/OrderTaker.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Takes café orders. Sizes are strings, and each drink's data lives in parallel lists. */\npublic class OrderTaker {\n    private final List<String> drinks = new ArrayList<>();\n    private final List<String> sizes = new ArrayList<>();\n    private final List<Long> prices = new ArrayList<>();\n\n    public void add(String drink, String size, long basePriceCents) {\n        if (!size.equals(\"SMALL\") && !size.equals(\"MEDIUM\") && !size.equals(\"LARGE\")) {\n            throw new IllegalArgumentException(\"Unknown size: \" + size);\n        }\n        drinks.add(drink);\n        sizes.add(size);\n        if (size.equals(\"LARGE\")) {\n            prices.add(basePriceCents + 100);\n        } else {\n            prices.add(size.equals(\"MEDIUM\") ? basePriceCents + 50 : basePriceCents);\n        }\n    }\n\n    public long totalCents() {\n        long total = 0;\n        for (long price : prices) {\n            total += price;\n        }\n        return total;\n    }\n\n    public String drinkOf(int line) {\n        return drinks.get(line);\n    }\n\n    public String sizeOf(int line) {\n        return sizes.get(line);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/OrderTakerTest.java",
+          "source": "package dailygrind.ordering;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"OrderTaker\")\nclass OrderTakerTest {\n    @Test\n    @DisplayName(\"a medium costs 50 cents more\")\n    void medium() {\n        OrderTaker taker = new OrderTaker();\n        taker.add(\"latte\", \"MEDIUM\", 380);\n        assertEquals(430, taker.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"the kitchen grabs a 12 oz cup for a medium\")\n    void mediumCup() {\n        assertEquals(\"12 oz cup\", new KitchenTicket().cupFor(\"MEDIUM\"));\n    }\n\n    @Test\n    @DisplayName(\"a large costs 100 cents more and gets a 16 oz cup\")\n    void large() {\n        OrderTaker taker = new OrderTaker();\n        taker.add(\"latte\", \"LARGE\", 380);\n        assertEquals(480, taker.totalCents());\n        assertEquals(\"16 oz cup\", new KitchenTicket().cupFor(\"LARGE\"));\n    }\n\n    @Test\n    @DisplayName(\"an unknown size is rejected\")\n    void unknownSize() {\n        assertThrows(IllegalArgumentException.class, () -> new OrderTaker().add(\"latte\", \"HUGE\", 380));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-2-1-requirements-to-objects/deeper-classic": {
+      "files": [
+        {
+          "path": "dailygrind/ordering/MenuItem.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.Objects;\n\n/** The MenuItem record written as a classic final class, for Java 8 to 15. */\npublic final class MenuItem {\n    private final String name;\n    private final long basePriceCents;\n\n    public MenuItem(String name, long basePriceCents) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        if (basePriceCents < 0) {\n            throw new IllegalArgumentException(\"basePriceCents must not be negative\");\n        }\n        this.basePriceCents = basePriceCents;\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public long basePriceCents() {\n        return basePriceCents;\n    }\n\n    @Override\n    public boolean equals(Object other) {\n        if (!(other instanceof MenuItem)) {\n            return false;\n        }\n        MenuItem that = (MenuItem) other;\n        return name.equals(that.name) && basePriceCents == that.basePriceCents;\n    }\n\n    @Override\n    public int hashCode() {\n        return Objects.hash(name, basePriceCents);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-2-1-requirements-to-objects/example": {
+      "files": [
+        {
+          "path": "dailygrind/ordering/Main.java",
+          "source": "package dailygrind.ordering;\n\n/** Ana orders a medium oat latte and a large mocha; the barista marks the order ready. */\npublic class Main {\n    public static void main(String[] args) {\n        MenuItem latte = new MenuItem(\"latte\", 380);\n        MenuItem mocha = new MenuItem(\"mocha\", 420);\n\n        Order order = new Order(\"Ana\");\n        order.add(latte, Size.MEDIUM, true);\n        order.add(mocha, Size.LARGE, false);\n        for (OrderLine line : order.lines()) {\n            System.out.println(describe(line) + \": \" + line.priceCents());\n        }\n        System.out.println(\"Total for \" + order.customerName() + \": \" + order.totalCents());\n\n        order.markReady();\n        System.out.println(\"Ready: \" + order.isReady());\n    }\n\n    private static String describe(OrderLine line) {\n        String milk = line.oatMilk() ? \" with oat milk\" : \"\";\n        return line.size() + \" \" + line.item().name() + milk;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/MenuItem.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.Objects;\n\n/** A drink as the menu lists it: a name and a base price, before size or extras. */\npublic record MenuItem(String name, long basePriceCents) {\n    public MenuItem {\n        Objects.requireNonNull(name, \"name\");\n        if (basePriceCents < 0) {\n            throw new IllegalArgumentException(\"basePriceCents must not be negative\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Order.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** A customer's order: the drinks they chose, the total, and whether the barista has made it. */\npublic final class Order {\n    private final String customerName;\n    private final List<OrderLine> lines = new ArrayList<>();\n    private boolean ready;\n\n    public Order(String customerName) {\n        this.customerName = Objects.requireNonNull(customerName, \"customerName\");\n    }\n\n    public void add(MenuItem item, Size size, boolean oatMilk) {\n        lines.add(new OrderLine(item, size, oatMilk));\n    }\n\n    public long totalCents() {\n        return lines.stream().mapToLong(OrderLine::priceCents).sum();\n    }\n\n    public void markReady() {\n        ready = true;\n    }\n\n    public boolean isReady() {\n        return ready;\n    }\n\n    public String customerName() {\n        return customerName;\n    }\n\n    public List<OrderLine> lines() {\n        return List.copyOf(lines);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/OrderLine.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.Objects;\n\n/** One drink as ordered: a menu item in a size, with or without oat milk. */\npublic record OrderLine(MenuItem item, Size size, boolean oatMilk) {\n    private static final long OAT_MILK_CENTS = 60;\n\n    public OrderLine {\n        Objects.requireNonNull(item, \"item\");\n        Objects.requireNonNull(size, \"size\");\n    }\n\n    public long priceCents() {\n        return item.basePriceCents() + size.extraCents() + (oatMilk ? OAT_MILK_CENTS : 0);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/Size.java",
+          "source": "package dailygrind.ordering;\n\n/** The cup sizes Daily Grind sells: a closed set, each with its own price step. */\npublic enum Size {\n    SMALL(0),\n    MEDIUM(50),\n    LARGE(100);\n\n    private final long extraCents;\n\n    Size(long extraCents) {\n        this.extraCents = extraCents;\n    }\n\n    public long extraCents() {\n        return extraCents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.ordering.Main",
+      "stdout": "MEDIUM latte with oat milk: 490\nLARGE mocha: 520\nTotal for Ana: 1010\nReady: true\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-2-1-requirements-to-objects/pain": {
+      "files": [
+        {
+          "path": "dailygrind/ordering/Main.java",
+          "source": "package dailygrind.ordering;\n\n/** Takes two drinks the only way OrderTaker knows: three strings and a number per drink. */\npublic class Main {\n    public static void main(String[] args) {\n        OrderTaker taker = new OrderTaker();\n        taker.add(\"latte\", \"MEDIUM\", 380);\n        taker.add(\"mocha\", \"SMALL\", 420);\n        System.out.println(taker.sizeOf(0) + \" \" + taker.drinkOf(0));\n        System.out.println(\"Total: \" + taker.totalCents());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/ordering/OrderTaker.java",
+          "source": "package dailygrind.ordering;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Takes café orders. Sizes are strings, and each drink's data lives in parallel lists. */\npublic class OrderTaker {\n    private final List<String> drinks = new ArrayList<>();\n    private final List<String> sizes = new ArrayList<>();\n    private final List<Long> prices = new ArrayList<>();\n\n    public void add(String drink, String size, long basePriceCents) {\n        if (!size.equals(\"SMALL\") && !size.equals(\"MEDIUM\")) {\n            throw new IllegalArgumentException(\"Unknown size: \" + size);\n        }\n        drinks.add(drink);\n        sizes.add(size);\n        prices.add(size.equals(\"MEDIUM\") ? basePriceCents + 50 : basePriceCents);\n    }\n\n    public long totalCents() {\n        long total = 0;\n        for (long price : prices) {\n            total += price;\n        }\n        return total;\n    }\n\n    public String drinkOf(int line) {\n        return drinks.get(line);\n    }\n\n    public String sizeOf(int line) {\n        return sizes.get(line);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.ordering.Main",
+      "stdout": "MEDIUM latte\nTotal: 850\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

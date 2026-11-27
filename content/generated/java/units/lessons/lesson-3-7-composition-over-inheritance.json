@@ -1,0 +1,230 @@
+{
+  "units": {
+    "lessons/lesson-3-7-composition-over-inheritance/after": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/Drink.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.Objects;\n\n/** A drink built from parts: a base recipe, a milk and a way of serving it. */\npublic final class Drink {\n    private final String base;\n    private final long basePriceCents;\n    private final Milk milk;\n    private final Serving serving;\n\n    public Drink(String base, long basePriceCents, Milk milk, Serving serving) {\n        this.base = Objects.requireNonNull(base, \"base\");\n        this.basePriceCents = basePriceCents;\n        this.milk = Objects.requireNonNull(milk, \"milk\");\n        this.serving = Objects.requireNonNull(serving, \"serving\");\n    }\n\n    public String name() {\n        return serving.prefix() + milk.prefix() + base;\n    }\n\n    public long priceCents() {\n        return basePriceCents + milk.extraCents() + serving.extraCents();\n    }\n\n    public String label() {\n        return name() + \" \" + priceCents();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/DrinkTest.java",
+          "source": "package dailygrind.drinks;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Drink prices\")\nclass DrinkTest {\n    @Test\n    @DisplayName(\"an oat latte costs 50 cents more than a latte\")\n    void oatLatte() {\n        assertEquals(500, latte(Milk.OAT, Serving.HOT).priceCents());\n    }\n\n    @Test\n    @DisplayName(\"iced drinks cost 30 cents more\")\n    void icedDrinks() {\n        assertEquals(480, latte(Milk.DAIRY, Serving.ICED).priceCents());\n        assertEquals(530, latte(Milk.OAT, Serving.ICED).priceCents());\n        assertEquals(530, new Drink(\"mocha\", 500, Milk.DAIRY, Serving.ICED).priceCents());\n    }\n\n    @Test\n    @DisplayName(\"the label shows the name and the price\")\n    void label() {\n        assertEquals(\"iced oat latte 530\", latte(Milk.OAT, Serving.ICED).label());\n    }\n\n    private static Drink latte(Milk milk, Serving serving) {\n        return new Drink(\"latte\", 450, milk, serving);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Milk.java",
+          "source": "package dailygrind.drinks;\n\n/** The milk in a drink, and what it adds to the name and the price. */\npublic enum Milk {\n    DAIRY(\"\", 0),\n    OAT(\"oat \", 50);\n\n    private final String prefix;\n    private final long extraCents;\n\n    Milk(String prefix, long extraCents) {\n        this.prefix = prefix;\n        this.extraCents = extraCents;\n    }\n\n    public String prefix() {\n        return prefix;\n    }\n\n    public long extraCents() {\n        return extraCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Serving.java",
+          "source": "package dailygrind.drinks;\n\n/** How a drink is served, and what that adds to the name and the price. */\npublic enum Serving {\n    HOT(\"\", 0),\n    ICED(\"iced \", 30);\n\n    private final String prefix;\n    private final long extraCents;\n\n    Serving(String prefix, long extraCents) {\n        this.prefix = prefix;\n        this.extraCents = extraCents;\n    }\n\n    public String prefix() {\n        return prefix;\n    }\n\n    public long extraCents() {\n        return extraCents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-3-7-composition-over-inheritance/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/Drink.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.Objects;\n\n/** A drink built from parts: a base recipe, a milk and a way of serving it. */\npublic final class Drink {\n    private final String base;\n    private final long basePriceCents;\n    private final Milk milk;\n    private final Serving serving;\n\n    public Drink(String base, long basePriceCents, Milk milk, Serving serving) {\n        this.base = Objects.requireNonNull(base, \"base\");\n        this.basePriceCents = basePriceCents;\n        this.milk = Objects.requireNonNull(milk, \"milk\");\n        this.serving = Objects.requireNonNull(serving, \"serving\");\n    }\n\n    public String name() {\n        return serving.prefix() + milk.prefix() + base;\n    }\n\n    public long priceCents() {\n        return basePriceCents + milk.extraCents() + serving.extraCents();\n    }\n\n    public String label() {\n        return name() + \" \" + priceCents();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/DrinkTest.java",
+          "source": "package dailygrind.drinks;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Drink prices\")\nclass DrinkTest {\n    @Test\n    @DisplayName(\"an oat latte costs 50 cents more than a latte\")\n    void oatLatte() {\n        assertEquals(500, latte(Milk.OAT, Serving.HOT).priceCents());\n    }\n\n    @Test\n    @DisplayName(\"iced drinks cost 80 cents more\")\n    void icedDrinks() {\n        assertEquals(530, latte(Milk.DAIRY, Serving.ICED).priceCents());\n        assertEquals(580, latte(Milk.OAT, Serving.ICED).priceCents());\n        assertEquals(580, new Drink(\"mocha\", 500, Milk.DAIRY, Serving.ICED).priceCents());\n    }\n\n    @Test\n    @DisplayName(\"the label shows the name and the price\")\n    void label() {\n        assertEquals(\"iced oat latte 580\", latte(Milk.OAT, Serving.ICED).label());\n    }\n\n    private static Drink latte(Milk milk, Serving serving) {\n        return new Drink(\"latte\", 450, milk, serving);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Milk.java",
+          "source": "package dailygrind.drinks;\n\n/** The milk in a drink, and what it adds to the name and the price. */\npublic enum Milk {\n    DAIRY(\"\", 0),\n    OAT(\"oat \", 50);\n\n    private final String prefix;\n    private final long extraCents;\n\n    Milk(String prefix, long extraCents) {\n        this.prefix = prefix;\n        this.extraCents = extraCents;\n    }\n\n    public String prefix() {\n        return prefix;\n    }\n\n    public long extraCents() {\n        return extraCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Serving.java",
+          "source": "package dailygrind.drinks;\n\n/** How a drink is served, and what that adds to the name and the price. */\npublic enum Serving {\n    HOT(\"\", 0),\n    ICED(\"iced \", 80);\n\n    private final String prefix;\n    private final long extraCents;\n\n    Serving(String prefix, long extraCents) {\n        this.prefix = prefix;\n        this.extraCents = extraCents;\n    }\n\n    public String prefix() {\n        return prefix;\n    }\n\n    public long extraCents() {\n        return extraCents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-3-7-composition-over-inheritance/before": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/Drink.java",
+          "source": "package dailygrind.drinks;\n\n/** A drink on the menu. Each combination of options is its own subclass. */\npublic abstract class Drink {\n    public abstract String name();\n\n    public abstract long priceCents();\n\n    public String label() {\n        return name() + \" \" + priceCents();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/DrinkTest.java",
+          "source": "package dailygrind.drinks;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Drink prices\")\nclass DrinkTest {\n    @Test\n    @DisplayName(\"an oat latte costs 50 cents more than a latte\")\n    void oatLatte() {\n        assertEquals(500, new OatLatte().priceCents());\n    }\n\n    @Test\n    @DisplayName(\"iced drinks cost 30 cents more\")\n    void icedDrinks() {\n        assertEquals(480, new IcedLatte().priceCents());\n        assertEquals(530, new IcedOatLatte().priceCents());\n        assertEquals(530, new IcedMocha().priceCents());\n    }\n\n    @Test\n    @DisplayName(\"the label shows the name and the price\")\n    void label() {\n        assertEquals(\"iced oat latte 530\", new IcedOatLatte().label());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/IcedLatte.java",
+          "source": "package dailygrind.drinks;\n\n/** A latte served over ice, which costs extra. */\npublic class IcedLatte extends Latte {\n    private static final long ICE_CENTS = 30;\n\n    @Override\n    public String name() {\n        return \"iced latte\";\n    }\n\n    @Override\n    public long priceCents() {\n        return super.priceCents() + ICE_CENTS;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/IcedMocha.java",
+          "source": "package dailygrind.drinks;\n\n/** A mocha over ice: the ice rule, copied a third time. */\npublic class IcedMocha extends Mocha {\n    private static final long ICE_CENTS = 30;\n\n    @Override\n    public String name() {\n        return \"iced mocha\";\n    }\n\n    @Override\n    public long priceCents() {\n        return super.priceCents() + ICE_CENTS;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/IcedOatLatte.java",
+          "source": "package dailygrind.drinks;\n\n/** An oat latte over ice. A class has one parent, so the ice rule is copied here from IcedLatte. */\npublic class IcedOatLatte extends OatLatte {\n    private static final long ICE_CENTS = 30;\n\n    @Override\n    public String name() {\n        return \"iced oat latte\";\n    }\n\n    @Override\n    public long priceCents() {\n        return super.priceCents() + ICE_CENTS;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Latte.java",
+          "source": "package dailygrind.drinks;\n\n/** A latte with steamed dairy milk. */\npublic class Latte extends Drink {\n    private static final long PRICE_CENTS = 450;\n\n    @Override\n    public String name() {\n        return \"latte\";\n    }\n\n    @Override\n    public long priceCents() {\n        return PRICE_CENTS;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Mocha.java",
+          "source": "package dailygrind.drinks;\n\n/** A mocha: espresso, chocolate and steamed milk. */\npublic class Mocha extends Drink {\n    private static final long PRICE_CENTS = 500;\n\n    @Override\n    public String name() {\n        return \"mocha\";\n    }\n\n    @Override\n    public long priceCents() {\n        return PRICE_CENTS;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/OatLatte.java",
+          "source": "package dailygrind.drinks;\n\n/** A latte made with oat milk, which costs extra. */\npublic class OatLatte extends Latte {\n    private static final long OAT_CENTS = 50;\n\n    @Override\n    public String name() {\n        return \"oat latte\";\n    }\n\n    @Override\n    public long priceCents() {\n        return super.priceCents() + OAT_CENTS;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-3-7-composition-over-inheritance/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/Drink.java",
+          "source": "package dailygrind.drinks;\n\n/** A drink on the menu. Each combination of options is its own subclass. */\npublic abstract class Drink {\n    public abstract String name();\n\n    public abstract long priceCents();\n\n    public String label() {\n        return name() + \" \" + priceCents();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/DrinkTest.java",
+          "source": "package dailygrind.drinks;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Drink prices\")\nclass DrinkTest {\n    @Test\n    @DisplayName(\"an oat latte costs 50 cents more than a latte\")\n    void oatLatte() {\n        assertEquals(500, new OatLatte().priceCents());\n    }\n\n    @Test\n    @DisplayName(\"iced drinks cost 80 cents more\")\n    void icedDrinks() {\n        assertEquals(530, new IcedLatte().priceCents());\n        assertEquals(580, new IcedOatLatte().priceCents());\n        assertEquals(580, new IcedMocha().priceCents());\n    }\n\n    @Test\n    @DisplayName(\"the label shows the name and the price\")\n    void label() {\n        assertEquals(\"iced oat latte 580\", new IcedOatLatte().label());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/IcedLatte.java",
+          "source": "package dailygrind.drinks;\n\n/** A latte served over ice, which costs extra. */\npublic class IcedLatte extends Latte {\n    private static final long ICE_CENTS = 80;\n\n    @Override\n    public String name() {\n        return \"iced latte\";\n    }\n\n    @Override\n    public long priceCents() {\n        return super.priceCents() + ICE_CENTS;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/IcedMocha.java",
+          "source": "package dailygrind.drinks;\n\n/** A mocha over ice: the ice rule, copied a third time. */\npublic class IcedMocha extends Mocha {\n    private static final long ICE_CENTS = 80;\n\n    @Override\n    public String name() {\n        return \"iced mocha\";\n    }\n\n    @Override\n    public long priceCents() {\n        return super.priceCents() + ICE_CENTS;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/IcedOatLatte.java",
+          "source": "package dailygrind.drinks;\n\n/** An oat latte over ice. A class has one parent, so the ice rule is copied here from IcedLatte. */\npublic class IcedOatLatte extends OatLatte {\n    private static final long ICE_CENTS = 80;\n\n    @Override\n    public String name() {\n        return \"iced oat latte\";\n    }\n\n    @Override\n    public long priceCents() {\n        return super.priceCents() + ICE_CENTS;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Latte.java",
+          "source": "package dailygrind.drinks;\n\n/** A latte with steamed dairy milk. */\npublic class Latte extends Drink {\n    private static final long PRICE_CENTS = 450;\n\n    @Override\n    public String name() {\n        return \"latte\";\n    }\n\n    @Override\n    public long priceCents() {\n        return PRICE_CENTS;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Mocha.java",
+          "source": "package dailygrind.drinks;\n\n/** A mocha: espresso, chocolate and steamed milk. */\npublic class Mocha extends Drink {\n    private static final long PRICE_CENTS = 500;\n\n    @Override\n    public String name() {\n        return \"mocha\";\n    }\n\n    @Override\n    public long priceCents() {\n        return PRICE_CENTS;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/OatLatte.java",
+          "source": "package dailygrind.drinks;\n\n/** A latte made with oat milk, which costs extra. */\npublic class OatLatte extends Latte {\n    private static final long OAT_CENTS = 50;\n\n    @Override\n    public String name() {\n        return \"oat latte\";\n    }\n\n    @Override\n    public long priceCents() {\n        return super.priceCents() + OAT_CENTS;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-3-7-composition-over-inheritance/deeper-forwarding": {
+      "files": [
+        {
+          "path": "dailygrind/stamps/Main.java",
+          "source": "package dailygrind.stamps;\n\n/** One stamp, then three at once: the wrapper counts each exactly once. */\npublic class Main {\n    public static void main(String[] args) {\n        PromoCard card = new PromoCard(new StampCard());\n        card.stamp();\n        card.stampAll(3);\n        System.out.println(card.stamps() + \" \" + card.given());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stamps/PromoCard.java",
+          "source": "package dailygrind.stamps;\n\nimport java.util.Objects;\n\n/** Counts the stamps a promotion hands out. It holds a StampCard and forwards to it instead of extending it. */\npublic final class PromoCard {\n    private final StampCard card;\n    private int given;\n\n    public PromoCard(StampCard card) {\n        this.card = Objects.requireNonNull(card, \"card\");\n    }\n\n    public void stamp() {\n        given++;\n        card.stamp();\n    }\n\n    public void stampAll(int drinks) {\n        given += drinks;\n        card.stampAll(drinks);\n    }\n\n    public int stamps() {\n        return card.stamps();\n    }\n\n    public int given() {\n        return given;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stamps/StampCard.java",
+          "source": "package dailygrind.stamps;\n\n/** A loyalty card: one stamp per drink. Its stampAll happens to call stamp for each drink. */\npublic class StampCard {\n    private int stamps;\n\n    public void stamp() {\n        stamps++;\n    }\n\n    public void stampAll(int drinks) {\n        for (int i = 0; i < drinks; i++) {\n            stamp();\n        }\n    }\n\n    public int stamps() {\n        return stamps;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.stamps.Main",
+      "stdout": "4 4\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-3-7-composition-over-inheritance/example": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/Drink.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.Objects;\n\n/** A drink built from parts: a base recipe, a milk and a way of serving it. */\npublic final class Drink {\n    private final String base;\n    private final long basePriceCents;\n    private final Milk milk;\n    private final Serving serving;\n\n    public Drink(String base, long basePriceCents, Milk milk, Serving serving) {\n        this.base = Objects.requireNonNull(base, \"base\");\n        this.basePriceCents = basePriceCents;\n        this.milk = Objects.requireNonNull(milk, \"milk\");\n        this.serving = Objects.requireNonNull(serving, \"serving\");\n    }\n\n    public String name() {\n        return serving.prefix() + milk.prefix() + base;\n    }\n\n    public long priceCents() {\n        return basePriceCents + milk.extraCents() + serving.extraCents();\n    }\n\n    public String label() {\n        return name() + \" \" + priceCents();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Main.java",
+          "source": "package dailygrind.drinks;\n\n/** Prints the whole menu: every base, milk and serving combined, from one Drink class. */\npublic class Main {\n    public static void main(String[] args) {\n        String[] bases = {\"latte\", \"mocha\"};\n        long[] basePricesCents = {450, 500};\n\n        for (int i = 0; i < bases.length; i++) {\n            for (Serving serving : Serving.values()) {\n                for (Milk milk : Milk.values()) {\n                    Drink drink = new Drink(bases[i], basePricesCents[i], milk, serving);\n                    System.out.println(drink.label());\n                }\n            }\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Milk.java",
+          "source": "package dailygrind.drinks;\n\n/** The milk in a drink, and what it adds to the name and the price. */\npublic enum Milk {\n    DAIRY(\"\", 0),\n    OAT(\"oat \", 50);\n\n    private final String prefix;\n    private final long extraCents;\n\n    Milk(String prefix, long extraCents) {\n        this.prefix = prefix;\n        this.extraCents = extraCents;\n    }\n\n    public String prefix() {\n        return prefix;\n    }\n\n    public long extraCents() {\n        return extraCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Serving.java",
+          "source": "package dailygrind.drinks;\n\n/** How a drink is served, and what that adds to the name and the price. */\npublic enum Serving {\n    HOT(\"\", 0),\n    ICED(\"iced \", 30);\n\n    private final String prefix;\n    private final long extraCents;\n\n    Serving(String prefix, long extraCents) {\n        this.prefix = prefix;\n        this.extraCents = extraCents;\n    }\n\n    public String prefix() {\n        return prefix;\n    }\n\n    public long extraCents() {\n        return extraCents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.drinks.Main",
+      "stdout": "latte 450\noat latte 500\niced latte 480\niced oat latte 530\nmocha 500\noat mocha 550\niced mocha 530\niced oat mocha 580\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-3-7-composition-over-inheritance/pain": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/Drink.java",
+          "source": "package dailygrind.drinks;\n\n/** A drink on the menu. Each combination of options is its own subclass. */\npublic abstract class Drink {\n    public abstract String name();\n\n    public abstract long priceCents();\n\n    public String label() {\n        return name() + \" \" + priceCents();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/IcedLatte.java",
+          "source": "package dailygrind.drinks;\n\n/** A latte served over ice, which costs extra. */\npublic class IcedLatte extends Latte {\n    private static final long ICE_CENTS = 30;\n\n    @Override\n    public String name() {\n        return \"iced latte\";\n    }\n\n    @Override\n    public long priceCents() {\n        return super.priceCents() + ICE_CENTS;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/IcedMocha.java",
+          "source": "package dailygrind.drinks;\n\n/** A mocha over ice: the ice rule, copied a third time. */\npublic class IcedMocha extends Mocha {\n    private static final long ICE_CENTS = 30;\n\n    @Override\n    public String name() {\n        return \"iced mocha\";\n    }\n\n    @Override\n    public long priceCents() {\n        return super.priceCents() + ICE_CENTS;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/IcedOatLatte.java",
+          "source": "package dailygrind.drinks;\n\n/** An oat latte over ice. A class has one parent, so the ice rule is copied here from IcedLatte. */\npublic class IcedOatLatte extends OatLatte {\n    private static final long ICE_CENTS = 30;\n\n    @Override\n    public String name() {\n        return \"iced oat latte\";\n    }\n\n    @Override\n    public long priceCents() {\n        return super.priceCents() + ICE_CENTS;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Latte.java",
+          "source": "package dailygrind.drinks;\n\n/** A latte with steamed dairy milk. */\npublic class Latte extends Drink {\n    private static final long PRICE_CENTS = 450;\n\n    @Override\n    public String name() {\n        return \"latte\";\n    }\n\n    @Override\n    public long priceCents() {\n        return PRICE_CENTS;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Main.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.List;\n\n/** Prints the menu: one class per drink. */\npublic class Main {\n    public static void main(String[] args) {\n        List<Drink> menu = List.of(new Latte(), new OatLatte(), new IcedLatte(), new IcedOatLatte(), new Mocha(), new IcedMocha());\n        for (Drink drink : menu) {\n            System.out.println(drink.label());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Mocha.java",
+          "source": "package dailygrind.drinks;\n\n/** A mocha: espresso, chocolate and steamed milk. */\npublic class Mocha extends Drink {\n    private static final long PRICE_CENTS = 500;\n\n    @Override\n    public String name() {\n        return \"mocha\";\n    }\n\n    @Override\n    public long priceCents() {\n        return PRICE_CENTS;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/OatLatte.java",
+          "source": "package dailygrind.drinks;\n\n/** A latte made with oat milk, which costs extra. */\npublic class OatLatte extends Latte {\n    private static final long OAT_CENTS = 50;\n\n    @Override\n    public String name() {\n        return \"oat latte\";\n    }\n\n    @Override\n    public long priceCents() {\n        return super.priceCents() + OAT_CENTS;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.drinks.Main",
+      "stdout": "latte 450\noat latte 500\niced latte 480\niced oat latte 530\nmocha 500\niced mocha 530\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

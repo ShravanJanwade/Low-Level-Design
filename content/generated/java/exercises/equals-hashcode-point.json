@@ -1,0 +1,63 @@
+{
+  "exercises": {
+    "equals-hashcode-point": {
+      "meta": {
+        "mainClass": "dailygrind.floor.Main"
+      },
+      "starter": [
+        {
+          "path": "dailygrind/floor/FloorPlan.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** Remembers which table number stands on which cell of the floor plan. */\npublic final class FloorPlan {\n    private final Map<Point, Integer> tables = new HashMap<>();\n\n    public void placeTable(Point cell, int tableNumber) {\n        tables.put(cell, tableNumber);\n    }\n\n    public Optional<Integer> tableAt(Point cell) {\n        return Optional.ofNullable(tables.get(cell));\n    }\n\n    public int tableCount() {\n        return tables.size();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/Main.java",
+          "source": "package dailygrind.floor;\n\n/** Places two tables, then looks one up with coordinates a manager typed in. */\npublic class Main {\n    public static void main(String[] args) {\n        FloorPlan plan = new FloorPlan();\n        plan.placeTable(new Point(2, 0), 7);\n        plan.placeTable(new Point(4, 3), 12);\n\n        Point typed = new Point(2, 0);\n        String table = plan.tableAt(typed).map(String::valueOf).orElse(\"none\");\n        System.out.println(\"Table at \" + typed + \": \" + table);\n        System.out.println(\"Tables placed: \" + plan.tableCount());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/Point.java",
+          "source": "package dailygrind.floor;\n\n/** A cell on the café's floor-plan grid, such as the window table at (2, 0). */\npublic final class Point {\n    private final int x;\n    private final int y;\n\n    public Point(int x, int y) {\n        this.x = x;\n        this.y = y;\n    }\n\n    public int x() {\n        return x;\n    }\n\n    public int y() {\n        return y;\n    }\n\n    public boolean equals(Point other) {\n        return other != null && x == other.x && y == other.y;\n    }\n\n    @Override\n    public String toString() {\n        throw new UnsupportedOperationException(\"Return text such as Point(2, 0)\");\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/floor/FloorPlan.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** Remembers which table number stands on which cell of the floor plan. */\npublic final class FloorPlan {\n    private final Map<Point, Integer> tables = new HashMap<>();\n\n    public void placeTable(Point cell, int tableNumber) {\n        tables.put(cell, tableNumber);\n    }\n\n    public Optional<Integer> tableAt(Point cell) {\n        return Optional.ofNullable(tables.get(cell));\n    }\n\n    public int tableCount() {\n        return tables.size();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/Main.java",
+          "source": "package dailygrind.floor;\n\n/** Places two tables, then looks one up with coordinates a manager typed in. */\npublic class Main {\n    public static void main(String[] args) {\n        FloorPlan plan = new FloorPlan();\n        plan.placeTable(new Point(2, 0), 7);\n        plan.placeTable(new Point(4, 3), 12);\n\n        Point typed = new Point(2, 0);\n        String table = plan.tableAt(typed).map(String::valueOf).orElse(\"none\");\n        System.out.println(\"Table at \" + typed + \": \" + table);\n        System.out.println(\"Tables placed: \" + plan.tableCount());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/Point.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.Objects;\n\n/** A cell on the café's floor-plan grid, such as the window table at (2, 0). */\npublic final class Point {\n    private final int x;\n    private final int y;\n\n    public Point(int x, int y) {\n        this.x = x;\n        this.y = y;\n    }\n\n    public int x() {\n        return x;\n    }\n\n    public int y() {\n        return y;\n    }\n\n    @Override\n    public boolean equals(Object other) {\n        if (this == other) {\n            return true;\n        }\n        if (!(other instanceof Point that)) {\n            return false;\n        }\n        return x == that.x && y == that.y;\n    }\n\n    @Override\n    public int hashCode() {\n        return Objects.hash(x, y);\n    }\n\n    @Override\n    public String toString() {\n        return \"Point(\" + x + \", \" + y + \")\";\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/floor/PointTest.java",
+          "source": "package dailygrind.floor;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertNotEquals;\n\nimport java.util.Optional;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Point as a map key\")\nclass PointTest {\n    @Test\n    @DisplayName(\"finds a table using a new Point with the same coordinates\")\n    void findsTableWithEqualPoint() {\n        FloorPlan plan = new FloorPlan();\n        plan.placeTable(new Point(2, 0), 7);\n        assertEquals(Optional.of(7), plan.tableAt(new Point(2, 0)));\n    }\n\n    @Test\n    @DisplayName(\"placing a table on the same cell twice keeps one entry\")\n    void sameCellTwice() {\n        FloorPlan plan = new FloorPlan();\n        plan.placeTable(new Point(1, 1), 3);\n        plan.placeTable(new Point(1, 1), 4);\n        assertEquals(1, plan.tableCount());\n        assertEquals(Optional.of(4), plan.tableAt(new Point(1, 1)));\n    }\n\n    @Test\n    @DisplayName(\"equal points have equal hash codes\")\n    void equalPointsHaveEqualHashCodes() {\n        assertEquals(new Point(5, 9).hashCode(), new Point(5, 9).hashCode());\n    }\n\n    @Test\n    @DisplayName(\"points with swapped coordinates are not equal\")\n    void swappedCoordinatesAreNotEqual() {\n        assertNotEquals(new Point(1, 2), new Point(2, 1));\n    }\n\n    @Test\n    @DisplayName(\"toString reads like Point(2, 0)\")\n    void readableToString() {\n        assertEquals(\"Point(2, 0)\", new Point(2, 0).toString());\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/floor/PointHiddenTest.java",
+          "source": "package dailygrind.floor;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertNotEquals;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.util.HashMap;\nimport java.util.HashSet;\nimport java.util.Map;\nimport java.util.Set;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Point contracts, hidden cases\")\nclass PointHiddenTest {\n    @Test\n    @DisplayName(\"equals works through an Object reference\")\n    void equalsThroughObjectReference() {\n        Object other = new Point(1, 2);\n        assertTrue(new Point(1, 2).equals(other));\n    }\n\n    @Test\n    @DisplayName(\"a point never equals null\")\n    void neverEqualsNull() {\n        assertFalse(new Point(1, 2).equals(null));\n    }\n\n    @Test\n    @DisplayName(\"a point never equals an object of another type\")\n    void neverEqualsAnotherType() {\n        assertNotEquals(new Point(2, 0), \"Point(2, 0)\");\n    }\n\n    @Test\n    @DisplayName(\"equals is symmetric\")\n    void equalsIsSymmetric() {\n        Object a = new Point(3, 4);\n        Object b = new Point(3, 4);\n        assertTrue(a.equals(b));\n        assertTrue(b.equals(a));\n    }\n\n    @Test\n    @DisplayName(\"a HashSet keeps one copy of equal points\")\n    void hashSetKeepsOneCopy() {\n        Set<Point> cells = new HashSet<>();\n        cells.add(new Point(0, 0));\n        cells.add(new Point(0, 0));\n        assertEquals(1, cells.size());\n    }\n\n    @Test\n    @DisplayName(\"negative coordinates work as keys\")\n    void negativeCoordinates() {\n        Map<Point, String> areas = new HashMap<>();\n        areas.put(new Point(-1, -5), \"patio\");\n        assertEquals(\"patio\", areas.get(new Point(-1, -5)));\n    }\n\n    @Test\n    @DisplayName(\"hashCode stays the same across calls\")\n    void stableHashCode() {\n        Point point = new Point(7, 7);\n        assertEquals(point.hashCode(), point.hashCode());\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/floor/PointDesignTest.java",
+          "source": "package dailygrind.floor;\n\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.lang.reflect.Field;\nimport java.lang.reflect.Method;\nimport java.lang.reflect.Modifier;\nimport java.util.Arrays;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass PointDesignTest {\n    @Test\n    @DisplayName(\"Point overrides equals(Object)\")\n    void overridesEquals() {\n        assertTrue(\n                declares(\"equals\", Object.class),\n                \"Declare public boolean equals(Object other). HashMap and HashSet only ever call that version.\");\n    }\n\n    @Test\n    @DisplayName(\"Point overrides hashCode()\")\n    void overridesHashCode() {\n        assertTrue(\n                declares(\"hashCode\"),\n                \"Declare public int hashCode(). Without it, equal points land in different buckets.\");\n    }\n\n    @Test\n    @DisplayName(\"Point has no equals(Point) overload\")\n    void noEqualsOverload() {\n        assertFalse(\n                declares(\"equals\", Point.class),\n                \"Remove equals(Point other). It overloads equals instead of overriding it, so collections never call it.\");\n    }\n\n    @Test\n    @DisplayName(\"Point's fields are private and final\")\n    void fieldsArePrivateAndFinal() {\n        for (Field field : Point.class.getDeclaredFields()) {\n            int modifiers = field.getModifiers();\n            if (Modifier.isStatic(modifiers)) {\n                continue;\n            }\n            assertTrue(\n                    Modifier.isPrivate(modifiers) && Modifier.isFinal(modifiers),\n                    \"Make '\" + field.getName() + \"' private and final: a key that changes after it is stored gets lost\");\n        }\n    }\n\n    private static boolean declares(String name, Class<?>... parameterTypes) {\n        for (Method method : Point.class.getDeclaredMethods()) {\n            if (method.getName().equals(name) && Arrays.equals(method.getParameterTypes(), parameterTypes)) {\n                return true;\n            }\n        }\n        return false;\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.floor.Main",
+      "solutionStdout": "Table at Point(2, 0): 7\nTables placed: 2\n",
+      "verified": true,
+      "starterFailures": 11,
+      "solutionTests": {
+        "total": 16,
+        "passed": 16
+      }
+    }
+  }
+}

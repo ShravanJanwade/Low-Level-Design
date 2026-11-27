@@ -1,0 +1,75 @@
+{
+  "exercises": {
+    "refactoring-safely-legacy-payroll": {
+      "meta": {
+        "mainClass": "dailygrind.payroll.Main"
+      },
+      "starter": [
+        {
+          "path": "dailygrind/payroll/Main.java",
+          "source": "package dailygrind.payroll;\n\nimport java.util.List;\n\n/** Pays Maya for a short weekday shift and a long weekend one. */\npublic class Main {\n    public static void main(String[] args) {\n        List<Shift> week = List.of(new Shift(6, false), new Shift(10, true));\n        System.out.println(\"payroll: \" + new Payroll().weeklyPayCents(week) + \" cents\");\n        System.out.println(\"payslip: \" + new Payslip().summary(\"Maya\", week));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payroll/Payroll.java",
+          "source": "package dailygrind.payroll;\n\nimport java.util.List;\n\n/** The manager's payroll screen. Its pay rules are the oldest code in the café. */\npublic class Payroll {\n    public long weeklyPayCents(List<Shift> shifts) {\n        long p = 0;\n        for (Shift s : shifts) {\n            int h = s.hours();\n            if (h > 8) {\n                p += 8 * 1500 + (h - 8) * 1500 * 3 / 2;\n            } else {\n                p += h * 1500;\n            }\n            if (s.weekend()) {\n                p += Math.min(h, 8) * 200;\n            }\n        }\n        return p;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payroll/Payslip.java",
+          "source": "package dailygrind.payroll;\n\nimport java.util.List;\n\n/** The barista app's payslip. Its pay rules were pasted from Payroll. */\npublic class Payslip {\n    public String summary(String barista, List<Shift> shifts) {\n        long total = 0;\n        int hours = 0;\n        for (Shift shift : shifts) {\n            hours += shift.hours();\n            if (shift.hours() > 8) {\n                total += 8 * 1500 + (shift.hours() - 8) * 1500 * 3 / 2;\n            } else {\n                total += shift.hours() * 1500;\n            }\n            if (shift.weekend()) {\n                total += Math.min(shift.hours(), 8) * 200;\n            }\n        }\n        return barista + \": \" + hours + \" h, \" + total + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payroll/Shift.java",
+          "source": "package dailygrind.payroll;\n\n/** One barista shift: how many hours, and whether it fell on a weekend. */\npublic record Shift(int hours, boolean weekend) {\n    public Shift {\n        if (hours < 0) {\n            throw new IllegalArgumentException(\"hours must not be negative: \" + hours);\n        }\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/payroll/Main.java",
+          "source": "package dailygrind.payroll;\n\nimport java.util.List;\n\n/** Pays Maya for a short weekday shift and a long weekend one. */\npublic class Main {\n    public static void main(String[] args) {\n        List<Shift> week = List.of(new Shift(6, false), new Shift(10, true));\n        System.out.println(\"payroll: \" + new Payroll().weeklyPayCents(week) + \" cents\");\n        System.out.println(\"payslip: \" + new Payslip().summary(\"Maya\", week));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payroll/Payroll.java",
+          "source": "package dailygrind.payroll;\n\nimport java.util.List;\n\n/** The manager's payroll screen. The pay rules live in PayRules. */\npublic class Payroll {\n    private final PayRules rules = new PayRules();\n\n    public long weeklyPayCents(List<Shift> shifts) {\n        return rules.weeklyPayCents(shifts);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payroll/PayRules.java",
+          "source": "package dailygrind.payroll;\n\nimport java.util.List;\n\n/** Daily Grind's pay rules: an hourly rate, time and a half after 8 hours, a weekend bonus. */\npublic class PayRules {\n    private static final long HOURLY_CENTS = 1500;\n    private static final long OVERTIME_HOURLY_CENTS = HOURLY_CENTS * 3 / 2;\n    private static final int REGULAR_HOURS = 8;\n    private static final long WEEKEND_BONUS_CENTS = 200;\n\n    public long weeklyPayCents(List<Shift> shifts) {\n        long total = 0;\n        for (Shift shift : shifts) {\n            total += shiftPayCents(shift);\n        }\n        return total;\n    }\n\n    private long shiftPayCents(Shift shift) {\n        return basePayCents(shift.hours()) + weekendBonusCents(shift);\n    }\n\n    private long basePayCents(int hours) {\n        int regular = Math.min(hours, REGULAR_HOURS);\n        int overtime = hours - regular;\n        return regular * HOURLY_CENTS + overtime * OVERTIME_HOURLY_CENTS;\n    }\n\n    /** The bonus covers regular hours only, as it always has; overtime hours earn none. */\n    private long weekendBonusCents(Shift shift) {\n        if (!shift.weekend()) {\n            return 0;\n        }\n        return Math.min(shift.hours(), REGULAR_HOURS) * WEEKEND_BONUS_CENTS;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payroll/Payslip.java",
+          "source": "package dailygrind.payroll;\n\nimport java.util.List;\n\n/** The barista app's payslip. It asks PayRules for the total, the same as Payroll. */\npublic class Payslip {\n    private final PayRules rules = new PayRules();\n\n    public String summary(String barista, List<Shift> shifts) {\n        int hours = 0;\n        for (Shift shift : shifts) {\n            hours += shift.hours();\n        }\n        return barista + \": \" + hours + \" h, \" + rules.weeklyPayCents(shifts) + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payroll/Shift.java",
+          "source": "package dailygrind.payroll;\n\n/** One barista shift: how many hours, and whether it fell on a weekend. */\npublic record Shift(int hours, boolean weekend) {\n    public Shift {\n        if (hours < 0) {\n            throw new IllegalArgumentException(\"hours must not be negative: \" + hours);\n        }\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/payroll/PayCharacterizationTest.java",
+          "source": "package dailygrind.payroll;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n/** Pins what payroll pays today, odd rules included. These pass before and after the refactor. */\n@DisplayName(\"What payroll pays today\")\nclass PayCharacterizationTest {\n    private final Payroll payroll = new Payroll();\n    private final Payslip payslip = new Payslip();\n\n    @Test\n    @DisplayName(\"a 6-hour weekday shift pays 9,000 cents\")\n    void shortWeekdayShift() {\n        assertEquals(9_000, payroll.weeklyPayCents(List.of(new Shift(6, false))));\n    }\n\n    @Test\n    @DisplayName(\"hours after the eighth pay time and a half\")\n    void overtime() {\n        assertEquals(16_500, payroll.weeklyPayCents(List.of(new Shift(10, false))));\n    }\n\n    @Test\n    @DisplayName(\"a weekend shift adds 200 cents an hour, for the first 8 hours only\")\n    void weekendBonus() {\n        assertEquals(18_100, payroll.weeklyPayCents(List.of(new Shift(10, true))));\n    }\n\n    @Test\n    @DisplayName(\"a week's pay adds up its shifts\")\n    void weekAddsUp() {\n        List<Shift> week = List.of(new Shift(6, false), new Shift(10, true));\n        assertEquals(27_100, payroll.weeklyPayCents(week));\n    }\n\n    @Test\n    @DisplayName(\"the payslip shows the hours and the same total\")\n    void payslipSummary() {\n        List<Shift> week = List.of(new Shift(6, false), new Shift(10, true));\n        assertEquals(\"Maya: 16 h, 27100 cents\", payslip.summary(\"Maya\", week));\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/payroll/PayCharacterizationHiddenTest.java",
+          "source": "package dailygrind.payroll;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n/** More of today's behavior, pinned the same way. */\n@DisplayName(\"What payroll pays today, hidden cases\")\nclass PayCharacterizationHiddenTest {\n    private final Payroll payroll = new Payroll();\n    private final Payslip payslip = new Payslip();\n\n    @Test\n    @DisplayName(\"an 8-hour shift has no overtime\")\n    void eightHours() {\n        assertEquals(12_000, payroll.weeklyPayCents(List.of(new Shift(8, false))));\n    }\n\n    @Test\n    @DisplayName(\"a 9-hour weekend shift pays one overtime hour and 8 bonus hours\")\n    void nineHourWeekend() {\n        assertEquals(15_850, payroll.weeklyPayCents(List.of(new Shift(9, true))));\n    }\n\n    @Test\n    @DisplayName(\"a 12-hour weekday shift pays four overtime hours\")\n    void twelveHours() {\n        assertEquals(21_000, payroll.weeklyPayCents(List.of(new Shift(12, false))));\n    }\n\n    @Test\n    @DisplayName(\"a short weekend shift gets the bonus on every hour\")\n    void shortWeekend() {\n        assertEquals(6_800, payroll.weeklyPayCents(List.of(new Shift(4, true))));\n    }\n\n    @Test\n    @DisplayName(\"an empty week pays nothing\")\n    void emptyWeek() {\n        assertEquals(0, payroll.weeklyPayCents(List.of()));\n        assertEquals(\"Sam: 0 h, 0 cents\", payslip.summary(\"Sam\", List.of()));\n    }\n\n    @Test\n    @DisplayName(\"the payslip agrees with payroll on a busy week\")\n    void busyWeek() {\n        List<Shift> week = List.of(new Shift(9, true), new Shift(8, false), new Shift(11, false));\n        assertEquals(46_600, payroll.weeklyPayCents(week));\n        assertEquals(\"Ana: 28 h, 46600 cents\", payslip.summary(\"Ana\", week));\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/payroll/RefactoringDesignTest.java",
+          "source": "package dailygrind.payroll;\n\nimport static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;\nimport static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport java.lang.reflect.Field;\nimport java.lang.reflect.Method;\nimport java.lang.reflect.Modifier;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass RefactoringDesignTest {\n    private static Class<?> payRules() {\n        try {\n            return Class.forName(\"dailygrind.payroll.PayRules\");\n        } catch (ClassNotFoundException e) {\n            return fail(\"Create a class named PayRules in package dailygrind.payroll\");\n        }\n    }\n\n    private static Method weeklyPayCents(Class<?> type) {\n        try {\n            return type.getMethod(\"weeklyPayCents\", List.class);\n        } catch (NoSuchMethodException e) {\n            return fail(\"Give PayRules a public method: long weeklyPayCents(List<Shift> shifts)\");\n        }\n    }\n\n    @Test\n    @DisplayName(\"PayRules works out the weekly pay, exactly as Payroll did\")\n    void payRulesComputesPay() throws ReflectiveOperationException {\n        Class<?> type = payRules();\n        Method method = weeklyPayCents(type);\n        Object rules = type.getDeclaredConstructor().newInstance();\n        List<Shift> week = List.of(new Shift(6, false), new Shift(10, true));\n        assertEquals(27_100L, method.invoke(rules, week), \"PayRules should pay 27,100 cents\");\n    }\n\n    @Test\n    @DisplayName(\"Payroll and Payslip both get their numbers from PayRules\")\n    void callersUsePayRules() {\n        payRules();\n        JavaClasses classes = new ClassFileImporter().importPackagesOf(Shift.class);\n        classes().that().haveSimpleName(\"Payroll\").or().haveSimpleName(\"Payslip\")\n                .should().dependOnClassesThat().haveSimpleName(\"PayRules\")\n                .because(\"both screens should ask PayRules instead of keeping their own rules\")\n                .check(classes);\n    }\n\n    @Test\n    @DisplayName(\"Payroll and Payslip keep no copy of the pay arithmetic\")\n    void noCopiesLeft() {\n        JavaClasses classes = new ClassFileImporter().importPackagesOf(Shift.class);\n        noClasses().that().haveSimpleName(\"Payroll\").or().haveSimpleName(\"Payslip\")\n                .should().callMethod(Math.class, \"min\", int.class, int.class)\n                .because(\"the overtime and weekend rules should live only in PayRules\")\n                .check(classes);\n    }\n\n    @Test\n    @DisplayName(\"PayRules gives its numbers names\")\n    void namedConstants() {\n        long constants = 0;\n        for (Field field : payRules().getDeclaredFields()) {\n            int modifiers = field.getModifiers();\n            boolean constant = Modifier.isStatic(modifiers) && Modifier.isFinal(modifiers);\n            if (constant && field.getType().isPrimitive()) {\n                constants++;\n            }\n        }\n        assertTrue(\n                constants >= 3,\n                \"Name the hourly rate, the regular hours and the weekend bonus as constants\");\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.payroll.Main",
+      "solutionStdout": "payroll: 27100 cents\npayslip: Maya: 16 h, 27100 cents\n",
+      "verified": true,
+      "starterFailures": 4,
+      "solutionTests": {
+        "total": 15,
+        "passed": 15
+      }
+    }
+  }
+}

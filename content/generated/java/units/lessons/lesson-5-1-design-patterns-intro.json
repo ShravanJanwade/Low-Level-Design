@@ -1,0 +1,196 @@
+{
+  "units": {
+    "lessons/lesson-5-1-design-patterns-intro/after": {
+      "files": [
+        {
+          "path": "dailygrind/sizes/CupSize.java",
+          "source": "package dailygrind.sizes;\n\n/** The cup sizes Daily Grind sells, each with its surcharge over a small. */\npublic enum CupSize {\n    SMALL(0),\n    MEDIUM(50),\n    LARGE(80);\n\n    private final long surchargeCents;\n\n    CupSize(long surchargeCents) {\n        this.surchargeCents = surchargeCents;\n    }\n\n    public long priceCents(long basePriceCents) {\n        return basePriceCents + surchargeCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sizes/MenuBoard.java",
+          "source": "package dailygrind.sizes;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Lists a drink's price in every size, for the board above the counter. */\npublic final class MenuBoard {\n    public List<String> lines(String drink, long basePriceCents) {\n        List<String> lines = new ArrayList<>();\n        for (CupSize size : CupSize.values()) {\n            lines.add(drink + \" \" + size + \": \" + size.priceCents(basePriceCents));\n        }\n        return lines;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sizes/MenuBoardTest.java",
+          "source": "package dailygrind.sizes;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\nclass MenuBoardTest {\n    @Test\n    @DisplayName(\"lists a 400-cent latte in every size\")\n    void listsEverySize() {\n        assertEquals(\n                List.of(\"Latte SMALL: 400\", \"Latte MEDIUM: 450\", \"Latte LARGE: 480\"),\n                new MenuBoard().lines(\"Latte\", 400));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 1,
+        "passed": 1
+      }
+    },
+    "lessons/lesson-5-1-design-patterns-intro/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/sizes/CupSize.java",
+          "source": "package dailygrind.sizes;\n\n/** The cup sizes Daily Grind sells, each with its surcharge over a small. */\npublic enum CupSize {\n    SMALL(0),\n    MEDIUM(50),\n    LARGE(80),\n    EXTRA_LARGE(120);\n\n    private final long surchargeCents;\n\n    CupSize(long surchargeCents) {\n        this.surchargeCents = surchargeCents;\n    }\n\n    public long priceCents(long basePriceCents) {\n        return basePriceCents + surchargeCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sizes/MenuBoard.java",
+          "source": "package dailygrind.sizes;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Lists a drink's price in every size, for the board above the counter. */\npublic final class MenuBoard {\n    public List<String> lines(String drink, long basePriceCents) {\n        List<String> lines = new ArrayList<>();\n        for (CupSize size : CupSize.values()) {\n            lines.add(drink + \" \" + size + \": \" + size.priceCents(basePriceCents));\n        }\n        return lines;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sizes/MenuBoardTest.java",
+          "source": "package dailygrind.sizes;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\nclass MenuBoardTest {\n    @Test\n    @DisplayName(\"lists a 400-cent latte in every size\")\n    void listsEverySize() {\n        assertEquals(\n                List.of(\"Latte SMALL: 400\", \"Latte MEDIUM: 450\", \"Latte LARGE: 480\", \"Latte EXTRA_LARGE: 520\"),\n                new MenuBoard().lines(\"Latte\", 400));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 1,
+        "passed": 1
+      }
+    },
+    "lessons/lesson-5-1-design-patterns-intro/before": {
+      "files": [
+        {
+          "path": "dailygrind/sizes/LargePricing.java",
+          "source": "package dailygrind.sizes;\n\n/** A large cup costs 80 cents more than a small. */\npublic final class LargePricing implements SizePricing {\n    private static final long SURCHARGE_CENTS = 80;\n\n    @Override\n    public long priceCents(long basePriceCents) {\n        return basePriceCents + SURCHARGE_CENTS;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sizes/MediumPricing.java",
+          "source": "package dailygrind.sizes;\n\n/** A medium cup costs 50 cents more than a small. */\npublic final class MediumPricing implements SizePricing {\n    private static final long SURCHARGE_CENTS = 50;\n\n    @Override\n    public long priceCents(long basePriceCents) {\n        return basePriceCents + SURCHARGE_CENTS;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sizes/MenuBoard.java",
+          "source": "package dailygrind.sizes;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Lists a drink's price in every size, for the board above the counter. */\npublic final class MenuBoard {\n    private static final List<String> SIZES = List.of(\"SMALL\", \"MEDIUM\", \"LARGE\");\n\n    public List<String> lines(String drink, long basePriceCents) {\n        List<String> lines = new ArrayList<>();\n        for (String size : SIZES) {\n            long price = SizePricingFactory.create(size).priceCents(basePriceCents);\n            lines.add(drink + \" \" + size + \": \" + price);\n        }\n        return lines;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sizes/MenuBoardTest.java",
+          "source": "package dailygrind.sizes;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\nclass MenuBoardTest {\n    @Test\n    @DisplayName(\"lists a 400-cent latte in every size\")\n    void listsEverySize() {\n        assertEquals(\n                List.of(\"Latte SMALL: 400\", \"Latte MEDIUM: 450\", \"Latte LARGE: 480\"),\n                new MenuBoard().lines(\"Latte\", 400));\n    }\n\n    @Test\n    @DisplayName(\"rejects a size code the factory does not know\")\n    void rejectsUnknownSize() {\n        assertThrows(IllegalArgumentException.class, () -> SizePricingFactory.create(\"HUGE\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sizes/SizePricing.java",
+          "source": "package dailygrind.sizes;\n\n/** How one cup size changes a drink's price. */\npublic interface SizePricing {\n    long priceCents(long basePriceCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/sizes/SizePricingFactory.java",
+          "source": "package dailygrind.sizes;\n\n/** Builds the pricing object for a size code. */\npublic final class SizePricingFactory {\n    private SizePricingFactory() {}\n\n    public static SizePricing create(String size) {\n        return switch (size) {\n            case \"SMALL\" -> new SmallPricing();\n            case \"MEDIUM\" -> new MediumPricing();\n            case \"LARGE\" -> new LargePricing();\n            default -> throw new IllegalArgumentException(\"Unknown size: \" + size);\n        };\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sizes/SmallPricing.java",
+          "source": "package dailygrind.sizes;\n\n/** A small cup costs the base price. */\npublic final class SmallPricing implements SizePricing {\n    @Override\n    public long priceCents(long basePriceCents) {\n        return basePriceCents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-5-1-design-patterns-intro/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/sizes/ExtraLargePricing.java",
+          "source": "package dailygrind.sizes;\n\n/** An extra-large cup costs 120 cents more than a small. */\npublic final class ExtraLargePricing implements SizePricing {\n    private static final long SURCHARGE_CENTS = 120;\n\n    @Override\n    public long priceCents(long basePriceCents) {\n        return basePriceCents + SURCHARGE_CENTS;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sizes/LargePricing.java",
+          "source": "package dailygrind.sizes;\n\n/** A large cup costs 80 cents more than a small. */\npublic final class LargePricing implements SizePricing {\n    private static final long SURCHARGE_CENTS = 80;\n\n    @Override\n    public long priceCents(long basePriceCents) {\n        return basePriceCents + SURCHARGE_CENTS;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sizes/MediumPricing.java",
+          "source": "package dailygrind.sizes;\n\n/** A medium cup costs 50 cents more than a small. */\npublic final class MediumPricing implements SizePricing {\n    private static final long SURCHARGE_CENTS = 50;\n\n    @Override\n    public long priceCents(long basePriceCents) {\n        return basePriceCents + SURCHARGE_CENTS;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sizes/MenuBoard.java",
+          "source": "package dailygrind.sizes;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Lists a drink's price in every size, for the board above the counter. */\npublic final class MenuBoard {\n    private static final List<String> SIZES = List.of(\"SMALL\", \"MEDIUM\", \"LARGE\", \"EXTRA_LARGE\");\n\n    public List<String> lines(String drink, long basePriceCents) {\n        List<String> lines = new ArrayList<>();\n        for (String size : SIZES) {\n            long price = SizePricingFactory.create(size).priceCents(basePriceCents);\n            lines.add(drink + \" \" + size + \": \" + price);\n        }\n        return lines;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sizes/MenuBoardTest.java",
+          "source": "package dailygrind.sizes;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\nclass MenuBoardTest {\n    @Test\n    @DisplayName(\"lists a 400-cent latte in every size\")\n    void listsEverySize() {\n        assertEquals(\n                List.of(\"Latte SMALL: 400\", \"Latte MEDIUM: 450\", \"Latte LARGE: 480\", \"Latte EXTRA_LARGE: 520\"),\n                new MenuBoard().lines(\"Latte\", 400));\n    }\n\n    @Test\n    @DisplayName(\"rejects a size code the factory does not know\")\n    void rejectsUnknownSize() {\n        assertThrows(IllegalArgumentException.class, () -> SizePricingFactory.create(\"HUGE\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sizes/SizePricing.java",
+          "source": "package dailygrind.sizes;\n\n/** How one cup size changes a drink's price. */\npublic interface SizePricing {\n    long priceCents(long basePriceCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/sizes/SizePricingFactory.java",
+          "source": "package dailygrind.sizes;\n\n/** Builds the pricing object for a size code. */\npublic final class SizePricingFactory {\n    private SizePricingFactory() {}\n\n    public static SizePricing create(String size) {\n        return switch (size) {\n            case \"SMALL\" -> new SmallPricing();\n            case \"MEDIUM\" -> new MediumPricing();\n            case \"LARGE\" -> new LargePricing();\n            case \"EXTRA_LARGE\" -> new ExtraLargePricing();\n            default -> throw new IllegalArgumentException(\"Unknown size: \" + size);\n        };\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sizes/SmallPricing.java",
+          "source": "package dailygrind.sizes;\n\n/** A small cup costs the base price. */\npublic final class SmallPricing implements SizePricing {\n    @Override\n    public long priceCents(long basePriceCents) {\n        return basePriceCents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-5-1-design-patterns-intro/example": {
+      "files": [
+        {
+          "path": "dailygrind/till/CupSize.java",
+          "source": "package dailygrind.till;\n\n/** The cup sizes Daily Grind sells: a small, closed set of surcharges. */\npublic enum CupSize {\n    SMALL(0),\n    MEDIUM(50),\n    LARGE(80);\n\n    private final long surchargeCents;\n\n    CupSize(long surchargeCents) {\n        this.surchargeCents = surchargeCents;\n    }\n\n    public long priceCents(long basePriceCents) {\n        return basePriceCents + surchargeCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/HappyHour.java",
+          "source": "package dailygrind.till;\n\n/** This month's promotion: 20% off, rounded down. */\npublic final class HappyHour implements Promotion {\n    private static final long PERCENT_OFF = 20;\n\n    @Override\n    public long apply(long priceCents) {\n        return priceCents - priceCents * PERCENT_OFF / 100;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Main.java",
+          "source": "package dailygrind.till;\n\n/** Prices a 400-cent latte in every size, at the regular price and in happy hour. */\npublic class Main {\n    private static final long LATTE_CENTS = 400;\n\n    public static void main(String[] args) {\n        Till regular = new Till(price -> price);\n        Till happyHour = new Till(new HappyHour());\n        for (CupSize size : CupSize.values()) {\n            long full = regular.priceCents(LATTE_CENTS, size);\n            long discounted = happyHour.priceCents(LATTE_CENTS, size);\n            System.out.println(size + \": \" + full + \" cents, \" + discounted + \" in happy hour\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Promotion.java",
+          "source": "package dailygrind.till;\n\n/** A promotion turns a price into a discounted one. Marketing adds a new one every month. */\npublic interface Promotion {\n    long apply(long priceCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Till.java",
+          "source": "package dailygrind.till;\n\nimport java.util.Objects;\n\n/** Prices one drink: the size adds its surcharge, then the promotion applies. */\npublic final class Till {\n    private final Promotion promotion;\n\n    public Till(Promotion promotion) {\n        this.promotion = Objects.requireNonNull(promotion, \"promotion\");\n    }\n\n    public long priceCents(long basePriceCents, CupSize size) {\n        Objects.requireNonNull(size, \"size\");\n        return promotion.apply(size.priceCents(basePriceCents));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.till.Main",
+      "stdout": "SMALL: 400 cents, 320 in happy hour\nMEDIUM: 450 cents, 360 in happy hour\nLARGE: 480 cents, 384 in happy hour\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-5-1-design-patterns-intro/pain": {
+      "files": [
+        {
+          "path": "dailygrind/sizes/LargePricing.java",
+          "source": "package dailygrind.sizes;\n\n/** A large cup costs 80 cents more than a small. */\npublic final class LargePricing implements SizePricing {\n    private static final long SURCHARGE_CENTS = 80;\n\n    @Override\n    public long priceCents(long basePriceCents) {\n        return basePriceCents + SURCHARGE_CENTS;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sizes/Main.java",
+          "source": "package dailygrind.sizes;\n\n/** Prints the latte row of the menu board. */\npublic class Main {\n    public static void main(String[] args) {\n        new MenuBoard().lines(\"Latte\", 400).forEach(System.out::println);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sizes/MediumPricing.java",
+          "source": "package dailygrind.sizes;\n\n/** A medium cup costs 50 cents more than a small. */\npublic final class MediumPricing implements SizePricing {\n    private static final long SURCHARGE_CENTS = 50;\n\n    @Override\n    public long priceCents(long basePriceCents) {\n        return basePriceCents + SURCHARGE_CENTS;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sizes/MenuBoard.java",
+          "source": "package dailygrind.sizes;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Lists a drink's price in every size, for the board above the counter. */\npublic final class MenuBoard {\n    private static final List<String> SIZES = List.of(\"SMALL\", \"MEDIUM\", \"LARGE\");\n\n    public List<String> lines(String drink, long basePriceCents) {\n        List<String> lines = new ArrayList<>();\n        for (String size : SIZES) {\n            long price = SizePricingFactory.create(size).priceCents(basePriceCents);\n            lines.add(drink + \" \" + size + \": \" + price);\n        }\n        return lines;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sizes/SizePricing.java",
+          "source": "package dailygrind.sizes;\n\n/** How one cup size changes a drink's price. */\npublic interface SizePricing {\n    long priceCents(long basePriceCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/sizes/SizePricingFactory.java",
+          "source": "package dailygrind.sizes;\n\n/** Builds the pricing object for a size code. */\npublic final class SizePricingFactory {\n    private SizePricingFactory() {}\n\n    public static SizePricing create(String size) {\n        return switch (size) {\n            case \"SMALL\" -> new SmallPricing();\n            case \"MEDIUM\" -> new MediumPricing();\n            case \"LARGE\" -> new LargePricing();\n            default -> throw new IllegalArgumentException(\"Unknown size: \" + size);\n        };\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/sizes/SmallPricing.java",
+          "source": "package dailygrind.sizes;\n\n/** A small cup costs the base price. */\npublic final class SmallPricing implements SizePricing {\n    @Override\n    public long priceCents(long basePriceCents) {\n        return basePriceCents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.sizes.Main",
+      "stdout": "Latte SMALL: 400\nLatte MEDIUM: 450\nLatte LARGE: 480\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

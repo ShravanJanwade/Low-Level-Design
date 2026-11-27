@@ -1,0 +1,10 @@
+{
+  "mainClass": "inmemorypubsub.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 },
+  "unchangedFiles": [
+    "inmemorypubsub/ManualClock.java",
+    "inmemorypubsub/repository/OffsetStore.java",
+    "inmemorypubsub/repository/InMemoryOffsetStore.java",
+    "inmemorypubsub/strategy/PartitionAssignor.java"
+  ]
+}

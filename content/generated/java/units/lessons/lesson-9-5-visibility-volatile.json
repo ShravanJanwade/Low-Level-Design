@@ -1,0 +1,164 @@
+{
+  "units": {
+    "lessons/lesson-9-5-visibility-volatile/after": {
+      "files": [
+        {
+          "path": "dailygrind/board/BoardRefresher.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\n\n/** Draws the pickup board from an immutable settings object, swapped whole when it changes. */\npublic final class BoardRefresher {\n    private BoardSettings settings;\n\n    public BoardRefresher(BoardSettings settings) {\n        this.settings = Objects.requireNonNull(settings, \"settings\");\n    }\n\n    /** Replaces the settings with a new object; nothing is changed in place. */\n    public void apply(BoardSettings newSettings) {\n        settings = Objects.requireNonNull(newSettings, \"newSettings\");\n    }\n\n    public String render() {\n        return settings.render();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/BoardSettings.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\n\n/** What the pickup board shows. A record: its fields are final, so it is safe to share once built. */\npublic record BoardSettings(String title, int maxOrders) {\n    public BoardSettings {\n        Objects.requireNonNull(title, \"title\");\n        if (maxOrders < 1) {\n            throw new IllegalArgumentException(\"Show at least one order, not \" + maxOrders);\n        }\n    }\n\n    /** One frame of the board. */\n    public String render() {\n        return title + \" (up to \" + maxOrders + \" orders)\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/BoardTest.java",
+          "source": "package dailygrind.board;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Pickup board\")\nclass BoardTest {\n    @Test\n    @DisplayName(\"the board shows the manager's latest settings\")\n    void showsLatestSettings() {\n        BoardRefresher board = new BoardRefresher(new BoardSettings(\"Ready for pickup\", 3));\n\n        new ManagerConsole(board).switchToLastOrders();\n\n        assertEquals(\"Last orders (up to 5 orders)\", board.render());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/ManagerConsole.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\n\n/** The manager's screen for changing what the board shows. */\npublic final class ManagerConsole {\n    private final BoardRefresher board;\n\n    public ManagerConsole(BoardRefresher board) {\n        this.board = Objects.requireNonNull(board, \"board\");\n    }\n\n    /** Switches the board to last orders with one new settings object. */\n    public void switchToLastOrders() {\n        board.apply(new BoardSettings(\"Last orders\", 5));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 1,
+        "passed": 1
+      }
+    },
+    "lessons/lesson-9-5-visibility-volatile/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/board/BoardRefresher.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\n\n/** Draws the pickup board from an immutable settings object, swapped whole when it changes. */\npublic final class BoardRefresher {\n    private volatile BoardSettings settings;\n\n    public BoardRefresher(BoardSettings settings) {\n        this.settings = Objects.requireNonNull(settings, \"settings\");\n    }\n\n    /** Replaces the settings; the volatile write makes the new object visible to every thread. */\n    public void apply(BoardSettings newSettings) {\n        settings = Objects.requireNonNull(newSettings, \"newSettings\");\n    }\n\n    public String render() {\n        return settings.render();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/BoardSettings.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\n\n/** What the pickup board shows. A record: its fields are final, so it is safe to share once built. */\npublic record BoardSettings(String title, int maxOrders) {\n    public BoardSettings {\n        Objects.requireNonNull(title, \"title\");\n        if (maxOrders < 1) {\n            throw new IllegalArgumentException(\"Show at least one order, not \" + maxOrders);\n        }\n    }\n\n    /** One frame of the board. */\n    public String render() {\n        return title + \" (up to \" + maxOrders + \" orders)\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/BoardTest.java",
+          "source": "package dailygrind.board;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.concurrent.atomic.AtomicReference;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Pickup board\")\nclass BoardTest {\n    @Test\n    @DisplayName(\"the board shows the manager's latest settings\")\n    void showsLatestSettings() {\n        BoardRefresher board = new BoardRefresher(new BoardSettings(\"Ready for pickup\", 3));\n\n        new ManagerConsole(board).switchToLastOrders();\n\n        assertEquals(\"Last orders (up to 5 orders)\", board.render());\n    }\n\n    @Test\n    @DisplayName(\"a board drawing on its own thread sees a change made from the manager's thread\")\n    void boardThreadSeesTheChange() throws InterruptedException {\n        BoardRefresher board = new BoardRefresher(new BoardSettings(\"Ready for pickup\", 3));\n        AtomicReference<String> seen = new AtomicReference<>();\n        Thread boardThread = new Thread(() -> seen.set(drawUntilLastOrders(board)));\n        boardThread.setDaemon(true);\n        boardThread.start();\n\n        new ManagerConsole(board).switchToLastOrders();\n        boardThread.join(5_000);\n\n        assertEquals(\"Last orders (up to 5 orders)\", seen.get());\n    }\n\n    private static String drawUntilLastOrders(BoardRefresher board) {\n        String frame = board.render();\n        while (!frame.startsWith(\"Last orders\")) {\n            frame = board.render();\n        }\n        return frame;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/ManagerConsole.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\n\n/** The manager's screen for changing what the board shows. */\npublic final class ManagerConsole {\n    private final BoardRefresher board;\n\n    public ManagerConsole(BoardRefresher board) {\n        this.board = Objects.requireNonNull(board, \"board\");\n    }\n\n    /** Switches the board to last orders with one new settings object. */\n    public void switchToLastOrders() {\n        board.apply(new BoardSettings(\"Last orders\", 5));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-5-visibility-volatile/before": {
+      "files": [
+        {
+          "path": "dailygrind/board/BoardRefresher.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\n\n/** Draws the pickup board from the shared settings object. */\npublic final class BoardRefresher {\n    private final BoardSettings settings;\n\n    public BoardRefresher(BoardSettings settings) {\n        this.settings = Objects.requireNonNull(settings, \"settings\");\n    }\n\n    /** One frame of the board, read field by field from the settings. */\n    public String render() {\n        return settings.getTitle() + \" (up to \" + settings.getMaxOrders() + \" orders)\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/BoardSettings.java",
+          "source": "package dailygrind.board;\n\n/** What the pickup board shows. The manager changes each value in place. */\npublic final class BoardSettings {\n    private String title;\n    private int maxOrders;\n\n    public BoardSettings(String title, int maxOrders) {\n        this.title = title;\n        this.maxOrders = maxOrders;\n    }\n\n    public String getTitle() {\n        return title;\n    }\n\n    public void setTitle(String title) {\n        this.title = title;\n    }\n\n    public int getMaxOrders() {\n        return maxOrders;\n    }\n\n    public void setMaxOrders(int maxOrders) {\n        this.maxOrders = maxOrders;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/BoardTest.java",
+          "source": "package dailygrind.board;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Pickup board\")\nclass BoardTest {\n    @Test\n    @DisplayName(\"the board shows the manager's latest settings\")\n    void showsLatestSettings() {\n        BoardSettings settings = new BoardSettings(\"Ready for pickup\", 3);\n        BoardRefresher board = new BoardRefresher(settings);\n\n        new ManagerConsole(settings).switchToLastOrders();\n\n        assertEquals(\"Last orders (up to 5 orders)\", board.render());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/ManagerConsole.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\n\n/** The manager's screen for changing what the board shows. */\npublic final class ManagerConsole {\n    private final BoardSettings settings;\n\n    public ManagerConsole(BoardSettings settings) {\n        this.settings = Objects.requireNonNull(settings, \"settings\");\n    }\n\n    /** Switches the board to last orders, one setting at a time. */\n    public void switchToLastOrders() {\n        settings.setTitle(\"Last orders\");\n        settings.setMaxOrders(5);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 1,
+        "passed": 1
+      }
+    },
+    "lessons/lesson-9-5-visibility-volatile/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/board/BoardRefresher.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\n\n/** Draws the pickup board from the shared settings object. */\npublic final class BoardRefresher {\n    private final BoardSettings settings;\n\n    public BoardRefresher(BoardSettings settings) {\n        this.settings = Objects.requireNonNull(settings, \"settings\");\n    }\n\n    /** One frame, read under the settings' lock so a half-made change never shows. */\n    public String render() {\n        synchronized (settings) {\n            return settings.getTitle() + \" (up to \" + settings.getMaxOrders() + \" orders)\";\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/BoardSettings.java",
+          "source": "package dailygrind.board;\n\n/**\n * What the pickup board shows. The manager changes each value in place, so every read and write\n * takes this object's lock, and callers lock it around changes that must happen together.\n */\npublic final class BoardSettings {\n    private String title; // guarded by this\n    private int maxOrders; // guarded by this\n\n    public BoardSettings(String title, int maxOrders) {\n        this.title = title;\n        this.maxOrders = maxOrders;\n    }\n\n    public synchronized String getTitle() {\n        return title;\n    }\n\n    public synchronized void setTitle(String title) {\n        this.title = title;\n    }\n\n    public synchronized int getMaxOrders() {\n        return maxOrders;\n    }\n\n    public synchronized void setMaxOrders(int maxOrders) {\n        this.maxOrders = maxOrders;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/BoardTest.java",
+          "source": "package dailygrind.board;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.concurrent.atomic.AtomicReference;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Pickup board\")\nclass BoardTest {\n    @Test\n    @DisplayName(\"the board shows the manager's latest settings\")\n    void showsLatestSettings() {\n        BoardSettings settings = new BoardSettings(\"Ready for pickup\", 3);\n        BoardRefresher board = new BoardRefresher(settings);\n\n        new ManagerConsole(settings).switchToLastOrders();\n\n        assertEquals(\"Last orders (up to 5 orders)\", board.render());\n    }\n\n    @Test\n    @DisplayName(\"a board drawing on its own thread sees a change made from the manager's thread\")\n    void boardThreadSeesTheChange() throws InterruptedException {\n        BoardSettings settings = new BoardSettings(\"Ready for pickup\", 3);\n        BoardRefresher board = new BoardRefresher(settings);\n        AtomicReference<String> seen = new AtomicReference<>();\n        Thread boardThread = new Thread(() -> seen.set(drawUntilLastOrders(board)));\n        boardThread.setDaemon(true);\n        boardThread.start();\n\n        new ManagerConsole(settings).switchToLastOrders();\n        boardThread.join(5_000);\n\n        assertEquals(\"Last orders (up to 5 orders)\", seen.get());\n    }\n\n    private static String drawUntilLastOrders(BoardRefresher board) {\n        String frame = board.render();\n        while (!frame.startsWith(\"Last orders\")) {\n            frame = board.render();\n        }\n        return frame;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/ManagerConsole.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\n\n/** The manager's screen for changing what the board shows. */\npublic final class ManagerConsole {\n    private final BoardSettings settings;\n\n    public ManagerConsole(BoardSettings settings) {\n        this.settings = Objects.requireNonNull(settings, \"settings\");\n    }\n\n    /** Switches the board to last orders, holding the settings' lock across both changes. */\n    public void switchToLastOrders() {\n        synchronized (settings) {\n            settings.setTitle(\"Last orders\");\n            settings.setMaxOrders(5);\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-5-visibility-volatile/example": {
+      "files": [
+        {
+          "path": "dailygrind/board/BoardRefresher.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\n\n/** Redraws the pickup board on its own thread until stop() is called from another thread. */\npublic final class BoardRefresher implements Runnable {\n    private final Display display;\n    private volatile boolean running = true;\n    private volatile BoardSettings settings;\n\n    public BoardRefresher(Display display, BoardSettings settings) {\n        this.display = Objects.requireNonNull(display, \"display\");\n        this.settings = Objects.requireNonNull(settings, \"settings\");\n    }\n\n    /** The board thread's loop: every pass reads the latest flag and the latest settings. */\n    @Override\n    public void run() {\n        while (running) {\n            display.show(settings.render());\n        }\n    }\n\n    /** Called from another thread; the board thread is guaranteed to see this volatile write. */\n    public void stop() {\n        running = false;\n    }\n\n    /** Swaps in a whole new settings object, so the board never shows half of a change. */\n    public void apply(BoardSettings newSettings) {\n        settings = Objects.requireNonNull(newSettings, \"newSettings\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/BoardSettings.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\n\n/** What the pickup board shows. A record: its fields are final, so it is safe to share once built. */\npublic record BoardSettings(String title, int maxOrders) {\n    public BoardSettings {\n        Objects.requireNonNull(title, \"title\");\n        if (maxOrders < 1) {\n            throw new IllegalArgumentException(\"Show at least one order, not \" + maxOrders);\n        }\n    }\n\n    /** One frame of the board. */\n    public String render() {\n        return title + \" (up to \" + maxOrders + \" orders)\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/Display.java",
+          "source": "package dailygrind.board;\n\n/** Where the pickup board draws its frames. */\npublic interface Display {\n    void show(String screen);\n}\n"
+        },
+        {
+          "path": "dailygrind/board/LatestScreen.java",
+          "source": "package dailygrind.board;\n\nimport java.util.concurrent.TimeUnit;\n\n/** A display that remembers its latest frame, so another thread can wait for a screen to appear. */\npublic final class LatestScreen implements Display {\n    private static final long PATIENCE_SECONDS = 5;\n\n    private volatile String latest = \"\";\n\n    @Override\n    public void show(String screen) {\n        latest = screen;\n    }\n\n    public String latest() {\n        return latest;\n    }\n\n    /** Spins until the board shows a frame that starts with the given title. */\n    public void awaitTitle(String title) {\n        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(PATIENCE_SECONDS);\n        while (!latest.startsWith(title)) {\n            if (System.nanoTime() > deadline) {\n                throw new IllegalStateException(\"The board never showed \" + title);\n            }\n            Thread.onSpinWait();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/Main.java",
+          "source": "package dailygrind.board;\n\nimport java.util.concurrent.TimeUnit;\n\n/** Main changes the board's settings and then stops it, while the board redraws on its own thread. */\npublic class Main {\n    public static void main(String[] args) throws InterruptedException {\n        LatestScreen screen = new LatestScreen();\n        BoardRefresher board = new BoardRefresher(screen, new BoardSettings(\"Ready for pickup\", 3));\n        Thread boardThread = new Thread(board, \"board\");\n        boardThread.start();\n\n        screen.awaitTitle(\"Ready for pickup\");\n        System.out.println(\"Showing: \" + screen.latest());\n        board.apply(new BoardSettings(\"Last orders\", 5));\n        screen.awaitTitle(\"Last orders\");\n        System.out.println(\"Showing: \" + screen.latest());\n\n        board.stop();\n        boardThread.join(TimeUnit.SECONDS.toMillis(5));\n        System.out.println(\"Board thread stopped: \" + !boardThread.isAlive());\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.board.Main",
+      "stdout": "Showing: Ready for pickup (up to 3 orders)\nShowing: Last orders (up to 5 orders)\nBoard thread stopped: true\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-9-5-visibility-volatile/pain": {
+      "files": [
+        {
+          "path": "dailygrind/board/BoardRefresher.java",
+          "source": "package dailygrind.board;\n\nimport java.util.Objects;\n\n/** Redraws the pickup board on its own thread until stop() is called. */\npublic final class BoardRefresher implements Runnable {\n    private static final long REFRESH_MILLIS = 20;\n\n    private final Display display;\n    private final BoardSettings settings;\n    private boolean running = true;\n\n    public BoardRefresher(Display display, BoardSettings settings) {\n        this.display = Objects.requireNonNull(display, \"display\");\n        this.settings = Objects.requireNonNull(settings, \"settings\");\n    }\n\n    /** The board thread's loop: draw a frame, rest a moment, check the flag. */\n    @Override\n    public void run() {\n        while (running) {\n            display.show(settings.getTitle() + \" (up to \" + settings.getMaxOrders() + \" orders)\");\n            rest();\n        }\n    }\n\n    /** Called from another thread at closing time. */\n    public void stop() {\n        running = false;\n    }\n\n    private static void rest() {\n        try {\n            Thread.sleep(REFRESH_MILLIS);\n        } catch (InterruptedException e) {\n            Thread.currentThread().interrupt();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/BoardSettings.java",
+          "source": "package dailygrind.board;\n\n/** What the pickup board shows. The manager changes each value in place. */\npublic final class BoardSettings {\n    private String title;\n    private int maxOrders;\n\n    public BoardSettings(String title, int maxOrders) {\n        this.title = title;\n        this.maxOrders = maxOrders;\n    }\n\n    public String getTitle() {\n        return title;\n    }\n\n    public void setTitle(String title) {\n        this.title = title;\n    }\n\n    public int getMaxOrders() {\n        return maxOrders;\n    }\n\n    public void setMaxOrders(int maxOrders) {\n        this.maxOrders = maxOrders;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/board/Display.java",
+          "source": "package dailygrind.board;\n\n/** Where the pickup board draws its frames. */\npublic interface Display {\n    void show(String screen);\n}\n"
+        },
+        {
+          "path": "dailygrind/board/Main.java",
+          "source": "package dailygrind.board;\n\nimport java.util.concurrent.CountDownLatch;\nimport java.util.concurrent.atomic.AtomicReference;\n\n/** The board redraws on its own thread; main waits for the first frame, then stops it. */\npublic class Main {\n    public static void main(String[] args) throws InterruptedException {\n        AtomicReference<String> firstFrame = new AtomicReference<>();\n        CountDownLatch drawn = new CountDownLatch(1);\n        Display screen =\n                frame -> {\n                    firstFrame.compareAndSet(null, frame);\n                    drawn.countDown();\n                };\n        BoardRefresher board = new BoardRefresher(screen, new BoardSettings(\"Ready for pickup\", 3));\n        Thread boardThread = new Thread(board, \"board\");\n        boardThread.setDaemon(true);\n        boardThread.start();\n\n        drawn.await();\n        board.stop();\n        boardThread.join(1_000);\n        System.out.println(\"First frame: \" + firstFrame.get());\n        System.out.println(\"Board thread stopped: \" + !boardThread.isAlive());\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.board.Main",
+      "stdout": "First frame: Ready for pickup (up to 3 orders)\nBoard thread stopped: true\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

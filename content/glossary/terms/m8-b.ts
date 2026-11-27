@@ -1,0 +1,86 @@
+/** Terms from lessons 8.5 to 8.7 (events, extension points, testing and demoing) and 9.1 (why concurrency). */
+import type { GlossaryTerm } from '../../types';
+
+const terms: GlossaryTerm[] = [
+  {
+    id: 'domain-event',
+    term: 'domain event',
+    aliases: ['domain events'],
+    definition: 'An immutable record of something that happened in the business, named in the past tense, such as OrderPlaced, for other code to react to.',
+    example: 'events.publish(new OrderPlaced("A1", "Maya", "latte"));',
+    category: 'ood',
+    lessons: ['domain-events'],
+  },
+  {
+    id: 'event-bus',
+    term: 'event bus',
+    aliases: ['event buses', 'in-process event bus'],
+    definition: 'A hub inside one program: publishers hand it events, and it calls every handler subscribed to that event type, so neither side knows the other.',
+    example: 'bus.subscribe(MemberJoined.class, mailer::onMemberJoined);',
+    category: 'patterns',
+    lessons: ['domain-events'],
+  },
+  {
+    id: 'extension-point',
+    term: 'extension point',
+    aliases: ['extension points'],
+    definition: 'A place a design leaves open on purpose, such as an interface plus a registry, so new behavior plugs in without editing existing code.',
+    category: 'ood',
+    lessons: ['extension-points'],
+  },
+  {
+    id: 'strategy-registry',
+    term: 'strategy registry',
+    aliases: ['strategy registries'],
+    definition: 'A registry whose values are strategies, or Suppliers that make a fresh one per use, registered at startup instead of chosen in a switch.',
+    example: 'formats.register("email", EmailReceipt::new);',
+    category: 'patterns',
+    lessons: ['extension-points'],
+  },
+  {
+    id: 'configuration-driven',
+    term: 'configuration-driven',
+    aliases: ['configuration-driven behavior', 'config-driven'],
+    definition: 'Behavior picked by a setting read at startup, such as receipt.format=email, instead of fixed in the code, so changing it needs no rebuild.',
+    example: 'String format = config.getProperty("receipt.format", "paper");',
+    category: 'ood',
+    lessons: ['extension-points'],
+  },
+  {
+    id: 'fake-object',
+    term: 'fake object',
+    aliases: ['fake objects', 'in-memory fake', 'fake clock'],
+    definition: 'A test double with a small working implementation, such as an in-memory repository or a clock you can move forward.',
+    example: 'clock.advance(Duration.ofDays(8));',
+    category: 'testing',
+    lessons: ['testing-demoing'],
+  },
+  {
+    id: 'seeded-random',
+    term: 'seeded random',
+    aliases: ['seeded Random', 'fixed seed'],
+    definition: 'A Random made with a fixed seed, such as new Random(42). It gives the same numbers on every run, so tests and demos repeat.',
+    example: 'Random random = new Random(42);',
+    category: 'testing',
+    lessons: ['testing-demoing'],
+  },
+  {
+    id: 'shared-mutable-state',
+    term: 'shared mutable state',
+    aliases: ['shared state', 'shared and mutable'],
+    definition: 'Data that several threads can reach and that can change: where race conditions come from. Make it unshared or immutable and the danger goes.',
+    category: 'concurrency',
+    lessons: ['why-concurrency'],
+  },
+  {
+    id: 'critical-section',
+    term: 'critical section',
+    aliases: ['critical sections'],
+    definition: 'Code that reads or changes shared mutable state and must be run by one thread at a time, usually guarded by a lock.',
+    example: 'synchronized (this) { if (isFree(seat)) take(seat); }',
+    category: 'concurrency',
+    lessons: ['why-concurrency'],
+  },
+];
+
+export default terms;

@@ -1,0 +1,117 @@
+{
+  "exercises": {
+    "command-order-edits": {
+      "meta": {
+        "mainClass": "dailygrind.edits.Main",
+        "unchangedFiles": [
+          "dailygrind/edits/OrderEdit.java",
+          "dailygrind/edits/Order.java",
+          "dailygrind/edits/OrderLine.java",
+          "dailygrind/edits/Size.java"
+        ]
+      },
+      "starter": [
+        {
+          "path": "dailygrind/edits/AddItem.java",
+          "source": "package dailygrind.edits;\n\nimport java.util.Objects;\n\n/** Adds a line at the end of the order; undo removes it again. A finished example to copy. */\npublic final class AddItem implements OrderEdit {\n    private final Order order;\n    private final OrderLine line;\n    private int index; // saved by execute, used by undo\n\n    public AddItem(Order order, OrderLine line) {\n        this.order = Objects.requireNonNull(order, \"order\");\n        this.line = Objects.requireNonNull(line, \"line\");\n    }\n\n    @Override\n    public void execute() {\n        index = order.size();\n        order.addAt(index, line);\n    }\n\n    @Override\n    public void undo() {\n        order.removeAt(index);\n    }\n\n    @Override\n    public String description() {\n        return \"add \" + line;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/edits/ChangeSize.java",
+          "source": "package dailygrind.edits;\n\nimport java.util.Objects;\n\n/** Changes the size of the line at one position; undo restores the old line. */\npublic final class ChangeSize implements OrderEdit {\n    private final Order order;\n    private final int index;\n    private final Size size;\n\n    public ChangeSize(Order order, int index, Size size) {\n        this.order = Objects.requireNonNull(order, \"order\");\n        this.index = index;\n        this.size = Objects.requireNonNull(size, \"size\");\n    }\n\n    @Override\n    public void execute() {\n        throw new UnsupportedOperationException(\"Replace the line at index with the same drink in the new size, remembering the old line\");\n    }\n\n    @Override\n    public void undo() {\n        throw new UnsupportedOperationException(\"Put the old line back at index\");\n    }\n\n    @Override\n    public String description() {\n        return \"make line \" + (index + 1) + \" \" + size;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/edits/EditHistory.java",
+          "source": "package dailygrind.edits;\n\n/** The invoker: runs order edits and keeps them on undo and redo stacks. Not written yet. */\npublic final class EditHistory {\n    public void run(OrderEdit edit) {\n        throw new UnsupportedOperationException(\"Execute the edit, push it on the undo stack, and clear the redo stack\");\n    }\n\n    public void undo() {\n        throw new UnsupportedOperationException(\"Pop the newest edit, undo it, and push it on the redo stack\");\n    }\n\n    public void redo() {\n        throw new UnsupportedOperationException(\"Pop the newest undone edit, execute it again, and push it on the undo stack\");\n    }\n\n    public boolean canUndo() {\n        throw new UnsupportedOperationException(\"Say whether there is an edit to undo\");\n    }\n\n    public boolean canRedo() {\n        throw new UnsupportedOperationException(\"Say whether there is an edit to redo\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/edits/Main.java",
+          "source": "package dailygrind.edits;\n\n/** Edits one order at the till, then undoes and redoes some of the edits. */\npublic class Main {\n    public static void main(String[] args) {\n        Order order = new Order();\n        EditHistory history = new EditHistory();\n        history.run(new AddItem(order, new OrderLine(\"Latte\", Size.MEDIUM)));\n        history.run(new AddItem(order, new OrderLine(\"Mocha\", Size.SMALL)));\n        history.run(new ChangeSize(order, 0, Size.LARGE));\n        System.out.println(\"Edited: \" + order.lines());\n        history.undo();\n        System.out.println(\"Undo: \" + order.lines());\n        history.run(new RemoveItem(order, 1));\n        System.out.println(\"Removed: \" + order.lines());\n        history.undo();\n        history.undo();\n        System.out.println(\"Undo twice: \" + order.lines());\n        history.redo();\n        System.out.println(\"Redo: \" + order.lines());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/edits/Order.java",
+          "source": "package dailygrind.edits;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** The receiver: a customer's order lines, changed only through these small operations. */\npublic final class Order {\n    private final List<OrderLine> lines = new ArrayList<>();\n\n    public List<OrderLine> lines() {\n        return List.copyOf(lines);\n    }\n\n    public int size() {\n        return lines.size();\n    }\n\n    public OrderLine lineAt(int index) {\n        return lines.get(index);\n    }\n\n    public void addAt(int index, OrderLine line) {\n        lines.add(index, Objects.requireNonNull(line, \"line\"));\n    }\n\n    /** Removes the line at index and returns it. */\n    public OrderLine removeAt(int index) {\n        return lines.remove(index);\n    }\n\n    /** Puts a new line at index and returns the line it replaced. */\n    public OrderLine replaceAt(int index, OrderLine line) {\n        return lines.set(index, Objects.requireNonNull(line, \"line\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/edits/OrderEdit.java",
+          "source": "package dailygrind.edits;\n\n/** The command: one change to an order that can be applied and reversed. */\npublic interface OrderEdit {\n    void execute();\n\n    /** Reverses what execute did, using what the edit saved when it ran. */\n    void undo();\n\n    String description();\n}\n"
+        },
+        {
+          "path": "dailygrind/edits/OrderLine.java",
+          "source": "package dailygrind.edits;\n\nimport java.util.Objects;\n\n/** One drink on an order, in one size. */\npublic record OrderLine(String drink, Size size) {\n    public OrderLine {\n        Objects.requireNonNull(drink, \"drink\");\n        Objects.requireNonNull(size, \"size\");\n    }\n\n    @Override\n    public String toString() {\n        return size + \" \" + drink;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/edits/RemoveItem.java",
+          "source": "package dailygrind.edits;\n\nimport java.util.Objects;\n\n/** Removes the line at one position; undo puts the same line back in the same place. */\npublic final class RemoveItem implements OrderEdit {\n    private final Order order;\n    private final int index;\n\n    public RemoveItem(Order order, int index) {\n        this.order = Objects.requireNonNull(order, \"order\");\n        this.index = index;\n    }\n\n    @Override\n    public void execute() {\n        throw new UnsupportedOperationException(\"Remove the line at index, and remember it for undo\");\n    }\n\n    @Override\n    public void undo() {\n        throw new UnsupportedOperationException(\"Put the removed line back at the same index\");\n    }\n\n    @Override\n    public String description() {\n        return \"remove line \" + (index + 1);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/edits/Size.java",
+          "source": "package dailygrind.edits;\n\n/** The cup sizes Daily Grind serves. */\npublic enum Size {\n    SMALL,\n    MEDIUM,\n    LARGE\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/edits/AddItem.java",
+          "source": "package dailygrind.edits;\n\nimport java.util.Objects;\n\n/** Adds a line at the end of the order; undo removes it again. A finished example to copy. */\npublic final class AddItem implements OrderEdit {\n    private final Order order;\n    private final OrderLine line;\n    private int index; // saved by execute, used by undo\n\n    public AddItem(Order order, OrderLine line) {\n        this.order = Objects.requireNonNull(order, \"order\");\n        this.line = Objects.requireNonNull(line, \"line\");\n    }\n\n    @Override\n    public void execute() {\n        index = order.size();\n        order.addAt(index, line);\n    }\n\n    @Override\n    public void undo() {\n        order.removeAt(index);\n    }\n\n    @Override\n    public String description() {\n        return \"add \" + line;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/edits/ChangeSize.java",
+          "source": "package dailygrind.edits;\n\nimport java.util.Objects;\n\n/** Changes the size of the line at one position; undo restores the old line. */\npublic final class ChangeSize implements OrderEdit {\n    private final Order order;\n    private final int index;\n    private final Size size;\n    private OrderLine before; // saved by execute, used by undo\n\n    public ChangeSize(Order order, int index, Size size) {\n        this.order = Objects.requireNonNull(order, \"order\");\n        this.index = index;\n        this.size = Objects.requireNonNull(size, \"size\");\n    }\n\n    @Override\n    public void execute() {\n        before = order.lineAt(index);\n        order.replaceAt(index, new OrderLine(before.drink(), size));\n    }\n\n    @Override\n    public void undo() {\n        order.replaceAt(index, before);\n    }\n\n    @Override\n    public String description() {\n        return \"make line \" + (index + 1) + \" \" + size;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/edits/EditHistory.java",
+          "source": "package dailygrind.edits;\n\nimport java.util.ArrayDeque;\nimport java.util.Deque;\nimport java.util.Objects;\n\n/** The invoker: runs order edits and keeps them on undo and redo stacks. */\npublic final class EditHistory {\n    private final Deque<OrderEdit> undoStack = new ArrayDeque<>();\n    private final Deque<OrderEdit> redoStack = new ArrayDeque<>();\n\n    /** Runs an edit; only an edit that succeeded becomes undoable. */\n    public void run(OrderEdit edit) {\n        Objects.requireNonNull(edit, \"edit\").execute();\n        undoStack.push(edit);\n        redoStack.clear();\n    }\n\n    public void undo() {\n        if (undoStack.isEmpty()) {\n            throw new IllegalStateException(\"Nothing to undo\");\n        }\n        OrderEdit edit = undoStack.pop();\n        edit.undo();\n        redoStack.push(edit);\n    }\n\n    public void redo() {\n        if (redoStack.isEmpty()) {\n            throw new IllegalStateException(\"Nothing to redo\");\n        }\n        OrderEdit edit = redoStack.pop();\n        edit.execute();\n        undoStack.push(edit);\n    }\n\n    public boolean canUndo() {\n        return !undoStack.isEmpty();\n    }\n\n    public boolean canRedo() {\n        return !redoStack.isEmpty();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/edits/Main.java",
+          "source": "package dailygrind.edits;\n\n/** Edits one order at the till, then undoes and redoes some of the edits. */\npublic class Main {\n    public static void main(String[] args) {\n        Order order = new Order();\n        EditHistory history = new EditHistory();\n        history.run(new AddItem(order, new OrderLine(\"Latte\", Size.MEDIUM)));\n        history.run(new AddItem(order, new OrderLine(\"Mocha\", Size.SMALL)));\n        history.run(new ChangeSize(order, 0, Size.LARGE));\n        System.out.println(\"Edited: \" + order.lines());\n        history.undo();\n        System.out.println(\"Undo: \" + order.lines());\n        history.run(new RemoveItem(order, 1));\n        System.out.println(\"Removed: \" + order.lines());\n        history.undo();\n        history.undo();\n        System.out.println(\"Undo twice: \" + order.lines());\n        history.redo();\n        System.out.println(\"Redo: \" + order.lines());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/edits/Order.java",
+          "source": "package dailygrind.edits;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** The receiver: a customer's order lines, changed only through these small operations. */\npublic final class Order {\n    private final List<OrderLine> lines = new ArrayList<>();\n\n    public List<OrderLine> lines() {\n        return List.copyOf(lines);\n    }\n\n    public int size() {\n        return lines.size();\n    }\n\n    public OrderLine lineAt(int index) {\n        return lines.get(index);\n    }\n\n    public void addAt(int index, OrderLine line) {\n        lines.add(index, Objects.requireNonNull(line, \"line\"));\n    }\n\n    /** Removes the line at index and returns it. */\n    public OrderLine removeAt(int index) {\n        return lines.remove(index);\n    }\n\n    /** Puts a new line at index and returns the line it replaced. */\n    public OrderLine replaceAt(int index, OrderLine line) {\n        return lines.set(index, Objects.requireNonNull(line, \"line\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/edits/OrderEdit.java",
+          "source": "package dailygrind.edits;\n\n/** The command: one change to an order that can be applied and reversed. */\npublic interface OrderEdit {\n    void execute();\n\n    /** Reverses what execute did, using what the edit saved when it ran. */\n    void undo();\n\n    String description();\n}\n"
+        },
+        {
+          "path": "dailygrind/edits/OrderLine.java",
+          "source": "package dailygrind.edits;\n\nimport java.util.Objects;\n\n/** One drink on an order, in one size. */\npublic record OrderLine(String drink, Size size) {\n    public OrderLine {\n        Objects.requireNonNull(drink, \"drink\");\n        Objects.requireNonNull(size, \"size\");\n    }\n\n    @Override\n    public String toString() {\n        return size + \" \" + drink;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/edits/RemoveItem.java",
+          "source": "package dailygrind.edits;\n\nimport java.util.Objects;\n\n/** Removes the line at one position; undo puts the same line back in the same place. */\npublic final class RemoveItem implements OrderEdit {\n    private final Order order;\n    private final int index;\n    private OrderLine removed; // saved by execute, used by undo\n\n    public RemoveItem(Order order, int index) {\n        this.order = Objects.requireNonNull(order, \"order\");\n        this.index = index;\n    }\n\n    @Override\n    public void execute() {\n        removed = order.removeAt(index);\n    }\n\n    @Override\n    public void undo() {\n        order.addAt(index, removed);\n    }\n\n    @Override\n    public String description() {\n        return \"remove line \" + (index + 1);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/edits/Size.java",
+          "source": "package dailygrind.edits;\n\n/** The cup sizes Daily Grind serves. */\npublic enum Size {\n    SMALL,\n    MEDIUM,\n    LARGE\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/edits/OrderEditsTest.java",
+          "source": "package dailygrind.edits;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Undoable order edits\")\nclass OrderEditsTest {\n    private static final OrderLine LATTE = new OrderLine(\"Latte\", Size.MEDIUM);\n    private static final OrderLine MOCHA = new OrderLine(\"Mocha\", Size.SMALL);\n    private static final OrderLine TEA = new OrderLine(\"Tea\", Size.LARGE);\n\n    private final Order order = new Order();\n    private final EditHistory history = new EditHistory();\n\n    @Test\n    @DisplayName(\"running an edit applies it\")\n    void runApplies() {\n        history.run(new AddItem(order, LATTE));\n        assertEquals(List.of(LATTE), order.lines());\n    }\n\n    @Test\n    @DisplayName(\"undo reverses the last edit\")\n    void undoReverses() {\n        history.run(new AddItem(order, LATTE));\n        history.undo();\n        assertEquals(List.of(), order.lines());\n    }\n\n    @Test\n    @DisplayName(\"undoing a removal puts the line back in its old place\")\n    void undoRemoval() {\n        threeLines();\n        history.run(new RemoveItem(order, 1));\n        assertEquals(List.of(LATTE, TEA), order.lines());\n        history.undo();\n        assertEquals(List.of(LATTE, MOCHA, TEA), order.lines());\n    }\n\n    @Test\n    @DisplayName(\"a size change can be undone\")\n    void undoSizeChange() {\n        history.run(new AddItem(order, LATTE));\n        history.run(new ChangeSize(order, 0, Size.LARGE));\n        assertEquals(List.of(new OrderLine(\"Latte\", Size.LARGE)), order.lines());\n        history.undo();\n        assertEquals(List.of(LATTE), order.lines());\n    }\n\n    @Test\n    @DisplayName(\"redo applies an undone edit again\")\n    void redoReapplies() {\n        history.run(new AddItem(order, LATTE));\n        history.undo();\n        history.redo();\n        assertEquals(List.of(LATTE), order.lines());\n    }\n\n    @Test\n    @DisplayName(\"a new edit clears what could be redone\")\n    void newEditClearsRedo() {\n        history.run(new AddItem(order, LATTE));\n        history.undo();\n        history.run(new AddItem(order, MOCHA));\n        assertFalse(history.canRedo());\n    }\n\n    private void threeLines() {\n        order.addAt(0, LATTE);\n        order.addAt(1, MOCHA);\n        order.addAt(2, TEA);\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/edits/OrderEditsHiddenTest.java",
+          "source": "package dailygrind.edits;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Undoable order edits, hidden cases\")\nclass OrderEditsHiddenTest {\n    private static final OrderLine LATTE = new OrderLine(\"Latte\", Size.MEDIUM);\n    private static final OrderLine MOCHA = new OrderLine(\"Mocha\", Size.SMALL);\n\n    private final Order order = new Order();\n    private final EditHistory history = new EditHistory();\n\n    @Test\n    @DisplayName(\"several undos reverse the edits newest first\")\n    void undoNewestFirst() {\n        history.run(new AddItem(order, LATTE));\n        history.run(new AddItem(order, MOCHA));\n        history.run(new ChangeSize(order, 0, Size.LARGE));\n        history.undo();\n        assertEquals(List.of(LATTE, MOCHA), order.lines());\n        history.undo();\n        assertEquals(List.of(LATTE), order.lines());\n        history.undo();\n        assertEquals(List.of(), order.lines());\n    }\n\n    @Test\n    @DisplayName(\"undo with nothing to undo is refused\")\n    void nothingToUndo() {\n        assertThrows(IllegalStateException.class, history::undo);\n    }\n\n    @Test\n    @DisplayName(\"redo with nothing to redo is refused\")\n    void nothingToRedo() {\n        assertThrows(IllegalStateException.class, history::redo);\n    }\n\n    @Test\n    @DisplayName(\"an edit that fails is not added to the history\")\n    void failedEditIsNotUndoable() {\n        assertThrows(IndexOutOfBoundsException.class, () -> history.run(new RemoveItem(order, 0)));\n        assertFalse(history.canUndo());\n    }\n\n    @Test\n    @DisplayName(\"undoing the removal of the last line puts it back at the end\")\n    void undoRemovalOfLastLine() {\n        history.run(new AddItem(order, LATTE));\n        history.run(new AddItem(order, MOCHA));\n        history.run(new RemoveItem(order, 1));\n        history.undo();\n        assertEquals(List.of(LATTE, MOCHA), order.lines());\n    }\n\n    @Test\n    @DisplayName(\"canUndo and canRedo follow the stacks\")\n    void canUndoAndCanRedo() {\n        history.run(new AddItem(order, LATTE));\n        assertTrue(history.canUndo());\n        history.undo();\n        assertFalse(history.canUndo());\n        assertTrue(history.canRedo());\n    }\n\n    @Test\n    @DisplayName(\"each edit describes itself\")\n    void descriptions() {\n        assertEquals(\"remove line 2\", new RemoveItem(order, 1).description());\n        assertEquals(\"make line 1 LARGE\", new ChangeSize(order, 0, Size.LARGE).description());\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/edits/CommandDesignTest.java",
+          "source": "package dailygrind.edits;\n\nimport static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport java.lang.reflect.Field;\nimport java.lang.reflect.ParameterizedType;\nimport java.util.Arrays;\nimport java.util.Collection;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass CommandDesignTest {\n    @Test\n    @DisplayName(\"EditHistory keeps its edits in collections of OrderEdit\")\n    void historyHoldsEdits() {\n        boolean holdsEdits = Arrays.stream(EditHistory.class.getDeclaredFields()).anyMatch(CommandDesignTest::isEditCollection);\n        assertTrue(holdsEdits, \"Give EditHistory undo and redo stacks, such as Deque<OrderEdit> fields\");\n    }\n\n    @Test\n    @DisplayName(\"EditHistory depends on the OrderEdit interface, not on concrete edits\")\n    void historyIgnoresConcreteEdits() {\n        noClasses()\n                .that().haveSimpleName(\"EditHistory\")\n                .should().dependOnClassesThat().implement(OrderEdit.class)\n                .because(\"the history should undo any edit, including kinds written later\")\n                .check(classes());\n    }\n\n    @Test\n    @DisplayName(\"EditHistory never touches the Order itself\")\n    void historyLeavesTheOrderToEdits() {\n        noClasses()\n                .that().haveSimpleName(\"EditHistory\")\n                .should().dependOnClassesThat().haveSimpleName(\"Order\")\n                .because(\"only the edits know how to change an order; the history just runs and stacks them\")\n                .check(classes());\n    }\n\n    private static boolean isEditCollection(Field field) {\n        return Collection.class.isAssignableFrom(field.getType())\n                && field.getGenericType() instanceof ParameterizedType parameterized\n                && parameterized.getActualTypeArguments()[0] == OrderEdit.class;\n    }\n\n    private static JavaClasses classes() {\n        return new ClassFileImporter().importPackagesOf(EditHistory.class);\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.edits.Main",
+      "solutionStdout": "Edited: [LARGE Latte, SMALL Mocha]\nUndo: [MEDIUM Latte, SMALL Mocha]\nRemoved: [MEDIUM Latte]\nUndo twice: [MEDIUM Latte]\nRedo: [MEDIUM Latte, SMALL Mocha]\n",
+      "verified": true,
+      "starterFailures": 13,
+      "solutionTests": {
+        "total": 16,
+        "passed": 16
+      }
+    }
+  }
+}

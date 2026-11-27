@@ -1,0 +1,9 @@
+{
+  "mainClass": "multilevelcache.Main",
+  "unchangedFiles": [
+    "multilevelcache/store/BackingStore.java",
+    "multilevelcache/store/InMemoryStore.java",
+    "multilevelcache/eviction/EvictionPolicy.java",
+    "multilevelcache/eviction/LruEviction.java"
+  ]
+}

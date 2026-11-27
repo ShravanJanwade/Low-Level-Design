@@ -1,0 +1,9 @@
+{
+  "mainClass": "dailygrind.drinks.Main",
+  "unchangedFiles": [
+    "dailygrind/drinks/Drink.java",
+    "dailygrind/drinks/AddOn.java",
+    "dailygrind/drinks/Espresso.java",
+    "dailygrind/drinks/Latte.java"
+  ]
+}

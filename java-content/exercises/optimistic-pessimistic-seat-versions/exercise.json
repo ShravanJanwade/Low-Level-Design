@@ -1,0 +1,4 @@
+{
+  "mainClass": "dailygrind.seating.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 }
+}

@@ -1,0 +1,10 @@
+{
+  "mainClass": "workflow.Main",
+  "unchangedFiles": [
+    "workflow/model/Transition.java",
+    "workflow/model/Event.java",
+    "workflow/model/Guard.java",
+    "workflow/model/Action.java",
+    "workflow/exception/GuardRefusedException.java"
+  ]
+}

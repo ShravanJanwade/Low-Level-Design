@@ -1,0 +1,212 @@
+{
+  "units": {
+    "lessons/lesson-7-8-mediator/after": {
+      "files": [
+        {
+          "path": "dailygrind/floor/BaristaScreen.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** The barista's screen: the drinks to make, and any alert. It reports to the hub. */\npublic final class BaristaScreen {\n    private final FloorHub hub;\n    private final List<String> queue = new ArrayList<>();\n    private String alert = \"\";\n\n    public BaristaScreen(FloorHub hub) {\n        this.hub = Objects.requireNonNull(hub, \"hub\");\n    }\n\n    public void queue(int number, String drink) {\n        queue.add(\"#\" + number + \" \" + drink);\n    }\n\n    public void markDone(int number) {\n        queue.removeIf(line -> line.startsWith(\"#\" + number + \" \"));\n        hub.drinkDone(number);\n    }\n\n    public void alert(String message) {\n        alert = message;\n    }\n\n    public String display() {\n        String drinks = queue.isEmpty() ? \"nothing to make\" : String.join(\", \", queue);\n        return \"screen: \" + drinks + (alert.isEmpty() ? \"\" : \" | alert: \" + alert);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/EspressoMachine.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.Objects;\n\n/** The espresso machine. It reports its problems to the hub and knows nothing else. */\npublic final class EspressoMachine {\n    private final FloorHub hub;\n\n    public EspressoMachine(FloorHub hub) {\n        this.hub = Objects.requireNonNull(hub, \"hub\");\n    }\n\n    public void beansOut() {\n        hub.beansOut();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/FloorHub.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.Objects;\n\n/** The one object the café's devices talk to. The rules of the floor live here and nowhere else. */\npublic final class FloorHub {\n    private Till till;\n    private BaristaScreen screen;\n    private PickupBoard board;\n\n    /** Plugs in the devices the hub passes messages to. */\n    public void connect(Till till, BaristaScreen screen, PickupBoard board) {\n        this.till = Objects.requireNonNull(till, \"till\");\n        this.screen = Objects.requireNonNull(screen, \"screen\");\n        this.board = Objects.requireNonNull(board, \"board\");\n    }\n\n    public void orderPlaced(int number, String drink) {\n        screen.queue(number, drink);\n    }\n\n    public void drinkDone(int number) {\n        board.show(number);\n    }\n\n    public void beansOut() {\n        till.pauseOrders(\"out of beans\");\n        screen.alert(\"refill the beans\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/FloorTest.java",
+          "source": "package dailygrind.floor;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.BeforeEach;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Café floor\")\nclass FloorTest {\n    private PickupBoard board;\n    private BaristaScreen screen;\n    private Till till;\n    private EspressoMachine machine;\n\n    @BeforeEach\n    void wireTheFloor() {\n        FloorHub hub = new FloorHub();\n        board = new PickupBoard();\n        screen = new BaristaScreen(hub);\n        till = new Till(hub);\n        machine = new EspressoMachine(hub);\n        hub.connect(till, screen, board);\n    }\n\n    @Test\n    @DisplayName(\"a placed order shows up on the barista screen\")\n    void orderReachesTheScreen() {\n        till.placeOrder(12, \"latte\");\n        assertEquals(\"screen: #12 latte\", screen.display());\n    }\n\n    @Test\n    @DisplayName(\"a finished drink moves to the pickup board\")\n    void finishedDrinkReachesTheBoard() {\n        till.placeOrder(12, \"latte\");\n        screen.markDone(12);\n        assertEquals(\"board: ready [12]\", board.display());\n        assertEquals(\"screen: nothing to make\", screen.display());\n    }\n\n    @Test\n    @DisplayName(\"running out of beans stops the till and alerts the barista\")\n    void beansOutStopsTheTill() {\n        machine.beansOut();\n        assertEquals(\"#14 refused: out of beans\", till.placeOrder(14, \"americano\"));\n        assertEquals(\"screen: nothing to make | alert: refill the beans\", screen.display());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/PickupBoard.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The board customers watch for their number. */\npublic final class PickupBoard {\n    private final List<Integer> ready = new ArrayList<>();\n\n    public void show(int number) {\n        ready.add(number);\n    }\n\n    public String display() {\n        return \"board: ready \" + ready;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/Till.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.Objects;\n\n/** The till where orders are rung up. It reports to the hub and knows no other device. */\npublic final class Till {\n    private final FloorHub hub;\n    private String pausedReason = \"\";\n\n    public Till(FloorHub hub) {\n        this.hub = Objects.requireNonNull(hub, \"hub\");\n    }\n\n    public String placeOrder(int number, String drink) {\n        if (!pausedReason.isEmpty()) {\n            return \"#\" + number + \" refused: \" + pausedReason;\n        }\n        hub.orderPlaced(number, drink);\n        return \"#\" + number + \" placed\";\n    }\n\n    public void pauseOrders(String reason) {\n        pausedReason = Objects.requireNonNull(reason, \"reason\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-7-8-mediator/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/floor/BaristaScreen.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** The barista's screen: the drinks to make, and any alert. It reports to the hub. */\npublic final class BaristaScreen {\n    private final FloorHub hub;\n    private final List<String> queue = new ArrayList<>();\n    private String alert = \"\";\n\n    public BaristaScreen(FloorHub hub) {\n        this.hub = Objects.requireNonNull(hub, \"hub\");\n    }\n\n    public void queue(int number, String drink) {\n        queue.add(\"#\" + number + \" \" + drink);\n    }\n\n    public void markDone(int number) {\n        queue.removeIf(line -> line.startsWith(\"#\" + number + \" \"));\n        hub.drinkDone(number);\n    }\n\n    public void alert(String message) {\n        alert = message;\n    }\n\n    public String display() {\n        String drinks = queue.isEmpty() ? \"nothing to make\" : String.join(\", \", queue);\n        return \"screen: \" + drinks + (alert.isEmpty() ? \"\" : \" | alert: \" + alert);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/CustomerApp.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The customer's phone app: it follows each order and pauses coffee when the café cannot make it. */\npublic final class CustomerApp {\n    private final List<String> messages = new ArrayList<>();\n\n    public void ordered(int number) {\n        messages.add(\"#\" + number + \" received\");\n    }\n\n    public void ready(int number) {\n        messages.add(\"#\" + number + \" is ready\");\n    }\n\n    public void pauseCoffee() {\n        messages.add(\"coffee is paused\");\n    }\n\n    public String display() {\n        return \"app: \" + String.join(\", \", messages);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/CustomerAppTest.java",
+          "source": "package dailygrind.floor;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Customer app\")\nclass CustomerAppTest {\n    @Test\n    @DisplayName(\"the app follows an order from placed to ready, and pauses coffee when the beans run out\")\n    void followsTheFloor() {\n        FloorHub hub = new FloorHub();\n        CustomerApp app = new CustomerApp();\n        Till till = new Till(hub);\n        BaristaScreen screen = new BaristaScreen(hub);\n        EspressoMachine machine = new EspressoMachine(hub);\n        hub.connect(till, screen, new PickupBoard(), app);\n\n        till.placeOrder(12, \"latte\");\n        screen.markDone(12);\n        machine.beansOut();\n\n        assertEquals(\"app: #12 received, #12 is ready, coffee is paused\", app.display());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/EspressoMachine.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.Objects;\n\n/** The espresso machine. It reports its problems to the hub and knows nothing else. */\npublic final class EspressoMachine {\n    private final FloorHub hub;\n\n    public EspressoMachine(FloorHub hub) {\n        this.hub = Objects.requireNonNull(hub, \"hub\");\n    }\n\n    public void beansOut() {\n        hub.beansOut();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/FloorHub.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.Objects;\n\n/** The one object the café's devices talk to. The rules of the floor live here and nowhere else. */\npublic final class FloorHub {\n    private Till till;\n    private BaristaScreen screen;\n    private PickupBoard board;\n    private CustomerApp app;\n\n    /** Plugs in the devices the hub passes messages to. */\n    public void connect(Till till, BaristaScreen screen, PickupBoard board, CustomerApp app) {\n        this.till = Objects.requireNonNull(till, \"till\");\n        this.screen = Objects.requireNonNull(screen, \"screen\");\n        this.board = Objects.requireNonNull(board, \"board\");\n        this.app = Objects.requireNonNull(app, \"app\");\n    }\n\n    public void orderPlaced(int number, String drink) {\n        screen.queue(number, drink);\n        app.ordered(number);\n    }\n\n    public void drinkDone(int number) {\n        board.show(number);\n        app.ready(number);\n    }\n\n    public void beansOut() {\n        till.pauseOrders(\"out of beans\");\n        screen.alert(\"refill the beans\");\n        app.pauseCoffee();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/FloorTest.java",
+          "source": "package dailygrind.floor;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.BeforeEach;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Café floor\")\nclass FloorTest {\n    private PickupBoard board;\n    private BaristaScreen screen;\n    private Till till;\n    private EspressoMachine machine;\n\n    @BeforeEach\n    void wireTheFloor() {\n        FloorHub hub = new FloorHub();\n        board = new PickupBoard();\n        screen = new BaristaScreen(hub);\n        till = new Till(hub);\n        machine = new EspressoMachine(hub);\n        hub.connect(till, screen, board, new CustomerApp());\n    }\n\n    @Test\n    @DisplayName(\"a placed order shows up on the barista screen\")\n    void orderReachesTheScreen() {\n        till.placeOrder(12, \"latte\");\n        assertEquals(\"screen: #12 latte\", screen.display());\n    }\n\n    @Test\n    @DisplayName(\"a finished drink moves to the pickup board\")\n    void finishedDrinkReachesTheBoard() {\n        till.placeOrder(12, \"latte\");\n        screen.markDone(12);\n        assertEquals(\"board: ready [12]\", board.display());\n        assertEquals(\"screen: nothing to make\", screen.display());\n    }\n\n    @Test\n    @DisplayName(\"running out of beans stops the till and alerts the barista\")\n    void beansOutStopsTheTill() {\n        machine.beansOut();\n        assertEquals(\"#14 refused: out of beans\", till.placeOrder(14, \"americano\"));\n        assertEquals(\"screen: nothing to make | alert: refill the beans\", screen.display());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/PickupBoard.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The board customers watch for their number. */\npublic final class PickupBoard {\n    private final List<Integer> ready = new ArrayList<>();\n\n    public void show(int number) {\n        ready.add(number);\n    }\n\n    public String display() {\n        return \"board: ready \" + ready;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/Till.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.Objects;\n\n/** The till where orders are rung up. It reports to the hub and knows no other device. */\npublic final class Till {\n    private final FloorHub hub;\n    private String pausedReason = \"\";\n\n    public Till(FloorHub hub) {\n        this.hub = Objects.requireNonNull(hub, \"hub\");\n    }\n\n    public String placeOrder(int number, String drink) {\n        if (!pausedReason.isEmpty()) {\n            return \"#\" + number + \" refused: \" + pausedReason;\n        }\n        hub.orderPlaced(number, drink);\n        return \"#\" + number + \" placed\";\n    }\n\n    public void pauseOrders(String reason) {\n        pausedReason = Objects.requireNonNull(reason, \"reason\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-7-8-mediator/before": {
+      "files": [
+        {
+          "path": "dailygrind/floor/BaristaScreen.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** The barista's screen: the drinks to make, and any alert. It tells the pickup board directly. */\npublic final class BaristaScreen {\n    private final PickupBoard board;\n    private final List<String> queue = new ArrayList<>();\n    private String alert = \"\";\n\n    public BaristaScreen(PickupBoard board) {\n        this.board = Objects.requireNonNull(board, \"board\");\n    }\n\n    public void queue(int number, String drink) {\n        queue.add(\"#\" + number + \" \" + drink);\n    }\n\n    public void markDone(int number) {\n        queue.removeIf(line -> line.startsWith(\"#\" + number + \" \"));\n        board.show(number);\n    }\n\n    public void alert(String message) {\n        alert = message;\n    }\n\n    public String display() {\n        String drinks = queue.isEmpty() ? \"nothing to make\" : String.join(\", \", queue);\n        return \"screen: \" + drinks + (alert.isEmpty() ? \"\" : \" | alert: \" + alert);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/EspressoMachine.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.Objects;\n\n/** The espresso machine. When the beans run out, it stops the till and alerts the barista itself. */\npublic final class EspressoMachine {\n    private final Till till;\n    private final BaristaScreen screen;\n\n    public EspressoMachine(Till till, BaristaScreen screen) {\n        this.till = Objects.requireNonNull(till, \"till\");\n        this.screen = Objects.requireNonNull(screen, \"screen\");\n    }\n\n    public void beansOut() {\n        till.pauseOrders(\"out of beans\");\n        screen.alert(\"refill the beans\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/FloorTest.java",
+          "source": "package dailygrind.floor;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.BeforeEach;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Café floor\")\nclass FloorTest {\n    private PickupBoard board;\n    private BaristaScreen screen;\n    private Till till;\n    private EspressoMachine machine;\n\n    @BeforeEach\n    void wireTheFloor() {\n        board = new PickupBoard();\n        screen = new BaristaScreen(board);\n        till = new Till(screen);\n        machine = new EspressoMachine(till, screen);\n    }\n\n    @Test\n    @DisplayName(\"a placed order shows up on the barista screen\")\n    void orderReachesTheScreen() {\n        till.placeOrder(12, \"latte\");\n        assertEquals(\"screen: #12 latte\", screen.display());\n    }\n\n    @Test\n    @DisplayName(\"a finished drink moves to the pickup board\")\n    void finishedDrinkReachesTheBoard() {\n        till.placeOrder(12, \"latte\");\n        screen.markDone(12);\n        assertEquals(\"board: ready [12]\", board.display());\n        assertEquals(\"screen: nothing to make\", screen.display());\n    }\n\n    @Test\n    @DisplayName(\"running out of beans stops the till and alerts the barista\")\n    void beansOutStopsTheTill() {\n        machine.beansOut();\n        assertEquals(\"#14 refused: out of beans\", till.placeOrder(14, \"americano\"));\n        assertEquals(\"screen: nothing to make | alert: refill the beans\", screen.display());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/PickupBoard.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The board customers watch for their number. */\npublic final class PickupBoard {\n    private final List<Integer> ready = new ArrayList<>();\n\n    public void show(int number) {\n        ready.add(number);\n    }\n\n    public String display() {\n        return \"board: ready \" + ready;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/Till.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.Objects;\n\n/** The till where orders are rung up. It tells the barista screen about every order directly. */\npublic final class Till {\n    private final BaristaScreen screen;\n    private String pausedReason = \"\";\n\n    public Till(BaristaScreen screen) {\n        this.screen = Objects.requireNonNull(screen, \"screen\");\n    }\n\n    public String placeOrder(int number, String drink) {\n        if (!pausedReason.isEmpty()) {\n            return \"#\" + number + \" refused: \" + pausedReason;\n        }\n        screen.queue(number, drink);\n        return \"#\" + number + \" placed\";\n    }\n\n    public void pauseOrders(String reason) {\n        pausedReason = Objects.requireNonNull(reason, \"reason\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-7-8-mediator/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/floor/BaristaScreen.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** The barista's screen: the drinks to make, and any alert. It tells the pickup board directly. */\npublic final class BaristaScreen {\n    private final PickupBoard board;\n    private final CustomerApp app;\n    private final List<String> queue = new ArrayList<>();\n    private String alert = \"\";\n\n    public BaristaScreen(PickupBoard board, CustomerApp app) {\n        this.board = Objects.requireNonNull(board, \"board\");\n        this.app = Objects.requireNonNull(app, \"app\");\n    }\n\n    public void queue(int number, String drink) {\n        queue.add(\"#\" + number + \" \" + drink);\n    }\n\n    public void markDone(int number) {\n        queue.removeIf(line -> line.startsWith(\"#\" + number + \" \"));\n        board.show(number);\n        app.ready(number);\n    }\n\n    public void alert(String message) {\n        alert = message;\n    }\n\n    public String display() {\n        String drinks = queue.isEmpty() ? \"nothing to make\" : String.join(\", \", queue);\n        return \"screen: \" + drinks + (alert.isEmpty() ? \"\" : \" | alert: \" + alert);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/CustomerApp.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The customer's phone app: it follows each order and pauses coffee when the café cannot make it. */\npublic final class CustomerApp {\n    private final List<String> messages = new ArrayList<>();\n\n    public void ordered(int number) {\n        messages.add(\"#\" + number + \" received\");\n    }\n\n    public void ready(int number) {\n        messages.add(\"#\" + number + \" is ready\");\n    }\n\n    public void pauseCoffee() {\n        messages.add(\"coffee is paused\");\n    }\n\n    public String display() {\n        return \"app: \" + String.join(\", \", messages);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/CustomerAppTest.java",
+          "source": "package dailygrind.floor;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Customer app\")\nclass CustomerAppTest {\n    @Test\n    @DisplayName(\"the app follows an order from placed to ready, and pauses coffee when the beans run out\")\n    void followsTheFloor() {\n        CustomerApp app = new CustomerApp();\n        PickupBoard board = new PickupBoard();\n        BaristaScreen screen = new BaristaScreen(board, app);\n        Till till = new Till(screen, app);\n        EspressoMachine machine = new EspressoMachine(till, screen, app);\n\n        till.placeOrder(12, \"latte\");\n        screen.markDone(12);\n        machine.beansOut();\n\n        assertEquals(\"app: #12 received, #12 is ready, coffee is paused\", app.display());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/EspressoMachine.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.Objects;\n\n/** The espresso machine. When the beans run out, it stops the till and alerts the barista itself. */\npublic final class EspressoMachine {\n    private final Till till;\n    private final BaristaScreen screen;\n    private final CustomerApp app;\n\n    public EspressoMachine(Till till, BaristaScreen screen, CustomerApp app) {\n        this.till = Objects.requireNonNull(till, \"till\");\n        this.screen = Objects.requireNonNull(screen, \"screen\");\n        this.app = Objects.requireNonNull(app, \"app\");\n    }\n\n    public void beansOut() {\n        till.pauseOrders(\"out of beans\");\n        screen.alert(\"refill the beans\");\n        app.pauseCoffee();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/FloorTest.java",
+          "source": "package dailygrind.floor;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.BeforeEach;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Café floor\")\nclass FloorTest {\n    private PickupBoard board;\n    private BaristaScreen screen;\n    private Till till;\n    private EspressoMachine machine;\n\n    @BeforeEach\n    void wireTheFloor() {\n        CustomerApp app = new CustomerApp();\n        board = new PickupBoard();\n        screen = new BaristaScreen(board, app);\n        till = new Till(screen, app);\n        machine = new EspressoMachine(till, screen, app);\n    }\n\n    @Test\n    @DisplayName(\"a placed order shows up on the barista screen\")\n    void orderReachesTheScreen() {\n        till.placeOrder(12, \"latte\");\n        assertEquals(\"screen: #12 latte\", screen.display());\n    }\n\n    @Test\n    @DisplayName(\"a finished drink moves to the pickup board\")\n    void finishedDrinkReachesTheBoard() {\n        till.placeOrder(12, \"latte\");\n        screen.markDone(12);\n        assertEquals(\"board: ready [12]\", board.display());\n        assertEquals(\"screen: nothing to make\", screen.display());\n    }\n\n    @Test\n    @DisplayName(\"running out of beans stops the till and alerts the barista\")\n    void beansOutStopsTheTill() {\n        machine.beansOut();\n        assertEquals(\"#14 refused: out of beans\", till.placeOrder(14, \"americano\"));\n        assertEquals(\"screen: nothing to make | alert: refill the beans\", screen.display());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/PickupBoard.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The board customers watch for their number. */\npublic final class PickupBoard {\n    private final List<Integer> ready = new ArrayList<>();\n\n    public void show(int number) {\n        ready.add(number);\n    }\n\n    public String display() {\n        return \"board: ready \" + ready;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/Till.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.Objects;\n\n/** The till where orders are rung up. It tells the barista screen about every order directly. */\npublic final class Till {\n    private final BaristaScreen screen;\n    private final CustomerApp app;\n    private String pausedReason = \"\";\n\n    public Till(BaristaScreen screen, CustomerApp app) {\n        this.screen = Objects.requireNonNull(screen, \"screen\");\n        this.app = Objects.requireNonNull(app, \"app\");\n    }\n\n    public String placeOrder(int number, String drink) {\n        if (!pausedReason.isEmpty()) {\n            return \"#\" + number + \" refused: \" + pausedReason;\n        }\n        screen.queue(number, drink);\n        app.ordered(number);\n        return \"#\" + number + \" placed\";\n    }\n\n    public void pauseOrders(String reason) {\n        pausedReason = Objects.requireNonNull(reason, \"reason\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-7-8-mediator/example": {
+      "files": [
+        {
+          "path": "dailygrind/floor/BaristaScreen.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** The barista's screen: the drinks to make, and any alert. It reports to the hub. */\npublic final class BaristaScreen {\n    private final FloorHub hub;\n    private final List<String> queue = new ArrayList<>();\n    private String alert = \"\";\n\n    public BaristaScreen(FloorHub hub) {\n        this.hub = Objects.requireNonNull(hub, \"hub\");\n    }\n\n    public void queue(int number, String drink) {\n        queue.add(\"#\" + number + \" \" + drink);\n    }\n\n    public void markDone(int number) {\n        queue.removeIf(line -> line.startsWith(\"#\" + number + \" \"));\n        hub.drinkDone(number);\n    }\n\n    public void alert(String message) {\n        alert = message;\n    }\n\n    public String display() {\n        String drinks = queue.isEmpty() ? \"nothing to make\" : String.join(\", \", queue);\n        return \"screen: \" + drinks + (alert.isEmpty() ? \"\" : \" | alert: \" + alert);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/EspressoMachine.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.Objects;\n\n/** The espresso machine. It reports its problems to the hub and knows nothing else. */\npublic final class EspressoMachine {\n    private final FloorHub hub;\n\n    public EspressoMachine(FloorHub hub) {\n        this.hub = Objects.requireNonNull(hub, \"hub\");\n    }\n\n    public void beansOut() {\n        hub.beansOut();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/FloorHub.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.Objects;\n\n/** The one object the café's devices talk to. The rules of the floor live here and nowhere else. */\npublic final class FloorHub {\n    private Till till;\n    private BaristaScreen screen;\n    private PickupBoard board;\n\n    /** Plugs in the devices the hub passes messages to. */\n    public void connect(Till till, BaristaScreen screen, PickupBoard board) {\n        this.till = Objects.requireNonNull(till, \"till\");\n        this.screen = Objects.requireNonNull(screen, \"screen\");\n        this.board = Objects.requireNonNull(board, \"board\");\n    }\n\n    public void orderPlaced(int number, String drink) {\n        screen.queue(number, drink);\n    }\n\n    public void drinkDone(int number) {\n        board.show(number);\n    }\n\n    public void beansOut() {\n        till.pauseOrders(\"out of beans\");\n        screen.alert(\"refill the beans\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/Main.java",
+          "source": "package dailygrind.floor;\n\n/** Wires the devices to the hub, then runs the same short morning. */\npublic class Main {\n    public static void main(String[] args) {\n        FloorHub hub = new FloorHub();\n        Till till = new Till(hub);\n        BaristaScreen screen = new BaristaScreen(hub);\n        PickupBoard board = new PickupBoard();\n        EspressoMachine machine = new EspressoMachine(hub);\n        hub.connect(till, screen, board);\n\n        System.out.println(till.placeOrder(12, \"latte\"));\n        System.out.println(till.placeOrder(13, \"mocha\"));\n        screen.markDone(12);\n        System.out.println(screen.display());\n        System.out.println(board.display());\n        machine.beansOut();\n        System.out.println(till.placeOrder(14, \"americano\"));\n        System.out.println(screen.display());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/PickupBoard.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The board customers watch for their number. */\npublic final class PickupBoard {\n    private final List<Integer> ready = new ArrayList<>();\n\n    public void show(int number) {\n        ready.add(number);\n    }\n\n    public String display() {\n        return \"board: ready \" + ready;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/Till.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.Objects;\n\n/** The till where orders are rung up. It reports to the hub and knows no other device. */\npublic final class Till {\n    private final FloorHub hub;\n    private String pausedReason = \"\";\n\n    public Till(FloorHub hub) {\n        this.hub = Objects.requireNonNull(hub, \"hub\");\n    }\n\n    public String placeOrder(int number, String drink) {\n        if (!pausedReason.isEmpty()) {\n            return \"#\" + number + \" refused: \" + pausedReason;\n        }\n        hub.orderPlaced(number, drink);\n        return \"#\" + number + \" placed\";\n    }\n\n    public void pauseOrders(String reason) {\n        pausedReason = Objects.requireNonNull(reason, \"reason\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.floor.Main",
+      "stdout": "#12 placed\n#13 placed\nscreen: #13 mocha\nboard: ready [12]\n#14 refused: out of beans\nscreen: #13 mocha | alert: refill the beans\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-7-8-mediator/pain": {
+      "files": [
+        {
+          "path": "dailygrind/floor/BaristaScreen.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** The barista's screen: the drinks to make, and any alert. It tells the pickup board directly. */\npublic final class BaristaScreen {\n    private final PickupBoard board;\n    private final List<String> queue = new ArrayList<>();\n    private String alert = \"\";\n\n    public BaristaScreen(PickupBoard board) {\n        this.board = Objects.requireNonNull(board, \"board\");\n    }\n\n    public void queue(int number, String drink) {\n        queue.add(\"#\" + number + \" \" + drink);\n    }\n\n    public void markDone(int number) {\n        queue.removeIf(line -> line.startsWith(\"#\" + number + \" \"));\n        board.show(number);\n    }\n\n    public void alert(String message) {\n        alert = message;\n    }\n\n    public String display() {\n        String drinks = queue.isEmpty() ? \"nothing to make\" : String.join(\", \", queue);\n        return \"screen: \" + drinks + (alert.isEmpty() ? \"\" : \" | alert: \" + alert);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/EspressoMachine.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.Objects;\n\n/** The espresso machine. When the beans run out, it stops the till and alerts the barista itself. */\npublic final class EspressoMachine {\n    private final Till till;\n    private final BaristaScreen screen;\n\n    public EspressoMachine(Till till, BaristaScreen screen) {\n        this.till = Objects.requireNonNull(till, \"till\");\n        this.screen = Objects.requireNonNull(screen, \"screen\");\n    }\n\n    public void beansOut() {\n        till.pauseOrders(\"out of beans\");\n        screen.alert(\"refill the beans\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/Main.java",
+          "source": "package dailygrind.floor;\n\n/** Builds the floor's devices in the one order that works, then runs a short morning. */\npublic class Main {\n    public static void main(String[] args) {\n        PickupBoard board = new PickupBoard();\n        BaristaScreen screen = new BaristaScreen(board);\n        Till till = new Till(screen);\n        EspressoMachine machine = new EspressoMachine(till, screen);\n\n        System.out.println(till.placeOrder(12, \"latte\"));\n        System.out.println(till.placeOrder(13, \"mocha\"));\n        screen.markDone(12);\n        System.out.println(screen.display());\n        System.out.println(board.display());\n        machine.beansOut();\n        System.out.println(till.placeOrder(14, \"americano\"));\n        System.out.println(screen.display());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/PickupBoard.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The board customers watch for their number. */\npublic final class PickupBoard {\n    private final List<Integer> ready = new ArrayList<>();\n\n    public void show(int number) {\n        ready.add(number);\n    }\n\n    public String display() {\n        return \"board: ready \" + ready;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/Till.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.Objects;\n\n/** The till where orders are rung up. It tells the barista screen about every order directly. */\npublic final class Till {\n    private final BaristaScreen screen;\n    private String pausedReason = \"\";\n\n    public Till(BaristaScreen screen) {\n        this.screen = Objects.requireNonNull(screen, \"screen\");\n    }\n\n    public String placeOrder(int number, String drink) {\n        if (!pausedReason.isEmpty()) {\n            return \"#\" + number + \" refused: \" + pausedReason;\n        }\n        screen.queue(number, drink);\n        return \"#\" + number + \" placed\";\n    }\n\n    public void pauseOrders(String reason) {\n        pausedReason = Objects.requireNonNull(reason, \"reason\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.floor.Main",
+      "stdout": "#12 placed\n#13 placed\nscreen: #13 mocha\nboard: ready [12]\n#14 refused: out of beans\nscreen: #13 mocha | alert: refill the beans\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

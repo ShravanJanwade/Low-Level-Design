@@ -1,0 +1,4 @@
+{
+  "mainClass": "hotelbooking.Main",
+  "unchangedFiles": ["hotelbooking/ManualClock.java", "hotelbooking/strategy/PricingPolicy.java"]
+}

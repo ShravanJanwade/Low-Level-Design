@@ -1,0 +1,38 @@
+{
+  "units": {
+    "lessons/lesson-10-3-clarifying/vending": {
+      "files": [
+        {
+          "path": "vendingmachine/Coin.java",
+          "source": "package vendingmachine;\n\n/** The coins the machine accepts, as the interviewer listed them. Anything else cannot even be passed in. */\npublic enum Coin {\n    NICKEL(5),\n    DIME(10),\n    QUARTER(25),\n    DOLLAR(100);\n\n    private final int cents;\n\n    Coin(int cents) {\n        this.cents = cents;\n    }\n\n    public int cents() {\n        return cents;\n    }\n}\n"
+        },
+        {
+          "path": "vendingmachine/Main.java",
+          "source": "package vendingmachine;\n\nimport java.util.List;\n\n/** The core flow from the clarified requirements: pay with coins, get the product and the change. */\npublic final class Main {\n    public static void main(String[] args) {\n        VendingMachine machine = new VendingMachine(List.of(new Product(\"A1\", \"water\", 125), new Product(\"B2\", \"chips\", 95)));\n\n        machine.insert(Coin.DOLLAR);\n        machine.insert(Coin.QUARTER);\n        buy(machine, \"A1\");\n\n        machine.insert(Coin.DOLLAR);\n        buy(machine, \"B2\");\n\n        machine.insert(Coin.QUARTER);\n        buy(machine, \"B2\");\n        machine.insert(Coin.DOLLAR);\n        buy(machine, \"B2\");\n    }\n\n    private static void buy(VendingMachine machine, String code) {\n        try {\n            Sale sale = machine.select(code);\n            System.out.println(code + \" \" + sale.product().name() + \", change: \" + sale.change());\n        } catch (NotEnoughMoneyException e) {\n            System.out.println(code + \" refused: \" + e.getMessage());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "vendingmachine/NotEnoughMoneyException.java",
+          "source": "package vendingmachine;\n\n/** Thrown when a selection costs more than the coins inserted; the coins stay in the machine. */\npublic final class NotEnoughMoneyException extends RuntimeException {\n    private final long missingCents;\n\n    public NotEnoughMoneyException(long missingCents) {\n        super(missingCents + \" cents missing\");\n        this.missingCents = missingCents;\n    }\n\n    public long missingCents() {\n        return missingCents;\n    }\n}\n"
+        },
+        {
+          "path": "vendingmachine/Product.java",
+          "source": "package vendingmachine;\n\nimport java.util.Objects;\n\n/** A product in one slot, priced in whole cents. */\npublic record Product(String code, String name, long priceCents) {\n    public Product {\n        Objects.requireNonNull(code, \"code\");\n        Objects.requireNonNull(name, \"name\");\n        if (priceCents <= 0) {\n            throw new IllegalArgumentException(\"price must be positive: \" + priceCents);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "vendingmachine/Sale.java",
+          "source": "package vendingmachine;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** What comes out of the machine: the product and the change, as coins. */\npublic record Sale(Product product, List<Coin> change) {\n    public Sale {\n        Objects.requireNonNull(product, \"product\");\n        change = List.copyOf(change);\n    }\n}\n"
+        },
+        {
+          "path": "vendingmachine/VendingMachine.java",
+          "source": "package vendingmachine;\n\nimport java.util.ArrayList;\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Sells one product at a time for coins and returns the change. Serves one customer at a time. */\npublic final class VendingMachine {\n    /** Largest coin first, for giving change. Assumed: the machine never runs out of coins. */\n    private static final Coin[] CHANGE_ORDER = {Coin.DOLLAR, Coin.QUARTER, Coin.DIME, Coin.NICKEL};\n\n    private final Map<String, Product> products = new HashMap<>();\n    private long insertedCents;\n\n    public VendingMachine(List<Product> catalog) {\n        for (Product product : catalog) {\n            products.put(product.code(), product);\n        }\n    }\n\n    public void insert(Coin coin) {\n        insertedCents += Objects.requireNonNull(coin, \"coin\").cents();\n    }\n\n    public Sale select(String code) {\n        Product product = products.get(Objects.requireNonNull(code, \"code\"));\n        if (product == null) {\n            throw new IllegalArgumentException(\"no product in slot \" + code);\n        }\n        if (insertedCents < product.priceCents()) {\n            throw new NotEnoughMoneyException(product.priceCents() - insertedCents);\n        }\n        List<Coin> change = changeFor(insertedCents - product.priceCents());\n        insertedCents = 0;\n        return new Sale(product, change);\n    }\n\n    private static List<Coin> changeFor(long cents) {\n        List<Coin> coins = new ArrayList<>();\n        long left = cents;\n        for (Coin coin : CHANGE_ORDER) {\n            while (left >= coin.cents()) {\n                coins.add(coin);\n                left -= coin.cents();\n            }\n        }\n        return coins;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "vendingmachine.Main",
+      "stdout": "A1 water, change: []\nB2 chips, change: [NICKEL]\nB2 refused: 70 cents missing\nB2 chips, change: [QUARTER, NICKEL]\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

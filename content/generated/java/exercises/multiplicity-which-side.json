@@ -1,0 +1,87 @@
+{
+  "exercises": {
+    "multiplicity-which-side": {
+      "meta": {
+        "mainClass": "dailygrind.stations.Main"
+      },
+      "starter": [
+        {
+          "path": "dailygrind/stations/Barista.java",
+          "source": "package dailygrind.stations;\n\nimport java.util.Objects;\nimport java.util.Optional;\n\n/** A barista, who works at zero or one station. */\npublic final class Barista {\n    private final String name;\n\n    public Barista(String name) {\n        this.name = Objects.requireNonNull(name, \"name\");\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public Optional<Station> station() {\n        throw new UnsupportedOperationException(\"Return the station this barista works at, if any\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stations/Drink.java",
+          "source": "package dailygrind.stations;\n\nimport java.util.Objects;\n\n/** A drink on the menu. */\npublic record Drink(String name) {\n    public Drink {\n        Objects.requireNonNull(name, \"name\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stations/Main.java",
+          "source": "package dailygrind.stations;\n\n/** Moves Ana between stations, then prints two kitchen tickets. */\npublic class Main {\n    public static void main(String[] args) {\n        Station espresso = new Station(\"espresso\");\n        Station brew = new Station(\"brew bar\");\n        Barista ana = new Barista(\"Ana\");\n        espresso.assign(ana);\n        brew.assign(ana);\n        System.out.println(\"Ana works at: \" + ana.station().map(Station::name).orElse(\"no station\"));\n        System.out.println(\"Espresso station: \" + espresso.barista().map(Barista::name).orElse(\"nobody\"));\n        System.out.println(new Order(new Drink(\"Latte\"), new Table(4)).ticket());\n        System.out.println(new Order(new Drink(\"Mocha\")).ticket());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stations/Order.java",
+          "source": "package dailygrind.stations;\n\nimport java.util.Optional;\n\n/** An order for one drink, to drink in at a table or to take away. */\npublic final class Order {\n    public Order(Drink drink) {\n        throw new UnsupportedOperationException(\"Keep the drink this takeaway order is for\");\n    }\n\n    public Order(Drink drink, Table table) {\n        throw new UnsupportedOperationException(\"Keep the drink and the table this order is for\");\n    }\n\n    public Optional<Table> table() {\n        throw new UnsupportedOperationException(\"Return the table, or empty for a takeaway order\");\n    }\n\n    public String ticket() {\n        throw new UnsupportedOperationException(\"Return text such as Latte for table 4, or Latte to take away\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stations/Station.java",
+          "source": "package dailygrind.stations;\n\nimport java.util.Objects;\nimport java.util.Optional;\n\n/** A station on the bar, such as the espresso station, staffed by zero or one barista. */\npublic final class Station {\n    private final String name;\n\n    public Station(String name) {\n        this.name = Objects.requireNonNull(name, \"name\");\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public Optional<Barista> barista() {\n        throw new UnsupportedOperationException(\"Return the barista at this station, if any\");\n    }\n\n    public void assign(Barista barista) {\n        throw new UnsupportedOperationException(\"Link this station and the barista both ways, freeing their old links\");\n    }\n\n    public void release() {\n        throw new UnsupportedOperationException(\"Unlink this station and its barista, on both sides\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stations/Table.java",
+          "source": "package dailygrind.stations;\n\n/** A numbered table in the café. */\npublic final class Table {\n    private final int number;\n\n    public Table(int number) {\n        this.number = number;\n    }\n\n    public int number() {\n        return number;\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/stations/Barista.java",
+          "source": "package dailygrind.stations;\n\nimport java.util.Objects;\nimport java.util.Optional;\n\n/** A barista, who works at zero or one station. Station keeps both ends of that link in step. */\npublic final class Barista {\n    private final String name;\n    private Station station;\n\n    public Barista(String name) {\n        this.name = Objects.requireNonNull(name, \"name\");\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public Optional<Station> station() {\n        return Optional.ofNullable(station);\n    }\n\n    /** Package-private, so only Station, the owning side, can change this end of the link. */\n    void linkTo(Station newStation) {\n        this.station = newStation;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stations/Drink.java",
+          "source": "package dailygrind.stations;\n\nimport java.util.Objects;\n\n/** A drink on the menu. */\npublic record Drink(String name) {\n    public Drink {\n        Objects.requireNonNull(name, \"name\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stations/Main.java",
+          "source": "package dailygrind.stations;\n\n/** Moves Ana between stations, then prints two kitchen tickets. */\npublic class Main {\n    public static void main(String[] args) {\n        Station espresso = new Station(\"espresso\");\n        Station brew = new Station(\"brew bar\");\n        Barista ana = new Barista(\"Ana\");\n        espresso.assign(ana);\n        brew.assign(ana);\n        System.out.println(\"Ana works at: \" + ana.station().map(Station::name).orElse(\"no station\"));\n        System.out.println(\"Espresso station: \" + espresso.barista().map(Barista::name).orElse(\"nobody\"));\n        System.out.println(new Order(new Drink(\"Latte\"), new Table(4)).ticket());\n        System.out.println(new Order(new Drink(\"Mocha\")).ticket());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stations/Order.java",
+          "source": "package dailygrind.stations;\n\nimport java.util.Objects;\nimport java.util.Optional;\n\n/** An order for one drink, to drink in at a table or to take away. */\npublic final class Order {\n    private final Drink drink;\n    private final Table table;\n\n    public Order(Drink drink) {\n        this.drink = Objects.requireNonNull(drink, \"drink\");\n        this.table = null;\n    }\n\n    public Order(Drink drink, Table table) {\n        this.drink = Objects.requireNonNull(drink, \"drink\");\n        this.table = Objects.requireNonNull(table, \"table\");\n    }\n\n    public Optional<Table> table() {\n        return Optional.ofNullable(table);\n    }\n\n    public String ticket() {\n        String where = table == null ? \"to take away\" : \"for table \" + table.number();\n        return drink.name() + \" \" + where;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stations/Station.java",
+          "source": "package dailygrind.stations;\n\nimport java.util.Objects;\nimport java.util.Optional;\n\n/** A station on the bar, staffed by zero or one barista. It owns the two-way link. */\npublic final class Station {\n    private final String name;\n    private Barista barista;\n\n    public Station(String name) {\n        this.name = Objects.requireNonNull(name, \"name\");\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public Optional<Barista> barista() {\n        return Optional.ofNullable(barista);\n    }\n\n    public void assign(Barista newBarista) {\n        Objects.requireNonNull(newBarista, \"barista\");\n        if (newBarista == barista) {\n            return;\n        }\n        release();\n        newBarista.station().ifPresent(Station::release);\n        barista = newBarista;\n        newBarista.linkTo(this);\n    }\n\n    public void release() {\n        if (barista == null) {\n            return;\n        }\n        Barista leaving = barista;\n        barista = null;\n        leaving.linkTo(null);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stations/Table.java",
+          "source": "package dailygrind.stations;\n\n/** A numbered table in the café. */\npublic final class Table {\n    private final int number;\n\n    public Table(int number) {\n        this.number = number;\n    }\n\n    public int number() {\n        return number;\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/stations/StationsTest.java",
+          "source": "package dailygrind.stations;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.Optional;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Orders, stations and baristas\")\nclass StationsTest {\n    @Test\n    @DisplayName(\"a dine-in ticket names the drink and the table\")\n    void dineInTicket() {\n        assertEquals(\"Latte for table 4\", new Order(new Drink(\"Latte\"), new Table(4)).ticket());\n    }\n\n    @Test\n    @DisplayName(\"a takeaway ticket says it is to take away\")\n    void takeawayTicket() {\n        assertEquals(\"Latte to take away\", new Order(new Drink(\"Latte\")).ticket());\n    }\n\n    @Test\n    @DisplayName(\"assigning a barista links both sides\")\n    void assignLinksBothSides() {\n        Station espresso = new Station(\"espresso\");\n        Barista ana = new Barista(\"Ana\");\n        espresso.assign(ana);\n        assertEquals(Optional.of(ana), espresso.barista());\n        assertEquals(Optional.of(espresso), ana.station());\n    }\n\n    @Test\n    @DisplayName(\"moving a barista to another station frees the old station\")\n    void movingFreesTheOldStation() {\n        Station espresso = new Station(\"espresso\");\n        Station brew = new Station(\"brew bar\");\n        Barista ana = new Barista(\"Ana\");\n        espresso.assign(ana);\n        brew.assign(ana);\n        assertEquals(Optional.empty(), espresso.barista());\n        assertEquals(Optional.of(brew), ana.station());\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/stations/StationsHiddenTest.java",
+          "source": "package dailygrind.stations;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.Optional;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Orders, stations and baristas, hidden cases\")\nclass StationsHiddenTest {\n    @Test\n    @DisplayName(\"giving a station a new barista frees the previous barista\")\n    void newBaristaFreesThePreviousOne() {\n        Station espresso = new Station(\"espresso\");\n        Barista ana = new Barista(\"Ana\");\n        Barista ben = new Barista(\"Ben\");\n        espresso.assign(ana);\n        espresso.assign(ben);\n        assertEquals(Optional.empty(), ana.station());\n        assertEquals(Optional.of(espresso), ben.station());\n        assertEquals(Optional.of(ben), espresso.barista());\n    }\n\n    @Test\n    @DisplayName(\"releasing a station clears both sides\")\n    void releaseClearsBothSides() {\n        Station espresso = new Station(\"espresso\");\n        Barista ana = new Barista(\"Ana\");\n        espresso.assign(ana);\n        espresso.release();\n        assertEquals(Optional.empty(), espresso.barista());\n        assertEquals(Optional.empty(), ana.station());\n    }\n\n    @Test\n    @DisplayName(\"releasing an empty station changes nothing\")\n    void releasingAnEmptyStation() {\n        Station espresso = new Station(\"espresso\");\n        espresso.release();\n        assertEquals(Optional.empty(), espresso.barista());\n    }\n\n    @Test\n    @DisplayName(\"assigning the same barista twice keeps the link\")\n    void assigningTwiceKeepsTheLink() {\n        Station espresso = new Station(\"espresso\");\n        Barista ana = new Barista(\"Ana\");\n        espresso.assign(ana);\n        espresso.assign(ana);\n        assertEquals(Optional.of(ana), espresso.barista());\n        assertEquals(Optional.of(espresso), ana.station());\n    }\n\n    @Test\n    @DisplayName(\"a takeaway order has no table, and a dine-in order has its table\")\n    void tableIsOptional() {\n        Table four = new Table(4);\n        assertEquals(Optional.empty(), new Order(new Drink(\"Latte\")).table());\n        assertEquals(Optional.of(four), new Order(new Drink(\"Latte\"), four).table());\n    }\n\n    @Test\n    @DisplayName(\"an order needs a drink\")\n    void orderNeedsADrink() {\n        assertThrows(NullPointerException.class, () -> new Order(null));\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/stations/StationsDesignTest.java",
+          "source": "package dailygrind.stations;\n\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.lang.reflect.Field;\nimport java.lang.reflect.Method;\nimport java.lang.reflect.Modifier;\nimport java.lang.reflect.ParameterizedType;\nimport java.lang.reflect.Type;\nimport java.util.Arrays;\nimport java.util.Optional;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass StationsDesignTest {\n    @Test\n    @DisplayName(\"Order holds a reference to its Drink\")\n    void orderHoldsItsDrink() {\n        assertTrue(\n                hasField(Order.class, Drink.class),\n                \"The kitchen goes from an order to its drink, so Order needs a Drink field\");\n    }\n\n    @Test\n    @DisplayName(\"Order holds an optional reference to its Table\")\n    void orderHoldsItsTable() {\n        boolean found = Arrays.stream(Order.class.getDeclaredFields())\n                .anyMatch(f -> f.getType() == Table.class || isOptionalOf(f.getGenericType(), Table.class));\n        assertTrue(found, \"The ticket goes from an order to its table, so Order needs a Table field that may be empty\");\n    }\n\n    @Test\n    @DisplayName(\"Drink and Table hold no references back to orders\")\n    void noBackReferencesToOrders() {\n        for (Class<?> type : new Class<?>[] {Drink.class, Table.class}) {\n            for (Field field : type.getDeclaredFields()) {\n                assertFalse(\n                        mentions(field.getGenericType(), Order.class),\n                        type.getSimpleName() + \".\" + field.getName()\n                                + \" points back at orders. Nothing needs that direction, so keep the link one-way\");\n            }\n        }\n    }\n\n    @Test\n    @DisplayName(\"Barista and Station each hold a reference to the other (a two-way link)\")\n    void baristaAndStationLinkBothWays() {\n        assertTrue(hasField(Station.class, Barista.class), \"The rota goes from a station to its barista: give Station a Barista field\");\n        assertTrue(hasField(Barista.class, Station.class), \"The barista app goes from a barista to their station: give Barista a Station field\");\n    }\n\n    @Test\n    @DisplayName(\"Only code in the package can change a barista's station\")\n    void onlyTheOwningSideChangesTheLink() {\n        for (Method method : Barista.class.getDeclaredMethods()) {\n            boolean takesStation = Arrays.asList(method.getParameterTypes()).contains(Station.class);\n            assertFalse(\n                    takesStation && Modifier.isPublic(method.getModifiers()),\n                    \"Barista.\" + method.getName() + \"(Station) is public, so outside code could break the link.\"\n                            + \" Make it package-private and let Station.assign and release call it\");\n        }\n    }\n\n    private static boolean hasField(Class<?> owner, Class<?> type) {\n        return Arrays.stream(owner.getDeclaredFields()).anyMatch(f -> f.getType() == type);\n    }\n\n    private static boolean isOptionalOf(Type type, Class<?> element) {\n        return type instanceof ParameterizedType parameterized\n                && parameterized.getRawType() == Optional.class\n                && parameterized.getActualTypeArguments()[0] == element;\n    }\n\n    private static boolean mentions(Type type, Class<?> target) {\n        if (type == target) {\n            return true;\n        }\n        if (type instanceof ParameterizedType parameterized) {\n            return Arrays.stream(parameterized.getActualTypeArguments()).anyMatch(t -> mentions(t, target));\n        }\n        return false;\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.stations.Main",
+      "solutionStdout": "Ana works at: brew bar\nEspresso station: nobody\nLatte for table 4\nMocha to take away\n",
+      "verified": true,
+      "starterFailures": 13,
+      "solutionTests": {
+        "total": 15,
+        "passed": 15
+      }
+    }
+  }
+}

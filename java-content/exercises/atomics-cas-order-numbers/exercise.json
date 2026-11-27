@@ -1,0 +1,4 @@
+{
+  "mainClass": "dailygrind.orders.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 }
+}

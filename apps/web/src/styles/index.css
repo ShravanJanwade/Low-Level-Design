@@ -1,0 +1,485 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens. Every color in the app comes from these variables; the Tailwind theme below is
+ * built only from them, and the default palette is removed so nothing can use it by accident.
+ */
+:root,
+[data-theme='light'] {
+  --canvas: #f2f4f7;
+  --paper: #ffffff;
+  --ink: #13233a;
+  --graphite: #4e5d73;
+  --rule: #d9dee6;
+  --blueprint: #1d4e89;
+  --panel: #173a63;
+  --signal: #ffc832;
+  --alert: #c8372a;
+  --success: #1a7a4d;
+
+  --code-keyword: #1d4e89;
+  --code-type: #0f6e7a;
+  --code-string: #1a7a4d;
+  --code-number: #a85600;
+  --code-annotation: #b0306a;
+  --code-comment: #4e5d73;
+
+  /* Derived tokens: tints of the base tokens, used for washes and states. */
+  --signal-wash: rgb(255 200 50 / 0.45);
+  --blueprint-wash: rgb(29 78 137 / 0.08);
+  --alert-wash: rgb(200 55 42 / 0.08);
+  --success-wash: rgb(26 122 77 / 0.08);
+  --ink-wash: rgb(19 35 58 / 0.04);
+  --on-blueprint: #ffffff;
+  --scrim: rgb(13 23 38 / 0.4);
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --canvas: #0d1726;
+  --paper: #142238;
+  --ink: #e6ecf5;
+  --graphite: #9aa9bf;
+  --rule: #26364f;
+  --blueprint: #7fa8e0;
+  --panel: #173a63;
+  --signal: #ffc832;
+  --alert: #ff7a6b;
+  --success: #5bd39a;
+
+  --code-keyword: #7fa8e0;
+  --code-type: #5cc8d4;
+  --code-string: #5bd39a;
+  --code-number: #f5b14c;
+  --code-annotation: #f08cb4;
+  --code-comment: #9aa9bf;
+
+  --signal-wash: rgb(255 200 50 / 0.22);
+  --blueprint-wash: rgb(127 168 224 / 0.12);
+  --alert-wash: rgb(255 122 107 / 0.1);
+  --success-wash: rgb(91 211 154 / 0.1);
+  --ink-wash: rgb(230 236 245 / 0.04);
+  --on-blueprint: #0d1726;
+  --scrim: rgb(0 0 0 / 0.55);
+  color-scheme: dark;
+}
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme {
+  --color-*: initial;
+  --color-canvas: var(--canvas);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-graphite: var(--graphite);
+  --color-rule: var(--rule);
+  --color-blueprint: var(--blueprint);
+  --color-panel: var(--panel);
+  --color-signal: var(--signal);
+  --color-alert: var(--alert);
+  --color-success: var(--success);
+  --color-signal-wash: var(--signal-wash);
+  --color-blueprint-wash: var(--blueprint-wash);
+  --color-alert-wash: var(--alert-wash);
+  --color-success-wash: var(--success-wash);
+  --color-ink-wash: var(--ink-wash);
+  --color-on-blueprint: var(--on-blueprint);
+  --color-scrim: var(--scrim);
+  --color-code-keyword: var(--code-keyword);
+  --color-code-type: var(--code-type);
+  --color-code-string: var(--code-string);
+  --color-code-number: var(--code-number);
+  --color-code-annotation: var(--code-annotation);
+  --color-code-comment: var(--code-comment);
+
+  --font-*: initial;
+  --font-display: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
+  --font-sans: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
+
+  --text-*: initial;
+  --text-title: 40px;
+  --text-title--line-height: 44px;
+  --text-title-sm: 32px;
+  --text-title-sm--line-height: 36px;
+  --text-h2: 28px;
+  --text-h2--line-height: 34px;
+  --text-h3: 19px;
+  --text-h3--line-height: 28px;
+  --text-body: 18px;
+  --text-body--line-height: 30px;
+  --text-ui: 14px;
+  --text-ui--line-height: 20px;
+  --text-small: 13px;
+  --text-small--line-height: 18px;
+  --text-code: 15px;
+  --text-code--line-height: 24px;
+  --text-editor: 14px;
+  --text-editor--line-height: 22px;
+
+  --radius-*: initial;
+  --radius-control: 6px;
+  --radius-node: 8px;
+  --radius-panel: 12px;
+  --radius-full: 9999px;
+
+  --shadow-*: initial;
+  --shadow-pop: 0 16px 40px -12px rgb(13 23 38 / 0.28), 0 2px 8px rgb(13 23 38 / 0.12);
+
+  --breakpoint-2xl: 90rem;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-variant-numeric: tabular-nums;
+  }
+
+  body {
+    min-height: 100dvh;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--blueprint);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  ::selection {
+    background: var(--signal-wash);
+    color: inherit;
+  }
+
+  code,
+  kbd,
+  pre,
+  samp {
+    font-family: var(--font-mono);
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@layer components {
+  /* The blueprint panel: the one bold surface. Identical in both themes. */
+  .blueprint-panel {
+    background-color: var(--panel);
+    color: #ffffff;
+    border-radius: var(--radius-panel);
+  }
+
+  /* Prose in the reading column: left-aligned, at most 70 characters per line. */
+  .prose-lld {
+    max-width: 70ch;
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+
+  .prose-lld p + p,
+  .prose-lld p + ul,
+  .prose-lld ul + p,
+  .prose-lld p + ol,
+  .prose-lld ol + p {
+    margin-top: 16px;
+  }
+
+  .prose-lld ul,
+  .prose-lld ol {
+    padding-left: 24px;
+  }
+
+  .prose-lld ul {
+    list-style: disc;
+  }
+
+  .prose-lld ol {
+    list-style: decimal;
+  }
+
+  .prose-lld li + li {
+    margin-top: 6px;
+  }
+
+  .prose-lld li::marker {
+    color: var(--graphite);
+  }
+
+  .prose-lld a {
+    color: var(--blueprint);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+
+  .prose-lld strong {
+    font-weight: 700;
+  }
+
+  .inline-code {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--ink-wash);
+    box-shadow: inset 0 0 0 1px var(--rule);
+    /* Short code stays on one line; long code may break anywhere rather than push the page sideways. */
+    white-space: normal;
+    overflow-wrap: anywhere;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  /*
+   * Inside a table, a name such as ExecutorService keeps to one line: tables scroll sideways in
+   * their own box, so splitting a class name mid-word would buy nothing.
+   */
+  table .inline-code {
+    overflow-wrap: normal;
+  }
+
+  .term {
+    text-decoration-line: underline;
+    text-decoration-style: dotted;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+    text-decoration-color: var(--graphite);
+    cursor: help;
+  }
+
+  .term:hover,
+  .term[data-state='open'] {
+    text-decoration-color: var(--blueprint);
+    color: var(--blueprint);
+  }
+
+  .hairline {
+    border-color: var(--rule);
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--rule) transparent;
+  }
+}
+
+/* Interface motion answers an action, lasts 150–200 ms, and eases out. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+[data-reduced-motion='true'] *,
+[data-reduced-motion='true'] *::before,
+[data-reduced-motion='true'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/*
+ * Cheat sheets are for a last look before an interview (spec section 11), so they are set denser
+ * than lessons: prose, lists and callouts at the UI size (14/20), with tighter lists and table rows.
+ * Unlayered, so it wins over the shared blocks' own spacing.
+ */
+.cheat-sheet {
+  --text-body: var(--text-ui);
+  --text-body--line-height: var(--text-ui--line-height);
+}
+.cheat-sheet .prose-lld :is(p, ul, ol) + :is(p, ul, ol) {
+  margin-top: 8px;
+}
+.cheat-sheet .prose-lld li + li {
+  margin-top: 2px;
+}
+.cheat-sheet :is(td, tbody th) {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+@media print {
+  /* The app's chrome: sidebars, side panels and navigation. Callouts are asides too, and print. */
+  aside:not(.callout),
+  nav,
+  .no-print {
+    display: none !important;
+  }
+
+  /* Paper is white whatever the theme: print with the light tokens. */
+  :root,
+  [data-theme='dark'] {
+    --canvas: #ffffff;
+    --paper: #ffffff;
+    --ink: #13233a;
+    --graphite: #4e5d73;
+    --rule: #d9dee6;
+    --blueprint: #1d4e89;
+    --alert: #c8372a;
+    --success: #1a7a4d;
+    --code-keyword: #1d4e89;
+    --code-type: #0f6e7a;
+    --code-string: #1a7a4d;
+    --code-number: #a85600;
+    --code-annotation: #b0306a;
+    --code-comment: #4e5d73;
+    --ink-wash: transparent;
+    --blueprint-wash: transparent;
+    --on-blueprint: #ffffff;
+    color-scheme: light;
+  }
+
+  @page {
+    margin: 12mm;
+  }
+
+  body {
+    background: #ffffff;
+  }
+
+  /*
+   * Diagrams print light: the blueprint panel turns white, white lines, arrowheads and panel text
+   * turn ink, white cards gain an ink edge, and the grid is left out.
+   */
+  .blueprint-panel {
+    background: #ffffff !important;
+  }
+  .blueprint-panel svg rect[fill='#173A63' i] {
+    fill: #ffffff;
+  }
+  .blueprint-panel svg [stroke='#FFFFFF' i] {
+    stroke: #13233a;
+  }
+  .blueprint-panel svg text[fill='#FFFFFF' i],
+  .blueprint-panel svg path[fill='#FFFFFF' i],
+  .blueprint-panel svg polygon[fill='#FFFFFF' i],
+  .blueprint-panel svg circle[fill='#FFFFFF' i] {
+    fill: #13233a;
+  }
+  .blueprint-panel svg rect[fill='#FFFFFF' i] {
+    stroke: #13233a;
+    stroke-width: 1px;
+  }
+  .blueprint-panel svg rect[fill^='url('] {
+    display: none;
+  }
+
+  /* A cheat sheet keeps each section on one page where it can. */
+  .cheat-sheet section {
+    break-inside: avoid-page;
+  }
+
+  /* Paper is read up close: sheets print at 12 px, with tight rows and gaps. */
+  .cheat-sheet {
+    --text-ui: 12px;
+    --text-ui--line-height: 16px;
+    --text-small: 11px;
+    --text-small--line-height: 15px;
+    --text-h3: 15px;
+    --text-h3--line-height: 20px;
+    --text-code: 11px;
+    --text-code--line-height: 16px;
+    gap: 16px;
+  }
+  .cheat-sheet :is(td, tbody th) {
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
+}
+
+/* UML builder canvas (React Flow). Unlayered on purpose: React Flow's base.css is unlayered too. */
+.uml-builder .react-flow__node:focus-visible {
+  outline: none;
+}
+.uml-builder .react-flow__node:focus-visible .uml-builder-card {
+  outline: 3px solid #ffc832;
+  outline-offset: 3px;
+}
+/* Top-right corner: edges leave a card along the line between centers, so they rarely cross it. */
+.uml-builder .react-flow__handle.uml-builder-source {
+  width: 14px;
+  height: 14px;
+  right: -7px;
+  top: -7px;
+  transform: none;
+  background: #ffc832;
+  border: 2px solid #173a63;
+  border-radius: 9999px;
+  cursor: crosshair;
+}
+.uml-builder .react-flow__handle.uml-builder-target {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  opacity: 0;
+  pointer-events: none;
+}
+.uml-builder .react-flow__handle.uml-builder-target.is-open {
+  pointer-events: all;
+}
+.uml-builder .react-flow__connection-path {
+  stroke: #ffc832;
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+}
+.uml-builder .react-flow__edge.selectable:focus-visible .react-flow__edge-path {
+  stroke: #ffc832 !important;
+}
+.uml-builder .react-flow__edge:focus-visible {
+  outline: none;
+}
+.uml-builder .react-flow__controls {
+  gap: 4px;
+}
+.uml-builder .react-flow__controls-button {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+}
+.uml-builder .react-flow__controls-button:hover {
+  border-color: var(--graphite);
+}
+.uml-builder .react-flow__controls-button svg {
+  max-width: 14px;
+  max-height: 14px;
+}
+.uml-builder .react-flow__attribution {
+  background: transparent;
+}
+.uml-builder .react-flow__attribution a {
+  color: rgba(255, 255, 255, 0.45);
+}
+/* The blueprint canvas looks the same in both themes, so React Flow's light-dark() defaults stay light. */
+.uml-builder .react-flow,
+[data-theme='dark'] .uml-builder .react-flow {
+  color-scheme: light;
+  --xy-background-color: transparent;
+}

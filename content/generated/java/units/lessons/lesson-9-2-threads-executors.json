@@ -1,0 +1,206 @@
+{
+  "units": {
+    "lessons/lesson-9-2-threads-executors/after": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Cafe.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.concurrent.ExecutorService;\nimport java.util.concurrent.Executors;\n\n/** Builds the café's services and the one pool of threads they all share. */\npublic final class Cafe implements AutoCloseable {\n    private final ExecutorService workers = Executors.newCachedThreadPool();\n    private final OrderDesk desk = new OrderDesk(new Kitchen(), workers);\n    private final LoyaltyMailer mailer = new LoyaltyMailer(workers);\n\n    public OrderDesk desk() {\n        return desk;\n    }\n\n    public LoyaltyMailer mailer() {\n        return mailer;\n    }\n\n    /** Stops the shared threads once their work is done. */\n    @Override\n    public void close() {\n        workers.shutdown();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/CafeTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.AfterEach;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Cafe\")\nclass CafeTest {\n    private final Cafe cafe = new Cafe();\n    private final List<Order> orders = List.of(new Order(1, \"latte\"), new Order(2, \"tea\"));\n\n    @AfterEach\n    void closeCafe() {\n        cafe.close();\n    }\n\n    @Test\n    @DisplayName(\"the desk returns a ticket for each order, in order\")\n    void tickets() throws Exception {\n        assertEquals(List.of(\"#1 latte\", \"#2 tea\"), cafe.desk().prepareAll(orders));\n    }\n\n    @Test\n    @DisplayName(\"the mailer sends a stamp for each order\")\n    void stamps() throws Exception {\n        assertEquals(List.of(\"stamp for #1\", \"stamp for #2\"), cafe.mailer().sendAll(orders));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Kitchen.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Set;\n\n/** Makes drinks. It keeps no state, so many threads can share one kitchen. */\npublic final class Kitchen {\n    private static final Set<String> RECIPES = Set.of(\"latte\", \"mocha\", \"flat white\", \"tea\");\n\n    /** Makes one order and returns its ticket; a drink with no recipe fails. */\n    public String prepare(Order order) {\n        if (!RECIPES.contains(order.drink())) {\n            throw new IllegalArgumentException(\"No recipe for \" + order.drink());\n        }\n        return \"#\" + order.number() + \" \" + order.drink();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/LoyaltyMailer.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.concurrent.ExecutionException;\nimport java.util.concurrent.ExecutorService;\nimport java.util.concurrent.Future;\n\n/** Emails a loyalty stamp for each order, on whatever pool of threads it is given. */\npublic final class LoyaltyMailer {\n    private final ExecutorService workers;\n\n    public LoyaltyMailer(ExecutorService workers) {\n        this.workers = Objects.requireNonNull(workers, \"workers\");\n    }\n\n    /** Submits one email per order, then waits for them, in order. */\n    public List<String> sendAll(List<Order> orders)\n            throws InterruptedException, ExecutionException {\n        List<Future<String>> emails = new ArrayList<>();\n        for (Order order : orders) {\n            emails.add(workers.submit(() -> \"stamp for #\" + order.number()));\n        }\n        List<String> sent = new ArrayList<>();\n        for (Future<String> email : emails) {\n            sent.add(email.get());\n        }\n        return sent;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** One online order: its number and the drink to make. */\npublic record Order(int number, String drink) {\n    public Order {\n        Objects.requireNonNull(drink, \"drink\");\n        if (number < 1) {\n            throw new IllegalArgumentException(\"Order numbers start at 1, not \" + number);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderDesk.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.concurrent.ExecutionException;\nimport java.util.concurrent.ExecutorService;\nimport java.util.concurrent.Future;\n\n/** Takes online orders and hands each one to a pool of baristas as a task. */\npublic final class OrderDesk {\n    private final Kitchen kitchen;\n    private final ExecutorService baristas;\n\n    public OrderDesk(Kitchen kitchen, ExecutorService baristas) {\n        this.kitchen = Objects.requireNonNull(kitchen, \"kitchen\");\n        this.baristas = Objects.requireNonNull(baristas, \"baristas\");\n    }\n\n    /** Submits every order to the pool, then waits for the tickets, in order. */\n    public List<String> prepareAll(List<Order> orders)\n            throws InterruptedException, ExecutionException {\n        List<Future<String>> tickets = new ArrayList<>();\n        for (Order order : orders) {\n            tickets.add(baristas.submit(() -> kitchen.prepare(order)));\n        }\n        List<String> ready = new ArrayList<>();\n        for (Future<String> ticket : tickets) {\n            ready.add(ticket.get());\n        }\n        return ready;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-2-threads-executors/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Cafe.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.concurrent.ExecutorService;\nimport java.util.concurrent.Executors;\n\n/** Builds the café's services and the one pool of four threads they all share. */\npublic final class Cafe implements AutoCloseable {\n    private static final int MAX_JOBS = 4;\n\n    private final ExecutorService workers = Executors.newFixedThreadPool(MAX_JOBS);\n    private final OrderDesk desk = new OrderDesk(new Kitchen(), workers);\n    private final LoyaltyMailer mailer = new LoyaltyMailer(workers);\n\n    public OrderDesk desk() {\n        return desk;\n    }\n\n    public LoyaltyMailer mailer() {\n        return mailer;\n    }\n\n    /** Stops the shared threads once their work is done. */\n    @Override\n    public void close() {\n        workers.shutdown();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/CafeTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.AfterEach;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Cafe\")\nclass CafeTest {\n    private final Cafe cafe = new Cafe();\n    private final List<Order> orders = List.of(new Order(1, \"latte\"), new Order(2, \"tea\"));\n\n    @AfterEach\n    void closeCafe() {\n        cafe.close();\n    }\n\n    @Test\n    @DisplayName(\"the desk returns a ticket for each order, in order\")\n    void tickets() throws Exception {\n        assertEquals(List.of(\"#1 latte\", \"#2 tea\"), cafe.desk().prepareAll(orders));\n    }\n\n    @Test\n    @DisplayName(\"the mailer sends a stamp for each order\")\n    void stamps() throws Exception {\n        assertEquals(List.of(\"stamp for #1\", \"stamp for #2\"), cafe.mailer().sendAll(orders));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Kitchen.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Set;\n\n/** Makes drinks. It keeps no state, so many threads can share one kitchen. */\npublic final class Kitchen {\n    private static final Set<String> RECIPES = Set.of(\"latte\", \"mocha\", \"flat white\", \"tea\");\n\n    /** Makes one order and returns its ticket; a drink with no recipe fails. */\n    public String prepare(Order order) {\n        if (!RECIPES.contains(order.drink())) {\n            throw new IllegalArgumentException(\"No recipe for \" + order.drink());\n        }\n        return \"#\" + order.number() + \" \" + order.drink();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/LoyaltyMailer.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.concurrent.ExecutionException;\nimport java.util.concurrent.ExecutorService;\nimport java.util.concurrent.Future;\n\n/** Emails a loyalty stamp for each order, on whatever pool of threads it is given. */\npublic final class LoyaltyMailer {\n    private final ExecutorService workers;\n\n    public LoyaltyMailer(ExecutorService workers) {\n        this.workers = Objects.requireNonNull(workers, \"workers\");\n    }\n\n    /** Submits one email per order, then waits for them, in order. */\n    public List<String> sendAll(List<Order> orders)\n            throws InterruptedException, ExecutionException {\n        List<Future<String>> emails = new ArrayList<>();\n        for (Order order : orders) {\n            emails.add(workers.submit(() -> \"stamp for #\" + order.number()));\n        }\n        List<String> sent = new ArrayList<>();\n        for (Future<String> email : emails) {\n            sent.add(email.get());\n        }\n        return sent;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** One online order: its number and the drink to make. */\npublic record Order(int number, String drink) {\n    public Order {\n        Objects.requireNonNull(drink, \"drink\");\n        if (number < 1) {\n            throw new IllegalArgumentException(\"Order numbers start at 1, not \" + number);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderDesk.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.concurrent.ExecutionException;\nimport java.util.concurrent.ExecutorService;\nimport java.util.concurrent.Future;\n\n/** Takes online orders and hands each one to a pool of baristas as a task. */\npublic final class OrderDesk {\n    private final Kitchen kitchen;\n    private final ExecutorService baristas;\n\n    public OrderDesk(Kitchen kitchen, ExecutorService baristas) {\n        this.kitchen = Objects.requireNonNull(kitchen, \"kitchen\");\n        this.baristas = Objects.requireNonNull(baristas, \"baristas\");\n    }\n\n    /** Submits every order to the pool, then waits for the tickets, in order. */\n    public List<String> prepareAll(List<Order> orders)\n            throws InterruptedException, ExecutionException {\n        List<Future<String>> tickets = new ArrayList<>();\n        for (Order order : orders) {\n            tickets.add(baristas.submit(() -> kitchen.prepare(order)));\n        }\n        List<String> ready = new ArrayList<>();\n        for (Future<String> ticket : tickets) {\n            ready.add(ticket.get());\n        }\n        return ready;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-2-threads-executors/before": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Cafe.java",
+          "source": "package dailygrind.orders;\n\n/** Builds the café's order desk and loyalty mailer. */\npublic final class Cafe {\n    private final OrderDesk desk = new OrderDesk(new Kitchen());\n    private final LoyaltyMailer mailer = new LoyaltyMailer();\n\n    public OrderDesk desk() {\n        return desk;\n    }\n\n    public LoyaltyMailer mailer() {\n        return mailer;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/CafeTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Cafe\")\nclass CafeTest {\n    private final Cafe cafe = new Cafe();\n    private final List<Order> orders = List.of(new Order(1, \"latte\"), new Order(2, \"tea\"));\n\n    @Test\n    @DisplayName(\"the desk returns a ticket for each order, in order\")\n    void tickets() throws Exception {\n        assertEquals(List.of(\"#1 latte\", \"#2 tea\"), cafe.desk().prepareAll(orders));\n    }\n\n    @Test\n    @DisplayName(\"the mailer sends a stamp for each order\")\n    void stamps() throws Exception {\n        assertEquals(List.of(\"stamp for #1\", \"stamp for #2\"), cafe.mailer().sendAll(orders));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Kitchen.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Set;\n\n/** Makes drinks. It keeps no state, so many threads can share one kitchen. */\npublic final class Kitchen {\n    private static final Set<String> RECIPES = Set.of(\"latte\", \"mocha\", \"flat white\", \"tea\");\n\n    /** Makes one order and returns its ticket; a drink with no recipe fails. */\n    public String prepare(Order order) {\n        if (!RECIPES.contains(order.drink())) {\n            throw new IllegalArgumentException(\"No recipe for \" + order.drink());\n        }\n        return \"#\" + order.number() + \" \" + order.drink();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/LoyaltyMailer.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.Arrays;\nimport java.util.List;\n\n/** Emails a loyalty stamp for each order, each email on a brand-new thread. */\npublic final class LoyaltyMailer {\n    /** Starts one thread per email, waits for all of them, and returns what was sent. */\n    public List<String> sendAll(List<Order> orders) throws InterruptedException {\n        String[] sent = new String[orders.size()];\n        List<Thread> threads = new ArrayList<>();\n        for (int i = 0; i < orders.size(); i++) {\n            int slot = i;\n            Order order = orders.get(i);\n            Thread thread = new Thread(() -> sent[slot] = \"stamp for #\" + order.number());\n            threads.add(thread);\n            thread.start();\n        }\n        for (Thread thread : threads) {\n            thread.join();\n        }\n        return Arrays.asList(sent);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** One online order: its number and the drink to make. */\npublic record Order(int number, String drink) {\n    public Order {\n        Objects.requireNonNull(drink, \"drink\");\n        if (number < 1) {\n            throw new IllegalArgumentException(\"Order numbers start at 1, not \" + number);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderDesk.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.Arrays;\nimport java.util.List;\nimport java.util.Objects;\n\n/** Takes online orders and prepares each one on a brand-new thread. */\npublic final class OrderDesk {\n    private final Kitchen kitchen;\n\n    public OrderDesk(Kitchen kitchen) {\n        this.kitchen = Objects.requireNonNull(kitchen, \"kitchen\");\n    }\n\n    /** Starts one thread per order, waits for all of them, and returns the tickets in order. */\n    public List<String> prepareAll(List<Order> orders) throws InterruptedException {\n        String[] tickets = new String[orders.size()];\n        List<Thread> threads = new ArrayList<>();\n        for (int i = 0; i < orders.size(); i++) {\n            int slot = i;\n            Order order = orders.get(i);\n            Thread thread = new Thread(() -> tickets[slot] = kitchen.prepare(order));\n            threads.add(thread);\n            thread.start();\n        }\n        for (Thread thread : threads) {\n            thread.join();\n        }\n        return Arrays.asList(tickets);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-2-threads-executors/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Cafe.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.concurrent.Semaphore;\n\n/** Builds the café's order desk and loyalty mailer, which share four job permits. */\npublic final class Cafe {\n    private static final int MAX_JOBS = 4;\n\n    private final Semaphore jobs = new Semaphore(MAX_JOBS);\n    private final OrderDesk desk = new OrderDesk(new Kitchen(), jobs);\n    private final LoyaltyMailer mailer = new LoyaltyMailer(jobs);\n\n    public OrderDesk desk() {\n        return desk;\n    }\n\n    public LoyaltyMailer mailer() {\n        return mailer;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/CafeTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Cafe\")\nclass CafeTest {\n    private final Cafe cafe = new Cafe();\n    private final List<Order> orders = List.of(new Order(1, \"latte\"), new Order(2, \"tea\"));\n\n    @Test\n    @DisplayName(\"the desk returns a ticket for each order, in order\")\n    void tickets() throws Exception {\n        assertEquals(List.of(\"#1 latte\", \"#2 tea\"), cafe.desk().prepareAll(orders));\n    }\n\n    @Test\n    @DisplayName(\"the mailer sends a stamp for each order\")\n    void stamps() throws Exception {\n        assertEquals(List.of(\"stamp for #1\", \"stamp for #2\"), cafe.mailer().sendAll(orders));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Kitchen.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Set;\n\n/** Makes drinks. It keeps no state, so many threads can share one kitchen. */\npublic final class Kitchen {\n    private static final Set<String> RECIPES = Set.of(\"latte\", \"mocha\", \"flat white\", \"tea\");\n\n    /** Makes one order and returns its ticket; a drink with no recipe fails. */\n    public String prepare(Order order) {\n        if (!RECIPES.contains(order.drink())) {\n            throw new IllegalArgumentException(\"No recipe for \" + order.drink());\n        }\n        return \"#\" + order.number() + \" \" + order.drink();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/LoyaltyMailer.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.Arrays;\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.concurrent.Semaphore;\n\n/** Emails a loyalty stamp for each order, each email on a brand-new thread, once a permit is free. */\npublic final class LoyaltyMailer {\n    private final Semaphore jobs;\n\n    public LoyaltyMailer(Semaphore jobs) {\n        this.jobs = Objects.requireNonNull(jobs, \"jobs\");\n    }\n\n    /** Starts one thread per email, waits for all of them, and returns what was sent. */\n    public List<String> sendAll(List<Order> orders) throws InterruptedException {\n        String[] sent = new String[orders.size()];\n        List<Thread> threads = new ArrayList<>();\n        for (int i = 0; i < orders.size(); i++) {\n            int slot = i;\n            Order order = orders.get(i);\n            Thread thread = new Thread(() -> sent[slot] = withPermit(order));\n            threads.add(thread);\n            thread.start();\n        }\n        for (Thread thread : threads) {\n            thread.join();\n        }\n        return Arrays.asList(sent);\n    }\n\n    /** The same permit dance as OrderDesk, written out a second time. */\n    private String withPermit(Order order) {\n        try {\n            jobs.acquire();\n        } catch (InterruptedException e) {\n            Thread.currentThread().interrupt();\n            return null;\n        }\n        try {\n            return \"stamp for #\" + order.number();\n        } finally {\n            jobs.release();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** One online order: its number and the drink to make. */\npublic record Order(int number, String drink) {\n    public Order {\n        Objects.requireNonNull(drink, \"drink\");\n        if (number < 1) {\n            throw new IllegalArgumentException(\"Order numbers start at 1, not \" + number);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderDesk.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.Arrays;\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.concurrent.Semaphore;\n\n/** Takes online orders and prepares each one on a brand-new thread, once a job permit is free. */\npublic final class OrderDesk {\n    private final Kitchen kitchen;\n    private final Semaphore jobs;\n\n    public OrderDesk(Kitchen kitchen, Semaphore jobs) {\n        this.kitchen = Objects.requireNonNull(kitchen, \"kitchen\");\n        this.jobs = Objects.requireNonNull(jobs, \"jobs\");\n    }\n\n    /** Starts one thread per order, waits for all of them, and returns the tickets in order. */\n    public List<String> prepareAll(List<Order> orders) throws InterruptedException {\n        String[] tickets = new String[orders.size()];\n        List<Thread> threads = new ArrayList<>();\n        for (int i = 0; i < orders.size(); i++) {\n            int slot = i;\n            Order order = orders.get(i);\n            Thread thread = new Thread(() -> tickets[slot] = withPermit(order));\n            threads.add(thread);\n            thread.start();\n        }\n        for (Thread thread : threads) {\n            thread.join();\n        }\n        return Arrays.asList(tickets);\n    }\n\n    /** Every thread still starts at once; it just waits here for one of the shared permits. */\n    private String withPermit(Order order) {\n        try {\n            jobs.acquire();\n        } catch (InterruptedException e) {\n            Thread.currentThread().interrupt();\n            return null;\n        }\n        try {\n            return kitchen.prepare(order);\n        } finally {\n            jobs.release();\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-2-threads-executors/deeper-virtual-java21": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\nimport java.time.Duration;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.concurrent.ExecutorService;\nimport java.util.concurrent.Executors;\nimport java.util.concurrent.Future;\n\n/** Ten thousand orders, each waiting on a slow supplier, one virtual thread each (Java 21). */\npublic class Main {\n    private static final int ORDERS = 10_000;\n    private static final Duration SUPPLIER_WAIT = Duration.ofMillis(20);\n\n    public static void main(String[] args) throws Exception {\n        List<Future<String>> tickets = new ArrayList<>();\n        try (ExecutorService perOrder = Executors.newVirtualThreadPerTaskExecutor()) {\n            for (int number = 1; number <= ORDERS; number++) {\n                int order = number;\n                tickets.add(perOrder.submit(() -> confirm(order)));\n            }\n        } // close() waits until every task has finished\n        System.out.println(tickets.size() + \" orders confirmed\");\n        System.out.println(\"first: \" + tickets.get(0).get());\n        System.out.println(\"last: \" + tickets.get(ORDERS - 1).get());\n    }\n\n    /** Blocks like a network call; a blocked virtual thread frees its carrier thread. */\n    private static String confirm(int order) throws InterruptedException {\n        Thread.sleep(SUPPLIER_WAIT);\n        return \"#\" + order + \" confirmed\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "10000 orders confirmed\nfirst: #1 confirmed\nlast: #10000 confirmed\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-9-2-threads-executors/example": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Kitchen.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Set;\n\n/** Makes drinks. It keeps no state, so many threads can share one kitchen. */\npublic final class Kitchen {\n    private static final Set<String> RECIPES = Set.of(\"latte\", \"mocha\", \"flat white\", \"tea\");\n\n    /** Makes one order and returns its ticket; a drink with no recipe fails. */\n    public String prepare(Order order) {\n        if (!RECIPES.contains(order.drink())) {\n            throw new IllegalArgumentException(\"No recipe for \" + order.drink());\n        }\n        return \"#\" + order.number() + \" \" + order.drink();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.List;\nimport java.util.concurrent.ExecutionException;\nimport java.util.concurrent.ExecutorService;\nimport java.util.concurrent.Executors;\nimport java.util.concurrent.Future;\nimport java.util.concurrent.TimeUnit;\n\n/** Two baristas work through a line of orders; one order fails and says why. */\npublic class Main {\n    private static final int BARISTAS = 2;\n\n    public static void main(String[] args) throws InterruptedException, ExecutionException {\n        Kitchen kitchen = new Kitchen();\n        ExecutorService baristas = Executors.newFixedThreadPool(BARISTAS);\n        try {\n            OrderDesk desk = new OrderDesk(kitchen, baristas);\n            List<Order> line =\n                    List.of(\n                            new Order(1, \"latte\"),\n                            new Order(2, \"mocha\"),\n                            new Order(3, \"flat white\"),\n                            new Order(4, \"tea\"));\n            System.out.println(\"Two baristas, four orders:\");\n            for (String ticket : desk.prepareAll(line)) {\n                System.out.println(\"  \" + ticket);\n            }\n\n            Future<String> unknown =\n                    baristas.submit(() -> kitchen.prepare(new Order(5, \"unicorn frappe\")));\n            try {\n                unknown.get();\n            } catch (ExecutionException e) {\n                System.out.println(\"Order #5 failed: \" + e.getCause().getMessage());\n            }\n        } finally {\n            baristas.shutdown();\n        }\n        System.out.println(\"Pool finished: \" + baristas.awaitTermination(1, TimeUnit.SECONDS));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** One online order: its number and the drink to make. */\npublic record Order(int number, String drink) {\n    public Order {\n        Objects.requireNonNull(drink, \"drink\");\n        if (number < 1) {\n            throw new IllegalArgumentException(\"Order numbers start at 1, not \" + number);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderDesk.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.concurrent.ExecutionException;\nimport java.util.concurrent.ExecutorService;\nimport java.util.concurrent.Future;\n\n/** Takes online orders and hands each one to a pool of baristas as a task. */\npublic final class OrderDesk {\n    private final Kitchen kitchen;\n    private final ExecutorService baristas;\n\n    public OrderDesk(Kitchen kitchen, ExecutorService baristas) {\n        this.kitchen = Objects.requireNonNull(kitchen, \"kitchen\");\n        this.baristas = Objects.requireNonNull(baristas, \"baristas\");\n    }\n\n    /** Submits every order to the pool, then waits for the tickets, in order. */\n    public List<String> prepareAll(List<Order> orders)\n            throws InterruptedException, ExecutionException {\n        List<Future<String>> tickets = new ArrayList<>();\n        for (Order order : orders) {\n            tickets.add(baristas.submit(() -> kitchen.prepare(order)));\n        }\n        List<String> ready = new ArrayList<>();\n        for (Future<String> ticket : tickets) {\n            ready.add(ticket.get());\n        }\n        return ready;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "Two baristas, four orders:\n  #1 latte\n  #2 mocha\n  #3 flat white\n  #4 tea\nOrder #5 failed: No recipe for unicorn frappe\nPool finished: true\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-9-2-threads-executors/pain": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Kitchen.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Set;\n\n/** Makes drinks. It keeps no state, so many threads can share one kitchen. */\npublic final class Kitchen {\n    private static final Set<String> RECIPES = Set.of(\"latte\", \"mocha\", \"flat white\", \"tea\");\n\n    /** Makes one order and returns its ticket; a drink with no recipe fails. */\n    public String prepare(Order order) {\n        if (!RECIPES.contains(order.drink())) {\n            throw new IllegalArgumentException(\"No recipe for \" + order.drink());\n        }\n        return \"#\" + order.number() + \" \" + order.drink();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.List;\n\n/** Three online orders, three new threads, and one drink the kitchen cannot make. */\npublic class Main {\n    public static void main(String[] args) throws InterruptedException {\n        OrderDesk desk = new OrderDesk(new Kitchen());\n        List<Order> orders =\n                List.of(new Order(1, \"latte\"), new Order(2, \"mocha\"), new Order(3, \"unicorn frappe\"));\n\n        for (String ticket : desk.prepareAll(orders)) {\n            System.out.println(ticket);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** One online order: its number and the drink to make. */\npublic record Order(int number, String drink) {\n    public Order {\n        Objects.requireNonNull(drink, \"drink\");\n        if (number < 1) {\n            throw new IllegalArgumentException(\"Order numbers start at 1, not \" + number);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderDesk.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.Arrays;\nimport java.util.List;\nimport java.util.Objects;\n\n/** Takes online orders and prepares each one on a brand-new thread. */\npublic final class OrderDesk {\n    private final Kitchen kitchen;\n\n    public OrderDesk(Kitchen kitchen) {\n        this.kitchen = Objects.requireNonNull(kitchen, \"kitchen\");\n    }\n\n    /** Starts one thread per order, waits for all of them, and returns the tickets in order. */\n    public List<String> prepareAll(List<Order> orders) throws InterruptedException {\n        String[] tickets = new String[orders.size()];\n        List<Thread> threads = new ArrayList<>();\n        for (int i = 0; i < orders.size(); i++) {\n            int slot = i;\n            Order order = orders.get(i);\n            Thread thread = new Thread(() -> tickets[slot] = kitchen.prepare(order));\n            threads.add(thread);\n            thread.start();\n        }\n        for (Thread thread : threads) {\n            thread.join();\n        }\n        return Arrays.asList(tickets);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "#1 latte\n#2 mocha\nnull\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,176 @@
+{
+  "units": {
+    "lessons/lesson-9-4-synchronized/after": {
+      "files": [
+        {
+          "path": "dailygrind/giftcards/GiftCard.java",
+          "source": "package dailygrind.giftcards;\n\n/** A Daily Grind gift card. Thread-safe: it takes its own lock around every read and change. */\npublic final class GiftCard {\n    private long balanceCents; // guarded by this\n\n    public GiftCard(long balanceCents) {\n        this.balanceCents = balanceCents;\n    }\n\n    public synchronized void topUp(long cents) {\n        balanceCents += cents;\n    }\n\n    /** Takes a payment and returns the balance left; the check and the update are one step. */\n    public synchronized long pay(long cents) {\n        if (balanceCents < cents) {\n            throw new InsufficientBalanceException(balanceCents, cents);\n        }\n        balanceCents -= cents;\n        return balanceCents;\n    }\n\n    public synchronized long balanceCents() {\n        return balanceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/GiftCardTest.java",
+          "source": "package dailygrind.giftcards;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Gift card\")\nclass GiftCardTest {\n    @Test\n    @DisplayName(\"a top-up and a payment change the balance\")\n    void topUpThenPay() {\n        GiftCard card = new GiftCard(1_000);\n\n        new PhoneApp().topUp(card, 500);\n        new Till().charge(card, 300);\n\n        assertEquals(1_200, card.balanceCents());\n    }\n\n    @Test\n    @DisplayName(\"a payment larger than the balance is refused\")\n    void tooBigIsRefused() {\n        GiftCard card = new GiftCard(100);\n\n        assertThrows(InsufficientBalanceException.class, () -> new Till().charge(card, 300));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/InsufficientBalanceException.java",
+          "source": "package dailygrind.giftcards;\n\n/** Thrown when a gift card has too little money left for a payment. */\npublic final class InsufficientBalanceException extends RuntimeException {\n    public InsufficientBalanceException(long balanceCents, long requestedCents) {\n        super(\"Balance is \" + balanceCents + \" cents, not enough for \" + requestedCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/PhoneApp.java",
+          "source": "package dailygrind.giftcards;\n\n/** Tops up gift cards from customers' phones. */\npublic final class PhoneApp {\n    /** Adds money; the card guards itself. */\n    public void topUp(GiftCard card, long cents) {\n        card.topUp(cents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/Till.java",
+          "source": "package dailygrind.giftcards;\n\n/** Charges gift cards at the counter. */\npublic final class Till {\n    /** Takes a payment; the card guards itself. */\n    public long charge(GiftCard card, long cents) {\n        return card.pay(cents);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-4-synchronized/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/giftcards/GiftCard.java",
+          "source": "package dailygrind.giftcards;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** A Daily Grind gift card. Thread-safe: it takes its own lock around every read and change. */\npublic final class GiftCard {\n    private long balanceCents; // guarded by this\n    private final List<String> statement = new ArrayList<>(); // guarded by this\n\n    public GiftCard(long balanceCents) {\n        this.balanceCents = balanceCents;\n    }\n\n    public synchronized void topUp(long cents) {\n        balanceCents += cents;\n        statement.add(\"top-up \" + cents);\n    }\n\n    /** Takes a payment and returns the balance left; the check and the update are one step. */\n    public synchronized long pay(long cents) {\n        if (balanceCents < cents) {\n            throw new InsufficientBalanceException(balanceCents, cents);\n        }\n        balanceCents -= cents;\n        statement.add(\"paid \" + cents);\n        return balanceCents;\n    }\n\n    public synchronized long balanceCents() {\n        return balanceCents;\n    }\n\n    public synchronized List<String> statement() {\n        return List.copyOf(statement);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/GiftCardTest.java",
+          "source": "package dailygrind.giftcards;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Gift card\")\nclass GiftCardTest {\n    @Test\n    @DisplayName(\"a top-up and a payment change the balance\")\n    void topUpThenPay() {\n        GiftCard card = new GiftCard(1_000);\n\n        new PhoneApp().topUp(card, 500);\n        new Till().charge(card, 300);\n\n        assertEquals(1_200, card.balanceCents());\n    }\n\n    @Test\n    @DisplayName(\"a payment larger than the balance is refused\")\n    void tooBigIsRefused() {\n        GiftCard card = new GiftCard(100);\n\n        assertThrows(InsufficientBalanceException.class, () -> new Till().charge(card, 300));\n    }\n\n    @Test\n    @DisplayName(\"the statement lists every change in order\")\n    void statementInOrder() {\n        GiftCard card = new GiftCard(1_000);\n\n        new PhoneApp().topUp(card, 500);\n        new Till().charge(card, 300);\n\n        assertEquals(List.of(\"top-up 500\", \"paid 300\"), card.statement());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/InsufficientBalanceException.java",
+          "source": "package dailygrind.giftcards;\n\n/** Thrown when a gift card has too little money left for a payment. */\npublic final class InsufficientBalanceException extends RuntimeException {\n    public InsufficientBalanceException(long balanceCents, long requestedCents) {\n        super(\"Balance is \" + balanceCents + \" cents, not enough for \" + requestedCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/PhoneApp.java",
+          "source": "package dailygrind.giftcards;\n\n/** Tops up gift cards from customers' phones. */\npublic final class PhoneApp {\n    /** Adds money; the card guards itself. */\n    public void topUp(GiftCard card, long cents) {\n        card.topUp(cents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/Till.java",
+          "source": "package dailygrind.giftcards;\n\n/** Charges gift cards at the counter. */\npublic final class Till {\n    /** Takes a payment; the card guards itself. */\n    public long charge(GiftCard card, long cents) {\n        return card.pay(cents);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-9-4-synchronized/before": {
+      "files": [
+        {
+          "path": "dailygrind/giftcards/GiftCard.java",
+          "source": "package dailygrind.giftcards;\n\n/** A Daily Grind gift card. Not thread-safe: every caller must lock the card around its reads and writes. */\npublic final class GiftCard {\n    private long balanceCents;\n\n    public GiftCard(long balanceCents) {\n        this.balanceCents = balanceCents;\n    }\n\n    public long getBalanceCents() {\n        return balanceCents;\n    }\n\n    public void setBalanceCents(long balanceCents) {\n        this.balanceCents = balanceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/GiftCardTest.java",
+          "source": "package dailygrind.giftcards;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Gift card\")\nclass GiftCardTest {\n    @Test\n    @DisplayName(\"a top-up and a payment change the balance\")\n    void topUpThenPay() {\n        GiftCard card = new GiftCard(1_000);\n\n        new PhoneApp().topUp(card, 500);\n        new Till().charge(card, 300);\n\n        assertEquals(1_200, card.getBalanceCents());\n    }\n\n    @Test\n    @DisplayName(\"a payment larger than the balance is refused\")\n    void tooBigIsRefused() {\n        GiftCard card = new GiftCard(100);\n\n        assertThrows(InsufficientBalanceException.class, () -> new Till().charge(card, 300));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/InsufficientBalanceException.java",
+          "source": "package dailygrind.giftcards;\n\n/** Thrown when a gift card has too little money left for a payment. */\npublic final class InsufficientBalanceException extends RuntimeException {\n    public InsufficientBalanceException(long balanceCents, long requestedCents) {\n        super(\"Balance is \" + balanceCents + \" cents, not enough for \" + requestedCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/PhoneApp.java",
+          "source": "package dailygrind.giftcards;\n\n/** Tops up gift cards from customers' phones. */\npublic final class PhoneApp {\n    /** Adds money, locking the card the same way the till does. */\n    public void topUp(GiftCard card, long cents) {\n        synchronized (card) {\n            card.setBalanceCents(card.getBalanceCents() + cents);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/Till.java",
+          "source": "package dailygrind.giftcards;\n\n/** Charges gift cards at the counter. */\npublic final class Till {\n    /** Takes a payment, locking the card around the check and the update. */\n    public void charge(GiftCard card, long cents) {\n        synchronized (card) {\n            long balance = card.getBalanceCents();\n            if (balance < cents) {\n                throw new InsufficientBalanceException(balance, cents);\n            }\n            card.setBalanceCents(balance - cents);\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-4-synchronized/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/giftcards/GiftCard.java",
+          "source": "package dailygrind.giftcards;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/**\n * A Daily Grind gift card. Not thread-safe: every caller must lock the card around its reads and\n * writes, and add a statement line inside the same lock.\n */\npublic final class GiftCard {\n    private long balanceCents;\n    private final List<String> statement = new ArrayList<>();\n\n    public GiftCard(long balanceCents) {\n        this.balanceCents = balanceCents;\n    }\n\n    public long getBalanceCents() {\n        return balanceCents;\n    }\n\n    public void setBalanceCents(long balanceCents) {\n        this.balanceCents = balanceCents;\n    }\n\n    public void addLine(String line) {\n        statement.add(line);\n    }\n\n    public List<String> statement() {\n        return List.copyOf(statement);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/GiftCardTest.java",
+          "source": "package dailygrind.giftcards;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Gift card\")\nclass GiftCardTest {\n    @Test\n    @DisplayName(\"a top-up and a payment change the balance\")\n    void topUpThenPay() {\n        GiftCard card = new GiftCard(1_000);\n\n        new PhoneApp().topUp(card, 500);\n        new Till().charge(card, 300);\n\n        assertEquals(1_200, card.getBalanceCents());\n    }\n\n    @Test\n    @DisplayName(\"a payment larger than the balance is refused\")\n    void tooBigIsRefused() {\n        GiftCard card = new GiftCard(100);\n\n        assertThrows(InsufficientBalanceException.class, () -> new Till().charge(card, 300));\n    }\n\n    @Test\n    @DisplayName(\"the statement lists every change in order\")\n    void statementInOrder() {\n        GiftCard card = new GiftCard(1_000);\n\n        new PhoneApp().topUp(card, 500);\n        new Till().charge(card, 300);\n\n        assertEquals(List.of(\"top-up 500\", \"paid 300\"), card.statement());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/InsufficientBalanceException.java",
+          "source": "package dailygrind.giftcards;\n\n/** Thrown when a gift card has too little money left for a payment. */\npublic final class InsufficientBalanceException extends RuntimeException {\n    public InsufficientBalanceException(long balanceCents, long requestedCents) {\n        super(\"Balance is \" + balanceCents + \" cents, not enough for \" + requestedCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/PhoneApp.java",
+          "source": "package dailygrind.giftcards;\n\n/** Tops up gift cards from customers' phones. */\npublic final class PhoneApp {\n    /** Adds money, locking the card the same way the till does, and adds its own statement line. */\n    public void topUp(GiftCard card, long cents) {\n        synchronized (card) {\n            card.setBalanceCents(card.getBalanceCents() + cents);\n            card.addLine(\"top-up \" + cents);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/Till.java",
+          "source": "package dailygrind.giftcards;\n\n/** Charges gift cards at the counter. */\npublic final class Till {\n    /** Takes a payment, locking the card around the check, the update and the statement line. */\n    public void charge(GiftCard card, long cents) {\n        synchronized (card) {\n            long balance = card.getBalanceCents();\n            if (balance < cents) {\n                throw new InsufficientBalanceException(balance, cents);\n            }\n            card.setBalanceCents(balance - cents);\n            card.addLine(\"paid \" + cents);\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-9-4-synchronized/example": {
+      "files": [
+        {
+          "path": "dailygrind/giftcards/GiftCard.java",
+          "source": "package dailygrind.giftcards;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** A Daily Grind gift card, shared by tills and the phone app. Every change takes the card's lock. */\npublic final class GiftCard {\n    private final String number;\n    private long balanceCents; // guarded by this\n    private final List<String> history = new ArrayList<>(); // guarded by this\n\n    public GiftCard(String number, long balanceCents) {\n        this.number = Objects.requireNonNull(number, \"number\");\n        this.balanceCents = balanceCents;\n    }\n\n    /** Final and never changed, so reading it needs no lock. */\n    public String number() {\n        return number;\n    }\n\n    /** Adds money to the card. */\n    public synchronized void topUp(long cents) {\n        requirePositive(cents);\n        balanceCents += cents;\n        record(\"top-up \" + cents);\n    }\n\n    /** Takes a payment and returns the balance left; the check and the update are one step. */\n    public synchronized long pay(long cents) {\n        requirePositive(cents);\n        if (balanceCents < cents) {\n            throw new InsufficientBalanceException(balanceCents, cents);\n        }\n        balanceCents -= cents;\n        record(\"paid \" + cents);\n        return balanceCents;\n    }\n\n    public synchronized long balanceCents() {\n        return balanceCents;\n    }\n\n    /** A copy, so callers can read it after the lock is released. */\n    public synchronized List<String> history() {\n        return List.copyOf(history);\n    }\n\n    /** Called with the lock already held; taking it again is allowed, because it is reentrant. */\n    private synchronized void record(String entry) {\n        history.add(entry);\n    }\n\n    private static void requirePositive(long cents) {\n        if (cents <= 0) {\n            throw new IllegalArgumentException(\"Amount must be positive: \" + cents);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/InsufficientBalanceException.java",
+          "source": "package dailygrind.giftcards;\n\n/** Thrown when a gift card has too little money left for a payment. */\npublic final class InsufficientBalanceException extends RuntimeException {\n    public InsufficientBalanceException(long balanceCents, long requestedCents) {\n        super(\"Balance is \" + balanceCents + \" cents, not enough for \" + requestedCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/Main.java",
+          "source": "package dailygrind.giftcards;\n\n/** The phone app tops up a card while a till charges it, both at the same time. */\npublic class Main {\n    private static final int ROUNDS = 100;\n\n    public static void main(String[] args) throws InterruptedException {\n        GiftCard card = new GiftCard(\"DG-1001\", 30_000);\n        Till till = new Till(new ReceiptPrinter());\n\n        Thread phone = new Thread(() -> topUps(card));\n        Thread front = new Thread(() -> payments(till, card));\n        phone.start();\n        front.start();\n        phone.join();\n        front.join();\n\n        System.out.println(\"Balance after the rush: \" + card.balanceCents() + \" cents\");\n        System.out.println(\"History entries: \" + card.history().size());\n        System.out.println(till.charge(card, 450));\n        try {\n            till.charge(card, 50_000);\n        } catch (InsufficientBalanceException e) {\n            System.out.println(\"Refused: \" + e.getMessage());\n        }\n    }\n\n    private static void topUps(GiftCard card) {\n        for (int i = 0; i < ROUNDS; i++) {\n            card.topUp(200);\n        }\n    }\n\n    private static void payments(Till till, GiftCard card) {\n        for (int i = 0; i < ROUNDS; i++) {\n            till.charge(card, 300);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/ReceiptPrinter.java",
+          "source": "package dailygrind.giftcards;\n\n/** Prints receipts. A real printer is slow, so nobody should wait on it while holding a lock. */\npublic final class ReceiptPrinter {\n    public String print(String card, long paidCents, long leftCents) {\n        return \"Card \" + card + \": paid \" + paidCents + \", left \" + leftCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/Till.java",
+          "source": "package dailygrind.giftcards;\n\nimport java.util.Objects;\n\n/** A till that charges gift cards and prints a receipt for each payment. */\npublic final class Till {\n    private final ReceiptPrinter printer;\n\n    public Till(ReceiptPrinter printer) {\n        this.printer = Objects.requireNonNull(printer, \"printer\");\n    }\n\n    /** Charges the card, then prints the receipt once the card's lock is released. */\n    public String charge(GiftCard card, long cents) {\n        long left = card.pay(cents);\n        return printer.print(card.number(), cents, left);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.giftcards.Main",
+      "stdout": "Balance after the rush: 20000 cents\nHistory entries: 200\nCard DG-1001: paid 450, left 19550\nRefused: Balance is 19550 cents, not enough for 50000\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-9-4-synchronized/pain": {
+      "files": [
+        {
+          "path": "dailygrind/giftcards/GiftCard.java",
+          "source": "package dailygrind.giftcards;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** A Daily Grind gift card. The till charges it and the phone app tops it up. */\npublic final class GiftCard {\n    private final String number;\n    private long balanceCents;\n    private final List<String> history = new ArrayList<>();\n\n    public GiftCard(String number, long balanceCents) {\n        this.number = Objects.requireNonNull(number, \"number\");\n        this.balanceCents = balanceCents;\n    }\n\n    /** Adds money to the card. */\n    public void topUp(long cents) {\n        balanceCents += cents;\n        history.add(\"top-up \" + cents);\n    }\n\n    /** Takes a payment and returns the balance left. */\n    public long pay(long cents) {\n        if (balanceCents < cents) {\n            throw new InsufficientBalanceException(balanceCents, cents);\n        }\n        balanceCents -= cents;\n        history.add(\"paid \" + cents);\n        return balanceCents;\n    }\n\n    public long balanceCents() {\n        return balanceCents;\n    }\n\n    public List<String> history() {\n        return List.copyOf(history);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/InsufficientBalanceException.java",
+          "source": "package dailygrind.giftcards;\n\n/** Thrown when a gift card has too little money left for a payment. */\npublic final class InsufficientBalanceException extends RuntimeException {\n    public InsufficientBalanceException(long balanceCents, long requestedCents) {\n        super(\"Balance is \" + balanceCents + \" cents, not enough for \" + requestedCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/Main.java",
+          "source": "package dailygrind.giftcards;\n\n/** One customer, one card, one thread: a top-up, a latte, and a payment that is too big. */\npublic class Main {\n    public static void main(String[] args) {\n        GiftCard card = new GiftCard(\"DG-1001\", 1_000);\n\n        card.topUp(500);\n        System.out.println(\"Left after a 300-cent latte: \" + card.pay(300));\n        System.out.println(\"History: \" + card.history());\n        try {\n            card.pay(5_000);\n        } catch (InsufficientBalanceException e) {\n            System.out.println(\"Refused: \" + e.getMessage());\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.giftcards.Main",
+      "stdout": "Left after a 300-cent latte: 1200\nHistory: [top-up 500, paid 300]\nRefused: Balance is 1200 cents, not enough for 5000\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

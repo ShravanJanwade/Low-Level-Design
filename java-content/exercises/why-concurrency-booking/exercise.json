@@ -1,0 +1,9 @@
+{
+  "mainClass": "dailygrind.workshops.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 },
+  "unchangedFiles": [
+    "dailygrind/workshops/PaymentGateway.java",
+    "dailygrind/workshops/Booking.java",
+    "dailygrind/workshops/SeatTakenException.java"
+  ]
+}

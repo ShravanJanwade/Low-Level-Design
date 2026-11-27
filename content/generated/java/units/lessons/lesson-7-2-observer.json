@@ -1,0 +1,192 @@
+{
+  "units": {
+    "lessons/lesson-7-2-observer/after": {
+      "files": [
+        {
+          "path": "dailygrind/stock/MenuBoard.java",
+          "source": "package dailygrind.stock;\n\nimport java.util.List;\nimport java.util.Set;\nimport java.util.TreeSet;\n\n/** The menu screen: shows drinks as sold out while an ingredient they need is at zero. */\npublic final class MenuBoard implements StockListener {\n    private final Set<String> soldOut = new TreeSet<>();\n\n    @Override\n    public void stockChanged(String ingredient, int unitsLeft) {\n        if (unitsLeft == 0) {\n            soldOut.add(ingredient);\n        } else {\n            soldOut.remove(ingredient);\n        }\n    }\n\n    public List<String> soldOut() {\n        return List.copyOf(soldOut);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stock/ReorderList.java",
+          "source": "package dailygrind.stock;\n\nimport java.util.List;\nimport java.util.Set;\nimport java.util.TreeSet;\n\n/** The manager's reorder list: it decides for itself that three units or fewer is low. */\npublic final class ReorderList implements StockListener {\n    private static final int LOW_LEVEL = 3;\n\n    private final Set<String> items = new TreeSet<>();\n\n    @Override\n    public void stockChanged(String ingredient, int unitsLeft) {\n        if (unitsLeft <= LOW_LEVEL) {\n            items.add(ingredient);\n        } else {\n            items.remove(ingredient);\n        }\n    }\n\n    public List<String> items() {\n        return List.copyOf(items);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stock/ScreensTest.java",
+          "source": "package dailygrind.stock;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Stock screens\")\nclass ScreensTest {\n    @Test\n    @DisplayName(\"the menu board shows an ingredient as sold out only at zero\")\n    void menuBoard() {\n        MenuBoard board = new MenuBoard();\n        board.stockChanged(\"Oat milk\", 0);\n        board.stockChanged(\"Beans\", 1);\n        assertEquals(List.of(\"Oat milk\"), board.soldOut());\n    }\n\n    @Test\n    @DisplayName(\"the reorder list holds ingredients at three units or fewer\")\n    void reorderList() {\n        ReorderList reorders = new ReorderList();\n        reorders.stockChanged(\"Beans\", 3);\n        reorders.stockChanged(\"Oat milk\", 4);\n        assertEquals(List.of(\"Beans\"), reorders.items());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stock/StockListener.java",
+          "source": "package dailygrind.stock;\n\n/** The observer side: anything that wants to hear when an ingredient's stock changes. */\npublic interface StockListener {\n    /** Called after every change, with the ingredient and the units now left. */\n    void stockChanged(String ingredient, int unitsLeft);\n}\n"
+        },
+        {
+          "path": "dailygrind/stock/StockRoom.java",
+          "source": "package dailygrind.stock;\n\nimport java.util.ArrayList;\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** The subject: tracks units per ingredient and tells every listener about each change. */\npublic final class StockRoom {\n    private final Map<String, Integer> units = new HashMap<>();\n    private final List<StockListener> listeners = new ArrayList<>();\n\n    public void subscribe(StockListener listener) {\n        listeners.add(Objects.requireNonNull(listener, \"listener\"));\n    }\n\n    public void unsubscribe(StockListener listener) {\n        listeners.remove(listener);\n    }\n\n    public void restock(String ingredient, int count) {\n        change(ingredient, positive(count));\n    }\n\n    public void use(String ingredient, int count) {\n        change(ingredient, -positive(count));\n    }\n\n    public int unitsOf(String ingredient) {\n        return units.getOrDefault(ingredient, 0);\n    }\n\n    private void change(String ingredient, int delta) {\n        int left = unitsOf(ingredient) + delta;\n        if (left < 0) {\n            throw new IllegalStateException(\"Only \" + unitsOf(ingredient) + \" \" + ingredient + \" left\");\n        }\n        units.put(ingredient, left);\n        for (StockListener listener : List.copyOf(listeners)) {\n            listener.stockChanged(ingredient, left);\n        }\n    }\n\n    private static int positive(int count) {\n        if (count <= 0) {\n            throw new IllegalArgumentException(\"count must be positive\");\n        }\n        return count;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stock/StockRoomTest.java",
+          "source": "package dailygrind.stock;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"StockRoom\")\nclass StockRoomTest {\n    private final StockRoom room = new StockRoom();\n    private final List<String> heard = new ArrayList<>();\n\n    @Test\n    @DisplayName(\"tells every listener about each change, in the order they subscribed\")\n    void notifiesEveryListener() {\n        room.subscribe((ingredient, left) -> heard.add(\"first \" + ingredient + \" \" + left));\n        room.subscribe((ingredient, left) -> heard.add(\"second \" + ingredient + \" \" + left));\n        room.restock(\"Beans\", 4);\n        assertEquals(List.of(\"first Beans 4\", \"second Beans 4\"), heard);\n    }\n\n    @Test\n    @DisplayName(\"stops telling a listener once it unsubscribes\")\n    void unsubscribe() {\n        StockListener listener = (ingredient, left) -> heard.add(ingredient + \" \" + left);\n        room.subscribe(listener);\n        room.restock(\"Beans\", 4);\n        room.unsubscribe(listener);\n        room.use(\"Beans\", 1);\n        assertEquals(List.of(\"Beans 4\"), heard);\n    }\n\n    @Test\n    @DisplayName(\"refuses to use more than is left\")\n    void notEnough() {\n        assertThrows(IllegalStateException.class, () -> room.use(\"Oat milk\", 1));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-7-2-observer/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/stock/LoyaltyApp.java",
+          "source": "package dailygrind.stock;\n\nimport java.util.List;\nimport java.util.Set;\nimport java.util.TreeSet;\n\n/** The loyalty app: hides drinks whose ingredient has run out. */\npublic final class LoyaltyApp implements StockListener {\n    private final Set<String> hidden = new TreeSet<>();\n\n    @Override\n    public void stockChanged(String ingredient, int unitsLeft) {\n        if (unitsLeft == 0) {\n            hidden.add(ingredient);\n        } else {\n            hidden.remove(ingredient);\n        }\n    }\n\n    public List<String> hidden() {\n        return List.copyOf(hidden);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stock/LoyaltyAppTest.java",
+          "source": "package dailygrind.stock;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"LoyaltyApp\")\nclass LoyaltyAppTest {\n    @Test\n    @DisplayName(\"hides drinks once their ingredient runs out\")\n    void hidesSoldOutDrinks() {\n        StockRoom room = new StockRoom();\n        LoyaltyApp app = new LoyaltyApp();\n        room.subscribe(app);\n        room.restock(\"Oat milk\", 1);\n        room.use(\"Oat milk\", 1);\n        assertEquals(List.of(\"Oat milk\"), app.hidden());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stock/MenuBoard.java",
+          "source": "package dailygrind.stock;\n\nimport java.util.List;\nimport java.util.Set;\nimport java.util.TreeSet;\n\n/** The menu screen: shows drinks as sold out while an ingredient they need is at zero. */\npublic final class MenuBoard implements StockListener {\n    private final Set<String> soldOut = new TreeSet<>();\n\n    @Override\n    public void stockChanged(String ingredient, int unitsLeft) {\n        if (unitsLeft == 0) {\n            soldOut.add(ingredient);\n        } else {\n            soldOut.remove(ingredient);\n        }\n    }\n\n    public List<String> soldOut() {\n        return List.copyOf(soldOut);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stock/ReorderList.java",
+          "source": "package dailygrind.stock;\n\nimport java.util.List;\nimport java.util.Set;\nimport java.util.TreeSet;\n\n/** The manager's reorder list: it decides for itself that three units or fewer is low. */\npublic final class ReorderList implements StockListener {\n    private static final int LOW_LEVEL = 3;\n\n    private final Set<String> items = new TreeSet<>();\n\n    @Override\n    public void stockChanged(String ingredient, int unitsLeft) {\n        if (unitsLeft <= LOW_LEVEL) {\n            items.add(ingredient);\n        } else {\n            items.remove(ingredient);\n        }\n    }\n\n    public List<String> items() {\n        return List.copyOf(items);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stock/ScreensTest.java",
+          "source": "package dailygrind.stock;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Stock screens\")\nclass ScreensTest {\n    @Test\n    @DisplayName(\"the menu board shows an ingredient as sold out only at zero\")\n    void menuBoard() {\n        MenuBoard board = new MenuBoard();\n        board.stockChanged(\"Oat milk\", 0);\n        board.stockChanged(\"Beans\", 1);\n        assertEquals(List.of(\"Oat milk\"), board.soldOut());\n    }\n\n    @Test\n    @DisplayName(\"the reorder list holds ingredients at three units or fewer\")\n    void reorderList() {\n        ReorderList reorders = new ReorderList();\n        reorders.stockChanged(\"Beans\", 3);\n        reorders.stockChanged(\"Oat milk\", 4);\n        assertEquals(List.of(\"Beans\"), reorders.items());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stock/StockListener.java",
+          "source": "package dailygrind.stock;\n\n/** The observer side: anything that wants to hear when an ingredient's stock changes. */\npublic interface StockListener {\n    /** Called after every change, with the ingredient and the units now left. */\n    void stockChanged(String ingredient, int unitsLeft);\n}\n"
+        },
+        {
+          "path": "dailygrind/stock/StockRoom.java",
+          "source": "package dailygrind.stock;\n\nimport java.util.ArrayList;\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** The subject: tracks units per ingredient and tells every listener about each change. */\npublic final class StockRoom {\n    private final Map<String, Integer> units = new HashMap<>();\n    private final List<StockListener> listeners = new ArrayList<>();\n\n    public void subscribe(StockListener listener) {\n        listeners.add(Objects.requireNonNull(listener, \"listener\"));\n    }\n\n    public void unsubscribe(StockListener listener) {\n        listeners.remove(listener);\n    }\n\n    public void restock(String ingredient, int count) {\n        change(ingredient, positive(count));\n    }\n\n    public void use(String ingredient, int count) {\n        change(ingredient, -positive(count));\n    }\n\n    public int unitsOf(String ingredient) {\n        return units.getOrDefault(ingredient, 0);\n    }\n\n    private void change(String ingredient, int delta) {\n        int left = unitsOf(ingredient) + delta;\n        if (left < 0) {\n            throw new IllegalStateException(\"Only \" + unitsOf(ingredient) + \" \" + ingredient + \" left\");\n        }\n        units.put(ingredient, left);\n        for (StockListener listener : List.copyOf(listeners)) {\n            listener.stockChanged(ingredient, left);\n        }\n    }\n\n    private static int positive(int count) {\n        if (count <= 0) {\n            throw new IllegalArgumentException(\"count must be positive\");\n        }\n        return count;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stock/StockRoomTest.java",
+          "source": "package dailygrind.stock;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"StockRoom\")\nclass StockRoomTest {\n    private final StockRoom room = new StockRoom();\n    private final List<String> heard = new ArrayList<>();\n\n    @Test\n    @DisplayName(\"tells every listener about each change, in the order they subscribed\")\n    void notifiesEveryListener() {\n        room.subscribe((ingredient, left) -> heard.add(\"first \" + ingredient + \" \" + left));\n        room.subscribe((ingredient, left) -> heard.add(\"second \" + ingredient + \" \" + left));\n        room.restock(\"Beans\", 4);\n        assertEquals(List.of(\"first Beans 4\", \"second Beans 4\"), heard);\n    }\n\n    @Test\n    @DisplayName(\"stops telling a listener once it unsubscribes\")\n    void unsubscribe() {\n        StockListener listener = (ingredient, left) -> heard.add(ingredient + \" \" + left);\n        room.subscribe(listener);\n        room.restock(\"Beans\", 4);\n        room.unsubscribe(listener);\n        room.use(\"Beans\", 1);\n        assertEquals(List.of(\"Beans 4\"), heard);\n    }\n\n    @Test\n    @DisplayName(\"refuses to use more than is left\")\n    void notEnough() {\n        assertThrows(IllegalStateException.class, () -> room.use(\"Oat milk\", 1));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 6,
+        "passed": 6
+      }
+    },
+    "lessons/lesson-7-2-observer/before": {
+      "files": [
+        {
+          "path": "dailygrind/stock/MenuBoard.java",
+          "source": "package dailygrind.stock;\n\nimport java.util.List;\nimport java.util.Set;\nimport java.util.TreeSet;\n\n/** The menu screen: shows drinks as sold out while an ingredient they need is at zero. */\npublic final class MenuBoard {\n    private final Set<String> soldOut = new TreeSet<>();\n\n    public void markSoldOut(String ingredient) {\n        soldOut.add(ingredient);\n    }\n\n    public void markAvailable(String ingredient) {\n        soldOut.remove(ingredient);\n    }\n\n    public List<String> soldOut() {\n        return List.copyOf(soldOut);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stock/ReorderList.java",
+          "source": "package dailygrind.stock;\n\nimport java.util.List;\nimport java.util.Set;\nimport java.util.TreeSet;\n\n/** The manager's reorder list: ingredients that are running low. */\npublic final class ReorderList {\n    private final Set<String> items = new TreeSet<>();\n\n    public void add(String ingredient) {\n        items.add(ingredient);\n    }\n\n    public void remove(String ingredient) {\n        items.remove(ingredient);\n    }\n\n    public List<String> items() {\n        return List.copyOf(items);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stock/StockRoom.java",
+          "source": "package dailygrind.stock;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Tracks units per ingredient, and updates the menu board and the reorder list itself. */\npublic final class StockRoom {\n    private static final int LOW_LEVEL = 3;\n\n    private final Map<String, Integer> units = new HashMap<>();\n    private final MenuBoard board;\n    private final ReorderList reorders;\n\n    public StockRoom(MenuBoard board, ReorderList reorders) {\n        this.board = Objects.requireNonNull(board, \"board\");\n        this.reorders = Objects.requireNonNull(reorders, \"reorders\");\n    }\n\n    public void restock(String ingredient, int count) {\n        change(ingredient, positive(count));\n    }\n\n    public void use(String ingredient, int count) {\n        change(ingredient, -positive(count));\n    }\n\n    public int unitsOf(String ingredient) {\n        return units.getOrDefault(ingredient, 0);\n    }\n\n    private void change(String ingredient, int delta) {\n        int left = unitsOf(ingredient) + delta;\n        if (left < 0) {\n            throw new IllegalStateException(\"Only \" + unitsOf(ingredient) + \" \" + ingredient + \" left\");\n        }\n        units.put(ingredient, left);\n        if (left == 0) {\n            board.markSoldOut(ingredient);\n        } else {\n            board.markAvailable(ingredient);\n        }\n        if (left <= LOW_LEVEL) {\n            reorders.add(ingredient);\n        } else {\n            reorders.remove(ingredient);\n        }\n    }\n\n    private static int positive(int count) {\n        if (count <= 0) {\n            throw new IllegalArgumentException(\"count must be positive\");\n        }\n        return count;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stock/StockRoomTest.java",
+          "source": "package dailygrind.stock;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"StockRoom\")\nclass StockRoomTest {\n    private final MenuBoard board = new MenuBoard();\n    private final ReorderList reorders = new ReorderList();\n    private final StockRoom room = new StockRoom(board, reorders);\n\n    @Test\n    @DisplayName(\"marks an ingredient sold out when it reaches zero\")\n    void soldOut() {\n        room.restock(\"Oat milk\", 2);\n        room.use(\"Oat milk\", 2);\n        assertEquals(List.of(\"Oat milk\"), board.soldOut());\n    }\n\n    @Test\n    @DisplayName(\"puts an ingredient on the reorder list at three units or fewer\")\n    void reorder() {\n        room.restock(\"Beans\", 5);\n        room.use(\"Beans\", 2);\n        assertEquals(List.of(\"Beans\"), reorders.items());\n    }\n\n    @Test\n    @DisplayName(\"refuses to use more than is left\")\n    void notEnough() {\n        assertThrows(IllegalStateException.class, () -> room.use(\"Oat milk\", 1));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-7-2-observer/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/stock/LoyaltyApp.java",
+          "source": "package dailygrind.stock;\n\nimport java.util.List;\nimport java.util.Set;\nimport java.util.TreeSet;\n\n/** The loyalty app: hides drinks whose ingredient has run out. */\npublic final class LoyaltyApp {\n    private final Set<String> hidden = new TreeSet<>();\n\n    public void hide(String ingredient) {\n        hidden.add(ingredient);\n    }\n\n    public void show(String ingredient) {\n        hidden.remove(ingredient);\n    }\n\n    public List<String> hidden() {\n        return List.copyOf(hidden);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stock/MenuBoard.java",
+          "source": "package dailygrind.stock;\n\nimport java.util.List;\nimport java.util.Set;\nimport java.util.TreeSet;\n\n/** The menu screen: shows drinks as sold out while an ingredient they need is at zero. */\npublic final class MenuBoard {\n    private final Set<String> soldOut = new TreeSet<>();\n\n    public void markSoldOut(String ingredient) {\n        soldOut.add(ingredient);\n    }\n\n    public void markAvailable(String ingredient) {\n        soldOut.remove(ingredient);\n    }\n\n    public List<String> soldOut() {\n        return List.copyOf(soldOut);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stock/ReorderList.java",
+          "source": "package dailygrind.stock;\n\nimport java.util.List;\nimport java.util.Set;\nimport java.util.TreeSet;\n\n/** The manager's reorder list: ingredients that are running low. */\npublic final class ReorderList {\n    private final Set<String> items = new TreeSet<>();\n\n    public void add(String ingredient) {\n        items.add(ingredient);\n    }\n\n    public void remove(String ingredient) {\n        items.remove(ingredient);\n    }\n\n    public List<String> items() {\n        return List.copyOf(items);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stock/StockRoom.java",
+          "source": "package dailygrind.stock;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Tracks units per ingredient, and updates the menu board and the reorder list itself. */\npublic final class StockRoom {\n    private static final int LOW_LEVEL = 3;\n\n    private final Map<String, Integer> units = new HashMap<>();\n    private final MenuBoard board;\n    private final ReorderList reorders;\n    private final LoyaltyApp loyalty;\n\n    public StockRoom(MenuBoard board, ReorderList reorders, LoyaltyApp loyalty) {\n        this.board = Objects.requireNonNull(board, \"board\");\n        this.reorders = Objects.requireNonNull(reorders, \"reorders\");\n        this.loyalty = Objects.requireNonNull(loyalty, \"loyalty\");\n    }\n\n    public void restock(String ingredient, int count) {\n        change(ingredient, positive(count));\n    }\n\n    public void use(String ingredient, int count) {\n        change(ingredient, -positive(count));\n    }\n\n    public int unitsOf(String ingredient) {\n        return units.getOrDefault(ingredient, 0);\n    }\n\n    private void change(String ingredient, int delta) {\n        int left = unitsOf(ingredient) + delta;\n        if (left < 0) {\n            throw new IllegalStateException(\"Only \" + unitsOf(ingredient) + \" \" + ingredient + \" left\");\n        }\n        units.put(ingredient, left);\n        if (left == 0) {\n            board.markSoldOut(ingredient);\n            loyalty.hide(ingredient);\n        } else {\n            board.markAvailable(ingredient);\n            loyalty.show(ingredient);\n        }\n        if (left <= LOW_LEVEL) {\n            reorders.add(ingredient);\n        } else {\n            reorders.remove(ingredient);\n        }\n    }\n\n    private static int positive(int count) {\n        if (count <= 0) {\n            throw new IllegalArgumentException(\"count must be positive\");\n        }\n        return count;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stock/StockRoomTest.java",
+          "source": "package dailygrind.stock;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"StockRoom\")\nclass StockRoomTest {\n    private final MenuBoard board = new MenuBoard();\n    private final ReorderList reorders = new ReorderList();\n    private final LoyaltyApp loyalty = new LoyaltyApp();\n    private final StockRoom room = new StockRoom(board, reorders, loyalty);\n\n    @Test\n    @DisplayName(\"hides drinks in the loyalty app once their ingredient runs out\")\n    void loyaltyHides() {\n        room.restock(\"Oat milk\", 1);\n        room.use(\"Oat milk\", 1);\n        assertEquals(List.of(\"Oat milk\"), loyalty.hidden());\n    }\n\n    @Test\n    @DisplayName(\"marks an ingredient sold out when it reaches zero\")\n    void soldOut() {\n        room.restock(\"Oat milk\", 2);\n        room.use(\"Oat milk\", 2);\n        assertEquals(List.of(\"Oat milk\"), board.soldOut());\n    }\n\n    @Test\n    @DisplayName(\"puts an ingredient on the reorder list at three units or fewer\")\n    void reorder() {\n        room.restock(\"Beans\", 5);\n        room.use(\"Beans\", 2);\n        assertEquals(List.of(\"Beans\"), reorders.items());\n    }\n\n    @Test\n    @DisplayName(\"refuses to use more than is left\")\n    void notEnough() {\n        assertThrows(IllegalStateException.class, () -> room.use(\"Oat milk\", 1));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-7-2-observer/example": {
+      "files": [
+        {
+          "path": "dailygrind/stock/Main.java",
+          "source": "package dailygrind.stock;\n\n/** Runs a morning of oat milk through the stock room and shows what each listener did. */\npublic class Main {\n    public static void main(String[] args) {\n        StockRoom room = new StockRoom();\n        MenuBoard board = new MenuBoard();\n        ReorderList reorders = new ReorderList();\n        room.subscribe(board);\n        room.subscribe(reorders);\n\n        room.restock(\"Oat milk\", 5);\n        room.use(\"Oat milk\", 3);\n        System.out.println(\"2 left: reorder \" + reorders.items() + \", sold out \" + board.soldOut());\n        room.use(\"Oat milk\", 2);\n        System.out.println(\"0 left: reorder \" + reorders.items() + \", sold out \" + board.soldOut());\n\n        room.unsubscribe(reorders);\n        room.restock(\"Oat milk\", 6);\n        System.out.println(\"6 left: reorder \" + reorders.items() + \", sold out \" + board.soldOut());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stock/MenuBoard.java",
+          "source": "package dailygrind.stock;\n\nimport java.util.List;\nimport java.util.Set;\nimport java.util.TreeSet;\n\n/** The menu screen: shows drinks as sold out while an ingredient they need is at zero. */\npublic final class MenuBoard implements StockListener {\n    private final Set<String> soldOut = new TreeSet<>();\n\n    @Override\n    public void stockChanged(String ingredient, int unitsLeft) {\n        if (unitsLeft == 0) {\n            soldOut.add(ingredient);\n        } else {\n            soldOut.remove(ingredient);\n        }\n    }\n\n    public List<String> soldOut() {\n        return List.copyOf(soldOut);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stock/ReorderList.java",
+          "source": "package dailygrind.stock;\n\nimport java.util.List;\nimport java.util.Set;\nimport java.util.TreeSet;\n\n/** The manager's reorder list: it decides for itself that three units or fewer is low. */\npublic final class ReorderList implements StockListener {\n    private static final int LOW_LEVEL = 3;\n\n    private final Set<String> items = new TreeSet<>();\n\n    @Override\n    public void stockChanged(String ingredient, int unitsLeft) {\n        if (unitsLeft <= LOW_LEVEL) {\n            items.add(ingredient);\n        } else {\n            items.remove(ingredient);\n        }\n    }\n\n    public List<String> items() {\n        return List.copyOf(items);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stock/StockListener.java",
+          "source": "package dailygrind.stock;\n\n/** The observer side: anything that wants to hear when an ingredient's stock changes. */\npublic interface StockListener {\n    /** Called after every change, with the ingredient and the units now left. */\n    void stockChanged(String ingredient, int unitsLeft);\n}\n"
+        },
+        {
+          "path": "dailygrind/stock/StockRoom.java",
+          "source": "package dailygrind.stock;\n\nimport java.util.ArrayList;\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** The subject: tracks units per ingredient and tells every listener about each change. */\npublic final class StockRoom {\n    private final Map<String, Integer> units = new HashMap<>();\n    private final List<StockListener> listeners = new ArrayList<>();\n\n    public void subscribe(StockListener listener) {\n        listeners.add(Objects.requireNonNull(listener, \"listener\"));\n    }\n\n    public void unsubscribe(StockListener listener) {\n        listeners.remove(listener);\n    }\n\n    public void restock(String ingredient, int count) {\n        change(ingredient, positive(count));\n    }\n\n    public void use(String ingredient, int count) {\n        change(ingredient, -positive(count));\n    }\n\n    public int unitsOf(String ingredient) {\n        return units.getOrDefault(ingredient, 0);\n    }\n\n    private void change(String ingredient, int delta) {\n        int left = unitsOf(ingredient) + delta;\n        if (left < 0) {\n            throw new IllegalStateException(\"Only \" + unitsOf(ingredient) + \" \" + ingredient + \" left\");\n        }\n        units.put(ingredient, left);\n        for (StockListener listener : List.copyOf(listeners)) {\n            listener.stockChanged(ingredient, left);\n        }\n    }\n\n    private static int positive(int count) {\n        if (count <= 0) {\n            throw new IllegalArgumentException(\"count must be positive\");\n        }\n        return count;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.stock.Main",
+      "stdout": "2 left: reorder [Oat milk], sold out []\n0 left: reorder [Oat milk], sold out [Oat milk]\n6 left: reorder [Oat milk], sold out []\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-7-2-observer/pain": {
+      "files": [
+        {
+          "path": "dailygrind/stock/Main.java",
+          "source": "package dailygrind.stock;\n\n/** Runs a morning of oat milk through a stock room that updates each screen itself. */\npublic class Main {\n    public static void main(String[] args) {\n        MenuBoard board = new MenuBoard();\n        ReorderList reorders = new ReorderList();\n        StockRoom room = new StockRoom(board, reorders);\n\n        room.restock(\"Oat milk\", 5);\n        room.use(\"Oat milk\", 3);\n        System.out.println(\"2 left: reorder \" + reorders.items() + \", sold out \" + board.soldOut());\n        room.use(\"Oat milk\", 2);\n        System.out.println(\"0 left: reorder \" + reorders.items() + \", sold out \" + board.soldOut());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stock/MenuBoard.java",
+          "source": "package dailygrind.stock;\n\nimport java.util.List;\nimport java.util.Set;\nimport java.util.TreeSet;\n\n/** The menu screen: shows drinks as sold out while an ingredient they need is at zero. */\npublic final class MenuBoard {\n    private final Set<String> soldOut = new TreeSet<>();\n\n    public void markSoldOut(String ingredient) {\n        soldOut.add(ingredient);\n    }\n\n    public void markAvailable(String ingredient) {\n        soldOut.remove(ingredient);\n    }\n\n    public List<String> soldOut() {\n        return List.copyOf(soldOut);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stock/ReorderList.java",
+          "source": "package dailygrind.stock;\n\nimport java.util.List;\nimport java.util.Set;\nimport java.util.TreeSet;\n\n/** The manager's reorder list: ingredients that are running low. */\npublic final class ReorderList {\n    private final Set<String> items = new TreeSet<>();\n\n    public void add(String ingredient) {\n        items.add(ingredient);\n    }\n\n    public void remove(String ingredient) {\n        items.remove(ingredient);\n    }\n\n    public List<String> items() {\n        return List.copyOf(items);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/stock/StockRoom.java",
+          "source": "package dailygrind.stock;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Tracks units per ingredient, and updates the menu board and the reorder list itself. */\npublic final class StockRoom {\n    private static final int LOW_LEVEL = 3;\n\n    private final Map<String, Integer> units = new HashMap<>();\n    private final MenuBoard board;\n    private final ReorderList reorders;\n\n    public StockRoom(MenuBoard board, ReorderList reorders) {\n        this.board = Objects.requireNonNull(board, \"board\");\n        this.reorders = Objects.requireNonNull(reorders, \"reorders\");\n    }\n\n    public void restock(String ingredient, int count) {\n        change(ingredient, positive(count));\n    }\n\n    public void use(String ingredient, int count) {\n        change(ingredient, -positive(count));\n    }\n\n    public int unitsOf(String ingredient) {\n        return units.getOrDefault(ingredient, 0);\n    }\n\n    private void change(String ingredient, int delta) {\n        int left = unitsOf(ingredient) + delta;\n        if (left < 0) {\n            throw new IllegalStateException(\"Only \" + unitsOf(ingredient) + \" \" + ingredient + \" left\");\n        }\n        units.put(ingredient, left);\n        if (left == 0) {\n            board.markSoldOut(ingredient);\n        } else {\n            board.markAvailable(ingredient);\n        }\n        if (left <= LOW_LEVEL) {\n            reorders.add(ingredient);\n        } else {\n            reorders.remove(ingredient);\n        }\n    }\n\n    private static int positive(int count) {\n        if (count <= 0) {\n            throw new IllegalArgumentException(\"count must be positive\");\n        }\n        return count;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.stock.Main",
+      "stdout": "2 left: reorder [Oat milk], sold out []\n0 left: reorder [Oat milk], sold out [Oat milk]\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

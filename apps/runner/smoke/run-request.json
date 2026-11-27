@@ -1,0 +1,9 @@
+{
+  "files": [
+    {
+      "path": "demo/Main.java",
+      "role": "main",
+      "source": "package demo;\n\npublic class Main {\n  public static void main(String[] args) {\n    System.out.println(\"hi\");\n  }\n}\n"
+    }
+  ]
+}

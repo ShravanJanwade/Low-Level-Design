@@ -1,0 +1,8 @@
+{
+  "mainClass": "dailygrind.shop.Main",
+  "unchangedFiles": [
+    "dailygrind/shop/Product.java",
+    "dailygrind/shop/Shop.java",
+    "dailygrind/shop/RuleParser.java"
+  ]
+}

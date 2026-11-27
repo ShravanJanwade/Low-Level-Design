@@ -1,0 +1,11 @@
+{
+  "mainClass": "connectionpool.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 },
+  "unchangedFiles": [
+    "connectionpool/db/Connection.java",
+    "connectionpool/db/ConnectionFactory.java",
+    "connectionpool/db/FakeConnection.java",
+    "connectionpool/db/FakeDatabase.java",
+    "connectionpool/pool/PoolTimeoutException.java"
+  ]
+}

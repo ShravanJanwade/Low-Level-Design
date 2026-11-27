@@ -1,0 +1,4 @@
+{
+  "mainClass": "dailygrind.online.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 }
+}

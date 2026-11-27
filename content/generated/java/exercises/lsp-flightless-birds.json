@@ -1,0 +1,99 @@
+{
+  "exercises": {
+    "lsp-flightless-birds": {
+      "meta": {
+        "mainClass": "dailygrind.aviary.Main"
+      },
+      "starter": [
+        {
+          "path": "dailygrind/aviary/AirShow.java",
+          "source": "package dailygrind.aviary;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The Sunday air show over the garden café: only birds that fly should take part. */\npublic class AirShow {\n    public List<String> perform(List<Bird> birds) {\n        List<String> acts = new ArrayList<>();\n        for (Bird bird : birds) {\n            acts.add(bird.fly());\n        }\n        return acts;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/aviary/Bird.java",
+          "source": "package dailygrind.aviary;\n\nimport java.util.Objects;\n\n/** A bird in the garden café's aviary. Every bird is assumed to fly. */\npublic class Bird {\n    private final String name;\n\n    public Bird(String name) {\n        this.name = Objects.requireNonNull(name, \"name\");\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public String fly() {\n        return name + \" flies a lap\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/aviary/Keeper.java",
+          "source": "package dailygrind.aviary;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The keeper's morning round: every bird in the aviary gets its exercise. */\npublic class Keeper {\n    public List<String> morningExercise(List<Bird> birds) {\n        List<String> laps = new ArrayList<>();\n        for (Bird bird : birds) {\n            laps.add(bird.fly());\n        }\n        return laps;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/aviary/Main.java",
+          "source": "package dailygrind.aviary;\n\nimport java.util.List;\n\n/** Morning at the aviary, then the Sunday air show. Run it: the keeper's round stops at Pingu. */\npublic class Main {\n    public static void main(String[] args) {\n        List<Bird> aviary = List.of(new Sparrow(\"Pip\"), new Parrot(\"Kiwi\"), new Penguin(\"Pingu\"));\n        new Keeper().morningExercise(aviary).forEach(System.out::println);\n        System.out.println(\"air show: \" + new AirShow().perform(List.of(new Sparrow(\"Pip\"), new Parrot(\"Kiwi\"))));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/aviary/Parrot.java",
+          "source": "package dailygrind.aviary;\n\n/** A parrot: loud, clever, and a flyer. */\npublic class Parrot extends Bird {\n    public Parrot(String name) {\n        super(name);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/aviary/Penguin.java",
+          "source": "package dailygrind.aviary;\n\n/** A penguin. It cannot fly, so it breaks the promise Bird makes for every bird. */\npublic class Penguin extends Bird {\n    public Penguin(String name) {\n        super(name);\n    }\n\n    @Override\n    public String fly() {\n        throw new UnsupportedOperationException(name() + \" can't fly\");\n    }\n\n    public String swim() {\n        return name() + \" swims a lap\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/aviary/Sparrow.java",
+          "source": "package dailygrind.aviary;\n\n/** A house sparrow: small, quick, and a strong flyer. */\npublic class Sparrow extends Bird {\n    public Sparrow(String name) {\n        super(name);\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/aviary/AirShow.java",
+          "source": "package dailygrind.aviary;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The Sunday air show over the garden café. It takes flyers, so a penguin cannot even be entered. */\npublic class AirShow {\n    public List<String> perform(List<Flyer> flyers) {\n        List<String> acts = new ArrayList<>();\n        for (Flyer flyer : flyers) {\n            acts.add(flyer.fly());\n        }\n        return acts;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/aviary/Bird.java",
+          "source": "package dailygrind.aviary;\n\nimport java.util.Objects;\n\n/** A bird in the garden café's aviary. Everything here is true of every bird, penguins included. */\npublic abstract class Bird {\n    private final String name;\n\n    protected Bird(String name) {\n        this.name = Objects.requireNonNull(name, \"name\");\n    }\n\n    public String name() {\n        return name;\n    }\n\n    /** How this bird gets its morning exercise. Every bird can keep this promise. */\n    public abstract String exercise();\n}\n"
+        },
+        {
+          "path": "dailygrind/aviary/Flyer.java",
+          "source": "package dailygrind.aviary;\n\n/** Something that can fly. Only birds that really fly implement it. */\npublic interface Flyer {\n    String fly();\n}\n"
+        },
+        {
+          "path": "dailygrind/aviary/Keeper.java",
+          "source": "package dailygrind.aviary;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The keeper's morning round: every bird in the aviary gets its exercise. */\npublic class Keeper {\n    public List<String> morningExercise(List<Bird> birds) {\n        List<String> laps = new ArrayList<>();\n        for (Bird bird : birds) {\n            laps.add(bird.exercise());\n        }\n        return laps;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/aviary/Main.java",
+          "source": "package dailygrind.aviary;\n\nimport java.util.List;\n\n/** Morning at the aviary, then the Sunday air show. Every bird keeps the promises it makes. */\npublic class Main {\n    public static void main(String[] args) {\n        List<Bird> aviary = List.of(new Sparrow(\"Pip\"), new Parrot(\"Kiwi\"), new Penguin(\"Pingu\"));\n        new Keeper().morningExercise(aviary).forEach(System.out::println);\n        System.out.println(\"air show: \" + new AirShow().perform(List.of(new Sparrow(\"Pip\"), new Parrot(\"Kiwi\"))));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/aviary/Parrot.java",
+          "source": "package dailygrind.aviary;\n\n/** A parrot: loud, clever, and a flyer. */\npublic class Parrot extends Bird implements Flyer {\n    public Parrot(String name) {\n        super(name);\n    }\n\n    @Override\n    public String fly() {\n        return name() + \" flies a lap\";\n    }\n\n    @Override\n    public String exercise() {\n        return fly();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/aviary/Penguin.java",
+          "source": "package dailygrind.aviary;\n\n/** A penguin: a bird that swims instead of flying, and never pretends otherwise. */\npublic class Penguin extends Bird {\n    public Penguin(String name) {\n        super(name);\n    }\n\n    public String swim() {\n        return name() + \" swims a lap\";\n    }\n\n    @Override\n    public String exercise() {\n        return swim();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/aviary/Sparrow.java",
+          "source": "package dailygrind.aviary;\n\n/** A house sparrow: small, quick, and a strong flyer. */\npublic class Sparrow extends Bird implements Flyer {\n    public Sparrow(String name) {\n        super(name);\n    }\n\n    @Override\n    public String fly() {\n        return name() + \" flies a lap\";\n    }\n\n    @Override\n    public String exercise() {\n        return fly();\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/aviary/AviaryTest.java",
+          "source": "package dailygrind.aviary;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"The aviary\")\nclass AviaryTest {\n    @Test\n    @DisplayName(\"a sparrow flies a lap\")\n    void sparrowFlies() {\n        assertEquals(\"Pip flies a lap\", new Sparrow(\"Pip\").fly());\n    }\n\n    @Test\n    @DisplayName(\"a penguin swims a lap\")\n    void penguinSwims() {\n        assertEquals(\"Pingu swims a lap\", new Penguin(\"Pingu\").swim());\n    }\n\n    @Test\n    @DisplayName(\"the morning round exercises every bird, penguins included\")\n    void morningRound() {\n        List<String> laps = new Keeper().morningExercise(List.of(new Sparrow(\"Pip\"), new Penguin(\"Pingu\")));\n        assertEquals(List.of(\"Pip flies a lap\", \"Pingu swims a lap\"), laps);\n    }\n\n    @Test\n    @DisplayName(\"the air show flies every bird it is given\")\n    void airShow() {\n        List<String> acts = new AirShow().perform(List.of(new Sparrow(\"Pip\"), new Parrot(\"Kiwi\")));\n        assertEquals(List.of(\"Pip flies a lap\", \"Kiwi flies a lap\"), acts);\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/aviary/AviaryHiddenTest.java",
+          "source": "package dailygrind.aviary;\n\nimport static org.junit.jupiter.api.Assertions.assertDoesNotThrow;\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"The aviary, hidden cases\")\nclass AviaryHiddenTest {\n    @Test\n    @DisplayName(\"two penguins swim their laps in order\")\n    void twoPenguins() {\n        List<String> laps = new Keeper().morningExercise(List.of(new Penguin(\"Pingu\"), new Penguin(\"Pongo\")));\n        assertEquals(List.of(\"Pingu swims a lap\", \"Pongo swims a lap\"), laps);\n    }\n\n    @Test\n    @DisplayName(\"a parrot's morning exercise is a flying lap\")\n    void parrotFlies() {\n        assertEquals(List.of(\"Kiwi flies a lap\"), new Keeper().morningExercise(List.of(new Parrot(\"Kiwi\"))));\n    }\n\n    @Test\n    @DisplayName(\"an empty aviary has no laps\")\n    void emptyAviary() {\n        assertEquals(List.of(), new Keeper().morningExercise(List.of()));\n    }\n\n    @Test\n    @DisplayName(\"the morning round never throws, whatever the mix of birds\")\n    void neverThrows() {\n        List<Bird> mixed = List.of(new Penguin(\"Pingu\"), new Sparrow(\"Pip\"), new Parrot(\"Kiwi\"), new Penguin(\"Pongo\"));\n        List<String> laps = assertDoesNotThrow(() -> new Keeper().morningExercise(mixed));\n        assertEquals(4, laps.size());\n    }\n\n    @Test\n    @DisplayName(\"the air show keeps the order of its acts\")\n    void airShowOrder() {\n        List<String> acts = new AirShow().perform(List.of(new Parrot(\"Kiwi\"), new Sparrow(\"Pip\")));\n        assertEquals(List.of(\"Kiwi flies a lap\", \"Pip flies a lap\"), acts);\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/aviary/AviaryDesignTest.java",
+          "source": "package dailygrind.aviary;\n\nimport static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport java.lang.reflect.Method;\nimport java.lang.reflect.ParameterizedType;\nimport java.lang.reflect.Type;\nimport java.lang.reflect.WildcardType;\nimport java.util.Arrays;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass AviaryDesignTest {\n    private static JavaClasses aviary() {\n        return new ClassFileImporter().importPackagesOf(Bird.class);\n    }\n\n    @Test\n    @DisplayName(\"Bird no longer promises that every bird can fly\")\n    void birdDoesNotPromiseFlight() {\n        boolean promisesFlight = Arrays.stream(Bird.class.getMethods()).anyMatch(m -> m.getName().equals(\"fly\"));\n        assertFalse(promisesFlight, \"Remove fly() from Bird: a penguin is a bird, and it cannot keep that promise\");\n    }\n\n    @Test\n    @DisplayName(\"Sparrow and Parrot are Flyers, and Penguin is not\")\n    void onlyFlyersFly() {\n        Class<?> flyer = flyerType();\n        assertTrue(flyer.isInterface(), \"Make Flyer an interface\");\n        assertTrue(flyer.isAssignableFrom(Sparrow.class), \"Sparrow should implement Flyer\");\n        assertTrue(flyer.isAssignableFrom(Parrot.class), \"Parrot should implement Flyer\");\n        assertFalse(flyer.isAssignableFrom(Penguin.class), \"Penguin must not implement Flyer: it cannot fly\");\n    }\n\n    @Test\n    @DisplayName(\"AirShow.perform takes Flyers, so the compiler keeps penguins out\")\n    void airShowTakesFlyers() throws NoSuchMethodException {\n        Method perform = AirShow.class.getMethod(\"perform\", List.class);\n        Type parameter = perform.getGenericParameterTypes()[0];\n        assertTrue(parameter instanceof ParameterizedType, \"Declare perform(List<Flyer> flyers)\");\n        Type element = ((ParameterizedType) parameter).getActualTypeArguments()[0];\n        if (element instanceof WildcardType wildcard) {\n            element = wildcard.getUpperBounds()[0];\n        }\n        assertTrue(element.equals(flyerType()), \"Declare perform(List<Flyer> flyers), so only flyers can be entered\");\n    }\n\n    @Test\n    @DisplayName(\"Keeper and AirShow never check a bird's class with instanceof\")\n    void noTypeChecks() {\n        JavaClasses classes = aviary();\n        for (Class<?> caller : List.of(Keeper.class, AirShow.class)) {\n            assertTrue(\n                    classes.get(caller).getInstanceofChecks().isEmpty(),\n                    caller.getSimpleName() + \" uses instanceof: let each bird answer for itself instead\");\n        }\n    }\n\n    @Test\n    @DisplayName(\"No bird refuses a method by throwing UnsupportedOperationException\")\n    void noRefusedMethods() {\n        noClasses()\n                .should().callConstructor(UnsupportedOperationException.class)\n                .orShould().callConstructor(UnsupportedOperationException.class, String.class)\n                .because(\"a subtype that refuses an inherited method breaks the parent's promise\")\n                .check(aviary());\n    }\n\n    private static Class<?> flyerType() {\n        try {\n            return Class.forName(\"dailygrind.aviary.Flyer\");\n        } catch (ClassNotFoundException e) {\n            return fail(\"Create an interface named Flyer in the dailygrind.aviary package\");\n        }\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.aviary.Main",
+      "solutionStdout": "Pip flies a lap\nKiwi flies a lap\nPingu swims a lap\nair show: [Pip flies a lap, Kiwi flies a lap]\n",
+      "verified": true,
+      "starterFailures": 7,
+      "solutionTests": {
+        "total": 14,
+        "passed": 14
+      }
+    }
+  }
+}

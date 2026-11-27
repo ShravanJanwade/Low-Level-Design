@@ -1,0 +1,4 @@
+{
+  "mainClass": "dailygrind.pipeline.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 }
+}

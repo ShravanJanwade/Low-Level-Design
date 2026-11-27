@@ -1,0 +1,182 @@
+{
+  "units": {
+    "lessons/lesson-1-2-encapsulation/after": {
+      "files": [
+        {
+          "path": "dailygrind/giftcards/GiftCard.java",
+          "source": "package dailygrind.giftcards;\n\nimport java.util.Objects;\n\n/** A Daily Grind gift card. Its balance changes only through load and spend. */\npublic class GiftCard {\n    private final String code;\n    private long balanceCents;\n\n    public GiftCard(String code, long openingCents) {\n        requirePositive(openingCents);\n        this.code = Objects.requireNonNull(code, \"code\");\n        this.balanceCents = openingCents;\n    }\n\n    public void load(long cents) {\n        requirePositive(cents);\n        balanceCents += cents;\n    }\n\n    public void spend(long cents) {\n        requirePositive(cents);\n        if (cents > balanceCents) {\n            throw new IllegalArgumentException(\"Card \" + code + \" can't cover \" + cents + \" cents\");\n        }\n        balanceCents -= cents;\n    }\n\n    public long balanceCents() {\n        return balanceCents;\n    }\n\n    public String code() {\n        return code;\n    }\n\n    private static void requirePositive(long cents) {\n        if (cents <= 0) {\n            throw new IllegalArgumentException(\"amount must be more than 0 cents\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/GiftCardTest.java",
+          "source": "package dailygrind.giftcards;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Gift cards\")\nclass GiftCardTest {\n    @Test\n    @DisplayName(\"paying takes the price off the card\")\n    void payingSubtracts() {\n        GiftCard card = new GiftCard(\"GC-7\", 2_000);\n        new Till().pay(card, 450);\n        assertEquals(1_550, card.balanceCents());\n    }\n\n    @Test\n    @DisplayName(\"a payment the card can't cover is refused\")\n    void paymentRefused() {\n        GiftCard card = new GiftCard(\"GC-7\", 300);\n        assertThrows(IllegalArgumentException.class, () -> new Till().pay(card, 450));\n    }\n\n    @Test\n    @DisplayName(\"a top-up adds to the card\")\n    void topUpAdds() {\n        GiftCard card = new GiftCard(\"GC-7\", 300);\n        new TopUpKiosk().topUp(card, 1_000);\n        assertEquals(1_300, card.balanceCents());\n    }\n\n    @Test\n    @DisplayName(\"a refund puts the price back\")\n    void refundAdds() {\n        GiftCard card = new GiftCard(\"GC-7\", 300);\n        new RefundDesk().refund(card, 450);\n        assertEquals(750, card.balanceCents());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/RefundDesk.java",
+          "source": "package dailygrind.giftcards;\n\n/** Puts the price of a returned drink back on the card it was paid with. */\npublic class RefundDesk {\n    public void refund(GiftCard card, long priceCents) {\n        card.load(priceCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/Till.java",
+          "source": "package dailygrind.giftcards;\n\n/** Charges drinks to gift cards at the counter. */\npublic class Till {\n    public void pay(GiftCard card, long priceCents) {\n        card.spend(priceCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/TopUpKiosk.java",
+          "source": "package dailygrind.giftcards;\n\n/** The self-service kiosk where customers add money to their cards. */\npublic class TopUpKiosk {\n    public void topUp(GiftCard card, long cents) {\n        card.load(cents);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-1-2-encapsulation/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/giftcards/GiftCard.java",
+          "source": "package dailygrind.giftcards;\n\nimport java.util.Objects;\n\n/** A Daily Grind gift card. Its balance changes only through load and spend. */\npublic class GiftCard {\n    public static final long MAX_BALANCE_CENTS = 50_000;\n\n    private final String code;\n    private long balanceCents;\n\n    public GiftCard(String code, long openingCents) {\n        requirePositive(openingCents);\n        this.code = Objects.requireNonNull(code, \"code\");\n        this.balanceCents = openingCents;\n    }\n\n    public void load(long cents) {\n        requirePositive(cents);\n        if (balanceCents + cents > MAX_BALANCE_CENTS) {\n            throw new IllegalArgumentException(\"a card holds at most \" + MAX_BALANCE_CENTS + \" cents\");\n        }\n        balanceCents += cents;\n    }\n\n    public void spend(long cents) {\n        requirePositive(cents);\n        if (cents > balanceCents) {\n            throw new IllegalArgumentException(\"Card \" + code + \" can't cover \" + cents + \" cents\");\n        }\n        balanceCents -= cents;\n    }\n\n    public long balanceCents() {\n        return balanceCents;\n    }\n\n    public String code() {\n        return code;\n    }\n\n    private static void requirePositive(long cents) {\n        if (cents <= 0) {\n            throw new IllegalArgumentException(\"amount must be more than 0 cents\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/GiftCardTest.java",
+          "source": "package dailygrind.giftcards;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Gift cards\")\nclass GiftCardTest {\n    @Test\n    @DisplayName(\"paying takes the price off the card\")\n    void payingSubtracts() {\n        GiftCard card = new GiftCard(\"GC-7\", 2_000);\n        new Till().pay(card, 450);\n        assertEquals(1_550, card.balanceCents());\n    }\n\n    @Test\n    @DisplayName(\"a payment the card can't cover is refused\")\n    void paymentRefused() {\n        GiftCard card = new GiftCard(\"GC-7\", 300);\n        assertThrows(IllegalArgumentException.class, () -> new Till().pay(card, 450));\n    }\n\n    @Test\n    @DisplayName(\"a top-up adds to the card\")\n    void topUpAdds() {\n        GiftCard card = new GiftCard(\"GC-7\", 300);\n        new TopUpKiosk().topUp(card, 1_000);\n        assertEquals(1_300, card.balanceCents());\n    }\n\n    @Test\n    @DisplayName(\"a refund puts the price back\")\n    void refundAdds() {\n        GiftCard card = new GiftCard(\"GC-7\", 300);\n        new RefundDesk().refund(card, 450);\n        assertEquals(750, card.balanceCents());\n    }\n\n    @Test\n    @DisplayName(\"a top-up cannot push a card past 500 dollars\")\n    void topUpCapped() {\n        GiftCard card = new GiftCard(\"GC-7\", 49_500);\n        assertThrows(IllegalArgumentException.class, () -> new TopUpKiosk().topUp(card, 1_000));\n    }\n\n    @Test\n    @DisplayName(\"a refund cannot push a card past 500 dollars\")\n    void refundCapped() {\n        GiftCard card = new GiftCard(\"GC-7\", 49_900);\n        assertThrows(IllegalArgumentException.class, () -> new RefundDesk().refund(card, 450));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/RefundDesk.java",
+          "source": "package dailygrind.giftcards;\n\n/** Puts the price of a returned drink back on the card it was paid with. */\npublic class RefundDesk {\n    public void refund(GiftCard card, long priceCents) {\n        card.load(priceCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/Till.java",
+          "source": "package dailygrind.giftcards;\n\n/** Charges drinks to gift cards at the counter. */\npublic class Till {\n    public void pay(GiftCard card, long priceCents) {\n        card.spend(priceCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/TopUpKiosk.java",
+          "source": "package dailygrind.giftcards;\n\n/** The self-service kiosk where customers add money to their cards. */\npublic class TopUpKiosk {\n    public void topUp(GiftCard card, long cents) {\n        card.load(cents);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 6,
+        "passed": 6
+      }
+    },
+    "lessons/lesson-1-2-encapsulation/before": {
+      "files": [
+        {
+          "path": "dailygrind/giftcards/GiftCard.java",
+          "source": "package dailygrind.giftcards;\n\n/** A Daily Grind gift card: a code and a balance, open to any code that holds one. */\npublic class GiftCard {\n    public String code;\n    public long balanceCents;\n\n    public GiftCard(String code, long balanceCents) {\n        this.code = code;\n        this.balanceCents = balanceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/GiftCardTest.java",
+          "source": "package dailygrind.giftcards;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Gift cards\")\nclass GiftCardTest {\n    @Test\n    @DisplayName(\"paying takes the price off the card\")\n    void payingSubtracts() {\n        GiftCard card = new GiftCard(\"GC-7\", 2_000);\n        new Till().pay(card, 450);\n        assertEquals(1_550, card.balanceCents);\n    }\n\n    @Test\n    @DisplayName(\"a payment the card can't cover is refused\")\n    void paymentRefused() {\n        GiftCard card = new GiftCard(\"GC-7\", 300);\n        assertThrows(IllegalArgumentException.class, () -> new Till().pay(card, 450));\n    }\n\n    @Test\n    @DisplayName(\"a top-up adds to the card\")\n    void topUpAdds() {\n        GiftCard card = new GiftCard(\"GC-7\", 300);\n        new TopUpKiosk().topUp(card, 1_000);\n        assertEquals(1_300, card.balanceCents);\n    }\n\n    @Test\n    @DisplayName(\"a refund puts the price back\")\n    void refundAdds() {\n        GiftCard card = new GiftCard(\"GC-7\", 300);\n        new RefundDesk().refund(card, 450);\n        assertEquals(750, card.balanceCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/RefundDesk.java",
+          "source": "package dailygrind.giftcards;\n\n/** Puts the price of a returned drink back on the card it was paid with. */\npublic class RefundDesk {\n    public void refund(GiftCard card, long priceCents) {\n        card.balanceCents += priceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/Till.java",
+          "source": "package dailygrind.giftcards;\n\n/** Charges drinks to gift cards at the counter. */\npublic class Till {\n    public void pay(GiftCard card, long priceCents) {\n        if (priceCents > card.balanceCents) {\n            throw new IllegalArgumentException(\"Card \" + card.code + \" can't cover \" + priceCents + \" cents\");\n        }\n        card.balanceCents -= priceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/TopUpKiosk.java",
+          "source": "package dailygrind.giftcards;\n\n/** The self-service kiosk where customers add money to their cards. */\npublic class TopUpKiosk {\n    public void topUp(GiftCard card, long cents) {\n        if (cents <= 0) {\n            throw new IllegalArgumentException(\"a top-up must be more than 0 cents\");\n        }\n        card.balanceCents += cents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-1-2-encapsulation/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/giftcards/GiftCard.java",
+          "source": "package dailygrind.giftcards;\n\n/** A Daily Grind gift card: a code and a balance, open to any code that holds one. */\npublic class GiftCard {\n    public static final long MAX_BALANCE_CENTS = 50_000;\n\n    public String code;\n    public long balanceCents;\n\n    public GiftCard(String code, long balanceCents) {\n        this.code = code;\n        this.balanceCents = balanceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/GiftCardTest.java",
+          "source": "package dailygrind.giftcards;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Gift cards\")\nclass GiftCardTest {\n    @Test\n    @DisplayName(\"paying takes the price off the card\")\n    void payingSubtracts() {\n        GiftCard card = new GiftCard(\"GC-7\", 2_000);\n        new Till().pay(card, 450);\n        assertEquals(1_550, card.balanceCents);\n    }\n\n    @Test\n    @DisplayName(\"a payment the card can't cover is refused\")\n    void paymentRefused() {\n        GiftCard card = new GiftCard(\"GC-7\", 300);\n        assertThrows(IllegalArgumentException.class, () -> new Till().pay(card, 450));\n    }\n\n    @Test\n    @DisplayName(\"a top-up adds to the card\")\n    void topUpAdds() {\n        GiftCard card = new GiftCard(\"GC-7\", 300);\n        new TopUpKiosk().topUp(card, 1_000);\n        assertEquals(1_300, card.balanceCents);\n    }\n\n    @Test\n    @DisplayName(\"a refund puts the price back\")\n    void refundAdds() {\n        GiftCard card = new GiftCard(\"GC-7\", 300);\n        new RefundDesk().refund(card, 450);\n        assertEquals(750, card.balanceCents);\n    }\n\n    @Test\n    @DisplayName(\"a top-up cannot push a card past 500 dollars\")\n    void topUpCapped() {\n        GiftCard card = new GiftCard(\"GC-7\", 49_500);\n        assertThrows(IllegalArgumentException.class, () -> new TopUpKiosk().topUp(card, 1_000));\n    }\n\n    @Test\n    @DisplayName(\"a refund cannot push a card past 500 dollars\")\n    void refundCapped() {\n        GiftCard card = new GiftCard(\"GC-7\", 49_900);\n        assertThrows(IllegalArgumentException.class, () -> new RefundDesk().refund(card, 450));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/RefundDesk.java",
+          "source": "package dailygrind.giftcards;\n\n/** Puts the price of a returned drink back on the card it was paid with. */\npublic class RefundDesk {\n    public void refund(GiftCard card, long priceCents) {\n        if (card.balanceCents + priceCents > GiftCard.MAX_BALANCE_CENTS) {\n            throw new IllegalArgumentException(\"a card holds at most \" + GiftCard.MAX_BALANCE_CENTS + \" cents\");\n        }\n        card.balanceCents += priceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/Till.java",
+          "source": "package dailygrind.giftcards;\n\n/** Charges drinks to gift cards at the counter. */\npublic class Till {\n    public void pay(GiftCard card, long priceCents) {\n        if (priceCents > card.balanceCents) {\n            throw new IllegalArgumentException(\"Card \" + card.code + \" can't cover \" + priceCents + \" cents\");\n        }\n        card.balanceCents -= priceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/TopUpKiosk.java",
+          "source": "package dailygrind.giftcards;\n\n/** The self-service kiosk where customers add money to their cards. */\npublic class TopUpKiosk {\n    public void topUp(GiftCard card, long cents) {\n        if (cents <= 0) {\n            throw new IllegalArgumentException(\"a top-up must be more than 0 cents\");\n        }\n        if (card.balanceCents + cents > GiftCard.MAX_BALANCE_CENTS) {\n            throw new IllegalArgumentException(\"a card holds at most \" + GiftCard.MAX_BALANCE_CENTS + \" cents\");\n        }\n        card.balanceCents += cents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 6,
+        "passed": 6
+      }
+    },
+    "lessons/lesson-1-2-encapsulation/example": {
+      "files": [
+        {
+          "path": "dailygrind/giftcards/GiftCard.java",
+          "source": "package dailygrind.giftcards;\n\nimport java.util.Objects;\n\n/** A Daily Grind gift card. Its balance changes only through load and spend, and never drops below zero. */\npublic final class GiftCard {\n    private final String code;\n    private long balanceCents;\n\n    public GiftCard(String code, long openingCents) {\n        requirePositive(openingCents);\n        this.code = Objects.requireNonNull(code, \"code\");\n        this.balanceCents = openingCents;\n    }\n\n    public void load(long cents) {\n        requirePositive(cents);\n        balanceCents += cents;\n    }\n\n    public void spend(long cents) {\n        requirePositive(cents);\n        if (cents > balanceCents) {\n            throw new IllegalArgumentException(\"Card \" + code + \" has \" + balanceCents + \" cents, not \" + cents);\n        }\n        balanceCents -= cents;\n    }\n\n    public long balanceCents() {\n        return balanceCents;\n    }\n\n    public String code() {\n        return code;\n    }\n\n    private static void requirePositive(long cents) {\n        if (cents <= 0) {\n            throw new IllegalArgumentException(\"amount must be more than 0 cents, was \" + cents);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/Main.java",
+          "source": "package dailygrind.giftcards;\n\n/** A latte through the till, then a payment the card can't cover. */\npublic class Main {\n    public static void main(String[] args) {\n        GiftCard card = new GiftCard(\"GC-7\", 2_000);\n        Till till = new Till();\n\n        till.pay(card, 450);\n        System.out.println(\"After a latte: \" + card.balanceCents());\n\n        try {\n            till.pay(card, 5_000);\n        } catch (IllegalArgumentException e) {\n            System.out.println(\"Refused: \" + e.getMessage());\n        }\n        System.out.println(\"Still on the card: \" + card.balanceCents());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/Till.java",
+          "source": "package dailygrind.giftcards;\n\n/** Charges drinks to gift cards. It asks the card to spend; it never touches the balance. */\npublic class Till {\n    public void pay(GiftCard card, long priceCents) {\n        card.spend(priceCents);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.giftcards.Main",
+      "stdout": "After a latte: 1550\nRefused: Card GC-7 has 1550 cents, not 5000\nStill on the card: 1550\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-2-encapsulation/pain": {
+      "files": [
+        {
+          "path": "dailygrind/giftcards/GiftCard.java",
+          "source": "package dailygrind.giftcards;\n\n/** A Daily Grind gift card: a code and a balance, open to any code that holds one. */\npublic class GiftCard {\n    public String code;\n    public long balanceCents;\n\n    public GiftCard(String code, long balanceCents) {\n        this.code = code;\n        this.balanceCents = balanceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/Main.java",
+          "source": "package dailygrind.giftcards;\n\n/** A latte through the till, then a manual correction that skips the till's check. */\npublic class Main {\n    public static void main(String[] args) {\n        GiftCard card = new GiftCard(\"GC-7\", 2_000);\n        new Till().pay(card, 450);\n        System.out.println(\"After a latte: \" + card.balanceCents);\n\n        card.balanceCents -= 1_800; // a shift manager takes off a cake that was already paid for\n        System.out.println(\"After the fix: \" + card.balanceCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/giftcards/Till.java",
+          "source": "package dailygrind.giftcards;\n\n/** Charges drinks to gift cards at the counter. */\npublic class Till {\n    public void pay(GiftCard card, long priceCents) {\n        if (priceCents > card.balanceCents) {\n            throw new IllegalArgumentException(\"Card \" + card.code + \" can't cover \" + priceCents + \" cents\");\n        }\n        card.balanceCents -= priceCents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.giftcards.Main",
+      "stdout": "After a latte: 1550\nAfter the fix: -250\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-2-encapsulation/quiz-spot": {
+      "files": [
+        {
+          "path": "dailygrind/giftcards/GiftCard.java",
+          "source": "package dailygrind.giftcards;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** A gift card that means to protect its data, but leaves three ways in. */\npublic class GiftCard {\n    public long balanceCents;\n    private final List<Long> payments = new ArrayList<>();\n\n    public void spend(long cents) {\n        if (cents > balanceCents) {\n            throw new IllegalArgumentException(\"not enough on the card\");\n        }\n        balanceCents -= cents;\n        payments.add(cents);\n    }\n\n    public void setBalanceCents(long balanceCents) {\n        this.balanceCents = balanceCents;\n    }\n\n    public List<Long> payments() {\n        return payments;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

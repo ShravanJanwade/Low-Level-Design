@@ -1,0 +1,111 @@
+{
+  "exercises": {
+    "layers-sort-waitlist": {
+      "meta": {
+        "mainClass": "dailygrind.waitlist.Main"
+      },
+      "starter": [
+        {
+          "path": "dailygrind/waitlist/CallOrder.java",
+          "source": "package dailygrind.waitlist;\n\nimport java.util.List;\nimport java.util.Optional;\n\n/** Decides which waiting party to call when a table comes free. */\npublic interface CallOrder {\n    Optional<WaitingParty> pick(List<WaitingParty> line, int freeSeats);\n}\n"
+        },
+        {
+          "path": "dailygrind/waitlist/FirstFitCallOrder.java",
+          "source": "package dailygrind.waitlist;\n\nimport java.util.List;\nimport java.util.Optional;\n\n/** Calls the first party in line that fits the free table. */\npublic final class FirstFitCallOrder implements CallOrder {\n    @Override\n    public Optional<WaitingParty> pick(List<WaitingParty> line, int freeSeats) {\n        return line.stream().filter(party -> WaitlistService.fits(party, freeSeats)).findFirst();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/waitlist/InMemoryWaitlistRepository.java",
+          "source": "package dailygrind.waitlist;\n\nimport java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\n\n/** Keeps the line in memory, in joining order. */\npublic final class InMemoryWaitlistRepository implements WaitlistRepository {\n    private final Map<Integer, WaitingParty> line = new LinkedHashMap<>();\n    private int lastTicket;\n\n    @Override\n    public int nextTicket() {\n        lastTicket++;\n        return lastTicket;\n    }\n\n    @Override\n    public void add(WaitingParty party) {\n        line.put(party.ticket(), party);\n    }\n\n    @Override\n    public List<WaitingParty> inLine() {\n        return List.copyOf(line.values());\n    }\n\n    @Override\n    public void remove(int ticket) {\n        line.remove(ticket);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/waitlist/Main.java",
+          "source": "package dailygrind.waitlist;\n\n/** The driver: three parties wait, and three tables come free. */\npublic class Main {\n    public static void main(String[] args) {\n        WaitlistService waitlist = WaitlistApp.start();\n        waitlist.join(\"Maya\", 6);\n        waitlist.join(\"Sam\", 2);\n        waitlist.join(\"Priya\", 4);\n\n        System.out.println(\"A table for 4 calls \" + waitlist.callNext(4).name());\n        System.out.println(\"A table for 6 calls \" + waitlist.callNext(6).name());\n        try {\n            waitlist.callNext(2);\n        } catch (NobodyFitsException e) {\n            System.out.println(e.getMessage());\n        }\n        System.out.println(\"Still waiting: \" + waitlist.waiting());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/waitlist/NobodyFitsException.java",
+          "source": "package dailygrind.waitlist;\n\n/** Thrown when a table comes free but no waiting party fits around it. */\npublic final class NobodyFitsException extends RuntimeException {\n    public NobodyFitsException(int freeSeats) {\n        super(\"Nobody waiting fits a table for \" + freeSeats);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/waitlist/WaitingParty.java",
+          "source": "package dailygrind.waitlist;\n\nimport java.util.Objects;\n\n/** A party waiting for a table: their ticket number, their name and how many they are. */\npublic record WaitingParty(int ticket, String name, int size) {\n    public static final int MAX_SIZE = 8;\n\n    public WaitingParty {\n        Objects.requireNonNull(name, \"name\");\n        if (name.isBlank()) {\n            throw new IllegalArgumentException(\"A waiting party needs a name\");\n        }\n        if (size < 1 || size > MAX_SIZE) {\n            throw new IllegalArgumentException(\"Parties of 1 to \" + MAX_SIZE + \" can wait, got \" + size);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/waitlist/WaitlistApp.java",
+          "source": "package dailygrind.waitlist;\n\n/** Builds a ready-to-use waitlist. Main and the tests both start here. */\npublic final class WaitlistApp {\n    private WaitlistApp() {}\n\n    public static WaitlistService start() {\n        return new WaitlistService(new InMemoryWaitlistRepository(), new FirstFitCallOrder());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/waitlist/WaitlistRepository.java",
+          "source": "package dailygrind.waitlist;\n\nimport java.util.List;\n\n/** Keeps the parties in line, in the order they joined. */\npublic interface WaitlistRepository {\n    int nextTicket();\n\n    void add(WaitingParty party);\n\n    List<WaitingParty> inLine();\n\n    void remove(int ticket);\n}\n"
+        },
+        {
+          "path": "dailygrind/waitlist/WaitlistService.java",
+          "source": "package dailygrind.waitlist;\n\nimport java.util.Objects;\n\n/** Runs the waitlist: parties join the line, and a free table calls the next party. */\npublic final class WaitlistService {\n    private final WaitlistRepository line;\n    private final CallOrder callOrder;\n\n    public WaitlistService(WaitlistRepository line, CallOrder callOrder) {\n        this.line = Objects.requireNonNull(line, \"line\");\n        this.callOrder = Objects.requireNonNull(callOrder, \"callOrder\");\n    }\n\n    public WaitingParty join(String name, int size) {\n        WaitingParty party = new WaitingParty(line.nextTicket(), name, size);\n        line.add(party);\n        return party;\n    }\n\n    public WaitingParty callNext(int freeSeats) {\n        WaitingParty party =\n                callOrder.pick(line.inLine(), freeSeats).orElseThrow(() -> new NobodyFitsException(freeSeats));\n        line.remove(party.ticket());\n        return party;\n    }\n\n    public int waiting() {\n        return line.inLine().size();\n    }\n\n    /** True when the party fits around a table with this many free seats. */\n    public static boolean fits(WaitingParty party, int freeSeats) {\n        return party.size() <= freeSeats;\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/waitlist/exception/NobodyFitsException.java",
+          "source": "package dailygrind.waitlist.exception;\n\n/** Thrown when a table comes free but no waiting party fits around it. */\npublic final class NobodyFitsException extends RuntimeException {\n    public NobodyFitsException(int freeSeats) {\n        super(\"Nobody waiting fits a table for \" + freeSeats);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/waitlist/Main.java",
+          "source": "package dailygrind.waitlist;\n\nimport dailygrind.waitlist.exception.NobodyFitsException;\nimport dailygrind.waitlist.service.WaitlistService;\n\n/** The driver: three parties wait, and three tables come free. */\npublic class Main {\n    public static void main(String[] args) {\n        WaitlistService waitlist = WaitlistApp.start();\n        waitlist.join(\"Maya\", 6);\n        waitlist.join(\"Sam\", 2);\n        waitlist.join(\"Priya\", 4);\n\n        System.out.println(\"A table for 4 calls \" + waitlist.callNext(4).name());\n        System.out.println(\"A table for 6 calls \" + waitlist.callNext(6).name());\n        try {\n            waitlist.callNext(2);\n        } catch (NobodyFitsException e) {\n            System.out.println(e.getMessage());\n        }\n        System.out.println(\"Still waiting: \" + waitlist.waiting());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/waitlist/model/WaitingParty.java",
+          "source": "package dailygrind.waitlist.model;\n\nimport java.util.Objects;\n\n/** A party waiting for a table: their ticket number, their name and how many they are. */\npublic record WaitingParty(int ticket, String name, int size) {\n    public static final int MAX_SIZE = 8;\n\n    public WaitingParty {\n        Objects.requireNonNull(name, \"name\");\n        if (name.isBlank()) {\n            throw new IllegalArgumentException(\"A waiting party needs a name\");\n        }\n        if (size < 1 || size > MAX_SIZE) {\n            throw new IllegalArgumentException(\"Parties of 1 to \" + MAX_SIZE + \" can wait, got \" + size);\n        }\n    }\n\n    /** True when the party fits around a table with this many free seats. */\n    public boolean fits(int freeSeats) {\n        return size <= freeSeats;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/waitlist/repository/InMemoryWaitlistRepository.java",
+          "source": "package dailygrind.waitlist.repository;\n\nimport dailygrind.waitlist.model.WaitingParty;\nimport java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\n\n/** Keeps the line in memory, in joining order. */\npublic final class InMemoryWaitlistRepository implements WaitlistRepository {\n    private final Map<Integer, WaitingParty> line = new LinkedHashMap<>();\n    private int lastTicket;\n\n    @Override\n    public int nextTicket() {\n        lastTicket++;\n        return lastTicket;\n    }\n\n    @Override\n    public void add(WaitingParty party) {\n        line.put(party.ticket(), party);\n    }\n\n    @Override\n    public List<WaitingParty> inLine() {\n        return List.copyOf(line.values());\n    }\n\n    @Override\n    public void remove(int ticket) {\n        line.remove(ticket);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/waitlist/repository/WaitlistRepository.java",
+          "source": "package dailygrind.waitlist.repository;\n\nimport dailygrind.waitlist.model.WaitingParty;\nimport java.util.List;\n\n/** Keeps the parties in line, in the order they joined. */\npublic interface WaitlistRepository {\n    int nextTicket();\n\n    void add(WaitingParty party);\n\n    List<WaitingParty> inLine();\n\n    void remove(int ticket);\n}\n"
+        },
+        {
+          "path": "dailygrind/waitlist/service/WaitlistService.java",
+          "source": "package dailygrind.waitlist.service;\n\nimport dailygrind.waitlist.exception.NobodyFitsException;\nimport dailygrind.waitlist.model.WaitingParty;\nimport dailygrind.waitlist.repository.WaitlistRepository;\nimport dailygrind.waitlist.strategy.CallOrder;\nimport java.util.Objects;\n\n/** Runs the waitlist: parties join the line, and a free table calls the next party. */\npublic final class WaitlistService {\n    private final WaitlistRepository line;\n    private final CallOrder callOrder;\n\n    public WaitlistService(WaitlistRepository line, CallOrder callOrder) {\n        this.line = Objects.requireNonNull(line, \"line\");\n        this.callOrder = Objects.requireNonNull(callOrder, \"callOrder\");\n    }\n\n    public WaitingParty join(String name, int size) {\n        WaitingParty party = new WaitingParty(line.nextTicket(), name, size);\n        line.add(party);\n        return party;\n    }\n\n    public WaitingParty callNext(int freeSeats) {\n        WaitingParty party =\n                callOrder.pick(line.inLine(), freeSeats).orElseThrow(() -> new NobodyFitsException(freeSeats));\n        line.remove(party.ticket());\n        return party;\n    }\n\n    public int waiting() {\n        return line.inLine().size();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/waitlist/strategy/CallOrder.java",
+          "source": "package dailygrind.waitlist.strategy;\n\nimport dailygrind.waitlist.model.WaitingParty;\nimport java.util.List;\nimport java.util.Optional;\n\n/** Decides which waiting party to call when a table comes free. */\npublic interface CallOrder {\n    Optional<WaitingParty> pick(List<WaitingParty> line, int freeSeats);\n}\n"
+        },
+        {
+          "path": "dailygrind/waitlist/strategy/FirstFitCallOrder.java",
+          "source": "package dailygrind.waitlist.strategy;\n\nimport dailygrind.waitlist.model.WaitingParty;\nimport java.util.List;\nimport java.util.Optional;\n\n/** Calls the first party in line that fits the free table. */\npublic final class FirstFitCallOrder implements CallOrder {\n    @Override\n    public Optional<WaitingParty> pick(List<WaitingParty> line, int freeSeats) {\n        return line.stream().filter(party -> party.fits(freeSeats)).findFirst();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/waitlist/WaitlistApp.java",
+          "source": "package dailygrind.waitlist;\n\nimport dailygrind.waitlist.repository.InMemoryWaitlistRepository;\nimport dailygrind.waitlist.service.WaitlistService;\nimport dailygrind.waitlist.strategy.FirstFitCallOrder;\n\n/** Builds a ready-to-use waitlist. Main and the tests both start here. */\npublic final class WaitlistApp {\n    private WaitlistApp() {}\n\n    public static WaitlistService start() {\n        return new WaitlistService(new InMemoryWaitlistRepository(), new FirstFitCallOrder());\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/waitlist/WaitlistTest.java",
+          "source": "package dailygrind.waitlist;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n/** These tests never name a class that moves, so they pass before and after the classes are sorted. */\n@DisplayName(\"The waitlist\")\nclass WaitlistTest {\n    @Test\n    @DisplayName(\"parties get ticket numbers in the order they join\")\n    void ticketsInOrder() {\n        var waitlist = WaitlistApp.start();\n\n        var maya = waitlist.join(\"Maya\", 6);\n        var sam = waitlist.join(\"Sam\", 2);\n\n        assertEquals(1, maya.ticket());\n        assertEquals(2, sam.ticket());\n    }\n\n    @Test\n    @DisplayName(\"a free table calls the first party in line that fits it\")\n    void firstPartyThatFits() {\n        var waitlist = WaitlistApp.start();\n        waitlist.join(\"Maya\", 6);\n        waitlist.join(\"Sam\", 2);\n\n        assertEquals(\"Sam\", waitlist.callNext(4).name());\n    }\n\n    @Test\n    @DisplayName(\"a party that is called leaves the line\")\n    void calledPartyLeaves() {\n        var waitlist = WaitlistApp.start();\n        waitlist.join(\"Maya\", 6);\n\n        waitlist.callNext(6);\n\n        assertEquals(0, waitlist.waiting());\n    }\n\n    @Test\n    @DisplayName(\"when nobody waiting fits the table, callNext throws NobodyFitsException\")\n    void nobodyFits() {\n        var waitlist = WaitlistApp.start();\n        waitlist.join(\"Maya\", 6);\n\n        RuntimeException thrown = assertThrows(RuntimeException.class, () -> waitlist.callNext(2));\n\n        assertEquals(\"NobodyFitsException\", thrown.getClass().getSimpleName());\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/waitlist/WaitlistHiddenTest.java",
+          "source": "package dailygrind.waitlist;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"The waitlist, more cases\")\nclass WaitlistHiddenTest {\n    @Test\n    @DisplayName(\"a party of more than eight cannot join\")\n    void tooLarge() {\n        var waitlist = WaitlistApp.start();\n\n        assertThrows(IllegalArgumentException.class, () -> waitlist.join(\"Office party\", 9));\n    }\n\n    @Test\n    @DisplayName(\"a party needs a name\")\n    void blankName() {\n        var waitlist = WaitlistApp.start();\n\n        assertThrows(IllegalArgumentException.class, () -> waitlist.join(\" \", 2));\n    }\n\n    @Test\n    @DisplayName(\"an empty line has nobody to call\")\n    void emptyLine() {\n        var waitlist = WaitlistApp.start();\n\n        RuntimeException thrown = assertThrows(RuntimeException.class, () -> waitlist.callNext(4));\n\n        assertEquals(\"NobodyFitsException\", thrown.getClass().getSimpleName());\n    }\n\n    @Test\n    @DisplayName(\"when several parties fit, the one at the front is called first\")\n    void frontOfTheLine() {\n        var waitlist = WaitlistApp.start();\n        waitlist.join(\"Maya\", 2);\n        waitlist.join(\"Sam\", 2);\n\n        assertEquals(\"Maya\", waitlist.callNext(4).name());\n    }\n\n    @Test\n    @DisplayName(\"two waitlists keep separate lines\")\n    void separateLines() {\n        var upstairs = WaitlistApp.start();\n        var terrace = WaitlistApp.start();\n\n        upstairs.join(\"Maya\", 2);\n\n        assertEquals(1, upstairs.waiting());\n        assertEquals(0, terrace.waiting());\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/waitlist/LayerDesignTest.java",
+          "source": "package dailygrind.waitlist;\n\nimport static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;\nimport static com.tngtech.archunit.library.Architectures.layeredArchitecture;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass LayerDesignTest {\n    private static final String APP = \"dailygrind.waitlist\";\n\n    @Test\n    @DisplayName(\"WaitingParty lives in the model package\")\n    void model() {\n        assertLivesIn(\"model\", \"WaitingParty\");\n    }\n\n    @Test\n    @DisplayName(\"WaitlistRepository and InMemoryWaitlistRepository live in the repository package\")\n    void repository() {\n        assertLivesIn(\"repository\", \"WaitlistRepository\", \"InMemoryWaitlistRepository\");\n    }\n\n    @Test\n    @DisplayName(\"CallOrder and FirstFitCallOrder live in the strategy package\")\n    void strategy() {\n        assertLivesIn(\"strategy\", \"CallOrder\", \"FirstFitCallOrder\");\n    }\n\n    @Test\n    @DisplayName(\"WaitlistService lives in the service package\")\n    void service() {\n        assertLivesIn(\"service\", \"WaitlistService\");\n    }\n\n    @Test\n    @DisplayName(\"NobodyFitsException lives in the exception package\")\n    void exception() {\n        assertLivesIn(\"exception\", \"NobodyFitsException\");\n    }\n\n    @Test\n    @DisplayName(\"strategies and repositories never reach up into the service\")\n    void nothingBelowUsesTheService() {\n        noClasses()\n                .that().resideInAnyPackage(APP + \".strategy..\", APP + \".repository..\")\n                .should().dependOnClassesThat().resideInAPackage(APP + \".service..\")\n                .because(\"a lower layer that calls up ties the layers in a loop; move the rule it borrows down into the model\")\n                .allowEmptyShould(true)\n                .check(classes());\n    }\n\n    @Test\n    @DisplayName(\"the model depends on no other layer\")\n    void modelStandsAlone() {\n        noClasses()\n                .that().resideInAPackage(APP + \".model..\")\n                .should().dependOnClassesThat().resideInAnyPackage(\n                        APP, APP + \".service..\", APP + \".repository..\", APP + \".strategy..\")\n                .because(\"the model sits at the bottom: every layer uses it, and it uses none of them\")\n                .allowEmptyShould(true)\n                .check(classes());\n    }\n\n    @Test\n    @DisplayName(\"every dependency points from the driver toward the model\")\n    void layersPointOneWay() {\n        layeredArchitecture()\n                .consideringOnlyDependenciesInLayers()\n                .withOptionalLayers(true)\n                .layer(\"Driver\").definedBy(APP)\n                .layer(\"Service\").definedBy(APP + \".service..\")\n                .layer(\"Repository\").definedBy(APP + \".repository..\")\n                .layer(\"Strategy\").definedBy(APP + \".strategy..\")\n                .layer(\"Model\").definedBy(APP + \".model..\")\n                .layer(\"Exception\").definedBy(APP + \".exception..\")\n                .whereLayer(\"Driver\").mayNotBeAccessedByAnyLayer()\n                .whereLayer(\"Service\").mayOnlyBeAccessedByLayers(\"Driver\")\n                .whereLayer(\"Repository\").mayOnlyAccessLayers(\"Model\", \"Exception\")\n                .whereLayer(\"Strategy\").mayOnlyAccessLayers(\"Model\", \"Exception\")\n                .whereLayer(\"Model\").mayOnlyAccessLayers(\"Exception\")\n                .whereLayer(\"Exception\").mayNotAccessAnyLayer()\n                .check(classes());\n    }\n\n    private static JavaClasses classes() {\n        return new ClassFileImporter().importPackages(APP);\n    }\n\n    private static void assertLivesIn(String layer, String... simpleNames) {\n        for (String name : simpleNames) {\n            try {\n                Class.forName(APP + \".\" + layer + \".\" + name);\n            } catch (ClassNotFoundException e) {\n                fail(\"Move \" + name + \" into the package \" + APP + \".\" + layer\n                        + \" (the file dailygrind/waitlist/\" + layer + \"/\" + name + \".java)\");\n            }\n        }\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.waitlist.Main",
+      "solutionStdout": "A table for 4 calls Sam\nA table for 6 calls Maya\nNobody waiting fits a table for 2\nStill waiting: 1\n",
+      "verified": true,
+      "starterFailures": 5,
+      "solutionTests": {
+        "total": 17,
+        "passed": 17
+      }
+    }
+  }
+}

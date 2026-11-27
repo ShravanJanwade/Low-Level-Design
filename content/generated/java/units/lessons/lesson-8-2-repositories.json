@@ -1,0 +1,242 @@
+{
+  "units": {
+    "lessons/lesson-8-2-repositories/after": {
+      "files": [
+        {
+          "path": "dailygrind/bookings/Booking.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\nimport java.util.Objects;\n\n/** One booking: who, how many, which table and which evening. */\npublic record Booking(String id, String customer, int partySize, int tableNumber, LocalDate date) {\n    public Booking {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(customer, \"customer\");\n        Objects.requireNonNull(date, \"date\");\n        if (partySize < 1) {\n            throw new IllegalArgumentException(\"A party has at least one person, got \" + partySize);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingRepository.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\nimport java.util.List;\nimport java.util.Optional;\n\n/** Stores and finds bookings, like a collection. How it keeps them is its own business. */\npublic interface BookingRepository {\n    /** A new ID on every call, never one handed out before. */\n    String nextId();\n\n    /** Adds the booking, or replaces the one with the same ID. */\n    void save(Booking booking);\n\n    Optional<Booking> findById(String id);\n\n    /** One evening's bookings, ordered by table. */\n    List<Booking> findByDate(LocalDate date);\n\n    /** Removes the booking; false when there was none with that ID. */\n    boolean delete(String id);\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingService.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\nimport java.util.Objects;\n\n/** Books and cancels tables. It asks the repository for bookings and never sees how they are stored. */\npublic final class BookingService {\n    private final BookingRepository bookings;\n\n    public BookingService(BookingRepository bookings) {\n        this.bookings = Objects.requireNonNull(bookings, \"bookings\");\n    }\n\n    public Booking book(String customer, int partySize, int tableNumber, LocalDate date) {\n        boolean taken = bookings.findByDate(date).stream().anyMatch(b -> b.tableNumber() == tableNumber);\n        if (taken) {\n            throw new IllegalStateException(\"Table \" + tableNumber + \" is taken on \" + date);\n        }\n        Booking booking = new Booking(bookings.nextId(), customer, partySize, tableNumber, date);\n        bookings.save(booking);\n        return booking;\n    }\n\n    public void cancel(String id) {\n        if (!bookings.delete(id)) {\n            throw new IllegalArgumentException(\"No booking \" + id);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingServiceTest.java",
+          "source": "package dailygrind.bookings;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.time.LocalDate;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Bookings\")\nclass BookingServiceTest {\n    private static final LocalDate FRIDAY = LocalDate.of(2026, 11, 27);\n\n    @Test\n    @DisplayName(\"a table cannot be booked twice for the same evening\")\n    void tableTaken() {\n        BookingService service = new BookingService(new InMemoryBookingRepository());\n        service.book(\"Maya\", 2, 1, FRIDAY);\n\n        assertThrows(IllegalStateException.class, () -> service.book(\"Sam\", 2, 1, FRIDAY));\n    }\n\n    @Test\n    @DisplayName(\"the evening report lists the bookings by table\")\n    void reportByTable() {\n        BookingRepository bookings = new InMemoryBookingRepository();\n        BookingService service = new BookingService(bookings);\n        service.book(\"Sam\", 4, 2, FRIDAY);\n        service.book(\"Maya\", 2, 1, FRIDAY);\n\n        List<String> lines = new EveningReport(bookings).linesFor(FRIDAY);\n\n        assertEquals(List.of(\"table 1: B-2 Maya\", \"table 2: B-1 Sam\"), lines);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/EveningReport.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\nimport java.util.List;\nimport java.util.Objects;\n\n/** The host's sheet for one evening, one line per booked table. */\npublic final class EveningReport {\n    private final BookingRepository bookings;\n\n    public EveningReport(BookingRepository bookings) {\n        this.bookings = Objects.requireNonNull(bookings, \"bookings\");\n    }\n\n    public List<String> linesFor(LocalDate date) {\n        return bookings.findByDate(date).stream()\n                .map(b -> \"table \" + b.tableNumber() + \": \" + b.id() + \" \" + b.customer())\n                .toList();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/InMemoryBookingRepository.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.concurrent.atomic.AtomicLong;\n\n/** Keeps bookings in a map in memory. Safe to share between tills on different threads. */\npublic final class InMemoryBookingRepository implements BookingRepository {\n    private final Map<String, Booking> bookings = new ConcurrentHashMap<>();\n    private final AtomicLong lastId = new AtomicLong();\n\n    @Override\n    public String nextId() {\n        return \"B-\" + lastId.incrementAndGet();\n    }\n\n    @Override\n    public void save(Booking booking) {\n        Objects.requireNonNull(booking, \"booking\");\n        bookings.put(booking.id(), booking);\n    }\n\n    @Override\n    public Optional<Booking> findById(String id) {\n        return Optional.ofNullable(bookings.get(id));\n    }\n\n    @Override\n    public List<Booking> findByDate(LocalDate date) {\n        return bookings.values().stream()\n                .filter(booking -> booking.date().equals(date))\n                .sorted(Comparator.comparingInt(Booking::tableNumber))\n                .toList();\n    }\n\n    @Override\n    public boolean delete(String id) {\n        return bookings.remove(id) != null;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Main.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\n\n/** Books Friday's three tables, takes one cancellation and one late booking, then prints the sheet. */\npublic class Main {\n    private static final LocalDate FRIDAY = LocalDate.of(2026, 11, 27);\n\n    public static void main(String[] args) {\n        BookingRepository bookings = new InMemoryBookingRepository();\n        BookingService service = new BookingService(bookings);\n\n        service.book(\"Maya\", 2, 1, FRIDAY);\n        service.book(\"Sam\", 4, 2, FRIDAY);\n        service.book(\"Priya\", 6, 3, FRIDAY);\n        service.cancel(\"B-1\");\n        service.book(\"Lee\", 2, 1, FRIDAY);\n\n        new EveningReport(bookings).linesFor(FRIDAY).forEach(System.out::println);\n        System.out.println(\"findById(\\\"B-1\\\") = \" + bookings.findById(\"B-1\").map(Booking::customer));\n        System.out.println(\"findById(\\\"B-4\\\") = \" + bookings.findById(\"B-4\").map(Booking::customer));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/TillDatabase.java",
+          "source": "package dailygrind.bookings;\n\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Optional;\nimport java.util.TreeMap;\n\n/**\n * The till's own database: named tables of text rows, plus numbered sequences. It keeps them in\n * memory here; the real one keeps them on disk.\n */\npublic final class TillDatabase {\n    private final Map<String, Map<String, String>> tables = new HashMap<>();\n    private final Map<String, Long> sequences = new HashMap<>();\n\n    /** The next number in a named sequence: 1, 2, 3 and so on, never repeated. */\n    public synchronized long nextValue(String sequence) {\n        return sequences.merge(sequence, 1L, Long::sum);\n    }\n\n    public synchronized void put(String table, String key, String row) {\n        tables.computeIfAbsent(table, name -> new TreeMap<>()).put(key, row);\n    }\n\n    public synchronized Optional<String> get(String table, String key) {\n        return Optional.ofNullable(tables.getOrDefault(table, Map.of()).get(key));\n    }\n\n    public synchronized List<String> rows(String table) {\n        return List.copyOf(tables.getOrDefault(table, Map.of()).values());\n    }\n\n    public synchronized boolean delete(String table, String key) {\n        Map<String, String> rows = tables.get(table);\n        return rows != null && rows.remove(key) != null;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.bookings.Main",
+      "stdout": "table 1: B-4 Lee\ntable 2: B-2 Sam\ntable 3: B-3 Priya\nfindById(\"B-1\") = Optional.empty\nfindById(\"B-4\") = Optional[Lee]\n",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-8-2-repositories/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/bookings/Booking.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\nimport java.util.Objects;\n\n/** One booking: who, how many, which table and which evening. */\npublic record Booking(String id, String customer, int partySize, int tableNumber, LocalDate date) {\n    public Booking {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(customer, \"customer\");\n        Objects.requireNonNull(date, \"date\");\n        if (partySize < 1) {\n            throw new IllegalArgumentException(\"A party has at least one person, got \" + partySize);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingRepository.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\nimport java.util.List;\nimport java.util.Optional;\n\n/** Stores and finds bookings, like a collection. How it keeps them is its own business. */\npublic interface BookingRepository {\n    /** A new ID on every call, never one handed out before. */\n    String nextId();\n\n    /** Adds the booking, or replaces the one with the same ID. */\n    void save(Booking booking);\n\n    Optional<Booking> findById(String id);\n\n    /** One evening's bookings, ordered by table. */\n    List<Booking> findByDate(LocalDate date);\n\n    /** Removes the booking; false when there was none with that ID. */\n    boolean delete(String id);\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingService.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\nimport java.util.Objects;\n\n/** Books and cancels tables. It asks the repository for bookings and never sees how they are stored. */\npublic final class BookingService {\n    private final BookingRepository bookings;\n\n    public BookingService(BookingRepository bookings) {\n        this.bookings = Objects.requireNonNull(bookings, \"bookings\");\n    }\n\n    public Booking book(String customer, int partySize, int tableNumber, LocalDate date) {\n        boolean taken = bookings.findByDate(date).stream().anyMatch(b -> b.tableNumber() == tableNumber);\n        if (taken) {\n            throw new IllegalStateException(\"Table \" + tableNumber + \" is taken on \" + date);\n        }\n        Booking booking = new Booking(bookings.nextId(), customer, partySize, tableNumber, date);\n        bookings.save(booking);\n        return booking;\n    }\n\n    public void cancel(String id) {\n        if (!bookings.delete(id)) {\n            throw new IllegalArgumentException(\"No booking \" + id);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingServiceTest.java",
+          "source": "package dailygrind.bookings;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.time.LocalDate;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Bookings\")\nclass BookingServiceTest {\n    private static final LocalDate FRIDAY = LocalDate.of(2026, 11, 27);\n\n    @Test\n    @DisplayName(\"a table cannot be booked twice for the same evening\")\n    void tableTaken() {\n        BookingService service = new BookingService(new InMemoryBookingRepository());\n        service.book(\"Maya\", 2, 1, FRIDAY);\n\n        assertThrows(IllegalStateException.class, () -> service.book(\"Sam\", 2, 1, FRIDAY));\n    }\n\n    @Test\n    @DisplayName(\"the evening report lists the bookings by table\")\n    void reportByTable() {\n        BookingRepository bookings = new InMemoryBookingRepository();\n        BookingService service = new BookingService(bookings);\n        service.book(\"Sam\", 4, 2, FRIDAY);\n        service.book(\"Maya\", 2, 1, FRIDAY);\n\n        List<String> lines = new EveningReport(bookings).linesFor(FRIDAY);\n\n        assertEquals(List.of(\"table 1: B-2 Maya\", \"table 2: B-1 Sam\"), lines);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/EveningReport.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\nimport java.util.List;\nimport java.util.Objects;\n\n/** The host's sheet for one evening, one line per booked table. */\npublic final class EveningReport {\n    private final BookingRepository bookings;\n\n    public EveningReport(BookingRepository bookings) {\n        this.bookings = Objects.requireNonNull(bookings, \"bookings\");\n    }\n\n    public List<String> linesFor(LocalDate date) {\n        return bookings.findByDate(date).stream()\n                .map(b -> \"table \" + b.tableNumber() + \": \" + b.id() + \" \" + b.customer())\n                .toList();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/InMemoryBookingRepository.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.concurrent.atomic.AtomicLong;\n\n/** Keeps bookings in a map in memory. Safe to share between tills on different threads. */\npublic final class InMemoryBookingRepository implements BookingRepository {\n    private final Map<String, Booking> bookings = new ConcurrentHashMap<>();\n    private final AtomicLong lastId = new AtomicLong();\n\n    @Override\n    public String nextId() {\n        return \"B-\" + lastId.incrementAndGet();\n    }\n\n    @Override\n    public void save(Booking booking) {\n        Objects.requireNonNull(booking, \"booking\");\n        bookings.put(booking.id(), booking);\n    }\n\n    @Override\n    public Optional<Booking> findById(String id) {\n        return Optional.ofNullable(bookings.get(id));\n    }\n\n    @Override\n    public List<Booking> findByDate(LocalDate date) {\n        return bookings.values().stream()\n                .filter(booking -> booking.date().equals(date))\n                .sorted(Comparator.comparingInt(Booking::tableNumber))\n                .toList();\n    }\n\n    @Override\n    public boolean delete(String id) {\n        return bookings.remove(id) != null;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Main.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\n\n/** Books Friday's three tables, takes one cancellation and one late booking, then prints the sheet. */\npublic class Main {\n    private static final LocalDate FRIDAY = LocalDate.of(2026, 11, 27);\n\n    public static void main(String[] args) {\n        BookingRepository bookings = new TillBookingRepository(new TillDatabase());\n        BookingService service = new BookingService(bookings);\n\n        service.book(\"Maya\", 2, 1, FRIDAY);\n        service.book(\"Sam\", 4, 2, FRIDAY);\n        service.book(\"Priya\", 6, 3, FRIDAY);\n        service.cancel(\"B-1\");\n        service.book(\"Lee\", 2, 1, FRIDAY);\n\n        new EveningReport(bookings).linesFor(FRIDAY).forEach(System.out::println);\n        System.out.println(\"findById(\\\"B-1\\\") = \" + bookings.findById(\"B-1\").map(Booking::customer));\n        System.out.println(\"findById(\\\"B-4\\\") = \" + bookings.findById(\"B-4\").map(Booking::customer));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/TillBookingRepository.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.Optional;\n\n/** Stores bookings as text rows in the till's database. The service cannot tell the difference. */\npublic final class TillBookingRepository implements BookingRepository {\n    private static final String TABLE = \"bookings\";\n\n    private final TillDatabase database;\n\n    public TillBookingRepository(TillDatabase database) {\n        this.database = Objects.requireNonNull(database, \"database\");\n    }\n\n    @Override\n    public String nextId() {\n        return \"B-\" + database.nextValue(\"booking_ids\");\n    }\n\n    @Override\n    public void save(Booking booking) {\n        database.put(TABLE, booking.id(), toRow(booking));\n    }\n\n    @Override\n    public Optional<Booking> findById(String id) {\n        return database.get(TABLE, id).map(TillBookingRepository::fromRow);\n    }\n\n    @Override\n    public List<Booking> findByDate(LocalDate date) {\n        return database.rows(TABLE).stream()\n                .map(TillBookingRepository::fromRow)\n                .filter(booking -> booking.date().equals(date))\n                .sorted(Comparator.comparingInt(Booking::tableNumber))\n                .toList();\n    }\n\n    @Override\n    public boolean delete(String id) {\n        return database.delete(TABLE, id);\n    }\n\n    private static String toRow(Booking b) {\n        return b.id() + \";\" + b.customer() + \";\" + b.partySize() + \";\" + b.tableNumber() + \";\" + b.date();\n    }\n\n    private static Booking fromRow(String row) {\n        String[] c = row.split(\";\");\n        return new Booking(c[0], c[1], Integer.parseInt(c[2]), Integer.parseInt(c[3]), LocalDate.parse(c[4]));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/TillBookingRepositoryTest.java",
+          "source": "package dailygrind.bookings;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.time.LocalDate;\nimport java.util.Optional;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Bookings in the till's database\")\nclass TillBookingRepositoryTest {\n    private static final LocalDate FRIDAY = LocalDate.of(2026, 11, 27);\n\n    @Test\n    @DisplayName(\"a saved booking comes back whole from its text row\")\n    void roundTrip() {\n        TillBookingRepository bookings = new TillBookingRepository(new TillDatabase());\n        Booking maya = new Booking(bookings.nextId(), \"Maya\", 2, 1, FRIDAY);\n\n        bookings.save(maya);\n\n        assertEquals(Optional.of(maya), bookings.findById(maya.id()));\n    }\n\n    @Test\n    @DisplayName(\"IDs come from the database's sequence, so a deleted ID is never handed out again\")\n    void idsFromTheSequence() {\n        TillBookingRepository bookings = new TillBookingRepository(new TillDatabase());\n        String first = bookings.nextId();\n        bookings.save(new Booking(first, \"Maya\", 2, 1, FRIDAY));\n        bookings.delete(first);\n\n        assertEquals(\"B-2\", bookings.nextId());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/TillDatabase.java",
+          "source": "package dailygrind.bookings;\n\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Optional;\nimport java.util.TreeMap;\n\n/**\n * The till's own database: named tables of text rows, plus numbered sequences. It keeps them in\n * memory here; the real one keeps them on disk.\n */\npublic final class TillDatabase {\n    private final Map<String, Map<String, String>> tables = new HashMap<>();\n    private final Map<String, Long> sequences = new HashMap<>();\n\n    /** The next number in a named sequence: 1, 2, 3 and so on, never repeated. */\n    public synchronized long nextValue(String sequence) {\n        return sequences.merge(sequence, 1L, Long::sum);\n    }\n\n    public synchronized void put(String table, String key, String row) {\n        tables.computeIfAbsent(table, name -> new TreeMap<>()).put(key, row);\n    }\n\n    public synchronized Optional<String> get(String table, String key) {\n        return Optional.ofNullable(tables.getOrDefault(table, Map.of()).get(key));\n    }\n\n    public synchronized List<String> rows(String table) {\n        return List.copyOf(tables.getOrDefault(table, Map.of()).values());\n    }\n\n    public synchronized boolean delete(String table, String key) {\n        Map<String, String> rows = tables.get(table);\n        return rows != null && rows.remove(key) != null;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.bookings.Main",
+      "stdout": "table 1: B-4 Lee\ntable 2: B-2 Sam\ntable 3: B-3 Priya\nfindById(\"B-1\") = Optional.empty\nfindById(\"B-4\") = Optional[Lee]\n",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-8-2-repositories/before": {
+      "files": [
+        {
+          "path": "dailygrind/bookings/Booking.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\n\n/** One booking: who, how many, which table and which evening. */\npublic record Booking(String id, String customer, int partySize, int tableNumber, LocalDate date) {}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingService.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** Books tables, and keeps every booking in a map of its own. */\npublic class BookingService {\n    private final Map<String, Booking> bookings = new HashMap<>();\n\n    public Booking book(String customer, int partySize, int tableNumber, LocalDate date) {\n        for (Booking existing : bookings.values()) {\n            if (existing.tableNumber() == tableNumber && existing.date().equals(date)) {\n                throw new IllegalStateException(\"Table \" + tableNumber + \" is taken on \" + date);\n            }\n        }\n        Booking booking = new Booking(\"B-\" + (bookings.size() + 1), customer, partySize, tableNumber, date);\n        bookings.put(booking.id(), booking);\n        return booking;\n    }\n\n    public void cancel(String id) {\n        bookings.remove(id);\n    }\n\n    /** The report needs the bookings too, so it gets the map itself. */\n    public Map<String, Booking> bookings() {\n        return bookings;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingServiceTest.java",
+          "source": "package dailygrind.bookings;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.time.LocalDate;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Bookings\")\nclass BookingServiceTest {\n    private static final LocalDate FRIDAY = LocalDate.of(2026, 11, 27);\n\n    @Test\n    @DisplayName(\"a table cannot be booked twice for the same evening\")\n    void tableTaken() {\n        BookingService service = new BookingService();\n        service.book(\"Maya\", 2, 1, FRIDAY);\n\n        assertThrows(IllegalStateException.class, () -> service.book(\"Sam\", 2, 1, FRIDAY));\n    }\n\n    @Test\n    @DisplayName(\"the evening report lists the bookings by table\")\n    void reportByTable() {\n        BookingService service = new BookingService();\n        service.book(\"Sam\", 4, 2, FRIDAY);\n        service.book(\"Maya\", 2, 1, FRIDAY);\n\n        List<String> lines = new EveningReport(service).linesFor(FRIDAY);\n\n        assertEquals(List.of(\"table 1: B-2 Maya\", \"table 2: B-1 Sam\"), lines);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/EveningReport.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\nimport java.util.ArrayList;\nimport java.util.Comparator;\nimport java.util.List;\n\n/** The host's sheet for one evening, read straight out of the service's map. */\npublic class EveningReport {\n    private final BookingService service;\n\n    public EveningReport(BookingService service) {\n        this.service = service;\n    }\n\n    public List<String> linesFor(LocalDate date) {\n        List<Booking> evening = new ArrayList<>();\n        for (Booking booking : service.bookings().values()) {\n            if (booking.date().equals(date)) {\n                evening.add(booking);\n            }\n        }\n        evening.sort(Comparator.comparingInt(Booking::tableNumber));\n        List<String> lines = new ArrayList<>();\n        for (Booking booking : evening) {\n            lines.add(\"table \" + booking.tableNumber() + \": \" + booking.id() + \" \" + booking.customer());\n        }\n        return lines;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Main.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\n\n/** Books Friday's three tables, takes one cancellation and one late booking, then prints the sheet. */\npublic class Main {\n    private static final LocalDate FRIDAY = LocalDate.of(2026, 11, 27);\n\n    public static void main(String[] args) {\n        BookingService service = new BookingService();\n        service.book(\"Maya\", 2, 1, FRIDAY);\n        service.book(\"Sam\", 4, 2, FRIDAY);\n        service.book(\"Priya\", 6, 3, FRIDAY);\n        service.cancel(\"B-1\");\n        service.book(\"Lee\", 2, 1, FRIDAY);\n\n        new EveningReport(service).linesFor(FRIDAY).forEach(System.out::println);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/TillDatabase.java",
+          "source": "package dailygrind.bookings;\n\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Optional;\nimport java.util.TreeMap;\n\n/**\n * The till's own database: named tables of text rows, plus numbered sequences. It keeps them in\n * memory here; the real one keeps them on disk.\n */\npublic final class TillDatabase {\n    private final Map<String, Map<String, String>> tables = new HashMap<>();\n    private final Map<String, Long> sequences = new HashMap<>();\n\n    /** The next number in a named sequence: 1, 2, 3 and so on, never repeated. */\n    public synchronized long nextValue(String sequence) {\n        return sequences.merge(sequence, 1L, Long::sum);\n    }\n\n    public synchronized void put(String table, String key, String row) {\n        tables.computeIfAbsent(table, name -> new TreeMap<>()).put(key, row);\n    }\n\n    public synchronized Optional<String> get(String table, String key) {\n        return Optional.ofNullable(tables.getOrDefault(table, Map.of()).get(key));\n    }\n\n    public synchronized List<String> rows(String table) {\n        return List.copyOf(tables.getOrDefault(table, Map.of()).values());\n    }\n\n    public synchronized boolean delete(String table, String key) {\n        Map<String, String> rows = tables.get(table);\n        return rows != null && rows.remove(key) != null;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.bookings.Main",
+      "stdout": "table 1: B-3 Lee\ntable 2: B-2 Sam\n",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-8-2-repositories/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/bookings/Booking.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\n\n/** One booking: who, how many, which table and which evening. */\npublic record Booking(String id, String customer, int partySize, int tableNumber, LocalDate date) {}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingService.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\n\n/** Books tables, and keeps every booking as a row in the till's database. */\npublic class BookingService {\n    private final TillDatabase database;\n\n    public BookingService(TillDatabase database) {\n        this.database = database;\n    }\n\n    public Booking book(String customer, int partySize, int tableNumber, LocalDate date) {\n        for (String row : database.rows(\"bookings\")) {\n            String[] columns = row.split(\";\");\n            if (Integer.parseInt(columns[3]) == tableNumber && LocalDate.parse(columns[4]).equals(date)) {\n                throw new IllegalStateException(\"Table \" + tableNumber + \" is taken on \" + date);\n            }\n        }\n        String id = \"B-\" + database.nextValue(\"booking_ids\");\n        Booking booking = new Booking(id, customer, partySize, tableNumber, date);\n        database.put(\"bookings\", id, id + \";\" + customer + \";\" + partySize + \";\" + tableNumber + \";\" + date);\n        return booking;\n    }\n\n    public void cancel(String id) {\n        database.delete(\"bookings\", id);\n    }\n\n    /** The report needs the bookings too, so it gets the database itself. */\n    public TillDatabase database() {\n        return database;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingServiceTest.java",
+          "source": "package dailygrind.bookings;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.time.LocalDate;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Bookings\")\nclass BookingServiceTest {\n    private static final LocalDate FRIDAY = LocalDate.of(2026, 11, 27);\n\n    @Test\n    @DisplayName(\"a table cannot be booked twice for the same evening\")\n    void tableTaken() {\n        BookingService service = new BookingService(new TillDatabase());\n        service.book(\"Maya\", 2, 1, FRIDAY);\n\n        assertThrows(IllegalStateException.class, () -> service.book(\"Sam\", 2, 1, FRIDAY));\n    }\n\n    @Test\n    @DisplayName(\"the evening report lists the bookings by table\")\n    void reportByTable() {\n        BookingService service = new BookingService(new TillDatabase());\n        service.book(\"Sam\", 4, 2, FRIDAY);\n        service.book(\"Maya\", 2, 1, FRIDAY);\n\n        List<String> lines = new EveningReport(service).linesFor(FRIDAY);\n\n        assertEquals(List.of(\"table 1: B-2 Maya\", \"table 2: B-1 Sam\"), lines);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/EveningReport.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\nimport java.util.ArrayList;\nimport java.util.Comparator;\nimport java.util.List;\n\n/** The host's sheet for one evening, read straight out of the till's rows. */\npublic class EveningReport {\n    private final BookingService service;\n\n    public EveningReport(BookingService service) {\n        this.service = service;\n    }\n\n    public List<String> linesFor(LocalDate date) {\n        List<String[]> evening = new ArrayList<>();\n        for (String row : service.database().rows(\"bookings\")) {\n            String[] columns = row.split(\";\");\n            if (LocalDate.parse(columns[4]).equals(date)) {\n                evening.add(columns);\n            }\n        }\n        evening.sort(Comparator.comparingInt(columns -> Integer.parseInt(columns[3])));\n        List<String> lines = new ArrayList<>();\n        for (String[] columns : evening) {\n            lines.add(\"table \" + columns[3] + \": \" + columns[0] + \" \" + columns[1]);\n        }\n        return lines;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Main.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\n\n/** Books Friday's three tables, takes one cancellation and one late booking, then prints the sheet. */\npublic class Main {\n    private static final LocalDate FRIDAY = LocalDate.of(2026, 11, 27);\n\n    public static void main(String[] args) {\n        BookingService service = new BookingService(new TillDatabase());\n        service.book(\"Maya\", 2, 1, FRIDAY);\n        service.book(\"Sam\", 4, 2, FRIDAY);\n        service.book(\"Priya\", 6, 3, FRIDAY);\n        service.cancel(\"B-1\");\n        service.book(\"Lee\", 2, 1, FRIDAY);\n\n        new EveningReport(service).linesFor(FRIDAY).forEach(System.out::println);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/TillDatabase.java",
+          "source": "package dailygrind.bookings;\n\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Optional;\nimport java.util.TreeMap;\n\n/**\n * The till's own database: named tables of text rows, plus numbered sequences. It keeps them in\n * memory here; the real one keeps them on disk.\n */\npublic final class TillDatabase {\n    private final Map<String, Map<String, String>> tables = new HashMap<>();\n    private final Map<String, Long> sequences = new HashMap<>();\n\n    /** The next number in a named sequence: 1, 2, 3 and so on, never repeated. */\n    public synchronized long nextValue(String sequence) {\n        return sequences.merge(sequence, 1L, Long::sum);\n    }\n\n    public synchronized void put(String table, String key, String row) {\n        tables.computeIfAbsent(table, name -> new TreeMap<>()).put(key, row);\n    }\n\n    public synchronized Optional<String> get(String table, String key) {\n        return Optional.ofNullable(tables.getOrDefault(table, Map.of()).get(key));\n    }\n\n    public synchronized List<String> rows(String table) {\n        return List.copyOf(tables.getOrDefault(table, Map.of()).values());\n    }\n\n    public synchronized boolean delete(String table, String key) {\n        Map<String, String> rows = tables.get(table);\n        return rows != null && rows.remove(key) != null;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.bookings.Main",
+      "stdout": "table 1: B-4 Lee\ntable 2: B-2 Sam\ntable 3: B-3 Priya\n",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-8-2-repositories/example": {
+      "files": [
+        {
+          "path": "dailygrind/bookings/Booking.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\nimport java.util.Objects;\n\n/** One booking: who, how many, which table and which evening. */\npublic record Booking(String id, String customer, int partySize, int tableNumber, LocalDate date) {\n    public Booking {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(customer, \"customer\");\n        Objects.requireNonNull(date, \"date\");\n        if (partySize < 1) {\n            throw new IllegalArgumentException(\"A party has at least one person, got \" + partySize);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingRepository.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\nimport java.util.List;\nimport java.util.Optional;\n\n/** Stores and finds bookings, like a collection. How it keeps them is its own business. */\npublic interface BookingRepository {\n    /** A new ID on every call, never one handed out before. */\n    String nextId();\n\n    /** Adds the booking, or replaces the one with the same ID. */\n    void save(Booking booking);\n\n    Optional<Booking> findById(String id);\n\n    /** One evening's bookings, ordered by table. */\n    List<Booking> findByDate(LocalDate date);\n\n    /** Removes the booking; false when there was none with that ID. */\n    boolean delete(String id);\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingService.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\nimport java.util.Objects;\n\n/** Books and cancels tables. It asks the repository for bookings and never sees how they are stored. */\npublic final class BookingService {\n    private final BookingRepository bookings;\n\n    public BookingService(BookingRepository bookings) {\n        this.bookings = Objects.requireNonNull(bookings, \"bookings\");\n    }\n\n    public Booking book(String customer, int partySize, int tableNumber, LocalDate date) {\n        boolean taken = bookings.findByDate(date).stream().anyMatch(b -> b.tableNumber() == tableNumber);\n        if (taken) {\n            throw new IllegalStateException(\"Table \" + tableNumber + \" is taken on \" + date);\n        }\n        Booking booking = new Booking(bookings.nextId(), customer, partySize, tableNumber, date);\n        bookings.save(booking);\n        return booking;\n    }\n\n    public void cancel(String id) {\n        if (!bookings.delete(id)) {\n            throw new IllegalArgumentException(\"No booking \" + id);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/EveningReport.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\nimport java.util.List;\nimport java.util.Objects;\n\n/** The host's sheet for one evening, one line per booked table. */\npublic final class EveningReport {\n    private final BookingRepository bookings;\n\n    public EveningReport(BookingRepository bookings) {\n        this.bookings = Objects.requireNonNull(bookings, \"bookings\");\n    }\n\n    public List<String> linesFor(LocalDate date) {\n        return bookings.findByDate(date).stream()\n                .map(b -> \"table \" + b.tableNumber() + \": \" + b.id() + \" \" + b.customer())\n                .toList();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/InMemoryBookingRepository.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.concurrent.atomic.AtomicLong;\n\n/** Keeps bookings in a map in memory. Safe to share between tills on different threads. */\npublic final class InMemoryBookingRepository implements BookingRepository {\n    private final Map<String, Booking> bookings = new ConcurrentHashMap<>();\n    private final AtomicLong lastId = new AtomicLong();\n\n    @Override\n    public String nextId() {\n        return \"B-\" + lastId.incrementAndGet();\n    }\n\n    @Override\n    public void save(Booking booking) {\n        Objects.requireNonNull(booking, \"booking\");\n        bookings.put(booking.id(), booking);\n    }\n\n    @Override\n    public Optional<Booking> findById(String id) {\n        return Optional.ofNullable(bookings.get(id));\n    }\n\n    @Override\n    public List<Booking> findByDate(LocalDate date) {\n        return bookings.values().stream()\n                .filter(booking -> booking.date().equals(date))\n                .sorted(Comparator.comparingInt(Booking::tableNumber))\n                .toList();\n    }\n\n    @Override\n    public boolean delete(String id) {\n        return bookings.remove(id) != null;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Main.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\n\n/** Books Friday's three tables, takes one cancellation and one late booking, then prints the sheet. */\npublic class Main {\n    private static final LocalDate FRIDAY = LocalDate.of(2026, 11, 27);\n\n    public static void main(String[] args) {\n        BookingRepository bookings = new InMemoryBookingRepository();\n        BookingService service = new BookingService(bookings);\n\n        service.book(\"Maya\", 2, 1, FRIDAY);\n        service.book(\"Sam\", 4, 2, FRIDAY);\n        service.book(\"Priya\", 6, 3, FRIDAY);\n        service.cancel(\"B-1\");\n        service.book(\"Lee\", 2, 1, FRIDAY);\n\n        new EveningReport(bookings).linesFor(FRIDAY).forEach(System.out::println);\n        System.out.println(\"findById(\\\"B-1\\\") = \" + bookings.findById(\"B-1\").map(Booking::customer));\n        System.out.println(\"findById(\\\"B-4\\\") = \" + bookings.findById(\"B-4\").map(Booking::customer));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.bookings.Main",
+      "stdout": "table 1: B-4 Lee\ntable 2: B-2 Sam\ntable 3: B-3 Priya\nfindById(\"B-1\") = Optional.empty\nfindById(\"B-4\") = Optional[Lee]\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-8-2-repositories/pain": {
+      "files": [
+        {
+          "path": "dailygrind/bookings/Booking.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\n\n/** One booking: who, how many, which table and which evening. */\npublic record Booking(String id, String customer, int partySize, int tableNumber, LocalDate date) {}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingService.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** Books tables, and keeps every booking in a map of its own. */\npublic class BookingService {\n    private final Map<String, Booking> bookings = new HashMap<>();\n\n    public Booking book(String customer, int partySize, int tableNumber, LocalDate date) {\n        for (Booking existing : bookings.values()) {\n            if (existing.tableNumber() == tableNumber && existing.date().equals(date)) {\n                throw new IllegalStateException(\"Table \" + tableNumber + \" is taken on \" + date);\n            }\n        }\n        Booking booking = new Booking(\"B-\" + (bookings.size() + 1), customer, partySize, tableNumber, date);\n        bookings.put(booking.id(), booking);\n        return booking;\n    }\n\n    public void cancel(String id) {\n        bookings.remove(id);\n    }\n\n    /** The report needs the bookings too, so it gets the map itself. */\n    public Map<String, Booking> bookings() {\n        return bookings;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/EveningReport.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\nimport java.util.ArrayList;\nimport java.util.Comparator;\nimport java.util.List;\n\n/** The host's sheet for one evening, read straight out of the service's map. */\npublic class EveningReport {\n    private final BookingService service;\n\n    public EveningReport(BookingService service) {\n        this.service = service;\n    }\n\n    public List<String> linesFor(LocalDate date) {\n        List<Booking> evening = new ArrayList<>();\n        for (Booking booking : service.bookings().values()) {\n            if (booking.date().equals(date)) {\n                evening.add(booking);\n            }\n        }\n        evening.sort(Comparator.comparingInt(Booking::tableNumber));\n        List<String> lines = new ArrayList<>();\n        for (Booking booking : evening) {\n            lines.add(\"table \" + booking.tableNumber() + \": \" + booking.id() + \" \" + booking.customer());\n        }\n        return lines;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Main.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\n\n/** Books Friday's three tables, takes one cancellation and one late booking, then prints the sheet. */\npublic class Main {\n    private static final LocalDate FRIDAY = LocalDate.of(2026, 11, 27);\n\n    public static void main(String[] args) {\n        BookingService service = new BookingService();\n        service.book(\"Maya\", 2, 1, FRIDAY);\n        service.book(\"Sam\", 4, 2, FRIDAY);\n        service.book(\"Priya\", 6, 3, FRIDAY);\n        service.cancel(\"B-1\");\n        service.book(\"Lee\", 2, 1, FRIDAY);\n\n        new EveningReport(service).linesFor(FRIDAY).forEach(System.out::println);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.bookings.Main",
+      "stdout": "table 1: B-3 Lee\ntable 2: B-2 Sam\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-8-2-repositories/quiz-spot": {
+      "files": [
+        {
+          "path": "dailygrind/bookings/Booking.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDate;\nimport java.util.Objects;\n\n/** One booking: who, how many, which table and which evening. */\npublic record Booking(String id, String customer, int partySize, int tableNumber, LocalDate date) {\n    public Booking {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(customer, \"customer\");\n        Objects.requireNonNull(date, \"date\");\n        if (partySize < 1) {\n            throw new IllegalArgumentException(\"A party has at least one person, got \" + partySize);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/InMemoryBookingRepository.java",
+          "source": "package dailygrind.bookings;\n\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** Keeps bookings in memory, with a few shortcuts that will bite later. */\npublic final class InMemoryBookingRepository {\n    private final Map<String, Booking> bookings = new HashMap<>();\n\n    public String nextId() {\n        return \"B-\" + (bookings.size() + 1);\n    }\n\n    public void save(Booking booking) {\n        if (booking.partySize() > 8) {\n            throw new IllegalArgumentException(\"Parties of more than eight must call us\");\n        }\n        bookings.put(booking.id(), booking);\n    }\n\n    public Booking findById(String id) {\n        return bookings.get(id);\n    }\n\n    public Map<String, Booking> findAll() {\n        return bookings;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

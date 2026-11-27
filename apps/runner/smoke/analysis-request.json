@@ -1,0 +1,12 @@
+{
+  "op": "complete",
+  "path": "shop/Cart.java",
+  "offset": 116,
+  "files": [
+    {
+      "path": "shop/Cart.java",
+      "role": "main",
+      "source": "package shop;\n\nimport java.util.List;\n\npublic class Cart {\n    int count(List<String> items) {\n        return items.\n    }\n}\n"
+    }
+  ]
+}

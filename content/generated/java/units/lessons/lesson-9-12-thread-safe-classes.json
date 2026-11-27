@@ -1,0 +1,222 @@
+{
+  "units": {
+    "lessons/lesson-9-12-thread-safe-classes/after": {
+      "files": [
+        {
+          "path": "dailygrind/shows/BoxOffice.java",
+          "source": "package dailygrind.shows;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** Seats for every evening show. Thread-safe: it takes its own lock, so callers never lock. */\npublic final class BoxOffice {\n    private final Map<String, Map<Integer, String>> holders = new HashMap<>(); // guarded by this\n\n    public BoxOffice(String... shows) {\n        for (String show : shows) {\n            holders.put(show, new HashMap<>());\n        }\n    }\n\n    /** Sells the seat to the customer; false if someone already holds it. */\n    public synchronized boolean book(String show, int seat, String customer) {\n        return seatsOf(show).putIfAbsent(seat, customer) == null;\n    }\n\n    public synchronized Optional<String> holderOf(String show, int seat) {\n        return Optional.ofNullable(seatsOf(show).get(seat));\n    }\n\n    private Map<Integer, String> seatsOf(String show) {\n        Map<Integer, String> seats = holders.get(show);\n        if (seats == null) {\n            throw new IllegalArgumentException(\"No show called \" + show);\n        }\n        return seats;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shows/BoxOfficeTest.java",
+          "source": "package dailygrind.shows;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.util.Optional;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Box office\")\nclass BoxOfficeTest {\n    @Test\n    @DisplayName(\"the till sells a free seat\")\n    void tillSellsFreeSeat() {\n        BoxOffice boxOffice = new BoxOffice(\"jazz\", \"poetry\");\n\n        assertTrue(new Till(boxOffice).sell(\"jazz\", 1, \"Ana\"));\n    }\n\n    @Test\n    @DisplayName(\"the website cannot sell a seat the till already sold\")\n    void noDoubleSale() {\n        BoxOffice boxOffice = new BoxOffice(\"jazz\", \"poetry\");\n        new Till(boxOffice).sell(\"jazz\", 1, \"Ana\");\n\n        assertFalse(new WebShop(boxOffice).order(\"jazz\", 1, \"ben@mail.test\"));\n        assertEquals(Optional.of(\"Ana\"), boxOffice.holderOf(\"jazz\", 1));\n    }\n\n    @Test\n    @DisplayName(\"seat 1 at another show is a different seat\")\n    void showsAreSeparate() {\n        BoxOffice boxOffice = new BoxOffice(\"jazz\", \"poetry\");\n        new Till(boxOffice).sell(\"jazz\", 1, \"Ana\");\n\n        assertTrue(new WebShop(boxOffice).order(\"poetry\", 1, \"ben@mail.test\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shows/Till.java",
+          "source": "package dailygrind.shows;\n\nimport java.util.Objects;\n\n/** The café's till. The box office guards itself, so the till just asks for a seat. */\npublic final class Till {\n    private final BoxOffice boxOffice;\n\n    public Till(BoxOffice boxOffice) {\n        this.boxOffice = Objects.requireNonNull(boxOffice, \"boxOffice\");\n    }\n\n    public boolean sell(String show, int seat, String customer) {\n        return boxOffice.book(show, seat, customer);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shows/WebShop.java",
+          "source": "package dailygrind.shows;\n\nimport java.util.Objects;\n\n/** The website's booking page. It knows nothing about locks. */\npublic final class WebShop {\n    private final BoxOffice boxOffice;\n\n    public WebShop(BoxOffice boxOffice) {\n        this.boxOffice = Objects.requireNonNull(boxOffice, \"boxOffice\");\n    }\n\n    public boolean order(String show, int seat, String email) {\n        return boxOffice.book(show, seat, email);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-9-12-thread-safe-classes/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/shows/BoxOffice.java",
+          "source": "package dailygrind.shows;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** Seats for every evening show. Each show has its own lock, so shows never wait for each other. */\npublic final class BoxOffice {\n    private final Map<String, Show> shows; // built in the constructor and never changed\n\n    public BoxOffice(String... names) {\n        Map<String, Show> byName = new HashMap<>();\n        for (String name : names) {\n            byName.put(name, new Show());\n        }\n        this.shows = Map.copyOf(byName);\n    }\n\n    /** Sells the seat to the customer; false if someone already holds it. */\n    public boolean book(String show, int seat, String customer) {\n        return showCalled(show).book(seat, customer);\n    }\n\n    public Optional<String> holderOf(String show, int seat) {\n        return showCalled(show).holderOf(seat);\n    }\n\n    private Show showCalled(String name) {\n        Show show = shows.get(name);\n        if (show == null) {\n            throw new IllegalArgumentException(\"No show called \" + name);\n        }\n        return show;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shows/BoxOfficeTest.java",
+          "source": "package dailygrind.shows;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.util.Optional;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Box office\")\nclass BoxOfficeTest {\n    @Test\n    @DisplayName(\"the till sells a free seat\")\n    void tillSellsFreeSeat() {\n        BoxOffice boxOffice = new BoxOffice(\"jazz\", \"poetry\");\n\n        assertTrue(new Till(boxOffice).sell(\"jazz\", 1, \"Ana\"));\n    }\n\n    @Test\n    @DisplayName(\"the website cannot sell a seat the till already sold\")\n    void noDoubleSale() {\n        BoxOffice boxOffice = new BoxOffice(\"jazz\", \"poetry\");\n        new Till(boxOffice).sell(\"jazz\", 1, \"Ana\");\n\n        assertFalse(new WebShop(boxOffice).order(\"jazz\", 1, \"ben@mail.test\"));\n        assertEquals(Optional.of(\"Ana\"), boxOffice.holderOf(\"jazz\", 1));\n    }\n\n    @Test\n    @DisplayName(\"seat 1 at another show is a different seat\")\n    void showsAreSeparate() {\n        BoxOffice boxOffice = new BoxOffice(\"jazz\", \"poetry\");\n        new Till(boxOffice).sell(\"jazz\", 1, \"Ana\");\n\n        assertTrue(new WebShop(boxOffice).order(\"poetry\", 1, \"ben@mail.test\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shows/Show.java",
+          "source": "package dailygrind.shows;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** One show's seats, guarded by the show's own lock. */\nfinal class Show {\n    private final Map<Integer, String> holders = new HashMap<>(); // guarded by this\n\n    synchronized boolean book(int seat, String customer) {\n        return holders.putIfAbsent(seat, customer) == null;\n    }\n\n    synchronized Optional<String> holderOf(int seat) {\n        return Optional.ofNullable(holders.get(seat));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shows/Till.java",
+          "source": "package dailygrind.shows;\n\nimport java.util.Objects;\n\n/** The café's till. The box office guards itself, so the till just asks for a seat. */\npublic final class Till {\n    private final BoxOffice boxOffice;\n\n    public Till(BoxOffice boxOffice) {\n        this.boxOffice = Objects.requireNonNull(boxOffice, \"boxOffice\");\n    }\n\n    public boolean sell(String show, int seat, String customer) {\n        return boxOffice.book(show, seat, customer);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shows/WebShop.java",
+          "source": "package dailygrind.shows;\n\nimport java.util.Objects;\n\n/** The website's booking page. It knows nothing about locks. */\npublic final class WebShop {\n    private final BoxOffice boxOffice;\n\n    public WebShop(BoxOffice boxOffice) {\n        this.boxOffice = Objects.requireNonNull(boxOffice, \"boxOffice\");\n    }\n\n    public boolean order(String show, int seat, String email) {\n        return boxOffice.book(show, seat, email);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-9-12-thread-safe-classes/before": {
+      "files": [
+        {
+          "path": "dailygrind/shows/BoxOffice.java",
+          "source": "package dailygrind.shows;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** Seats for every evening show. Not thread-safe: callers must hold this object's lock. */\npublic final class BoxOffice {\n    private final Map<String, Map<Integer, String>> holders = new HashMap<>();\n\n    public BoxOffice(String... shows) {\n        for (String show : shows) {\n            holders.put(show, new HashMap<>());\n        }\n    }\n\n    public boolean isFree(String show, int seat) {\n        return !seatsOf(show).containsKey(seat);\n    }\n\n    public void reserve(String show, int seat, String customer) {\n        seatsOf(show).put(seat, customer);\n    }\n\n    public Optional<String> holderOf(String show, int seat) {\n        return Optional.ofNullable(seatsOf(show).get(seat));\n    }\n\n    private Map<Integer, String> seatsOf(String show) {\n        Map<Integer, String> seats = holders.get(show);\n        if (seats == null) {\n            throw new IllegalArgumentException(\"No show called \" + show);\n        }\n        return seats;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shows/BoxOfficeTest.java",
+          "source": "package dailygrind.shows;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.util.Optional;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Box office\")\nclass BoxOfficeTest {\n    @Test\n    @DisplayName(\"the till sells a free seat\")\n    void tillSellsFreeSeat() {\n        BoxOffice boxOffice = new BoxOffice(\"jazz\", \"poetry\");\n\n        assertTrue(new Till(boxOffice).sell(\"jazz\", 1, \"Ana\"));\n    }\n\n    @Test\n    @DisplayName(\"the website cannot sell a seat the till already sold\")\n    void noDoubleSale() {\n        BoxOffice boxOffice = new BoxOffice(\"jazz\", \"poetry\");\n        new Till(boxOffice).sell(\"jazz\", 1, \"Ana\");\n\n        assertFalse(new WebShop(boxOffice).order(\"jazz\", 1, \"ben@mail.test\"));\n        assertEquals(Optional.of(\"Ana\"), boxOffice.holderOf(\"jazz\", 1));\n    }\n\n    @Test\n    @DisplayName(\"seat 1 at another show is a different seat\")\n    void showsAreSeparate() {\n        BoxOffice boxOffice = new BoxOffice(\"jazz\", \"poetry\");\n        new Till(boxOffice).sell(\"jazz\", 1, \"Ana\");\n\n        assertTrue(new WebShop(boxOffice).order(\"poetry\", 1, \"ben@mail.test\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shows/Till.java",
+          "source": "package dailygrind.shows;\n\nimport java.util.Objects;\n\n/** The café's till. Like every caller, it locks the whole box office for each sale. */\npublic final class Till {\n    private final BoxOffice boxOffice;\n\n    public Till(BoxOffice boxOffice) {\n        this.boxOffice = Objects.requireNonNull(boxOffice, \"boxOffice\");\n    }\n\n    public boolean sell(String show, int seat, String customer) {\n        synchronized (boxOffice) {\n            if (!boxOffice.isFree(show, seat)) {\n                return false;\n            }\n            boxOffice.reserve(show, seat, customer);\n            return true;\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shows/WebShop.java",
+          "source": "package dailygrind.shows;\n\nimport java.util.Objects;\n\n/** The website's booking page. It has to remember the same lock as the till. */\npublic final class WebShop {\n    private final BoxOffice boxOffice;\n\n    public WebShop(BoxOffice boxOffice) {\n        this.boxOffice = Objects.requireNonNull(boxOffice, \"boxOffice\");\n    }\n\n    public boolean order(String show, int seat, String email) {\n        synchronized (boxOffice) {\n            if (!boxOffice.isFree(show, seat)) {\n                return false;\n            }\n            boxOffice.reserve(show, seat, email);\n            return true;\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-9-12-thread-safe-classes/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/shows/BoxOffice.java",
+          "source": "package dailygrind.shows;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Optional;\nimport java.util.concurrent.ConcurrentHashMap;\n\n/** Seats for every evening show. Not thread-safe: callers must hold lockFor(show) for each sale. */\npublic final class BoxOffice {\n    private final Map<String, Map<Integer, String>> holders = new HashMap<>();\n    private final Map<String, Object> locks = new ConcurrentHashMap<>();\n\n    public BoxOffice(String... shows) {\n        for (String show : shows) {\n            holders.put(show, new HashMap<>());\n        }\n    }\n\n    /** The lock a caller must hold while it checks and reserves seats for this show. */\n    public Object lockFor(String show) {\n        seatsOf(show);\n        return locks.computeIfAbsent(show, name -> new Object());\n    }\n\n    public boolean isFree(String show, int seat) {\n        return !seatsOf(show).containsKey(seat);\n    }\n\n    public void reserve(String show, int seat, String customer) {\n        seatsOf(show).put(seat, customer);\n    }\n\n    public Optional<String> holderOf(String show, int seat) {\n        return Optional.ofNullable(seatsOf(show).get(seat));\n    }\n\n    private Map<Integer, String> seatsOf(String show) {\n        Map<Integer, String> seats = holders.get(show);\n        if (seats == null) {\n            throw new IllegalArgumentException(\"No show called \" + show);\n        }\n        return seats;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shows/BoxOfficeTest.java",
+          "source": "package dailygrind.shows;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.util.Optional;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Box office\")\nclass BoxOfficeTest {\n    @Test\n    @DisplayName(\"the till sells a free seat\")\n    void tillSellsFreeSeat() {\n        BoxOffice boxOffice = new BoxOffice(\"jazz\", \"poetry\");\n\n        assertTrue(new Till(boxOffice).sell(\"jazz\", 1, \"Ana\"));\n    }\n\n    @Test\n    @DisplayName(\"the website cannot sell a seat the till already sold\")\n    void noDoubleSale() {\n        BoxOffice boxOffice = new BoxOffice(\"jazz\", \"poetry\");\n        new Till(boxOffice).sell(\"jazz\", 1, \"Ana\");\n\n        assertFalse(new WebShop(boxOffice).order(\"jazz\", 1, \"ben@mail.test\"));\n        assertEquals(Optional.of(\"Ana\"), boxOffice.holderOf(\"jazz\", 1));\n    }\n\n    @Test\n    @DisplayName(\"seat 1 at another show is a different seat\")\n    void showsAreSeparate() {\n        BoxOffice boxOffice = new BoxOffice(\"jazz\", \"poetry\");\n        new Till(boxOffice).sell(\"jazz\", 1, \"Ana\");\n\n        assertTrue(new WebShop(boxOffice).order(\"poetry\", 1, \"ben@mail.test\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shows/Till.java",
+          "source": "package dailygrind.shows;\n\nimport java.util.Objects;\n\n/** The café's till. Like every caller, it locks the show's lock for each sale. */\npublic final class Till {\n    private final BoxOffice boxOffice;\n\n    public Till(BoxOffice boxOffice) {\n        this.boxOffice = Objects.requireNonNull(boxOffice, \"boxOffice\");\n    }\n\n    public boolean sell(String show, int seat, String customer) {\n        synchronized (boxOffice.lockFor(show)) {\n            if (!boxOffice.isFree(show, seat)) {\n                return false;\n            }\n            boxOffice.reserve(show, seat, customer);\n            return true;\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shows/WebShop.java",
+          "source": "package dailygrind.shows;\n\nimport java.util.Objects;\n\n/** The website's booking page. It has to remember the same lock as the till. */\npublic final class WebShop {\n    private final BoxOffice boxOffice;\n\n    public WebShop(BoxOffice boxOffice) {\n        this.boxOffice = Objects.requireNonNull(boxOffice, \"boxOffice\");\n    }\n\n    public boolean order(String show, int seat, String email) {\n        synchronized (boxOffice.lockFor(show)) {\n            if (!boxOffice.isFree(show, seat)) {\n                return false;\n            }\n            boxOffice.reserve(show, seat, email);\n            return true;\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-9-12-thread-safe-classes/deeper-lazy": {
+      "files": [
+        {
+          "path": "dailygrind/shows/FloorPlan.java",
+          "source": "package dailygrind.shows;\n\n/** The venue's floor plan, built on first use. The JVM runs Holder's initializer exactly once. */\npublic final class FloorPlan {\n    private FloorPlan() {}\n\n    private static final class Holder {\n        private static final FloorPlan INSTANCE = new FloorPlan();\n    }\n\n    public static FloorPlan instance() {\n        return Holder.INSTANCE;\n    }\n\n    public String describe() {\n        return \"Back room: stage at the front, 5 rows of 8\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shows/Main.java",
+          "source": "package dailygrind.shows;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.concurrent.CountDownLatch;\n\n/** Four tills ask for the same seat chart at the same moment; it is drawn once. */\npublic class Main {\n    public static void main(String[] args) throws InterruptedException {\n        SeatCharts charts = new SeatCharts();\n        CountDownLatch start = new CountDownLatch(1);\n        List<Thread> tills = new ArrayList<>();\n        for (int i = 0; i < 4; i++) {\n            Thread till = new Thread(() -> askForJazz(charts, start));\n            till.start();\n            tills.add(till);\n        }\n        start.countDown();\n        for (Thread till : tills) {\n            till.join();\n        }\n\n        System.out.println(charts.chartFor(\"jazz\"));\n        System.out.println(\"Charts drawn after four tills asked at once: \" + charts.drawn());\n        System.out.println(FloorPlan.instance().describe());\n        boolean same = FloorPlan.instance() == FloorPlan.instance();\n        System.out.println(\"Same floor plan every time: \" + same);\n    }\n\n    private static void askForJazz(SeatCharts charts, CountDownLatch start) {\n        try {\n            start.await();\n            charts.chartFor(\"jazz\");\n        } catch (InterruptedException e) {\n            Thread.currentThread().interrupt();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shows/SeatCharts.java",
+          "source": "package dailygrind.shows;\n\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.concurrent.ConcurrentMap;\nimport java.util.concurrent.atomic.AtomicInteger;\n\n/** Draws each show's seat chart the first time anyone asks for it, and never twice. */\npublic final class SeatCharts {\n    private final ConcurrentMap<String, String> charts = new ConcurrentHashMap<>();\n    private final AtomicInteger drawn = new AtomicInteger();\n\n    public String chartFor(String showId) {\n        return charts.computeIfAbsent(showId, this::draw);\n    }\n\n    public int drawn() {\n        return drawn.get();\n    }\n\n    private String draw(String showId) {\n        drawn.incrementAndGet();\n        return showId + \": 40 seats in 5 rows\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.shows.Main",
+      "stdout": "jazz: 40 seats in 5 rows\nCharts drawn after four tills asked at once: 1\nBack room: stage at the front, 5 rows of 8\nSame floor plan every time: true\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-9-12-thread-safe-classes/example": {
+      "files": [
+        {
+          "path": "dailygrind/shows/BoxOffice.java",
+          "source": "package dailygrind.shows;\n\nimport java.util.Optional;\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.concurrent.ConcurrentMap;\n\n/** Sells seats for every show. Each show guards its own seats, so no show waits for another. */\npublic final class BoxOffice {\n    private final ConcurrentMap<String, Show> shows = new ConcurrentHashMap<>();\n\n    /** Puts a show on sale. Safe to call while other shows are selling. */\n    public void announce(ShowInfo info) {\n        Show show = new Show(info);\n        if (shows.putIfAbsent(info.id(), show) != null) {\n            throw new IllegalArgumentException(\"Already on sale: \" + info.id());\n        }\n    }\n\n    public boolean book(String showId, int seat, String customer) {\n        return show(showId).book(seat, customer);\n    }\n\n    public int seatsLeft(String showId) {\n        return show(showId).seatsLeft();\n    }\n\n    public Optional<String> holderOf(String showId, int seat) {\n        return show(showId).holderOf(seat);\n    }\n\n    private Show show(String showId) {\n        Show show = shows.get(showId);\n        if (show == null) {\n            throw new IllegalArgumentException(\"No show called \" + showId);\n        }\n        return show;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shows/Main.java",
+          "source": "package dailygrind.shows;\n\n/** Two tills sell two shows at the same time; neither show waits for the other's lock. */\npublic class Main {\n    public static void main(String[] args) throws InterruptedException {\n        BoxOffice boxOffice = new BoxOffice();\n        boxOffice.announce(new ShowInfo(\"jazz\", \"Friday jazz trio\", 40, 1_200));\n        boxOffice.announce(new ShowInfo(\"poetry\", \"Poetry night\", 30, 800));\n\n        Till front = new Till(\"Front till\", boxOffice);\n        Till web = new Till(\"Web shop\", boxOffice);\n        Thread frontThread = new Thread(() -> sellTen(front, \"jazz\", \"Ana\"));\n        Thread webThread = new Thread(() -> sellTen(web, \"poetry\", \"Ben\"));\n        frontThread.start();\n        webThread.start();\n        frontThread.join();\n        webThread.join();\n\n        System.out.println(front.name() + \" sold \" + front.sold() + \" jazz seats\");\n        System.out.println(web.name() + \" sold \" + web.sold() + \" poetry seats\");\n        System.out.println(\"Jazz seats left: \" + boxOffice.seatsLeft(\"jazz\"));\n        System.out.println(\"Poetry seats left: \" + boxOffice.seatsLeft(\"poetry\"));\n        System.out.println(\"Cy asks for jazz seat 3: \" + boxOffice.book(\"jazz\", 3, \"Cy\"));\n        String holder = boxOffice.holderOf(\"jazz\", 3).orElse(\"no one\");\n        System.out.println(\"Jazz seat 3 belongs to \" + holder);\n    }\n\n    private static void sellTen(Till till, String showId, String customer) {\n        for (int seat = 1; seat <= 10; seat++) {\n            till.sell(showId, seat, customer);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shows/Show.java",
+          "source": "package dailygrind.shows;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Optional;\n\n/** One show's seats. Thread-safe: every method that touches the seats holds this show's lock. */\npublic final class Show {\n    private final ShowInfo info;\n    private final Map<Integer, String> holders = new HashMap<>(); // guarded by this\n\n    public Show(ShowInfo info) {\n        this.info = Objects.requireNonNull(info, \"info\");\n    }\n\n    /** The show's fixed details. They are immutable, so reading them needs no lock. */\n    public ShowInfo info() {\n        return info;\n    }\n\n    /** Sells the seat to the customer; false if someone already holds it. */\n    public synchronized boolean book(int seat, String customer) {\n        Objects.requireNonNull(customer, \"customer\");\n        if (seat < 1 || seat > info.seats()) {\n            throw new IllegalArgumentException(\"No seat \" + seat + \" at \" + info.id());\n        }\n        return holders.putIfAbsent(seat, customer) == null;\n    }\n\n    public synchronized int seatsLeft() {\n        return info.seats() - holders.size();\n    }\n\n    public synchronized Optional<String> holderOf(int seat) {\n        return Optional.ofNullable(holders.get(seat));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shows/ShowInfo.java",
+          "source": "package dailygrind.shows;\n\nimport java.util.Objects;\n\n/** What a show is. It never changes once announced, so every thread may share it freely. */\npublic record ShowInfo(String id, String title, int seats, long priceCents) {\n    public ShowInfo {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(title, \"title\");\n        if (seats <= 0) {\n            throw new IllegalArgumentException(\"A show needs at least one seat: \" + seats);\n        }\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"A price cannot be negative: \" + priceCents);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shows/Till.java",
+          "source": "package dailygrind.shows;\n\nimport java.util.Objects;\n\n/** One till. Its sale count is confined to the thread running the till, so it needs no lock. */\npublic final class Till {\n    private final String name;\n    private final BoxOffice boxOffice;\n    private int sold; // confined: only the thread running this till reads or writes it\n\n    public Till(String name, BoxOffice boxOffice) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.boxOffice = Objects.requireNonNull(boxOffice, \"boxOffice\");\n    }\n\n    public void sell(String showId, int seat, String customer) {\n        if (boxOffice.book(showId, seat, customer)) {\n            sold++;\n        }\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public int sold() {\n        return sold;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.shows.Main",
+      "stdout": "Front till sold 10 jazz seats\nWeb shop sold 10 poetry seats\nJazz seats left: 30\nPoetry seats left: 20\nCy asks for jazz seat 3: false\nJazz seat 3 belongs to Ana\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-9-12-thread-safe-classes/pain": {
+      "files": [
+        {
+          "path": "dailygrind/shows/BoxOffice.java",
+          "source": "package dailygrind.shows;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** Seats for every evening show. Not thread-safe: callers must hold this object's lock. */\npublic final class BoxOffice {\n    private final Map<String, Map<Integer, String>> holders = new HashMap<>();\n\n    public BoxOffice(String... shows) {\n        for (String show : shows) {\n            holders.put(show, new HashMap<>());\n        }\n    }\n\n    public boolean isFree(String show, int seat) {\n        return !seatsOf(show).containsKey(seat);\n    }\n\n    public void reserve(String show, int seat, String customer) {\n        seatsOf(show).put(seat, customer);\n    }\n\n    public Optional<String> holderOf(String show, int seat) {\n        return Optional.ofNullable(seatsOf(show).get(seat));\n    }\n\n    private Map<Integer, String> seatsOf(String show) {\n        Map<Integer, String> seats = holders.get(show);\n        if (seats == null) {\n            throw new IllegalArgumentException(\"No show called \" + show);\n        }\n        return seats;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shows/Main.java",
+          "source": "package dailygrind.shows;\n\n/** The till and the website sell seats for two shows. */\npublic class Main {\n    public static void main(String[] args) {\n        BoxOffice boxOffice = new BoxOffice(\"jazz\", \"poetry\");\n        Till till = new Till(boxOffice);\n        WebShop web = new WebShop(boxOffice);\n        String ben = \"ben@mail.test\";\n\n        System.out.println(\"Till, jazz seat 1 for Ana: \" + till.sell(\"jazz\", 1, \"Ana\"));\n        System.out.println(\"Web, jazz seat 1 for Ben: \" + web.order(\"jazz\", 1, ben));\n        System.out.println(\"Web, poetry seat 1 for Ben: \" + web.order(\"poetry\", 1, ben));\n        String holder = boxOffice.holderOf(\"jazz\", 1).orElse(\"no one\");\n        System.out.println(\"Jazz seat 1 belongs to \" + holder);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shows/Till.java",
+          "source": "package dailygrind.shows;\n\nimport java.util.Objects;\n\n/** The café's till. Like every caller, it locks the whole box office for each sale. */\npublic final class Till {\n    private final BoxOffice boxOffice;\n\n    public Till(BoxOffice boxOffice) {\n        this.boxOffice = Objects.requireNonNull(boxOffice, \"boxOffice\");\n    }\n\n    public boolean sell(String show, int seat, String customer) {\n        synchronized (boxOffice) {\n            if (!boxOffice.isFree(show, seat)) {\n                return false;\n            }\n            boxOffice.reserve(show, seat, customer);\n            return true;\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shows/WebShop.java",
+          "source": "package dailygrind.shows;\n\nimport java.util.Objects;\n\n/** The website's booking page. It has to remember the same lock as the till. */\npublic final class WebShop {\n    private final BoxOffice boxOffice;\n\n    public WebShop(BoxOffice boxOffice) {\n        this.boxOffice = Objects.requireNonNull(boxOffice, \"boxOffice\");\n    }\n\n    public boolean order(String show, int seat, String email) {\n        synchronized (boxOffice) {\n            if (!boxOffice.isFree(show, seat)) {\n                return false;\n            }\n            boxOffice.reserve(show, seat, email);\n            return true;\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.shows.Main",
+      "stdout": "Till, jazz seat 1 for Ana: true\nWeb, jazz seat 1 for Ben: false\nWeb, poetry seat 1 for Ben: true\nJazz seat 1 belongs to Ana\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-9-12-thread-safe-classes/quiz-spot": {
+      "files": [
+        {
+          "path": "dailygrind/shows/BoxOffice.java",
+          "source": "package dailygrind.shows;\n\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** A box office that says it is thread-safe. Three of its lines say otherwise. */\npublic final class BoxOffice {\n    private final Map<String, Map<Integer, String>> holders = new HashMap<>(); // guarded by this\n    private int sold; // guarded by this\n\n    public BoxOffice(String... shows) {\n        for (String show : shows) {\n            holders.put(show, new HashMap<>());\n        }\n    }\n\n    public synchronized boolean isFree(String show, int seat) {\n        return !holders.get(show).containsKey(seat);\n    }\n\n    public synchronized void reserve(String show, int seat, String customer) {\n        holders.get(show).put(seat, customer);\n        sold++;\n    }\n\n    public boolean book(String show, int seat, String customer) {\n        if (isFree(show, seat)) {\n            reserve(show, seat, customer);\n            return true;\n        }\n        return false;\n    }\n\n    public synchronized Map<Integer, String> seatsOf(String show) {\n        return holders.get(show);\n    }\n\n    public int sold() {\n        return sold;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-9-12-thread-safe-classes/striping": {
+      "files": [
+        {
+          "path": "dailygrind/shows/Main.java",
+          "source": "package dailygrind.shows;\n\n/** Ana tries to buy a fifth ticket; Ben's first ticket is unaffected. */\npublic class Main {\n    public static void main(String[] args) {\n        TicketLimits limits = new TicketLimits();\n\n        for (int ticket = 1; ticket <= 5; ticket++) {\n            System.out.println(\"Ana, ticket \" + ticket + \": \" + limits.tryTake(\"Ana\"));\n        }\n        System.out.println(\"Ben, ticket 1: \" + limits.tryTake(\"Ben\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shows/TicketLimits.java",
+          "source": "package dailygrind.shows;\n\nimport java.util.ArrayList;\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** At most four tickets per customer across all shows, guarded by sixteen striped locks. */\npublic final class TicketLimits {\n    private static final int STRIPES = 16;\n    private static final int MAX_TICKETS = 4;\n\n    private final Object[] locks = new Object[STRIPES];\n    // taken.get(i) is guarded by locks[i]\n    private final List<Map<String, Integer>> taken = new ArrayList<>();\n\n    public TicketLimits() {\n        for (int i = 0; i < STRIPES; i++) {\n            locks[i] = new Object();\n            taken.add(new HashMap<>());\n        }\n    }\n\n    /** Counts one more ticket for the customer; false once they already hold four. */\n    public boolean tryTake(String customer) {\n        int stripe = stripeOf(Objects.requireNonNull(customer, \"customer\"));\n        synchronized (locks[stripe]) {\n            Map<String, Integer> counts = taken.get(stripe);\n            int already = counts.getOrDefault(customer, 0);\n            if (already == MAX_TICKETS) {\n                return false;\n            }\n            counts.put(customer, already + 1);\n            return true;\n        }\n    }\n\n    /** The same customer always lands on the same stripe, so one lock always guards their count. */\n    private static int stripeOf(String customer) {\n        return Math.floorMod(customer.hashCode(), STRIPES);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.shows.Main",
+      "stdout": "Ana, ticket 1: true\nAna, ticket 2: true\nAna, ticket 3: true\nAna, ticket 4: true\nAna, ticket 5: false\nBen, ticket 1: true\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

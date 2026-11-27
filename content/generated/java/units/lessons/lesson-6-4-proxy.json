@@ -1,0 +1,240 @@
+{
+  "units": {
+    "lessons/lesson-6-4-proxy/after": {
+      "files": [
+        {
+          "path": "dailygrind/prices/CachingPriceService.java",
+          "source": "package dailygrind.prices;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Stands in for a PriceService and remembers each price, so repeat questions skip the slow call. */\npublic final class CachingPriceService implements PriceService {\n    private final PriceService supplier;\n    private final Map<String, Long> cache = new HashMap<>();\n\n    public CachingPriceService(PriceService supplier) {\n        this.supplier = Objects.requireNonNull(supplier, \"supplier\");\n    }\n\n    @Override\n    public long priceCents(String item) {\n        Long cached = cache.get(item);\n        if (cached != null) {\n            return cached;\n        }\n        long price = supplier.priceCents(item);\n        cache.put(item, price);\n        return price;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/CachingPriceServiceTest.java",
+          "source": "package dailygrind.prices;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.Map;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"CachingPriceService\")\nclass CachingPriceServiceTest {\n    private final SupplierPriceService supplier = new SupplierPriceService(Map.of(\"latte\", 450L, \"mocha\", 480L));\n    private final CachingPriceService prices = new CachingPriceService(supplier);\n\n    @Test\n    @DisplayName(\"returns the supplier's price\")\n    void returnsPrice() {\n        assertEquals(450, prices.priceCents(\"latte\"));\n    }\n\n    @Test\n    @DisplayName(\"asks the supplier only once per item\")\n    void savesPrices() {\n        prices.priceCents(\"latte\");\n        prices.priceCents(\"latte\");\n        prices.priceCents(\"mocha\");\n        assertEquals(2, supplier.calls());\n    }\n\n    @Test\n    @DisplayName(\"the board and the till share one set of saved prices\")\n    void screensShareTheCache() {\n        new MenuBoard(prices).line(\"latte\");\n        new Till(prices).ring(\"latte\");\n        assertEquals(1, supplier.calls());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/MenuBoard.java",
+          "source": "package dailygrind.prices;\n\nimport java.util.Objects;\n\n/** The menu board: shows a drink with its price, from whatever PriceService it was given. */\npublic final class MenuBoard {\n    private final PriceService prices;\n\n    public MenuBoard(PriceService prices) {\n        this.prices = Objects.requireNonNull(prices, \"prices\");\n    }\n\n    public String line(String item) {\n        return item + \" \" + prices.priceCents(item);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/PriceService.java",
+          "source": "package dailygrind.prices;\n\n/** Looks up today's price of a menu item, in cents. */\npublic interface PriceService {\n    long priceCents(String item);\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/SupplierPriceService.java",
+          "source": "package dailygrind.prices;\n\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Asks the supplier's server for each price: always right, but every call is a slow network round trip. */\npublic final class SupplierPriceService implements PriceService {\n    private final Map<String, Long> catalog;\n    private int calls;\n\n    public SupplierPriceService(Map<String, Long> catalog) {\n        this.catalog = Map.copyOf(Objects.requireNonNull(catalog, \"catalog\"));\n    }\n\n    @Override\n    public long priceCents(String item) {\n        calls++; // stands in for the slow trip to the supplier\n        Long price = catalog.get(item);\n        if (price == null) {\n            throw new IllegalArgumentException(\"unknown item: \" + item);\n        }\n        return price;\n    }\n\n    public int calls() {\n        return calls;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/Till.java",
+          "source": "package dailygrind.prices;\n\nimport java.util.Objects;\n\n/** The till: rings up a drink at the price its PriceService gives. */\npublic final class Till {\n    private final PriceService prices;\n\n    public Till(PriceService prices) {\n        this.prices = Objects.requireNonNull(prices, \"prices\");\n    }\n\n    public long ring(String item) {\n        return prices.priceCents(item);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-6-4-proxy/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/prices/CachingPriceService.java",
+          "source": "package dailygrind.prices;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Stands in for a PriceService and remembers each price, so repeat questions skip the slow call. */\npublic final class CachingPriceService implements PriceService {\n    private final PriceService supplier;\n    private final Map<String, Long> cache = new HashMap<>();\n\n    public CachingPriceService(PriceService supplier) {\n        this.supplier = Objects.requireNonNull(supplier, \"supplier\");\n    }\n\n    @Override\n    public long priceCents(String item) {\n        Long cached = cache.get(item);\n        if (cached != null) {\n            return cached;\n        }\n        long price = supplier.priceCents(item);\n        cache.put(item, price);\n        return price;\n    }\n\n    public void refresh() {\n        cache.clear();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/CachingPriceServiceTest.java",
+          "source": "package dailygrind.prices;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.Map;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"CachingPriceService\")\nclass CachingPriceServiceTest {\n    private final SupplierPriceService supplier = new SupplierPriceService(Map.of(\"latte\", 450L, \"mocha\", 480L));\n    private final CachingPriceService prices = new CachingPriceService(supplier);\n\n    @Test\n    @DisplayName(\"returns the supplier's price\")\n    void returnsPrice() {\n        assertEquals(450, prices.priceCents(\"latte\"));\n    }\n\n    @Test\n    @DisplayName(\"asks the supplier only once per item\")\n    void savesPrices() {\n        prices.priceCents(\"latte\");\n        prices.priceCents(\"latte\");\n        prices.priceCents(\"mocha\");\n        assertEquals(2, supplier.calls());\n    }\n\n    @Test\n    @DisplayName(\"the board and the till share one set of saved prices\")\n    void screensShareTheCache() {\n        new MenuBoard(prices).line(\"latte\");\n        new Till(prices).ring(\"latte\");\n        assertEquals(1, supplier.calls());\n    }\n\n    @Test\n    @DisplayName(\"asks the supplier again after a refresh\")\n    void refreshForgetsPrices() {\n        prices.priceCents(\"latte\");\n        prices.refresh();\n        prices.priceCents(\"latte\");\n        assertEquals(2, supplier.calls());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/MenuBoard.java",
+          "source": "package dailygrind.prices;\n\nimport java.util.Objects;\n\n/** The menu board: shows a drink with its price, from whatever PriceService it was given. */\npublic final class MenuBoard {\n    private final PriceService prices;\n\n    public MenuBoard(PriceService prices) {\n        this.prices = Objects.requireNonNull(prices, \"prices\");\n    }\n\n    public String line(String item) {\n        return item + \" \" + prices.priceCents(item);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/PriceService.java",
+          "source": "package dailygrind.prices;\n\n/** Looks up today's price of a menu item, in cents. */\npublic interface PriceService {\n    long priceCents(String item);\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/SupplierPriceService.java",
+          "source": "package dailygrind.prices;\n\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Asks the supplier's server for each price: always right, but every call is a slow network round trip. */\npublic final class SupplierPriceService implements PriceService {\n    private final Map<String, Long> catalog;\n    private int calls;\n\n    public SupplierPriceService(Map<String, Long> catalog) {\n        this.catalog = Map.copyOf(Objects.requireNonNull(catalog, \"catalog\"));\n    }\n\n    @Override\n    public long priceCents(String item) {\n        calls++; // stands in for the slow trip to the supplier\n        Long price = catalog.get(item);\n        if (price == null) {\n            throw new IllegalArgumentException(\"unknown item: \" + item);\n        }\n        return price;\n    }\n\n    public int calls() {\n        return calls;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/Till.java",
+          "source": "package dailygrind.prices;\n\nimport java.util.Objects;\n\n/** The till: rings up a drink at the price its PriceService gives. */\npublic final class Till {\n    private final PriceService prices;\n\n    public Till(PriceService prices) {\n        this.prices = Objects.requireNonNull(prices, \"prices\");\n    }\n\n    public long ring(String item) {\n        return prices.priceCents(item);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-6-4-proxy/before": {
+      "files": [
+        {
+          "path": "dailygrind/prices/MenuBoard.java",
+          "source": "package dailygrind.prices;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** The menu board: shows a drink with its price, and saves prices it has already fetched. */\npublic final class MenuBoard {\n    private final PriceService prices;\n    private final Map<String, Long> seen = new HashMap<>();\n\n    public MenuBoard(PriceService prices) {\n        this.prices = Objects.requireNonNull(prices, \"prices\");\n    }\n\n    public String line(String item) {\n        Long cents = seen.get(item);\n        if (cents == null) {\n            cents = prices.priceCents(item);\n            seen.put(item, cents);\n        }\n        return item + \" \" + cents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/MenuBoardTest.java",
+          "source": "package dailygrind.prices;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.Map;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"MenuBoard\")\nclass MenuBoardTest {\n    private final SupplierPriceService supplier = new SupplierPriceService(Map.of(\"latte\", 450L));\n    private final MenuBoard board = new MenuBoard(supplier);\n\n    @Test\n    @DisplayName(\"shows a drink with its price\")\n    void showsPrice() {\n        assertEquals(\"latte 450\", board.line(\"latte\"));\n    }\n\n    @Test\n    @DisplayName(\"asks the supplier only once for a price it has seen\")\n    void savesPrices() {\n        board.line(\"latte\");\n        board.line(\"latte\");\n        assertEquals(1, supplier.calls());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/PriceService.java",
+          "source": "package dailygrind.prices;\n\n/** Looks up today's price of a menu item, in cents. */\npublic interface PriceService {\n    long priceCents(String item);\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/SupplierPriceService.java",
+          "source": "package dailygrind.prices;\n\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Asks the supplier's server for each price: always right, but every call is a slow network round trip. */\npublic final class SupplierPriceService implements PriceService {\n    private final Map<String, Long> catalog;\n    private int calls;\n\n    public SupplierPriceService(Map<String, Long> catalog) {\n        this.catalog = Map.copyOf(Objects.requireNonNull(catalog, \"catalog\"));\n    }\n\n    @Override\n    public long priceCents(String item) {\n        calls++; // stands in for the slow trip to the supplier\n        Long price = catalog.get(item);\n        if (price == null) {\n            throw new IllegalArgumentException(\"unknown item: \" + item);\n        }\n        return price;\n    }\n\n    public int calls() {\n        return calls;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/Till.java",
+          "source": "package dailygrind.prices;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** The till: rings up a drink, and saves prices it has already fetched, in its own copy of the code. */\npublic final class Till {\n    private final PriceService prices;\n    private final Map<String, Long> seen = new HashMap<>();\n\n    public Till(PriceService prices) {\n        this.prices = Objects.requireNonNull(prices, \"prices\");\n    }\n\n    public long ring(String item) {\n        Long cents = seen.get(item);\n        if (cents == null) {\n            cents = prices.priceCents(item);\n            seen.put(item, cents);\n        }\n        return cents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/TillTest.java",
+          "source": "package dailygrind.prices;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.Map;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Till\")\nclass TillTest {\n    private final SupplierPriceService supplier = new SupplierPriceService(Map.of(\"latte\", 450L));\n    private final Till till = new Till(supplier);\n\n    @Test\n    @DisplayName(\"rings up a drink at its price\")\n    void ringsPrice() {\n        assertEquals(450, till.ring(\"latte\"));\n    }\n\n    @Test\n    @DisplayName(\"asks the supplier only once for a price it has seen\")\n    void savesPrices() {\n        till.ring(\"latte\");\n        till.ring(\"latte\");\n        assertEquals(1, supplier.calls());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-6-4-proxy/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/prices/MenuBoard.java",
+          "source": "package dailygrind.prices;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** The menu board: shows a drink with its price, and saves prices it has already fetched. */\npublic final class MenuBoard {\n    private final PriceService prices;\n    private final Map<String, Long> seen = new HashMap<>();\n\n    public MenuBoard(PriceService prices) {\n        this.prices = Objects.requireNonNull(prices, \"prices\");\n    }\n\n    public String line(String item) {\n        Long cents = seen.get(item);\n        if (cents == null) {\n            cents = prices.priceCents(item);\n            seen.put(item, cents);\n        }\n        return item + \" \" + cents;\n    }\n\n    public void forgetPrices() {\n        seen.clear();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/MenuBoardTest.java",
+          "source": "package dailygrind.prices;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.Map;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"MenuBoard\")\nclass MenuBoardTest {\n    private final SupplierPriceService supplier = new SupplierPriceService(Map.of(\"latte\", 450L));\n    private final MenuBoard board = new MenuBoard(supplier);\n\n    @Test\n    @DisplayName(\"shows a drink with its price\")\n    void showsPrice() {\n        assertEquals(\"latte 450\", board.line(\"latte\"));\n    }\n\n    @Test\n    @DisplayName(\"asks the supplier only once for a price it has seen\")\n    void savesPrices() {\n        board.line(\"latte\");\n        board.line(\"latte\");\n        assertEquals(1, supplier.calls());\n    }\n\n    @Test\n    @DisplayName(\"asks the supplier again after forgetting its prices\")\n    void forgetsPrices() {\n        board.line(\"latte\");\n        board.forgetPrices();\n        board.line(\"latte\");\n        assertEquals(2, supplier.calls());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/PriceService.java",
+          "source": "package dailygrind.prices;\n\n/** Looks up today's price of a menu item, in cents. */\npublic interface PriceService {\n    long priceCents(String item);\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/SupplierPriceService.java",
+          "source": "package dailygrind.prices;\n\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Asks the supplier's server for each price: always right, but every call is a slow network round trip. */\npublic final class SupplierPriceService implements PriceService {\n    private final Map<String, Long> catalog;\n    private int calls;\n\n    public SupplierPriceService(Map<String, Long> catalog) {\n        this.catalog = Map.copyOf(Objects.requireNonNull(catalog, \"catalog\"));\n    }\n\n    @Override\n    public long priceCents(String item) {\n        calls++; // stands in for the slow trip to the supplier\n        Long price = catalog.get(item);\n        if (price == null) {\n            throw new IllegalArgumentException(\"unknown item: \" + item);\n        }\n        return price;\n    }\n\n    public int calls() {\n        return calls;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/Till.java",
+          "source": "package dailygrind.prices;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** The till: rings up a drink, and saves prices it has already fetched, in its own copy of the code. */\npublic final class Till {\n    private final PriceService prices;\n    private final Map<String, Long> seen = new HashMap<>();\n\n    public Till(PriceService prices) {\n        this.prices = Objects.requireNonNull(prices, \"prices\");\n    }\n\n    public long ring(String item) {\n        Long cents = seen.get(item);\n        if (cents == null) {\n            cents = prices.priceCents(item);\n            seen.put(item, cents);\n        }\n        return cents;\n    }\n\n    public void forgetPrices() {\n        seen.clear();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/TillTest.java",
+          "source": "package dailygrind.prices;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.Map;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Till\")\nclass TillTest {\n    private final SupplierPriceService supplier = new SupplierPriceService(Map.of(\"latte\", 450L));\n    private final Till till = new Till(supplier);\n\n    @Test\n    @DisplayName(\"rings up a drink at its price\")\n    void ringsPrice() {\n        assertEquals(450, till.ring(\"latte\"));\n    }\n\n    @Test\n    @DisplayName(\"asks the supplier only once for a price it has seen\")\n    void savesPrices() {\n        till.ring(\"latte\");\n        till.ring(\"latte\");\n        assertEquals(1, supplier.calls());\n    }\n\n    @Test\n    @DisplayName(\"asks the supplier again after forgetting its prices\")\n    void forgetsPrices() {\n        till.ring(\"latte\");\n        till.forgetPrices();\n        till.ring(\"latte\");\n        assertEquals(2, supplier.calls());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 6,
+        "passed": 6
+      }
+    },
+    "lessons/lesson-6-4-proxy/deeper-dynamic": {
+      "files": [
+        {
+          "path": "dailygrind/prices/Main.java",
+          "source": "package dailygrind.prices;\n\nimport java.lang.reflect.InvocationHandler;\nimport java.lang.reflect.Proxy;\nimport java.util.Map;\n\n/** Builds a proxy at run time: every call goes through one InvocationHandler, which logs it and forwards it. */\npublic class Main {\n    public static void main(String[] args) {\n        PriceService supplier = new SupplierPriceService(Map.of(\"latte\", 450L, \"mocha\", 480L));\n        InvocationHandler logCalls = (proxy, method, methodArgs) -> {\n            System.out.println(\"calling \" + method.getName() + \"(\" + methodArgs[0] + \")\");\n            return method.invoke(supplier, methodArgs);\n        };\n        PriceService prices = (PriceService) Proxy.newProxyInstance(\n                PriceService.class.getClassLoader(), new Class<?>[] {PriceService.class}, logCalls);\n\n        System.out.println(prices.priceCents(\"latte\"));\n        System.out.println(prices.priceCents(\"mocha\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/PriceService.java",
+          "source": "package dailygrind.prices;\n\n/** Looks up today's price of a menu item, in cents. */\npublic interface PriceService {\n    long priceCents(String item);\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/SupplierPriceService.java",
+          "source": "package dailygrind.prices;\n\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Asks the supplier's server for each price: always right, but every call is a slow network round trip. */\npublic final class SupplierPriceService implements PriceService {\n    private final Map<String, Long> catalog;\n    private int calls;\n\n    public SupplierPriceService(Map<String, Long> catalog) {\n        this.catalog = Map.copyOf(Objects.requireNonNull(catalog, \"catalog\"));\n    }\n\n    @Override\n    public long priceCents(String item) {\n        calls++; // stands in for the slow trip to the supplier\n        Long price = catalog.get(item);\n        if (price == null) {\n            throw new IllegalArgumentException(\"unknown item: \" + item);\n        }\n        return price;\n    }\n\n    public int calls() {\n        return calls;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.prices.Main",
+      "stdout": "calling priceCents(latte)\n450\ncalling priceCents(mocha)\n480\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-6-4-proxy/example": {
+      "files": [
+        {
+          "path": "dailygrind/prices/CachingPriceService.java",
+          "source": "package dailygrind.prices;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Stands in for a PriceService and remembers each price, so repeat questions skip the slow call. */\npublic final class CachingPriceService implements PriceService {\n    private final PriceService supplier;\n    private final Map<String, Long> cache = new HashMap<>();\n\n    public CachingPriceService(PriceService supplier) {\n        this.supplier = Objects.requireNonNull(supplier, \"supplier\");\n    }\n\n    @Override\n    public long priceCents(String item) {\n        Long cached = cache.get(item);\n        if (cached != null) {\n            return cached;\n        }\n        long price = supplier.priceCents(item);\n        cache.put(item, price);\n        return price;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/Main.java",
+          "source": "package dailygrind.prices;\n\nimport java.util.Map;\n\n/** Asks for three prices through the caching proxy and counts the trips that reach the supplier. */\npublic class Main {\n    public static void main(String[] args) {\n        SupplierPriceService supplier = new SupplierPriceService(Map.of(\"latte\", 450L, \"mocha\", 480L));\n        PriceService prices = new CachingPriceService(supplier);\n\n        System.out.println(\"latte \" + prices.priceCents(\"latte\"));\n        System.out.println(\"latte \" + prices.priceCents(\"latte\"));\n        System.out.println(\"mocha \" + prices.priceCents(\"mocha\"));\n        System.out.println(\"supplier calls: \" + supplier.calls());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/PriceService.java",
+          "source": "package dailygrind.prices;\n\n/** Looks up today's price of a menu item, in cents. */\npublic interface PriceService {\n    long priceCents(String item);\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/SupplierPriceService.java",
+          "source": "package dailygrind.prices;\n\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Asks the supplier's server for each price: always right, but every call is a slow network round trip. */\npublic final class SupplierPriceService implements PriceService {\n    private final Map<String, Long> catalog;\n    private int calls;\n\n    public SupplierPriceService(Map<String, Long> catalog) {\n        this.catalog = Map.copyOf(Objects.requireNonNull(catalog, \"catalog\"));\n    }\n\n    @Override\n    public long priceCents(String item) {\n        calls++; // stands in for the slow trip to the supplier\n        Long price = catalog.get(item);\n        if (price == null) {\n            throw new IllegalArgumentException(\"unknown item: \" + item);\n        }\n        return price;\n    }\n\n    public int calls() {\n        return calls;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.prices.Main",
+      "stdout": "latte 450\nlatte 450\nmocha 480\nsupplier calls: 2\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-6-4-proxy/pain": {
+      "files": [
+        {
+          "path": "dailygrind/prices/Main.java",
+          "source": "package dailygrind.prices;\n\nimport java.util.Map;\n\n/** The board and the till each keep their own saved prices, so the same price is fetched twice. */\npublic class Main {\n    public static void main(String[] args) {\n        SupplierPriceService supplier = new SupplierPriceService(Map.of(\"latte\", 450L, \"mocha\", 480L));\n        MenuBoard board = new MenuBoard(supplier);\n        Till till = new Till(supplier);\n\n        System.out.println(board.line(\"latte\"));\n        System.out.println(board.line(\"latte\"));\n        System.out.println(\"rang up \" + till.ring(\"latte\"));\n        System.out.println(\"supplier calls: \" + supplier.calls());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/MenuBoard.java",
+          "source": "package dailygrind.prices;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** The menu board: shows a drink with its price, and saves prices it has already fetched. */\npublic final class MenuBoard {\n    private final PriceService prices;\n    private final Map<String, Long> seen = new HashMap<>();\n\n    public MenuBoard(PriceService prices) {\n        this.prices = Objects.requireNonNull(prices, \"prices\");\n    }\n\n    public String line(String item) {\n        Long cents = seen.get(item);\n        if (cents == null) {\n            cents = prices.priceCents(item);\n            seen.put(item, cents);\n        }\n        return item + \" \" + cents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/PriceService.java",
+          "source": "package dailygrind.prices;\n\n/** Looks up today's price of a menu item, in cents. */\npublic interface PriceService {\n    long priceCents(String item);\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/SupplierPriceService.java",
+          "source": "package dailygrind.prices;\n\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Asks the supplier's server for each price: always right, but every call is a slow network round trip. */\npublic final class SupplierPriceService implements PriceService {\n    private final Map<String, Long> catalog;\n    private int calls;\n\n    public SupplierPriceService(Map<String, Long> catalog) {\n        this.catalog = Map.copyOf(Objects.requireNonNull(catalog, \"catalog\"));\n    }\n\n    @Override\n    public long priceCents(String item) {\n        calls++; // stands in for the slow trip to the supplier\n        Long price = catalog.get(item);\n        if (price == null) {\n            throw new IllegalArgumentException(\"unknown item: \" + item);\n        }\n        return price;\n    }\n\n    public int calls() {\n        return calls;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/Till.java",
+          "source": "package dailygrind.prices;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** The till: rings up a drink, and saves prices it has already fetched, in its own copy of the code. */\npublic final class Till {\n    private final PriceService prices;\n    private final Map<String, Long> seen = new HashMap<>();\n\n    public Till(PriceService prices) {\n        this.prices = Objects.requireNonNull(prices, \"prices\");\n    }\n\n    public long ring(String item) {\n        Long cents = seen.get(item);\n        if (cents == null) {\n            cents = prices.priceCents(item);\n            seen.put(item, cents);\n        }\n        return cents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.prices.Main",
+      "stdout": "latte 450\nlatte 450\nrang up 450\nsupplier calls: 2\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-6-4-proxy/quiz-spot": {
+      "files": [
+        {
+          "path": "dailygrind/prices/CachingPriceService.java",
+          "source": "package dailygrind.prices;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** A first attempt at a caching proxy for prices. */\npublic final class CachingPriceService implements PriceService {\n    private static final Map<String, Long> CACHE = new HashMap<>();\n\n    private final PriceService supplier;\n\n    public CachingPriceService(PriceService supplier) {\n        this.supplier = Objects.requireNonNull(supplier, \"supplier\");\n    }\n\n    @Override\n    public long priceCents(String item) {\n        if (CACHE.containsKey(item)) {\n            return CACHE.get(item);\n        }\n        try {\n            CACHE.put(item, supplier.priceCents(item));\n            return supplier.priceCents(item);\n        } catch (IllegalArgumentException unknownItem) {\n            CACHE.put(item, 0L);\n            return 0;\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/PriceService.java",
+          "source": "package dailygrind.prices;\n\n/** Looks up today's price of a menu item, in cents. */\npublic interface PriceService {\n    long priceCents(String item);\n}\n"
+        },
+        {
+          "path": "dailygrind/prices/SupplierPriceService.java",
+          "source": "package dailygrind.prices;\n\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Asks the supplier's server for each price: always right, but every call is a slow network round trip. */\npublic final class SupplierPriceService implements PriceService {\n    private final Map<String, Long> catalog;\n    private int calls;\n\n    public SupplierPriceService(Map<String, Long> catalog) {\n        this.catalog = Map.copyOf(Objects.requireNonNull(catalog, \"catalog\"));\n    }\n\n    @Override\n    public long priceCents(String item) {\n        calls++; // stands in for the slow trip to the supplier\n        Long price = catalog.get(item);\n        if (price == null) {\n            throw new IllegalArgumentException(\"unknown item: \" + item);\n        }\n        return price;\n    }\n\n    public int calls() {\n        return calls;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

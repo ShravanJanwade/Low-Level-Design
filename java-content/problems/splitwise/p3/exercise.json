@@ -1,0 +1,4 @@
+{
+  "mainClass": "splitwise.Main",
+  "unchangedFiles": ["splitwise/strategy/SplitStrategy.java"]
+}

@@ -1,0 +1,97 @@
+{
+  "exercises": {
+    "decorator-drink-add-ons": {
+      "meta": {
+        "mainClass": "dailygrind.drinks.Main",
+        "unchangedFiles": [
+          "dailygrind/drinks/Drink.java",
+          "dailygrind/drinks/AddOn.java",
+          "dailygrind/drinks/Espresso.java",
+          "dailygrind/drinks/Latte.java"
+        ]
+      },
+      "starter": [
+        {
+          "path": "dailygrind/drinks/AddOn.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.Objects;\n\n/** Base class for add-ons: a Drink that wraps another Drink and forwards every call to it. */\npublic abstract class AddOn implements Drink {\n    private final Drink inner;\n\n    protected AddOn(Drink inner) {\n        this.inner = Objects.requireNonNull(inner, \"inner\");\n    }\n\n    @Override\n    public long priceCents() {\n        return inner.priceCents();\n    }\n\n    @Override\n    public String description() {\n        return inner.description();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Drink.java",
+          "source": "package dailygrind.drinks;\n\n/** Anything the register can price and describe: a plain drink or a drink with add-ons. */\npublic interface Drink {\n    long priceCents();\n\n    String description();\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Espresso.java",
+          "source": "package dailygrind.drinks;\n\n/** A plain espresso: the core drink that add-ons wrap. */\npublic final class Espresso implements Drink {\n    private static final long PRICE_CENTS = 300;\n\n    @Override\n    public long priceCents() {\n        return PRICE_CENTS;\n    }\n\n    @Override\n    public String description() {\n        return \"Espresso\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Latte.java",
+          "source": "package dailygrind.drinks;\n\n/** A plain latte: another core drink that add-ons can wrap. */\npublic final class Latte implements Drink {\n    private static final long PRICE_CENTS = 450;\n\n    @Override\n    public long priceCents() {\n        return PRICE_CENTS;\n    }\n\n    @Override\n    public String description() {\n        return \"Latte\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Main.java",
+          "source": "package dailygrind.drinks;\n\n/** Rings up the plain drinks. Ring up drinks with your add-ons here once they exist. */\npublic class Main {\n    public static void main(String[] args) {\n        print(new Espresso());\n        print(new Latte());\n    }\n\n    private static void print(Drink drink) {\n        System.out.println(drink.description() + \": \" + drink.priceCents() + \" cents\");\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/drinks/AddOn.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.Objects;\n\n/** Base class for add-ons: a Drink that wraps another Drink and forwards every call to it. */\npublic abstract class AddOn implements Drink {\n    private final Drink inner;\n\n    protected AddOn(Drink inner) {\n        this.inner = Objects.requireNonNull(inner, \"inner\");\n    }\n\n    @Override\n    public long priceCents() {\n        return inner.priceCents();\n    }\n\n    @Override\n    public String description() {\n        return inner.description();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/CaramelDrizzle.java",
+          "source": "package dailygrind.drinks;\n\n/** Caramel drizzle: 50 cents on top of whatever drink it wraps. */\npublic final class CaramelDrizzle extends AddOn {\n    private static final long PRICE_CENTS = 50;\n\n    public CaramelDrizzle(Drink inner) {\n        super(inner);\n    }\n\n    @Override\n    public long priceCents() {\n        return super.priceCents() + PRICE_CENTS;\n    }\n\n    @Override\n    public String description() {\n        return super.description() + \", caramel drizzle\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Drink.java",
+          "source": "package dailygrind.drinks;\n\n/** Anything the register can price and describe: a plain drink or a drink with add-ons. */\npublic interface Drink {\n    long priceCents();\n\n    String description();\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Espresso.java",
+          "source": "package dailygrind.drinks;\n\n/** A plain espresso: the core drink that add-ons wrap. */\npublic final class Espresso implements Drink {\n    private static final long PRICE_CENTS = 300;\n\n    @Override\n    public long priceCents() {\n        return PRICE_CENTS;\n    }\n\n    @Override\n    public String description() {\n        return \"Espresso\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/ExtraShot.java",
+          "source": "package dailygrind.drinks;\n\n/** An extra shot of espresso: 75 cents on top of whatever drink it wraps. */\npublic final class ExtraShot extends AddOn {\n    private static final long PRICE_CENTS = 75;\n\n    public ExtraShot(Drink inner) {\n        super(inner);\n    }\n\n    @Override\n    public long priceCents() {\n        return super.priceCents() + PRICE_CENTS;\n    }\n\n    @Override\n    public String description() {\n        return super.description() + \", extra shot\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Latte.java",
+          "source": "package dailygrind.drinks;\n\n/** A plain latte: another core drink that add-ons can wrap. */\npublic final class Latte implements Drink {\n    private static final long PRICE_CENTS = 450;\n\n    @Override\n    public long priceCents() {\n        return PRICE_CENTS;\n    }\n\n    @Override\n    public String description() {\n        return \"Latte\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Main.java",
+          "source": "package dailygrind.drinks;\n\n/** Rings up plain drinks, stacked add-ons and a staff order. */\npublic class Main {\n    public static void main(String[] args) {\n        print(new Espresso());\n        print(new ExtraShot(new ExtraShot(new Espresso())));\n        print(new CaramelDrizzle(new Latte()));\n        print(new StaffDiscount(new ExtraShot(new Latte())));\n    }\n\n    private static void print(Drink drink) {\n        System.out.println(drink.description() + \": \" + drink.priceCents() + \" cents\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/StaffDiscount.java",
+          "source": "package dailygrind.drinks;\n\n/** Staff pay half of everything inside this layer, rounded down to the cent. */\npublic final class StaffDiscount extends AddOn {\n    private static final long DIVISOR = 2;\n\n    public StaffDiscount(Drink inner) {\n        super(inner);\n    }\n\n    @Override\n    public long priceCents() {\n        return super.priceCents() / DIVISOR;\n    }\n\n    @Override\n    public String description() {\n        return super.description() + \" (staff)\";\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/drinks/AddOnTest.java",
+          "source": "package dailygrind.drinks;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport java.lang.reflect.InvocationTargetException;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Add-ons\")\nclass AddOnTest {\n    @Test\n    @DisplayName(\"an extra shot adds 75 cents to an espresso\")\n    void extraShotPrice() {\n        assertEquals(375, wrap(\"ExtraShot\", new Espresso()).priceCents());\n    }\n\n    @Test\n    @DisplayName(\"an extra shot adds its name to the description\")\n    void extraShotDescription() {\n        assertEquals(\"Espresso, extra shot\", wrap(\"ExtraShot\", new Espresso()).description());\n    }\n\n    @Test\n    @DisplayName(\"caramel drizzle adds 50 cents to a latte\")\n    void caramelDrizzlePrice() {\n        assertEquals(500, wrap(\"CaramelDrizzle\", new Latte()).priceCents());\n    }\n\n    @Test\n    @DisplayName(\"two extra shots stack: 300 + 75 + 75 cents\")\n    void twoShotsStack() {\n        assertEquals(450, wrap(\"ExtraShot\", wrap(\"ExtraShot\", new Espresso())).priceCents());\n    }\n\n    @Test\n    @DisplayName(\"a staff discount halves everything it wraps, rounding down\")\n    void staffDiscountHalves() {\n        assertEquals(262, wrap(\"StaffDiscount\", wrap(\"ExtraShot\", new Latte())).priceCents());\n    }\n\n    @Test\n    @DisplayName(\"a staff discount marks the description\")\n    void staffDiscountDescription() {\n        assertEquals(\"Latte (staff)\", wrap(\"StaffDiscount\", new Latte()).description());\n    }\n\n    /** Wraps a drink in the named add-on, found by name so these tests compile before the class exists. */\n    static Drink wrap(String addOn, Drink inner) {\n        try {\n            Object drink = Class.forName(\"dailygrind.drinks.\" + addOn)\n                    .getConstructor(Drink.class)\n                    .newInstance(inner);\n            if (drink instanceof Drink wrapped) {\n                return wrapped;\n            }\n            return fail(addOn + \" must be a Drink: make it extend AddOn\");\n        } catch (ClassNotFoundException e) {\n            return fail(\"Create a class named \" + addOn + \" in the dailygrind.drinks package\");\n        } catch (NoSuchMethodException e) {\n            return fail(addOn + \" needs a public constructor that takes the Drink it wraps\");\n        } catch (InvocationTargetException e) {\n            if (e.getCause() instanceof RuntimeException problem) {\n                throw problem;\n            }\n            return fail(addOn + \"'s constructor failed\", e.getCause());\n        } catch (ReflectiveOperationException e) {\n            return fail(addOn + \" could not be created: \" + e);\n        }\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/drinks/AddOnHiddenTest.java",
+          "source": "package dailygrind.drinks;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport java.lang.reflect.InvocationTargetException;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Add-ons, hidden cases\")\nclass AddOnHiddenTest {\n    @Test\n    @DisplayName(\"the order of the layers changes a discounted price\")\n    void orderMatters() {\n        assertEquals(225, wrap(\"ExtraShot\", wrap(\"StaffDiscount\", new Espresso())).priceCents());\n        assertEquals(187, wrap(\"StaffDiscount\", wrap(\"ExtraShot\", new Espresso())).priceCents());\n    }\n\n    @Test\n    @DisplayName(\"a staff discount covers every layer inside it\")\n    void discountCoversInnerLayers() {\n        Drink order = wrap(\"StaffDiscount\", wrap(\"CaramelDrizzle\", wrap(\"ExtraShot\", new Espresso())));\n        assertEquals(212, order.priceCents());\n    }\n\n    @Test\n    @DisplayName(\"add-ons wrap each other and list their names from the inside out\")\n    void layersListInsideOut() {\n        Drink order = wrap(\"CaramelDrizzle\", wrap(\"ExtraShot\", new Latte()));\n        assertEquals(\"Latte, extra shot, caramel drizzle\", order.description());\n        assertEquals(575, order.priceCents());\n    }\n\n    @Test\n    @DisplayName(\"an add-on wraps a drink it has never seen\")\n    void wrapsAnyDrink() {\n        Drink order = wrap(\"ExtraShot\", drink(\"Cold brew\", 400));\n        assertEquals(475, order.priceCents());\n        assertEquals(\"Cold brew, extra shot\", order.description());\n    }\n\n    @Test\n    @DisplayName(\"a staff discount rounds a 1-cent drink down to 0\")\n    void roundsDown() {\n        assertEquals(0, wrap(\"StaffDiscount\", drink(\"Sample\", 1)).priceCents());\n    }\n\n    @Test\n    @DisplayName(\"every add-on rejects a missing drink\")\n    void rejectsMissingDrink() {\n        for (String addOn : List.of(\"ExtraShot\", \"CaramelDrizzle\", \"StaffDiscount\")) {\n            assertThrows(NullPointerException.class, () -> wrap(addOn, null), addOn + \" should reject a null drink\");\n        }\n    }\n\n    /** A stand-in drink that none of the add-ons know about. */\n    private static Drink drink(String name, long cents) {\n        return new Drink() {\n            @Override\n            public long priceCents() {\n                return cents;\n            }\n\n            @Override\n            public String description() {\n                return name;\n            }\n        };\n    }\n\n    /** Wraps a drink in the named add-on, found by name so these tests compile before the class exists. */\n    private static Drink wrap(String addOn, Drink inner) {\n        try {\n            Object drink = Class.forName(\"dailygrind.drinks.\" + addOn)\n                    .getConstructor(Drink.class)\n                    .newInstance(inner);\n            if (drink instanceof Drink wrapped) {\n                return wrapped;\n            }\n            return fail(addOn + \" must be a Drink: make it extend AddOn\");\n        } catch (ClassNotFoundException e) {\n            return fail(\"Create a class named \" + addOn + \" in the dailygrind.drinks package\");\n        } catch (NoSuchMethodException e) {\n            return fail(addOn + \" needs a public constructor that takes the Drink it wraps\");\n        } catch (InvocationTargetException e) {\n            if (e.getCause() instanceof RuntimeException problem) {\n                throw problem;\n            }\n            return fail(addOn + \"'s constructor failed\", e.getCause());\n        } catch (ReflectiveOperationException e) {\n            return fail(addOn + \" could not be created: \" + e);\n        }\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/drinks/AddOnDesignTest.java",
+          "source": "package dailygrind.drinks;\n\nimport static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport java.lang.reflect.Field;\nimport java.lang.reflect.Modifier;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass AddOnDesignTest {\n    private static final List<String> ADD_ONS = List.of(\"ExtraShot\", \"CaramelDrizzle\", \"StaffDiscount\");\n\n    @Test\n    @DisplayName(\"ExtraShot, CaramelDrizzle and StaffDiscount extend AddOn\")\n    void addOnsExtendAddOn() {\n        for (String name : ADD_ONS) {\n            assertTrue(\n                    AddOn.class.isAssignableFrom(addOnClass(name)),\n                    name + \" should extend AddOn, so it is a Drink that wraps a Drink\");\n        }\n    }\n\n    @Test\n    @DisplayName(\"add-ons depend on the Drink interface, not on Espresso or Latte\")\n    void addOnsDependOnTheInterface() {\n        JavaClasses classes = new ClassFileImporter().importPackagesOf(AddOn.class);\n        noClasses()\n                .that().areAssignableTo(AddOn.class)\n                .should().dependOnClassesThat().haveNameMatching(\"dailygrind\\\\.drinks\\\\.(Espresso|Latte)\")\n                .because(\"an add-on must wrap any drink, including another add-on\")\n                .check(classes);\n    }\n\n    @Test\n    @DisplayName(\"add-ons keep no mutable state\")\n    void addOnsKeepNoMutableState() {\n        for (String name : ADD_ONS) {\n            for (Field field : addOnClass(name).getDeclaredFields()) {\n                assertTrue(\n                        Modifier.isFinal(field.getModifiers()),\n                        \"Make \" + name + \".\" + field.getName() + \" final: one add-on may sit inside many orders\");\n            }\n        }\n    }\n\n    private static Class<?> addOnClass(String name) {\n        try {\n            return Class.forName(\"dailygrind.drinks.\" + name);\n        } catch (ClassNotFoundException e) {\n            return fail(\"Create a class named \" + name + \" in the dailygrind.drinks package\");\n        }\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.drinks.Main",
+      "solutionStdout": "Espresso: 300 cents\nEspresso, extra shot, extra shot: 450 cents\nLatte, caramel drizzle: 500 cents\nLatte, extra shot (staff): 262 cents\n",
+      "verified": true,
+      "starterFailures": 14,
+      "solutionTests": {
+        "total": 15,
+        "passed": 15
+      }
+    }
+  }
+}

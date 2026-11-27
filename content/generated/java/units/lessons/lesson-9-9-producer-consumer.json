@@ -1,0 +1,180 @@
+{
+  "units": {
+    "lessons/lesson-9-9-producer-consumer/after": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Barista.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.concurrent.BlockingQueue;\n\n/** Takes orders off the counter and makes them until the till closes. */\npublic final class Barista implements Runnable {\n    private final BlockingQueue<Order> counter;\n    private final List<Order> made = new ArrayList<>(); // touched only by this barista's thread\n\n    public Barista(BlockingQueue<Order> counter) {\n        this.counter = Objects.requireNonNull(counter, \"counter\");\n    }\n\n    @Override\n    public void run() {\n        try {\n            while (true) {\n                Order order = counter.take();\n                if (order == Order.CLOSED) {\n                    return;\n                }\n                made.add(order);\n            }\n        } catch (InterruptedException e) {\n            Thread.currentThread().interrupt();\n        }\n    }\n\n    /** The orders this barista made, oldest first; read it after the barista's thread ends. */\n    public List<Order> made() {\n        return List.copyOf(made);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.concurrent.ArrayBlockingQueue;\nimport java.util.concurrent.BlockingQueue;\n\n/** Wires one till and one barista to a counter with room for a fixed number of orders. */\npublic class Main {\n    static final int COUNTER_SPACES = 20;\n\n    public static void main(String[] args) throws InterruptedException {\n        BlockingQueue<Order> counter = new ArrayBlockingQueue<>(COUNTER_SPACES);\n        Till till = new Till(counter);\n        Barista sam = new Barista(counter);\n\n        Thread bar = new Thread(sam);\n        bar.start();\n        till.placeOrder(\"latte\");\n        till.placeOrder(\"mocha\");\n        till.placeOrder(\"tea\");\n        till.close();\n        bar.join();\n\n        System.out.println(\"Sam made: \" + sam.made());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** One drink order on its way from the till to the barista. */\npublic record Order(int number, String drink) {\n    /** The poison pill: not a real order, but the till's sign that no more are coming. */\n    public static final Order CLOSED = new Order(0, \"closed\");\n\n    public Order {\n        Objects.requireNonNull(drink, \"drink\");\n    }\n\n    @Override\n    public String toString() {\n        return \"#\" + number + \" \" + drink;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderFlowTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\n\nimport java.util.List;\nimport java.util.concurrent.ArrayBlockingQueue;\nimport java.util.concurrent.BlockingQueue;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Order flow\")\nclass OrderFlowTest {\n    @Test\n    @DisplayName(\"the barista makes orders in the order they were placed\")\n    void makesOrdersInOrder() throws InterruptedException {\n        BlockingQueue<Order> counter = new ArrayBlockingQueue<>(5);\n        Till till = new Till(counter);\n        Barista barista = new Barista(counter);\n\n        till.placeOrder(\"latte\");\n        till.placeOrder(\"mocha\");\n        till.close();\n        barista.run();\n\n        assertEquals(List.of(new Order(1, \"latte\"), new Order(2, \"mocha\")), barista.made());\n    }\n\n    @Test\n    @DisplayName(\"a barista on its own thread stops at the poison pill\")\n    void stopsAtThePoisonPill() throws InterruptedException {\n        BlockingQueue<Order> counter = new ArrayBlockingQueue<>(5);\n        Till till = new Till(counter);\n        Barista barista = new Barista(counter);\n        Thread bar = new Thread(barista);\n        bar.setDaemon(true);\n        bar.start();\n\n        till.placeOrder(\"tea\");\n        till.close();\n        bar.join(5_000);\n\n        assertFalse(bar.isAlive(), \"the barista should stop once it takes the pill\");\n        assertEquals(List.of(new Order(1, \"tea\")), barista.made());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Till.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\nimport java.util.concurrent.BlockingQueue;\n\n/** Takes orders and puts them on the counter, a bounded queue the baristas take from. */\npublic final class Till {\n    private final BlockingQueue<Order> counter;\n    private int nextNumber = 1; // used only by the till's own thread\n\n    public Till(BlockingQueue<Order> counter) {\n        this.counter = Objects.requireNonNull(counter, \"counter\");\n    }\n\n    /** Puts a new order on the counter, waiting while the counter is full. */\n    public Order placeOrder(String drink) throws InterruptedException {\n        Order order = new Order(nextNumber, drink);\n        counter.put(order);\n        nextNumber++;\n        return order;\n    }\n\n    /** Ends the shift: the poison pill joins the line behind every order already placed. */\n    public void close() throws InterruptedException {\n        counter.put(Order.CLOSED);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "Sam made: [#1 latte, #2 mocha, #3 tea]\n",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-9-producer-consumer/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Barista.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.concurrent.BlockingQueue;\n\n/** Takes orders off the counter and makes them until the till closes. */\npublic final class Barista implements Runnable {\n    private final BlockingQueue<Order> counter;\n    private final List<Order> made = new ArrayList<>(); // touched only by this barista's thread\n\n    public Barista(BlockingQueue<Order> counter) {\n        this.counter = Objects.requireNonNull(counter, \"counter\");\n    }\n\n    @Override\n    public void run() {\n        try {\n            while (true) {\n                Order order = counter.take();\n                if (order == Order.CLOSED) {\n                    return;\n                }\n                made.add(order);\n            }\n        } catch (InterruptedException e) {\n            Thread.currentThread().interrupt();\n        }\n    }\n\n    /** The orders this barista made, oldest first; read it after the barista's thread ends. */\n    public List<Order> made() {\n        return List.copyOf(made);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.concurrent.ArrayBlockingQueue;\nimport java.util.concurrent.BlockingQueue;\n\n/** Wires one till and one barista to a counter with room for a fixed number of orders. */\npublic class Main {\n    static final int COUNTER_SPACES = 5;\n\n    public static void main(String[] args) throws InterruptedException {\n        BlockingQueue<Order> counter = new ArrayBlockingQueue<>(COUNTER_SPACES);\n        Till till = new Till(counter);\n        Barista sam = new Barista(counter);\n\n        Thread bar = new Thread(sam);\n        bar.start();\n        till.placeOrder(\"latte\");\n        till.placeOrder(\"mocha\");\n        till.placeOrder(\"tea\");\n        till.close();\n        bar.join();\n\n        System.out.println(\"Sam made: \" + sam.made());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** One drink order on its way from the till to the barista. */\npublic record Order(int number, String drink) {\n    /** The poison pill: not a real order, but the till's sign that no more are coming. */\n    public static final Order CLOSED = new Order(0, \"closed\");\n\n    public Order {\n        Objects.requireNonNull(drink, \"drink\");\n    }\n\n    @Override\n    public String toString() {\n        return \"#\" + number + \" \" + drink;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderFlowTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\n\nimport java.util.List;\nimport java.util.concurrent.ArrayBlockingQueue;\nimport java.util.concurrent.BlockingQueue;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Order flow\")\nclass OrderFlowTest {\n    @Test\n    @DisplayName(\"the barista makes orders in the order they were placed\")\n    void makesOrdersInOrder() throws InterruptedException {\n        BlockingQueue<Order> counter = new ArrayBlockingQueue<>(5);\n        Till till = new Till(counter);\n        Barista barista = new Barista(counter);\n\n        till.placeOrder(\"latte\");\n        till.placeOrder(\"mocha\");\n        till.close();\n        barista.run();\n\n        assertEquals(List.of(new Order(1, \"latte\"), new Order(2, \"mocha\")), barista.made());\n    }\n\n    @Test\n    @DisplayName(\"a barista on its own thread stops at the poison pill\")\n    void stopsAtThePoisonPill() throws InterruptedException {\n        BlockingQueue<Order> counter = new ArrayBlockingQueue<>(5);\n        Till till = new Till(counter);\n        Barista barista = new Barista(counter);\n        Thread bar = new Thread(barista);\n        bar.setDaemon(true);\n        bar.start();\n\n        till.placeOrder(\"tea\");\n        till.close();\n        bar.join(5_000);\n\n        assertFalse(bar.isAlive(), \"the barista should stop once it takes the pill\");\n        assertEquals(List.of(new Order(1, \"tea\")), barista.made());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Till.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\nimport java.util.concurrent.BlockingQueue;\n\n/** Takes orders and puts them on the counter, a bounded queue the baristas take from. */\npublic final class Till {\n    private final BlockingQueue<Order> counter;\n    private int nextNumber = 1; // used only by the till's own thread\n\n    public Till(BlockingQueue<Order> counter) {\n        this.counter = Objects.requireNonNull(counter, \"counter\");\n    }\n\n    /** Puts a new order on the counter, waiting while the counter is full. */\n    public Order placeOrder(String drink) throws InterruptedException {\n        Order order = new Order(nextNumber, drink);\n        counter.put(order);\n        nextNumber++;\n        return order;\n    }\n\n    /** Ends the shift: the poison pill joins the line behind every order already placed. */\n    public void close() throws InterruptedException {\n        counter.put(Order.CLOSED);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "Sam made: [#1 latte, #2 mocha, #3 tea]\n",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-9-producer-consumer/before": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Barista.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** Makes drinks from the ticket rail it shares with the till, waiting while the rail is empty. */\npublic final class Barista {\n    private final List<Order> rail; // shared with Till; guarded by the rail's own lock\n    private final List<Order> made = new ArrayList<>();\n\n    public Barista(List<Order> rail) {\n        this.rail = Objects.requireNonNull(rail, \"rail\");\n    }\n\n    /** Takes the oldest order off the rail, waiting until there is one, and makes it. */\n    public Order makeNext() throws InterruptedException {\n        Order order;\n        synchronized (rail) {\n            while (rail.isEmpty()) {\n                rail.wait();\n            }\n            order = rail.remove(0);\n        }\n        made.add(order);\n        return order;\n    }\n\n    /** The orders made so far, oldest first. */\n    public List<Order> made() {\n        return List.copyOf(made);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** One till and one barista share a ticket rail, and Main must know how many drinks to make. */\npublic class Main {\n    private static final int ORDERS_TODAY = 3;\n\n    public static void main(String[] args) throws InterruptedException {\n        List<Order> rail = new ArrayList<>();\n        Till till = new Till(rail);\n        Barista sam = new Barista(rail);\n\n        Thread bar = new Thread(() -> makeDrinks(sam));\n        bar.start();\n        till.placeOrder(\"latte\");\n        till.placeOrder(\"mocha\");\n        till.placeOrder(\"tea\");\n        bar.join();\n\n        System.out.println(\"Sam made: \" + sam.made());\n        System.out.println(\"Tickets left on the rail: \" + rail.size());\n    }\n\n    private static void makeDrinks(Barista barista) {\n        try {\n            for (int i = 0; i < ORDERS_TODAY; i++) {\n                barista.makeNext();\n            }\n        } catch (InterruptedException e) {\n            Thread.currentThread().interrupt();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** One drink order on its way from the till to the barista. */\npublic record Order(int number, String drink) {\n    public Order {\n        Objects.requireNonNull(drink, \"drink\");\n    }\n\n    @Override\n    public String toString() {\n        return \"#\" + number + \" \" + drink;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderFlowTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Order flow\")\nclass OrderFlowTest {\n    @Test\n    @DisplayName(\"the barista makes orders in the order they were placed\")\n    void makesOrdersInOrder() throws InterruptedException {\n        List<Order> rail = new ArrayList<>();\n        Till till = new Till(rail);\n        Barista barista = new Barista(rail);\n\n        till.placeOrder(\"latte\");\n        till.placeOrder(\"mocha\");\n        barista.makeNext();\n        barista.makeNext();\n\n        assertEquals(List.of(new Order(1, \"latte\"), new Order(2, \"mocha\")), barista.made());\n    }\n\n    @Test\n    @DisplayName(\"a barista on its own thread makes an order placed after it started\")\n    void baristaOnItsOwnThread() throws InterruptedException {\n        List<Order> rail = new ArrayList<>();\n        Till till = new Till(rail);\n        Barista barista = new Barista(rail);\n        Thread bar = new Thread(() -> makeOne(barista));\n        bar.setDaemon(true);\n        bar.start();\n\n        till.placeOrder(\"tea\");\n        bar.join(5_000);\n\n        assertEquals(List.of(new Order(1, \"tea\")), barista.made());\n    }\n\n    private static void makeOne(Barista barista) {\n        try {\n            barista.makeNext();\n        } catch (InterruptedException e) {\n            Thread.currentThread().interrupt();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Till.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** Takes orders and pins them on the ticket rail it shares with the barista. */\npublic final class Till {\n    private final List<Order> rail; // shared with Barista; guarded by the rail's own lock\n    private int nextNumber = 1;\n\n    public Till(List<Order> rail) {\n        this.rail = Objects.requireNonNull(rail, \"rail\");\n    }\n\n    /** Pins a new order on the rail and wakes the barista if it is waiting. */\n    public Order placeOrder(String drink) {\n        Order order = new Order(nextNumber++, drink);\n        synchronized (rail) {\n            rail.add(order);\n            rail.notifyAll();\n        }\n        return order;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "Sam made: [#1 latte, #2 mocha, #3 tea]\nTickets left on the rail: 0\n",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-9-producer-consumer/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Barista.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** Makes drinks from the ticket rail it shares with the till, waiting while the rail is empty. */\npublic final class Barista {\n    private final List<Order> rail; // shared with Till; guarded by the rail's own lock\n    private final List<Order> made = new ArrayList<>();\n\n    public Barista(List<Order> rail) {\n        this.rail = Objects.requireNonNull(rail, \"rail\");\n    }\n\n    /** Takes the oldest order off the rail, waiting until there is one, and makes it. */\n    public Order makeNext() throws InterruptedException {\n        Order order;\n        synchronized (rail) {\n            while (rail.isEmpty()) {\n                rail.wait();\n            }\n            order = rail.remove(0);\n            rail.notifyAll(); // a till may be waiting for a free space\n        }\n        made.add(order);\n        return order;\n    }\n\n    /** The orders made so far, oldest first. */\n    public List<Order> made() {\n        return List.copyOf(made);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/FullRailTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.concurrent.TimeUnit;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"A full rail\")\nclass FullRailTest {\n    @Test\n    @DisplayName(\"a sixth order waits until the barista takes a ticket\")\n    void sixthOrderWaits() throws InterruptedException {\n        List<Order> rail = new ArrayList<>();\n        Till till = new Till(rail);\n        Barista barista = new Barista(rail);\n        for (int i = 0; i < 5; i++) {\n            till.placeOrder(\"latte\");\n        }\n        Thread sixth = new Thread(() -> placeQuietly(till));\n        sixth.setDaemon(true);\n        sixth.start();\n        waitUntilWaiting(sixth);\n\n        barista.makeNext();\n        sixth.join(5_000);\n\n        assertFalse(sixth.isAlive(), \"the sixth order should go on once a space frees up\");\n        assertEquals(5, rail.size());\n    }\n\n    private static void placeQuietly(Till till) {\n        try {\n            till.placeOrder(\"mocha\");\n        } catch (InterruptedException e) {\n            Thread.currentThread().interrupt();\n        }\n    }\n\n    private static void waitUntilWaiting(Thread thread) throws InterruptedException {\n        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);\n        while (thread.getState() != Thread.State.WAITING) {\n            if (System.nanoTime() > deadline) {\n                fail(\"the sixth order should wait while five tickets are on the rail\");\n            }\n            Thread.sleep(1);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** One till and one barista share a ticket rail, and Main must know how many drinks to make. */\npublic class Main {\n    private static final int ORDERS_TODAY = 3;\n\n    public static void main(String[] args) throws InterruptedException {\n        List<Order> rail = new ArrayList<>();\n        Till till = new Till(rail);\n        Barista sam = new Barista(rail);\n\n        Thread bar = new Thread(() -> makeDrinks(sam));\n        bar.start();\n        till.placeOrder(\"latte\");\n        till.placeOrder(\"mocha\");\n        till.placeOrder(\"tea\");\n        bar.join();\n\n        System.out.println(\"Sam made: \" + sam.made());\n        System.out.println(\"Tickets left on the rail: \" + rail.size());\n    }\n\n    private static void makeDrinks(Barista barista) {\n        try {\n            for (int i = 0; i < ORDERS_TODAY; i++) {\n                barista.makeNext();\n            }\n        } catch (InterruptedException e) {\n            Thread.currentThread().interrupt();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** One drink order on its way from the till to the barista. */\npublic record Order(int number, String drink) {\n    public Order {\n        Objects.requireNonNull(drink, \"drink\");\n    }\n\n    @Override\n    public String toString() {\n        return \"#\" + number + \" \" + drink;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderFlowTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Order flow\")\nclass OrderFlowTest {\n    @Test\n    @DisplayName(\"the barista makes orders in the order they were placed\")\n    void makesOrdersInOrder() throws InterruptedException {\n        List<Order> rail = new ArrayList<>();\n        Till till = new Till(rail);\n        Barista barista = new Barista(rail);\n\n        till.placeOrder(\"latte\");\n        till.placeOrder(\"mocha\");\n        barista.makeNext();\n        barista.makeNext();\n\n        assertEquals(List.of(new Order(1, \"latte\"), new Order(2, \"mocha\")), barista.made());\n    }\n\n    @Test\n    @DisplayName(\"a barista on its own thread makes an order placed after it started\")\n    void baristaOnItsOwnThread() throws InterruptedException {\n        List<Order> rail = new ArrayList<>();\n        Till till = new Till(rail);\n        Barista barista = new Barista(rail);\n        Thread bar = new Thread(() -> makeOne(barista));\n        bar.setDaemon(true);\n        bar.start();\n\n        till.placeOrder(\"tea\");\n        bar.join(5_000);\n\n        assertEquals(List.of(new Order(1, \"tea\")), barista.made());\n    }\n\n    private static void makeOne(Barista barista) {\n        try {\n            barista.makeNext();\n        } catch (InterruptedException e) {\n            Thread.currentThread().interrupt();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Till.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** Takes orders and pins them on the ticket rail it shares with the barista. */\npublic final class Till {\n    private static final int MAX_TICKETS = 5;\n\n    private final List<Order> rail; // shared with Barista; guarded by the rail's own lock\n    private int nextNumber = 1;\n\n    public Till(List<Order> rail) {\n        this.rail = Objects.requireNonNull(rail, \"rail\");\n    }\n\n    /** Pins a new order on the rail, waiting while it is full, and wakes the barista. */\n    public Order placeOrder(String drink) throws InterruptedException {\n        Order order = new Order(nextNumber++, drink);\n        synchronized (rail) {\n            while (rail.size() >= MAX_TICKETS) {\n                rail.wait();\n            }\n            rail.add(order);\n            rail.notifyAll();\n        }\n        return order;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "Sam made: [#1 latte, #2 mocha, #3 tea]\nTickets left on the rail: 0\n",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-9-9-producer-consumer/example": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Barista.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.concurrent.BlockingQueue;\n\n/** Takes orders off the counter and makes them until the till closes. */\npublic final class Barista implements Runnable {\n    private final BlockingQueue<Order> counter;\n    private final List<Order> made = new ArrayList<>(); // touched only by this barista's thread\n\n    public Barista(BlockingQueue<Order> counter) {\n        this.counter = Objects.requireNonNull(counter, \"counter\");\n    }\n\n    @Override\n    public void run() {\n        try {\n            while (true) {\n                Order order = counter.take();\n                if (order == Order.CLOSED) {\n                    return;\n                }\n                made.add(order);\n            }\n        } catch (InterruptedException e) {\n            Thread.currentThread().interrupt();\n        }\n    }\n\n    /** The orders this barista made, oldest first; read it after the barista's thread ends. */\n    public List<Order> made() {\n        return List.copyOf(made);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.concurrent.ArrayBlockingQueue;\nimport java.util.concurrent.BlockingQueue;\nimport java.util.concurrent.TimeUnit;\n\n/** A till fills a three-space counter, then a barista works through it until closing time. */\npublic class Main {\n    private static final int COUNTER_SPACES = 3;\n\n    public static void main(String[] args) throws InterruptedException {\n        BlockingQueue<Order> counter = new ArrayBlockingQueue<>(COUNTER_SPACES);\n        Till till = new Till(counter);\n        till.placeOrder(\"latte\");\n        till.placeOrder(\"mocha\");\n        till.placeOrder(\"tea\");\n        boolean fits = till.tryPlaceOrder(\"cortado\", 10, TimeUnit.MILLISECONDS);\n        System.out.println(\"A fourth order fits on the full counter: \" + fits);\n\n        Barista sam = new Barista(counter);\n        Thread bar = new Thread(sam);\n        bar.start();\n        till.placeOrder(\"cortado\");\n        till.placeOrder(\"chai\");\n        till.close();\n        bar.join();\n\n        System.out.println(\"Sam made: \" + sam.made());\n        System.out.println(\"Left on the counter: \" + counter.size());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** One drink order on its way from the till to the barista. */\npublic record Order(int number, String drink) {\n    /** The poison pill: not a real order, but the till's sign that no more are coming. */\n    public static final Order CLOSED = new Order(0, \"closed\");\n\n    public Order {\n        Objects.requireNonNull(drink, \"drink\");\n    }\n\n    @Override\n    public String toString() {\n        return \"#\" + number + \" \" + drink;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Till.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\nimport java.util.concurrent.BlockingQueue;\nimport java.util.concurrent.TimeUnit;\n\n/** Takes orders and puts them on the counter, a bounded queue the baristas take from. */\npublic final class Till {\n    private final BlockingQueue<Order> counter;\n    private int nextNumber = 1; // used only by the till's own thread\n\n    public Till(BlockingQueue<Order> counter) {\n        this.counter = Objects.requireNonNull(counter, \"counter\");\n    }\n\n    /** Puts a new order on the counter, waiting while the counter is full. */\n    public Order placeOrder(String drink) throws InterruptedException {\n        Order order = new Order(nextNumber, drink);\n        counter.put(order);\n        nextNumber++;\n        return order;\n    }\n\n    /** Puts a new order on the counter only if a space frees up within the timeout. */\n    public boolean tryPlaceOrder(String drink, long timeout, TimeUnit unit)\n            throws InterruptedException {\n        Order order = new Order(nextNumber, drink);\n        if (!counter.offer(order, timeout, unit)) {\n            return false;\n        }\n        nextNumber++;\n        return true;\n    }\n\n    /** Ends the shift: the poison pill joins the line behind every order already placed. */\n    public void close() throws InterruptedException {\n        counter.put(Order.CLOSED);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "A fourth order fits on the full counter: false\nSam made: [#1 latte, #2 mocha, #3 tea, #4 cortado, #5 chai]\nLeft on the counter: 0\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-9-9-producer-consumer/pain": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Barista.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** Makes drinks from the ticket rail it shares with the till, waiting while the rail is empty. */\npublic final class Barista {\n    private final List<Order> rail; // shared with Till; guarded by the rail's own lock\n    private final List<Order> made = new ArrayList<>();\n\n    public Barista(List<Order> rail) {\n        this.rail = Objects.requireNonNull(rail, \"rail\");\n    }\n\n    /** Takes the oldest order off the rail, waiting until there is one, and makes it. */\n    public Order makeNext() throws InterruptedException {\n        Order order;\n        synchronized (rail) {\n            while (rail.isEmpty()) {\n                rail.wait();\n            }\n            order = rail.remove(0);\n        }\n        made.add(order);\n        return order;\n    }\n\n    /** The orders made so far, oldest first. */\n    public List<Order> made() {\n        return List.copyOf(made);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** One till and one barista share a ticket rail, and Main must know how many drinks to make. */\npublic class Main {\n    private static final int ORDERS_TODAY = 3;\n\n    public static void main(String[] args) throws InterruptedException {\n        List<Order> rail = new ArrayList<>();\n        Till till = new Till(rail);\n        Barista sam = new Barista(rail);\n\n        Thread bar = new Thread(() -> makeDrinks(sam));\n        bar.start();\n        till.placeOrder(\"latte\");\n        till.placeOrder(\"mocha\");\n        till.placeOrder(\"tea\");\n        bar.join();\n\n        System.out.println(\"Sam made: \" + sam.made());\n        System.out.println(\"Tickets left on the rail: \" + rail.size());\n    }\n\n    private static void makeDrinks(Barista barista) {\n        try {\n            for (int i = 0; i < ORDERS_TODAY; i++) {\n                barista.makeNext();\n            }\n        } catch (InterruptedException e) {\n            Thread.currentThread().interrupt();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** One drink order on its way from the till to the barista. */\npublic record Order(int number, String drink) {\n    public Order {\n        Objects.requireNonNull(drink, \"drink\");\n    }\n\n    @Override\n    public String toString() {\n        return \"#\" + number + \" \" + drink;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Till.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** Takes orders and pins them on the ticket rail it shares with the barista. */\npublic final class Till {\n    private final List<Order> rail; // shared with Barista; guarded by the rail's own lock\n    private int nextNumber = 1;\n\n    public Till(List<Order> rail) {\n        this.rail = Objects.requireNonNull(rail, \"rail\");\n    }\n\n    /** Pins a new order on the rail and wakes the barista if it is waiting. */\n    public Order placeOrder(String drink) {\n        Order order = new Order(nextNumber++, drink);\n        synchronized (rail) {\n            rail.add(order);\n            rail.notifyAll();\n        }\n        return order;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "Sam made: [#1 latte, #2 mocha, #3 tea]\nTickets left on the rail: 0\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

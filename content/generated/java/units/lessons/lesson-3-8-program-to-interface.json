@@ -1,0 +1,196 @@
+{
+  "units": {
+    "lessons/lesson-3-8-program-to-interface/after": {
+      "files": [
+        {
+          "path": "dailygrind/payments/AcmeTerminal.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Talks to the café's Acme card reader, simulated: it approves every charge and logs each call. */\npublic final class AcmeTerminal implements CardTerminal {\n    private final List<String> log = new ArrayList<>();\n    private int nextApproval = 1;\n\n    @Override\n    public String charge(long cents) {\n        String approval = \"ACME-\" + nextApproval++;\n        log.add(\"charge \" + cents + \" \" + approval);\n        return approval;\n    }\n\n    @Override\n    public void refund(String approval, long cents) {\n        log.add(\"refund \" + cents + \" \" + approval);\n    }\n\n    public List<String> log() {\n        return List.copyOf(log);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/CardTerminal.java",
+          "source": "package dailygrind.payments;\n\n/** The role a till and a refund desk need: something that can charge a card and refund it. */\npublic interface CardTerminal {\n    String charge(long cents);\n\n    void refund(String approval, long cents);\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/PaymentTest.java",
+          "source": "package dailygrind.payments;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Taking and refunding payments\")\nclass PaymentTest {\n    @Test\n    @DisplayName(\"the till charges the terminal and keeps each approval code\")\n    void tillCharges() {\n        Till till = new Till(new AcmeTerminal());\n        till.checkout(450);\n        till.checkout(500);\n        assertEquals(List.of(\"ACME-1\", \"ACME-2\"), till.approvals());\n    }\n\n    @Test\n    @DisplayName(\"the refund desk refunds through the terminal\")\n    void refundDeskRefunds() {\n        AcmeTerminal terminal = new AcmeTerminal();\n        new RefundDesk().refund(terminal, \"ACME-1\", 450);\n        assertEquals(List.of(\"refund 450 ACME-1\"), terminal.log());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/RefundDesk.java",
+          "source": "package dailygrind.payments;\n\n/** Gives money back for returned drinks, through whichever card terminal the shift is using. */\npublic final class RefundDesk {\n    public void refund(CardTerminal terminal, String approval, long cents) {\n        if (cents <= 0) {\n            throw new IllegalArgumentException(\"Nothing to refund\");\n        }\n        terminal.refund(approval, cents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Till.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** Rings up orders, charges whatever card terminal it is given, and keeps the day's approval codes. */\npublic final class Till {\n    private final CardTerminal terminal;\n    private final List<String> approvals = new ArrayList<>();\n\n    public Till(CardTerminal terminal) {\n        this.terminal = Objects.requireNonNull(terminal, \"terminal\");\n    }\n\n    public String checkout(long totalCents) {\n        if (totalCents <= 0) {\n            throw new IllegalArgumentException(\"Nothing to charge\");\n        }\n        String approval = terminal.charge(totalCents);\n        approvals.add(approval);\n        return approval;\n    }\n\n    public List<String> approvals() {\n        return List.copyOf(approvals);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-3-8-program-to-interface/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/payments/AcmeTerminal.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Talks to the café's Acme card reader, simulated: it approves every charge and logs each call. */\npublic final class AcmeTerminal implements CardTerminal {\n    private final List<String> log = new ArrayList<>();\n    private int nextApproval = 1;\n\n    @Override\n    public String charge(long cents) {\n        String approval = \"ACME-\" + nextApproval++;\n        log.add(\"charge \" + cents + \" \" + approval);\n        return approval;\n    }\n\n    @Override\n    public void refund(String approval, long cents) {\n        log.add(\"refund \" + cents + \" \" + approval);\n    }\n\n    public List<String> log() {\n        return List.copyOf(log);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/CardTerminal.java",
+          "source": "package dailygrind.payments;\n\n/** The role a till and a refund desk need: something that can charge a card and refund it. */\npublic interface CardTerminal {\n    String charge(long cents);\n\n    void refund(String approval, long cents);\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/PaymentTest.java",
+          "source": "package dailygrind.payments;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Taking and refunding payments\")\nclass PaymentTest {\n    @Test\n    @DisplayName(\"the till charges the terminal and keeps each approval code\")\n    void tillCharges() {\n        Till till = new Till(new AcmeTerminal());\n        till.checkout(450);\n        till.checkout(500);\n        assertEquals(List.of(\"ACME-1\", \"ACME-2\"), till.approvals());\n    }\n\n    @Test\n    @DisplayName(\"the refund desk refunds through the terminal\")\n    void refundDeskRefunds() {\n        AcmeTerminal terminal = new AcmeTerminal();\n        new RefundDesk().refund(terminal, \"ACME-1\", 450);\n        assertEquals(List.of(\"refund 450 ACME-1\"), terminal.log());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/RefundDesk.java",
+          "source": "package dailygrind.payments;\n\n/** Gives money back for returned drinks, through whichever card terminal the shift is using. */\npublic final class RefundDesk {\n    public void refund(CardTerminal terminal, String approval, long cents) {\n        if (cents <= 0) {\n            throw new IllegalArgumentException(\"Nothing to refund\");\n        }\n        terminal.refund(approval, cents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Till.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** Rings up orders, charges whatever card terminal it is given, and keeps the day's approval codes. */\npublic final class Till {\n    private final CardTerminal terminal;\n    private final List<String> approvals = new ArrayList<>();\n\n    public Till(CardTerminal terminal) {\n        this.terminal = Objects.requireNonNull(terminal, \"terminal\");\n    }\n\n    public String checkout(long totalCents) {\n        if (totalCents <= 0) {\n            throw new IllegalArgumentException(\"Nothing to charge\");\n        }\n        String approval = terminal.charge(totalCents);\n        approvals.add(approval);\n        return approval;\n    }\n\n    public List<String> approvals() {\n        return List.copyOf(approvals);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/ZappyTerminal.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Locale;\n\n/** Talks to the station branch's Zappy card reader, simulated. Its approval codes look different. */\npublic final class ZappyTerminal implements CardTerminal {\n    private final List<String> refunds = new ArrayList<>();\n    private int nextApproval = 1;\n\n    @Override\n    public String charge(long cents) {\n        return String.format(Locale.ROOT, \"Z%04d\", nextApproval++);\n    }\n\n    @Override\n    public void refund(String approval, long cents) {\n        refunds.add(approval + \" \" + cents);\n    }\n\n    public List<String> refunds() {\n        return List.copyOf(refunds);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/ZappyTerminalTest.java",
+          "source": "package dailygrind.payments;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"The station branch's Zappy reader\")\nclass ZappyTerminalTest {\n    @Test\n    @DisplayName(\"the till charges a Zappy terminal and keeps its approval code\")\n    void tillChargesZappy() {\n        Till till = new Till(new ZappyTerminal());\n        till.checkout(450);\n        assertEquals(List.of(\"Z0001\"), till.approvals());\n    }\n\n    @Test\n    @DisplayName(\"the refund desk refunds through a Zappy terminal\")\n    void refundDeskRefundsZappy() {\n        ZappyTerminal terminal = new ZappyTerminal();\n        new RefundDesk().refund(terminal, \"Z0001\", 450);\n        assertEquals(List.of(\"Z0001 450\"), terminal.refunds());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-3-8-program-to-interface/before": {
+      "files": [
+        {
+          "path": "dailygrind/payments/AcmeTerminal.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Talks to the café's Acme card reader, simulated: it approves every charge and logs each call. */\npublic final class AcmeTerminal {\n    private final List<String> log = new ArrayList<>();\n    private int nextApproval = 1;\n\n    public String charge(long cents) {\n        String approval = \"ACME-\" + nextApproval++;\n        log.add(\"charge \" + cents + \" \" + approval);\n        return approval;\n    }\n\n    public void refund(String approval, long cents) {\n        log.add(\"refund \" + cents + \" \" + approval);\n    }\n\n    public List<String> log() {\n        return List.copyOf(log);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/PaymentTest.java",
+          "source": "package dailygrind.payments;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Taking and refunding payments\")\nclass PaymentTest {\n    @Test\n    @DisplayName(\"the till charges the terminal and keeps each approval code\")\n    void tillCharges() {\n        Till till = new Till(new AcmeTerminal());\n        till.checkout(450);\n        till.checkout(500);\n        assertEquals(List.of(\"ACME-1\", \"ACME-2\"), till.approvals());\n    }\n\n    @Test\n    @DisplayName(\"the refund desk refunds through the terminal\")\n    void refundDeskRefunds() {\n        AcmeTerminal terminal = new AcmeTerminal();\n        new RefundDesk().refund(terminal, \"ACME-1\", 450);\n        assertEquals(List.of(\"refund 450 ACME-1\"), terminal.log());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/RefundDesk.java",
+          "source": "package dailygrind.payments;\n\n/** Gives money back for returned drinks, through the terminal the shift is using. */\npublic class RefundDesk {\n    public void refund(AcmeTerminal terminal, String approval, long cents) {\n        if (cents <= 0) {\n            throw new IllegalArgumentException(\"Nothing to refund\");\n        }\n        terminal.refund(approval, cents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Till.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.ArrayList;\n\n/** Rings up orders, charges the Acme terminal, and keeps the day's approval codes. */\npublic class Till {\n    private final AcmeTerminal terminal;\n    private final ArrayList<String> approvals = new ArrayList<>();\n\n    public Till(AcmeTerminal terminal) {\n        this.terminal = terminal;\n    }\n\n    public String checkout(long totalCents) {\n        if (totalCents <= 0) {\n            throw new IllegalArgumentException(\"Nothing to charge\");\n        }\n        String approval = terminal.charge(totalCents);\n        approvals.add(approval);\n        return approval;\n    }\n\n    public ArrayList<String> approvals() {\n        return new ArrayList<>(approvals);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-3-8-program-to-interface/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/payments/AcmeTerminal.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Talks to the café's Acme card reader, simulated: it approves every charge and logs each call. */\npublic final class AcmeTerminal implements CardTerminal {\n    private final List<String> log = new ArrayList<>();\n    private int nextApproval = 1;\n\n    @Override\n    public String charge(long cents) {\n        String approval = \"ACME-\" + nextApproval++;\n        log.add(\"charge \" + cents + \" \" + approval);\n        return approval;\n    }\n\n    @Override\n    public void refund(String approval, long cents) {\n        log.add(\"refund \" + cents + \" \" + approval);\n    }\n\n    public List<String> log() {\n        return List.copyOf(log);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/CardTerminal.java",
+          "source": "package dailygrind.payments;\n\n/** The role a till and a refund desk need: something that can charge a card and refund it. */\npublic interface CardTerminal {\n    String charge(long cents);\n\n    void refund(String approval, long cents);\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/PaymentTest.java",
+          "source": "package dailygrind.payments;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Taking and refunding payments\")\nclass PaymentTest {\n    @Test\n    @DisplayName(\"the till charges the terminal and keeps each approval code\")\n    void tillCharges() {\n        Till till = new Till(new AcmeTerminal());\n        till.checkout(450);\n        till.checkout(500);\n        assertEquals(List.of(\"ACME-1\", \"ACME-2\"), till.approvals());\n    }\n\n    @Test\n    @DisplayName(\"the refund desk refunds through the terminal\")\n    void refundDeskRefunds() {\n        AcmeTerminal terminal = new AcmeTerminal();\n        new RefundDesk().refund(terminal, \"ACME-1\", 450);\n        assertEquals(List.of(\"refund 450 ACME-1\"), terminal.log());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/RefundDesk.java",
+          "source": "package dailygrind.payments;\n\n/** Gives money back for returned drinks, through the terminal the shift is using. */\npublic class RefundDesk {\n    public void refund(CardTerminal terminal, String approval, long cents) {\n        if (cents <= 0) {\n            throw new IllegalArgumentException(\"Nothing to refund\");\n        }\n        terminal.refund(approval, cents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Till.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.ArrayList;\n\n/** Rings up orders, charges a card terminal, and keeps the day's approval codes. */\npublic class Till {\n    private final CardTerminal terminal;\n    private final ArrayList<String> approvals = new ArrayList<>();\n\n    public Till(CardTerminal terminal) {\n        this.terminal = terminal;\n    }\n\n    public String checkout(long totalCents) {\n        if (totalCents <= 0) {\n            throw new IllegalArgumentException(\"Nothing to charge\");\n        }\n        String approval = terminal.charge(totalCents);\n        approvals.add(approval);\n        return approval;\n    }\n\n    public ArrayList<String> approvals() {\n        return new ArrayList<>(approvals);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/ZappyTerminal.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Locale;\n\n/** Talks to the station branch's Zappy card reader, simulated. Its approval codes look different. */\npublic final class ZappyTerminal implements CardTerminal {\n    private final List<String> refunds = new ArrayList<>();\n    private int nextApproval = 1;\n\n    @Override\n    public String charge(long cents) {\n        return String.format(Locale.ROOT, \"Z%04d\", nextApproval++);\n    }\n\n    @Override\n    public void refund(String approval, long cents) {\n        refunds.add(approval + \" \" + cents);\n    }\n\n    public List<String> refunds() {\n        return List.copyOf(refunds);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/ZappyTerminalTest.java",
+          "source": "package dailygrind.payments;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"The station branch's Zappy reader\")\nclass ZappyTerminalTest {\n    @Test\n    @DisplayName(\"the till charges a Zappy terminal and keeps its approval code\")\n    void tillChargesZappy() {\n        Till till = new Till(new ZappyTerminal());\n        till.checkout(450);\n        assertEquals(List.of(\"Z0001\"), till.approvals());\n    }\n\n    @Test\n    @DisplayName(\"the refund desk refunds through a Zappy terminal\")\n    void refundDeskRefundsZappy() {\n        ZappyTerminal terminal = new ZappyTerminal();\n        new RefundDesk().refund(terminal, \"Z0001\", 450);\n        assertEquals(List.of(\"Z0001 450\"), terminal.refunds());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-3-8-program-to-interface/example": {
+      "files": [
+        {
+          "path": "dailygrind/payments/AcmeTerminal.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Talks to the café's Acme card reader, simulated: it approves every charge and logs each call. */\npublic final class AcmeTerminal implements CardTerminal {\n    private final List<String> log = new ArrayList<>();\n    private int nextApproval = 1;\n\n    @Override\n    public String charge(long cents) {\n        String approval = \"ACME-\" + nextApproval++;\n        log.add(\"charge \" + cents + \" \" + approval);\n        return approval;\n    }\n\n    @Override\n    public void refund(String approval, long cents) {\n        log.add(\"refund \" + cents + \" \" + approval);\n    }\n\n    public List<String> log() {\n        return List.copyOf(log);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/CardTerminal.java",
+          "source": "package dailygrind.payments;\n\n/** The role a till and a refund desk need: something that can charge a card and refund it. */\npublic interface CardTerminal {\n    String charge(long cents);\n\n    void refund(String approval, long cents);\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Main.java",
+          "source": "package dailygrind.payments;\n\n/** Both branches run the same Till and RefundDesk; only the terminal each is handed differs. */\npublic class Main {\n    public static void main(String[] args) {\n        CardTerminal highStreet = new AcmeTerminal();\n        CardTerminal station = new ZappyTerminal();\n        Till highStreetTill = new Till(highStreet);\n        Till stationTill = new Till(station);\n\n        highStreetTill.checkout(450);\n        stationTill.checkout(450);\n        stationTill.checkout(500);\n        new RefundDesk().refund(station, \"Z0001\", 450);\n\n        System.out.println(\"High Street approvals: \" + highStreetTill.approvals());\n        System.out.println(\"Station approvals: \" + stationTill.approvals());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/RefundDesk.java",
+          "source": "package dailygrind.payments;\n\n/** Gives money back for returned drinks, through whichever card terminal the shift is using. */\npublic final class RefundDesk {\n    public void refund(CardTerminal terminal, String approval, long cents) {\n        if (cents <= 0) {\n            throw new IllegalArgumentException(\"Nothing to refund\");\n        }\n        terminal.refund(approval, cents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Till.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** Rings up orders, charges whatever card terminal it is given, and keeps the day's approval codes. */\npublic final class Till {\n    private final CardTerminal terminal;\n    private final List<String> approvals = new ArrayList<>();\n\n    public Till(CardTerminal terminal) {\n        this.terminal = Objects.requireNonNull(terminal, \"terminal\");\n    }\n\n    public String checkout(long totalCents) {\n        if (totalCents <= 0) {\n            throw new IllegalArgumentException(\"Nothing to charge\");\n        }\n        String approval = terminal.charge(totalCents);\n        approvals.add(approval);\n        return approval;\n    }\n\n    public List<String> approvals() {\n        return List.copyOf(approvals);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/ZappyTerminal.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Locale;\n\n/** Talks to the station branch's Zappy card reader, simulated. Its approval codes look different. */\npublic final class ZappyTerminal implements CardTerminal {\n    private final List<String> refunds = new ArrayList<>();\n    private int nextApproval = 1;\n\n    @Override\n    public String charge(long cents) {\n        return String.format(Locale.ROOT, \"Z%04d\", nextApproval++);\n    }\n\n    @Override\n    public void refund(String approval, long cents) {\n        refunds.add(approval + \" \" + cents);\n    }\n\n    public List<String> refunds() {\n        return List.copyOf(refunds);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.payments.Main",
+      "stdout": "High Street approvals: [ACME-1]\nStation approvals: [Z0001, Z0002]\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-3-8-program-to-interface/pain": {
+      "files": [
+        {
+          "path": "dailygrind/payments/AcmeTerminal.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Talks to the café's Acme card reader, simulated: it approves every charge and logs each call. */\npublic final class AcmeTerminal {\n    private final List<String> log = new ArrayList<>();\n    private int nextApproval = 1;\n\n    public String charge(long cents) {\n        String approval = \"ACME-\" + nextApproval++;\n        log.add(\"charge \" + cents + \" \" + approval);\n        return approval;\n    }\n\n    public void refund(String approval, long cents) {\n        log.add(\"refund \" + cents + \" \" + approval);\n    }\n\n    public List<String> log() {\n        return List.copyOf(log);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Main.java",
+          "source": "package dailygrind.payments;\n\n/** A morning at the High Street café: two sales and one refund, all on the Acme reader. */\npublic class Main {\n    public static void main(String[] args) {\n        AcmeTerminal terminal = new AcmeTerminal();\n        Till till = new Till(terminal);\n\n        till.checkout(450);\n        till.checkout(500);\n        new RefundDesk().refund(terminal, \"ACME-1\", 450);\n\n        System.out.println(\"Approvals: \" + till.approvals());\n        System.out.println(\"Acme log: \" + terminal.log());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/RefundDesk.java",
+          "source": "package dailygrind.payments;\n\n/** Gives money back for returned drinks, through the terminal the shift is using. */\npublic class RefundDesk {\n    public void refund(AcmeTerminal terminal, String approval, long cents) {\n        if (cents <= 0) {\n            throw new IllegalArgumentException(\"Nothing to refund\");\n        }\n        terminal.refund(approval, cents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Till.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.ArrayList;\n\n/** Rings up orders, charges the Acme terminal, and keeps the day's approval codes. */\npublic class Till {\n    private final AcmeTerminal terminal;\n    private final ArrayList<String> approvals = new ArrayList<>();\n\n    public Till(AcmeTerminal terminal) {\n        this.terminal = terminal;\n    }\n\n    public String checkout(long totalCents) {\n        if (totalCents <= 0) {\n            throw new IllegalArgumentException(\"Nothing to charge\");\n        }\n        String approval = terminal.charge(totalCents);\n        approvals.add(approval);\n        return approval;\n    }\n\n    public ArrayList<String> approvals() {\n        return new ArrayList<>(approvals);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.payments.Main",
+      "stdout": "Approvals: [ACME-1, ACME-2]\nAcme log: [charge 450 ACME-1, charge 500 ACME-2, refund 450 ACME-1]\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

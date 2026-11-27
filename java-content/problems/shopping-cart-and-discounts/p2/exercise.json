@@ -1,0 +1,9 @@
+{
+  "mainClass": "shoppingcart.Main",
+  "unchangedFiles": [
+    "shoppingcart/model/Category.java",
+    "shoppingcart/model/Product.java",
+    "shoppingcart/discount/Discount.java",
+    "shoppingcart/discount/Saving.java"
+  ]
+}

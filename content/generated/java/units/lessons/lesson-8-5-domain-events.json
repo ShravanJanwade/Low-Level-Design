@@ -1,0 +1,266 @@
+{
+  "units": {
+    "lessons/lesson-8-5-domain-events/after": {
+      "files": [
+        {
+          "path": "dailygrind/members/DomainEvent.java",
+          "source": "package dailygrind.members;\n\n/** Something that happened in the café's domain, named in the past tense. */\npublic interface DomainEvent {}\n"
+        },
+        {
+          "path": "dailygrind/members/EventBus.java",
+          "source": "package dailygrind.members;\n\nimport java.util.ArrayList;\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.function.BiConsumer;\nimport java.util.function.Consumer;\n\n/** Delivers each event to every handler subscribed to its type, in the order they subscribed. */\npublic final class EventBus {\n    private final Map<Class<?>, List<Consumer<DomainEvent>>> handlers = new HashMap<>();\n    private final BiConsumer<DomainEvent, RuntimeException> onFailure;\n\n    /** onFailure decides what happens when a handler throws: log it, count it, alert someone. */\n    public EventBus(BiConsumer<DomainEvent, RuntimeException> onFailure) {\n        this.onFailure = Objects.requireNonNull(onFailure, \"onFailure\");\n    }\n\n    /** Calls handler for every published event of exactly this type. */\n    public <E extends DomainEvent> void subscribe(Class<E> type, Consumer<? super E> handler) {\n        Objects.requireNonNull(type, \"type\");\n        Objects.requireNonNull(handler, \"handler\");\n        handlers.computeIfAbsent(type, key -> new ArrayList<>())\n                .add(event -> handler.accept(type.cast(event)));\n    }\n\n    /** Runs every handler for the event's type now, on this thread. One failure skips no one. */\n    public void publish(DomainEvent event) {\n        Objects.requireNonNull(event, \"event\");\n        List<Consumer<DomainEvent>> forType = handlers.getOrDefault(event.getClass(), List.of());\n        for (Consumer<DomainEvent> handler : List.copyOf(forType)) {\n            try {\n                handler.accept(event);\n            } catch (RuntimeException e) {\n                onFailure.accept(event, e);\n            }\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/ListenersTest.java",
+          "source": "package dailygrind.members;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"MemberJoined listeners\")\nclass ListenersTest {\n    private final MemberJoined maya = new MemberJoined(\"M1\", \"Maya\", \"maya@example.com\");\n\n    @Test\n    @DisplayName(\"the mailer welcomes each new member by email\")\n    void mailer() {\n        WelcomeMailer mailer = new WelcomeMailer();\n\n        mailer.onMemberJoined(maya);\n\n        assertEquals(List.of(\"To maya@example.com: Welcome to Daily Grind, Maya.\"), mailer.sent());\n    }\n\n    @Test\n    @DisplayName(\"the wallet gives each new member a free cookie\")\n    void wallet() {\n        RewardsWallet rewards = new RewardsWallet();\n\n        rewards.onMemberJoined(maya);\n\n        assertEquals(List.of(\"free cookie\"), rewards.rewardsOf(\"M1\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/Main.java",
+          "source": "package dailygrind.members;\n\n/** The composition root: wires the bus and its listeners, then signs up two members. */\npublic class Main {\n    public static void main(String[] args) {\n        EventBus bus = new EventBus(Main::reportFailure);\n        WelcomeMailer mailer = new WelcomeMailer();\n        RewardsWallet rewards = new RewardsWallet();\n        bus.subscribe(MemberJoined.class, mailer::onMemberJoined);\n        bus.subscribe(MemberJoined.class, rewards::onMemberJoined);\n        MembershipService members = new MembershipService(bus);\n\n        String maya = members.join(\"Maya\", \"maya@example.com\");\n        String sam = members.join(\"Sam\", \"sam@example.com\");\n\n        mailer.sent().forEach(System.out::println);\n        System.out.println(maya + \" rewards: \" + rewards.rewardsOf(maya));\n        System.out.println(sam + \" rewards: \" + rewards.rewardsOf(sam));\n    }\n\n    private static void reportFailure(DomainEvent event, RuntimeException e) {\n        System.out.println(\"A listener failed on \" + event + \": \" + e.getMessage());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/MemberJoined.java",
+          "source": "package dailygrind.members;\n\nimport java.util.Objects;\n\n/** Published once a new member has been saved: the facts any listener may need. */\npublic record MemberJoined(String memberId, String name, String email) implements DomainEvent {\n    public MemberJoined {\n        Objects.requireNonNull(memberId, \"memberId\");\n        Objects.requireNonNull(name, \"name\");\n        Objects.requireNonNull(email, \"email\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/MembershipService.java",
+          "source": "package dailygrind.members;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Signs up loyalty members and announces each one. It knows nothing about who reacts. */\npublic final class MembershipService {\n    private final Map<String, String> memberIdByEmail = new HashMap<>();\n    private final EventBus events;\n\n    public MembershipService(EventBus events) {\n        this.events = Objects.requireNonNull(events, \"events\");\n    }\n\n    /** Saves the new member, then publishes MemberJoined. Returns an id such as M1. */\n    public String join(String name, String email) {\n        Objects.requireNonNull(name, \"name\");\n        Objects.requireNonNull(email, \"email\");\n        if (memberIdByEmail.containsKey(email)) {\n            throw new IllegalArgumentException(email + \" is already a member\");\n        }\n        String memberId = \"M\" + (memberIdByEmail.size() + 1);\n        memberIdByEmail.put(email, memberId);\n        events.publish(new MemberJoined(memberId, name, email));\n        return memberId;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/MembershipServiceTest.java",
+          "source": "package dailygrind.members;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"MembershipService\")\nclass MembershipServiceTest {\n    private final List<DomainEvent> published = new ArrayList<>();\n    private final EventBus bus = new EventBus(MembershipServiceTest::rethrow);\n    private final MembershipService members = new MembershipService(bus);\n\n    MembershipServiceTest() {\n        bus.subscribe(MemberJoined.class, published::add);\n    }\n\n    private static void rethrow(DomainEvent event, RuntimeException e) {\n        throw e;\n    }\n\n    @Test\n    @DisplayName(\"joining publishes MemberJoined with the new member's details\")\n    void publishesMemberJoined() {\n        String maya = members.join(\"Maya\", \"maya@example.com\");\n\n        assertEquals(List.of(new MemberJoined(maya, \"Maya\", \"maya@example.com\")), published);\n    }\n\n    @Test\n    @DisplayName(\"a rejected sign-up publishes nothing\")\n    void duplicatePublishesNothing() {\n        members.join(\"Maya\", \"maya@example.com\");\n        published.clear();\n\n        assertThrows(IllegalArgumentException.class, () -> members.join(\"Maya\", \"maya@example.com\"));\n        assertEquals(List.of(), published);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/RewardsWallet.java",
+          "source": "package dailygrind.members;\n\nimport java.util.ArrayList;\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\n\n/** Holds each member's rewards, starting with a free cookie for joining. */\npublic final class RewardsWallet {\n    private static final String WELCOME_REWARD = \"free cookie\";\n\n    private final Map<String, List<String>> rewards = new HashMap<>();\n\n    public void onMemberJoined(MemberJoined event) {\n        rewards.computeIfAbsent(event.memberId(), id -> new ArrayList<>()).add(WELCOME_REWARD);\n    }\n\n    public List<String> rewardsOf(String memberId) {\n        return List.copyOf(rewards.getOrDefault(memberId, List.of()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/WelcomeMailer.java",
+          "source": "package dailygrind.members;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Sends each new member a welcome email. Here it records the emails instead of sending them. */\npublic final class WelcomeMailer {\n    private final List<String> sent = new ArrayList<>();\n\n    public void onMemberJoined(MemberJoined event) {\n        sent.add(\"To \" + event.email() + \": Welcome to Daily Grind, \" + event.name() + \".\");\n    }\n\n    public List<String> sent() {\n        return List.copyOf(sent);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.members.Main",
+      "stdout": "To maya@example.com: Welcome to Daily Grind, Maya.\nTo sam@example.com: Welcome to Daily Grind, Sam.\nM1 rewards: [free cookie]\nM2 rewards: [free cookie]\n",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-8-5-domain-events/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/members/DomainEvent.java",
+          "source": "package dailygrind.members;\n\n/** Something that happened in the café's domain, named in the past tense. */\npublic interface DomainEvent {}\n"
+        },
+        {
+          "path": "dailygrind/members/EventBus.java",
+          "source": "package dailygrind.members;\n\nimport java.util.ArrayList;\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.function.BiConsumer;\nimport java.util.function.Consumer;\n\n/** Delivers each event to every handler subscribed to its type, in the order they subscribed. */\npublic final class EventBus {\n    private final Map<Class<?>, List<Consumer<DomainEvent>>> handlers = new HashMap<>();\n    private final BiConsumer<DomainEvent, RuntimeException> onFailure;\n\n    /** onFailure decides what happens when a handler throws: log it, count it, alert someone. */\n    public EventBus(BiConsumer<DomainEvent, RuntimeException> onFailure) {\n        this.onFailure = Objects.requireNonNull(onFailure, \"onFailure\");\n    }\n\n    /** Calls handler for every published event of exactly this type. */\n    public <E extends DomainEvent> void subscribe(Class<E> type, Consumer<? super E> handler) {\n        Objects.requireNonNull(type, \"type\");\n        Objects.requireNonNull(handler, \"handler\");\n        handlers.computeIfAbsent(type, key -> new ArrayList<>())\n                .add(event -> handler.accept(type.cast(event)));\n    }\n\n    /** Runs every handler for the event's type now, on this thread. One failure skips no one. */\n    public void publish(DomainEvent event) {\n        Objects.requireNonNull(event, \"event\");\n        List<Consumer<DomainEvent>> forType = handlers.getOrDefault(event.getClass(), List.of());\n        for (Consumer<DomainEvent> handler : List.copyOf(forType)) {\n            try {\n                handler.accept(event);\n            } catch (RuntimeException e) {\n                onFailure.accept(event, e);\n            }\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/ListenersTest.java",
+          "source": "package dailygrind.members;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"MemberJoined listeners\")\nclass ListenersTest {\n    private final MemberJoined maya = new MemberJoined(\"M1\", \"Maya\", \"maya@example.com\");\n\n    @Test\n    @DisplayName(\"the mailer welcomes each new member by email\")\n    void mailer() {\n        WelcomeMailer mailer = new WelcomeMailer();\n\n        mailer.onMemberJoined(maya);\n\n        assertEquals(List.of(\"To maya@example.com: Welcome to Daily Grind, Maya.\"), mailer.sent());\n    }\n\n    @Test\n    @DisplayName(\"the wallet gives each new member a free cookie\")\n    void wallet() {\n        RewardsWallet rewards = new RewardsWallet();\n\n        rewards.onMemberJoined(maya);\n\n        assertEquals(List.of(\"free cookie\"), rewards.rewardsOf(\"M1\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/Main.java",
+          "source": "package dailygrind.members;\n\n/** The composition root: wires the bus and its listeners, then signs up two members. */\npublic class Main {\n    public static void main(String[] args) {\n        EventBus bus = new EventBus(Main::reportFailure);\n        WelcomeMailer mailer = new WelcomeMailer();\n        RewardsWallet rewards = new RewardsWallet();\n        NewsletterList newsletter = new NewsletterList();\n        bus.subscribe(MemberJoined.class, mailer::onMemberJoined);\n        bus.subscribe(MemberJoined.class, rewards::onMemberJoined);\n        bus.subscribe(MemberJoined.class, newsletter::onMemberJoined);\n        MembershipService members = new MembershipService(bus);\n\n        String maya = members.join(\"Maya\", \"maya@example.com\");\n        String sam = members.join(\"Sam\", \"sam@example.com\");\n\n        mailer.sent().forEach(System.out::println);\n        System.out.println(maya + \" rewards: \" + rewards.rewardsOf(maya));\n        System.out.println(sam + \" rewards: \" + rewards.rewardsOf(sam));\n        System.out.println(\"Newsletter: \" + newsletter.emails());\n    }\n\n    private static void reportFailure(DomainEvent event, RuntimeException e) {\n        System.out.println(\"A listener failed on \" + event + \": \" + e.getMessage());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/MemberJoined.java",
+          "source": "package dailygrind.members;\n\nimport java.util.Objects;\n\n/** Published once a new member has been saved: the facts any listener may need. */\npublic record MemberJoined(String memberId, String name, String email) implements DomainEvent {\n    public MemberJoined {\n        Objects.requireNonNull(memberId, \"memberId\");\n        Objects.requireNonNull(name, \"name\");\n        Objects.requireNonNull(email, \"email\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/MembershipService.java",
+          "source": "package dailygrind.members;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Signs up loyalty members and announces each one. It knows nothing about who reacts. */\npublic final class MembershipService {\n    private final Map<String, String> memberIdByEmail = new HashMap<>();\n    private final EventBus events;\n\n    public MembershipService(EventBus events) {\n        this.events = Objects.requireNonNull(events, \"events\");\n    }\n\n    /** Saves the new member, then publishes MemberJoined. Returns an id such as M1. */\n    public String join(String name, String email) {\n        Objects.requireNonNull(name, \"name\");\n        Objects.requireNonNull(email, \"email\");\n        if (memberIdByEmail.containsKey(email)) {\n            throw new IllegalArgumentException(email + \" is already a member\");\n        }\n        String memberId = \"M\" + (memberIdByEmail.size() + 1);\n        memberIdByEmail.put(email, memberId);\n        events.publish(new MemberJoined(memberId, name, email));\n        return memberId;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/MembershipServiceTest.java",
+          "source": "package dailygrind.members;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"MembershipService\")\nclass MembershipServiceTest {\n    private final List<DomainEvent> published = new ArrayList<>();\n    private final EventBus bus = new EventBus(MembershipServiceTest::rethrow);\n    private final MembershipService members = new MembershipService(bus);\n\n    MembershipServiceTest() {\n        bus.subscribe(MemberJoined.class, published::add);\n    }\n\n    private static void rethrow(DomainEvent event, RuntimeException e) {\n        throw e;\n    }\n\n    @Test\n    @DisplayName(\"joining publishes MemberJoined with the new member's details\")\n    void publishesMemberJoined() {\n        String maya = members.join(\"Maya\", \"maya@example.com\");\n\n        assertEquals(List.of(new MemberJoined(maya, \"Maya\", \"maya@example.com\")), published);\n    }\n\n    @Test\n    @DisplayName(\"a rejected sign-up publishes nothing\")\n    void duplicatePublishesNothing() {\n        members.join(\"Maya\", \"maya@example.com\");\n        published.clear();\n\n        assertThrows(IllegalArgumentException.class, () -> members.join(\"Maya\", \"maya@example.com\"));\n        assertEquals(List.of(), published);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/NewsletterList.java",
+          "source": "package dailygrind.members;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The marketing newsletter's mailing list. */\npublic final class NewsletterList {\n    private final List<String> emails = new ArrayList<>();\n\n    public void onMemberJoined(MemberJoined event) {\n        emails.add(event.email());\n    }\n\n    public List<String> emails() {\n        return List.copyOf(emails);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/NewsletterListTest.java",
+          "source": "package dailygrind.members;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"NewsletterList\")\nclass NewsletterListTest {\n    @Test\n    @DisplayName(\"adds each new member's email to the list\")\n    void addsEmail() {\n        NewsletterList newsletter = new NewsletterList();\n\n        newsletter.onMemberJoined(new MemberJoined(\"M1\", \"Maya\", \"maya@example.com\"));\n\n        assertEquals(List.of(\"maya@example.com\"), newsletter.emails());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/RewardsWallet.java",
+          "source": "package dailygrind.members;\n\nimport java.util.ArrayList;\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\n\n/** Holds each member's rewards, starting with a free cookie for joining. */\npublic final class RewardsWallet {\n    private static final String WELCOME_REWARD = \"free cookie\";\n\n    private final Map<String, List<String>> rewards = new HashMap<>();\n\n    public void onMemberJoined(MemberJoined event) {\n        rewards.computeIfAbsent(event.memberId(), id -> new ArrayList<>()).add(WELCOME_REWARD);\n    }\n\n    public List<String> rewardsOf(String memberId) {\n        return List.copyOf(rewards.getOrDefault(memberId, List.of()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/WelcomeMailer.java",
+          "source": "package dailygrind.members;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Sends each new member a welcome email. Here it records the emails instead of sending them. */\npublic final class WelcomeMailer {\n    private final List<String> sent = new ArrayList<>();\n\n    public void onMemberJoined(MemberJoined event) {\n        sent.add(\"To \" + event.email() + \": Welcome to Daily Grind, \" + event.name() + \".\");\n    }\n\n    public List<String> sent() {\n        return List.copyOf(sent);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.members.Main",
+      "stdout": "To maya@example.com: Welcome to Daily Grind, Maya.\nTo sam@example.com: Welcome to Daily Grind, Sam.\nM1 rewards: [free cookie]\nM2 rewards: [free cookie]\nNewsletter: [maya@example.com, sam@example.com]\n",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-8-5-domain-events/before": {
+      "files": [
+        {
+          "path": "dailygrind/members/Main.java",
+          "source": "package dailygrind.members;\n\n/** Signs up two members and shows what each collaborator did. */\npublic class Main {\n    public static void main(String[] args) {\n        WelcomeMailer mailer = new WelcomeMailer();\n        RewardsWallet rewards = new RewardsWallet();\n        MembershipService members = new MembershipService(mailer, rewards);\n\n        String maya = members.join(\"Maya\", \"maya@example.com\");\n        String sam = members.join(\"Sam\", \"sam@example.com\");\n\n        mailer.sent().forEach(System.out::println);\n        System.out.println(maya + \" rewards: \" + rewards.rewardsOf(maya));\n        System.out.println(sam + \" rewards: \" + rewards.rewardsOf(sam));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/MembershipService.java",
+          "source": "package dailygrind.members;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Signs up loyalty members, then sends the welcome email and the welcome reward itself. */\npublic final class MembershipService {\n    private final Map<String, String> memberIdByEmail = new HashMap<>();\n    private final WelcomeMailer mailer;\n    private final RewardsWallet rewards;\n\n    public MembershipService(WelcomeMailer mailer, RewardsWallet rewards) {\n        this.mailer = Objects.requireNonNull(mailer, \"mailer\");\n        this.rewards = Objects.requireNonNull(rewards, \"rewards\");\n    }\n\n    /** Saves the new member and returns an id such as M1. */\n    public String join(String name, String email) {\n        Objects.requireNonNull(name, \"name\");\n        Objects.requireNonNull(email, \"email\");\n        if (memberIdByEmail.containsKey(email)) {\n            throw new IllegalArgumentException(email + \" is already a member\");\n        }\n        String memberId = \"M\" + (memberIdByEmail.size() + 1);\n        memberIdByEmail.put(email, memberId);\n        mailer.sendWelcome(name, email);\n        rewards.addReward(memberId, \"free cookie\");\n        return memberId;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/MembershipServiceTest.java",
+          "source": "package dailygrind.members;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"MembershipService\")\nclass MembershipServiceTest {\n    private final WelcomeMailer mailer = new WelcomeMailer();\n    private final RewardsWallet rewards = new RewardsWallet();\n    private final MembershipService members = new MembershipService(mailer, rewards);\n\n    @Test\n    @DisplayName(\"a new member gets a welcome email\")\n    void welcomeEmail() {\n        members.join(\"Maya\", \"maya@example.com\");\n\n        assertEquals(List.of(\"To maya@example.com: Welcome to Daily Grind, Maya.\"), mailer.sent());\n    }\n\n    @Test\n    @DisplayName(\"a new member gets a free cookie\")\n    void freeCookie() {\n        String maya = members.join(\"Maya\", \"maya@example.com\");\n\n        assertEquals(List.of(\"free cookie\"), rewards.rewardsOf(maya));\n    }\n\n    @Test\n    @DisplayName(\"an email can join only once\")\n    void duplicateEmail() {\n        members.join(\"Maya\", \"maya@example.com\");\n\n        assertThrows(IllegalArgumentException.class, () -> members.join(\"Maya\", \"maya@example.com\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/RewardsWallet.java",
+          "source": "package dailygrind.members;\n\nimport java.util.ArrayList;\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\n\n/** Holds each member's rewards. */\npublic final class RewardsWallet {\n    private final Map<String, List<String>> rewards = new HashMap<>();\n\n    public void addReward(String memberId, String reward) {\n        rewards.computeIfAbsent(memberId, id -> new ArrayList<>()).add(reward);\n    }\n\n    public List<String> rewardsOf(String memberId) {\n        return List.copyOf(rewards.getOrDefault(memberId, List.of()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/WelcomeMailer.java",
+          "source": "package dailygrind.members;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Sends each new member a welcome email. Here it records the emails instead of sending them. */\npublic final class WelcomeMailer {\n    private final List<String> sent = new ArrayList<>();\n\n    public void sendWelcome(String name, String email) {\n        sent.add(\"To \" + email + \": Welcome to Daily Grind, \" + name + \".\");\n    }\n\n    public List<String> sent() {\n        return List.copyOf(sent);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.members.Main",
+      "stdout": "To maya@example.com: Welcome to Daily Grind, Maya.\nTo sam@example.com: Welcome to Daily Grind, Sam.\nM1 rewards: [free cookie]\nM2 rewards: [free cookie]\n",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-8-5-domain-events/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/members/Main.java",
+          "source": "package dailygrind.members;\n\n/** Signs up two members and shows what each collaborator did. */\npublic class Main {\n    public static void main(String[] args) {\n        WelcomeMailer mailer = new WelcomeMailer();\n        RewardsWallet rewards = new RewardsWallet();\n        NewsletterList newsletter = new NewsletterList();\n        MembershipService members = new MembershipService(mailer, rewards, newsletter);\n\n        String maya = members.join(\"Maya\", \"maya@example.com\");\n        String sam = members.join(\"Sam\", \"sam@example.com\");\n\n        mailer.sent().forEach(System.out::println);\n        System.out.println(maya + \" rewards: \" + rewards.rewardsOf(maya));\n        System.out.println(sam + \" rewards: \" + rewards.rewardsOf(sam));\n        System.out.println(\"Newsletter: \" + newsletter.emails());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/MembershipService.java",
+          "source": "package dailygrind.members;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Signs up loyalty members, then sends the welcome email and the welcome reward itself. */\npublic final class MembershipService {\n    private final Map<String, String> memberIdByEmail = new HashMap<>();\n    private final WelcomeMailer mailer;\n    private final RewardsWallet rewards;\n    private final NewsletterList newsletter;\n\n    public MembershipService(\n            WelcomeMailer mailer, RewardsWallet rewards, NewsletterList newsletter) {\n        this.mailer = Objects.requireNonNull(mailer, \"mailer\");\n        this.rewards = Objects.requireNonNull(rewards, \"rewards\");\n        this.newsletter = Objects.requireNonNull(newsletter, \"newsletter\");\n    }\n\n    /** Saves the new member and returns an id such as M1. */\n    public String join(String name, String email) {\n        Objects.requireNonNull(name, \"name\");\n        Objects.requireNonNull(email, \"email\");\n        if (memberIdByEmail.containsKey(email)) {\n            throw new IllegalArgumentException(email + \" is already a member\");\n        }\n        String memberId = \"M\" + (memberIdByEmail.size() + 1);\n        memberIdByEmail.put(email, memberId);\n        mailer.sendWelcome(name, email);\n        rewards.addReward(memberId, \"free cookie\");\n        newsletter.add(email);\n        return memberId;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/MembershipServiceTest.java",
+          "source": "package dailygrind.members;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"MembershipService\")\nclass MembershipServiceTest {\n    private final WelcomeMailer mailer = new WelcomeMailer();\n    private final RewardsWallet rewards = new RewardsWallet();\n    private final NewsletterList newsletter = new NewsletterList();\n    private final MembershipService members = new MembershipService(mailer, rewards, newsletter);\n\n    @Test\n    @DisplayName(\"a new member gets a welcome email\")\n    void welcomeEmail() {\n        members.join(\"Maya\", \"maya@example.com\");\n\n        assertEquals(List.of(\"To maya@example.com: Welcome to Daily Grind, Maya.\"), mailer.sent());\n    }\n\n    @Test\n    @DisplayName(\"a new member gets a free cookie\")\n    void freeCookie() {\n        String maya = members.join(\"Maya\", \"maya@example.com\");\n\n        assertEquals(List.of(\"free cookie\"), rewards.rewardsOf(maya));\n    }\n\n    @Test\n    @DisplayName(\"a new member is added to the newsletter\")\n    void newsletter() {\n        members.join(\"Maya\", \"maya@example.com\");\n\n        assertEquals(List.of(\"maya@example.com\"), newsletter.emails());\n    }\n\n    @Test\n    @DisplayName(\"an email can join only once\")\n    void duplicateEmail() {\n        members.join(\"Maya\", \"maya@example.com\");\n\n        assertThrows(IllegalArgumentException.class, () -> members.join(\"Maya\", \"maya@example.com\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/NewsletterList.java",
+          "source": "package dailygrind.members;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The marketing newsletter's mailing list. */\npublic final class NewsletterList {\n    private final List<String> emails = new ArrayList<>();\n\n    public void add(String email) {\n        emails.add(email);\n    }\n\n    public List<String> emails() {\n        return List.copyOf(emails);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/RewardsWallet.java",
+          "source": "package dailygrind.members;\n\nimport java.util.ArrayList;\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\n\n/** Holds each member's rewards. */\npublic final class RewardsWallet {\n    private final Map<String, List<String>> rewards = new HashMap<>();\n\n    public void addReward(String memberId, String reward) {\n        rewards.computeIfAbsent(memberId, id -> new ArrayList<>()).add(reward);\n    }\n\n    public List<String> rewardsOf(String memberId) {\n        return List.copyOf(rewards.getOrDefault(memberId, List.of()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/WelcomeMailer.java",
+          "source": "package dailygrind.members;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Sends each new member a welcome email. Here it records the emails instead of sending them. */\npublic final class WelcomeMailer {\n    private final List<String> sent = new ArrayList<>();\n\n    public void sendWelcome(String name, String email) {\n        sent.add(\"To \" + email + \": Welcome to Daily Grind, \" + name + \".\");\n    }\n\n    public List<String> sent() {\n        return List.copyOf(sent);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.members.Main",
+      "stdout": "To maya@example.com: Welcome to Daily Grind, Maya.\nTo sam@example.com: Welcome to Daily Grind, Sam.\nM1 rewards: [free cookie]\nM2 rewards: [free cookie]\nNewsletter: [maya@example.com, sam@example.com]\n",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-8-5-domain-events/example": {
+      "files": [
+        {
+          "path": "dailygrind/members/DomainEvent.java",
+          "source": "package dailygrind.members;\n\n/** Something that happened in the café's domain, named in the past tense. */\npublic interface DomainEvent {}\n"
+        },
+        {
+          "path": "dailygrind/members/EventBus.java",
+          "source": "package dailygrind.members;\n\nimport java.util.ArrayList;\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.function.BiConsumer;\nimport java.util.function.Consumer;\n\n/** Delivers each event to every handler subscribed to its type, in the order they subscribed. */\npublic final class EventBus {\n    private final Map<Class<?>, List<Consumer<DomainEvent>>> handlers = new HashMap<>();\n    private final BiConsumer<DomainEvent, RuntimeException> onFailure;\n\n    /** onFailure decides what happens when a handler throws: log it, count it, alert someone. */\n    public EventBus(BiConsumer<DomainEvent, RuntimeException> onFailure) {\n        this.onFailure = Objects.requireNonNull(onFailure, \"onFailure\");\n    }\n\n    /** Calls handler for every published event of exactly this type. */\n    public <E extends DomainEvent> void subscribe(Class<E> type, Consumer<? super E> handler) {\n        Objects.requireNonNull(type, \"type\");\n        Objects.requireNonNull(handler, \"handler\");\n        handlers.computeIfAbsent(type, key -> new ArrayList<>())\n                .add(event -> handler.accept(type.cast(event)));\n    }\n\n    /** Runs every handler for the event's type now, on this thread. One failure skips no one. */\n    public void publish(DomainEvent event) {\n        Objects.requireNonNull(event, \"event\");\n        List<Consumer<DomainEvent>> forType = handlers.getOrDefault(event.getClass(), List.of());\n        for (Consumer<DomainEvent> handler : List.copyOf(forType)) {\n            try {\n                handler.accept(event);\n            } catch (RuntimeException e) {\n                onFailure.accept(event, e);\n            }\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/Main.java",
+          "source": "package dailygrind.members;\n\n/** The composition root: wires the bus and its listeners, then signs up two members. */\npublic class Main {\n    public static void main(String[] args) {\n        EventBus bus = new EventBus(Main::reportFailure);\n        WelcomeMailer mailer = new WelcomeMailer();\n        RewardsWallet rewards = new RewardsWallet();\n        bus.subscribe(MemberJoined.class, mailer::onMemberJoined);\n        bus.subscribe(MemberJoined.class, rewards::onMemberJoined);\n        bus.subscribe(MemberJoined.class, event -> System.out.println(\"Joined: \" + event.name()));\n\n        MembershipService members = new MembershipService(bus);\n        String maya = members.join(\"Maya\", \"maya@example.com\");\n        String sam = members.join(\"Sam\", \"sam@example.com\");\n\n        mailer.sent().forEach(System.out::println);\n        System.out.println(maya + \" rewards: \" + rewards.rewardsOf(maya));\n        System.out.println(sam + \" rewards: \" + rewards.rewardsOf(sam));\n    }\n\n    private static void reportFailure(DomainEvent event, RuntimeException e) {\n        System.out.println(\"A listener failed on \" + event + \": \" + e.getMessage());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/MemberJoined.java",
+          "source": "package dailygrind.members;\n\nimport java.util.Objects;\n\n/** Published once a new member has been saved: the facts any listener may need. */\npublic record MemberJoined(String memberId, String name, String email) implements DomainEvent {\n    public MemberJoined {\n        Objects.requireNonNull(memberId, \"memberId\");\n        Objects.requireNonNull(name, \"name\");\n        Objects.requireNonNull(email, \"email\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/MembershipService.java",
+          "source": "package dailygrind.members;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Signs up loyalty members and announces each one. It knows nothing about who reacts. */\npublic final class MembershipService {\n    private final Map<String, String> memberIdByEmail = new HashMap<>();\n    private final EventBus events;\n\n    public MembershipService(EventBus events) {\n        this.events = Objects.requireNonNull(events, \"events\");\n    }\n\n    /** Saves the new member, then publishes MemberJoined. Returns an id such as M1. */\n    public String join(String name, String email) {\n        Objects.requireNonNull(name, \"name\");\n        Objects.requireNonNull(email, \"email\");\n        if (memberIdByEmail.containsKey(email)) {\n            throw new IllegalArgumentException(email + \" is already a member\");\n        }\n        String memberId = \"M\" + (memberIdByEmail.size() + 1);\n        memberIdByEmail.put(email, memberId);\n        events.publish(new MemberJoined(memberId, name, email));\n        return memberId;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/RewardsWallet.java",
+          "source": "package dailygrind.members;\n\nimport java.util.ArrayList;\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\n\n/** Holds each member's rewards, starting with a free cookie for joining. */\npublic final class RewardsWallet {\n    private static final String WELCOME_REWARD = \"free cookie\";\n\n    private final Map<String, List<String>> rewards = new HashMap<>();\n\n    public void onMemberJoined(MemberJoined event) {\n        rewards.computeIfAbsent(event.memberId(), id -> new ArrayList<>()).add(WELCOME_REWARD);\n    }\n\n    public List<String> rewardsOf(String memberId) {\n        return List.copyOf(rewards.getOrDefault(memberId, List.of()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/WelcomeMailer.java",
+          "source": "package dailygrind.members;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Sends each new member a welcome email. Here it records the emails instead of sending them. */\npublic final class WelcomeMailer {\n    private final List<String> sent = new ArrayList<>();\n\n    public void onMemberJoined(MemberJoined event) {\n        sent.add(\"To \" + event.email() + \": Welcome to Daily Grind, \" + event.name() + \".\");\n    }\n\n    public List<String> sent() {\n        return List.copyOf(sent);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.members.Main",
+      "stdout": "Joined: Maya\nJoined: Sam\nTo maya@example.com: Welcome to Daily Grind, Maya.\nTo sam@example.com: Welcome to Daily Grind, Sam.\nM1 rewards: [free cookie]\nM2 rewards: [free cookie]\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-8-5-domain-events/pain": {
+      "files": [
+        {
+          "path": "dailygrind/members/Main.java",
+          "source": "package dailygrind.members;\n\n/** Signs up two members and shows what each collaborator did. */\npublic class Main {\n    public static void main(String[] args) {\n        WelcomeMailer mailer = new WelcomeMailer();\n        RewardsWallet rewards = new RewardsWallet();\n        MembershipService members = new MembershipService(mailer, rewards);\n\n        String maya = members.join(\"Maya\", \"maya@example.com\");\n        String sam = members.join(\"Sam\", \"sam@example.com\");\n\n        mailer.sent().forEach(System.out::println);\n        System.out.println(maya + \" rewards: \" + rewards.rewardsOf(maya));\n        System.out.println(sam + \" rewards: \" + rewards.rewardsOf(sam));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/MembershipService.java",
+          "source": "package dailygrind.members;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Signs up loyalty members, then sends the welcome email and the welcome reward itself. */\npublic final class MembershipService {\n    private final Map<String, String> memberIdByEmail = new HashMap<>();\n    private final WelcomeMailer mailer;\n    private final RewardsWallet rewards;\n\n    public MembershipService(WelcomeMailer mailer, RewardsWallet rewards) {\n        this.mailer = Objects.requireNonNull(mailer, \"mailer\");\n        this.rewards = Objects.requireNonNull(rewards, \"rewards\");\n    }\n\n    /** Saves the new member and returns an id such as M1. */\n    public String join(String name, String email) {\n        Objects.requireNonNull(name, \"name\");\n        Objects.requireNonNull(email, \"email\");\n        if (memberIdByEmail.containsKey(email)) {\n            throw new IllegalArgumentException(email + \" is already a member\");\n        }\n        String memberId = \"M\" + (memberIdByEmail.size() + 1);\n        memberIdByEmail.put(email, memberId);\n        mailer.sendWelcome(name, email);\n        rewards.addReward(memberId, \"free cookie\");\n        return memberId;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/RewardsWallet.java",
+          "source": "package dailygrind.members;\n\nimport java.util.ArrayList;\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\n\n/** Holds each member's rewards. */\npublic final class RewardsWallet {\n    private final Map<String, List<String>> rewards = new HashMap<>();\n\n    public void addReward(String memberId, String reward) {\n        rewards.computeIfAbsent(memberId, id -> new ArrayList<>()).add(reward);\n    }\n\n    public List<String> rewardsOf(String memberId) {\n        return List.copyOf(rewards.getOrDefault(memberId, List.of()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/WelcomeMailer.java",
+          "source": "package dailygrind.members;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Sends each new member a welcome email. Here it records the emails instead of sending them. */\npublic final class WelcomeMailer {\n    private final List<String> sent = new ArrayList<>();\n\n    public void sendWelcome(String name, String email) {\n        sent.add(\"To \" + email + \": Welcome to Daily Grind, \" + name + \".\");\n    }\n\n    public List<String> sent() {\n        return List.copyOf(sent);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.members.Main",
+      "stdout": "To maya@example.com: Welcome to Daily Grind, Maya.\nTo sam@example.com: Welcome to Daily Grind, Sam.\nM1 rewards: [free cookie]\nM2 rewards: [free cookie]\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-8-5-domain-events/quiz-spot": {
+      "files": [
+        {
+          "path": "dailygrind/members/DomainEvent.java",
+          "source": "package dailygrind.members;\n\n/** Something that happened in the café's domain, named in the past tense. */\npublic interface DomainEvent {}\n"
+        },
+        {
+          "path": "dailygrind/members/EventBus.java",
+          "source": "package dailygrind.members;\n\nimport java.util.ArrayList;\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.function.BiConsumer;\nimport java.util.function.Consumer;\n\n/** Delivers each event to every handler subscribed to its type, in the order they subscribed. */\npublic final class EventBus {\n    private final Map<Class<?>, List<Consumer<DomainEvent>>> handlers = new HashMap<>();\n    private final BiConsumer<DomainEvent, RuntimeException> onFailure;\n\n    /** onFailure decides what happens when a handler throws: log it, count it, alert someone. */\n    public EventBus(BiConsumer<DomainEvent, RuntimeException> onFailure) {\n        this.onFailure = Objects.requireNonNull(onFailure, \"onFailure\");\n    }\n\n    /** Calls handler for every published event of exactly this type. */\n    public <E extends DomainEvent> void subscribe(Class<E> type, Consumer<? super E> handler) {\n        Objects.requireNonNull(type, \"type\");\n        Objects.requireNonNull(handler, \"handler\");\n        handlers.computeIfAbsent(type, key -> new ArrayList<>())\n                .add(event -> handler.accept(type.cast(event)));\n    }\n\n    /** Runs every handler for the event's type now, on this thread. One failure skips no one. */\n    public void publish(DomainEvent event) {\n        Objects.requireNonNull(event, \"event\");\n        List<Consumer<DomainEvent>> forType = handlers.getOrDefault(event.getClass(), List.of());\n        for (Consumer<DomainEvent> handler : List.copyOf(forType)) {\n            try {\n                handler.accept(event);\n            } catch (RuntimeException e) {\n                onFailure.accept(event, e);\n            }\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/MemberJoined.java",
+          "source": "package dailygrind.members;\n\nimport java.util.Objects;\n\n/** Published once a new member has been saved: the facts any listener may need. */\npublic record MemberJoined(String memberId, String name, String email) implements DomainEvent {\n    public MemberJoined {\n        Objects.requireNonNull(memberId, \"memberId\");\n        Objects.requireNonNull(name, \"name\");\n        Objects.requireNonNull(email, \"email\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/MembershipService.java",
+          "source": "package dailygrind.members;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Signs up loyalty members and announces each one. */\npublic final class MembershipService {\n    private final Map<String, String> memberIdByEmail = new HashMap<>();\n    private final EventBus events;\n\n    public MembershipService(EventBus events) {\n        this.events = Objects.requireNonNull(events, \"events\");\n        events.subscribe(MemberJoined.class, new WelcomeMailer()::onMemberJoined);\n    }\n\n    public String join(String name, String email) {\n        String memberId = \"M\" + (memberIdByEmail.size() + 1);\n        events.publish(new MemberJoined(memberId, name, email));\n        if (memberIdByEmail.containsKey(email)) {\n            throw new IllegalArgumentException(email + \" is already a member\");\n        }\n        memberIdByEmail.put(email, memberId);\n        new RewardsWallet().onMemberJoined(new MemberJoined(memberId, name, email));\n        return memberId;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/RewardsWallet.java",
+          "source": "package dailygrind.members;\n\nimport java.util.ArrayList;\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\n\n/** Holds each member's rewards, starting with a free cookie for joining. */\npublic final class RewardsWallet {\n    private static final String WELCOME_REWARD = \"free cookie\";\n\n    private final Map<String, List<String>> rewards = new HashMap<>();\n\n    public void onMemberJoined(MemberJoined event) {\n        rewards.computeIfAbsent(event.memberId(), id -> new ArrayList<>()).add(WELCOME_REWARD);\n    }\n\n    public List<String> rewardsOf(String memberId) {\n        return List.copyOf(rewards.getOrDefault(memberId, List.of()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/members/WelcomeMailer.java",
+          "source": "package dailygrind.members;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Sends each new member a welcome email. Here it records the emails instead of sending them. */\npublic final class WelcomeMailer {\n    private final List<String> sent = new ArrayList<>();\n\n    public void onMemberJoined(MemberJoined event) {\n        sent.add(\"To \" + event.email() + \": Welcome to Daily Grind, \" + event.name() + \".\");\n    }\n\n    public List<String> sent() {\n        return List.copyOf(sent);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

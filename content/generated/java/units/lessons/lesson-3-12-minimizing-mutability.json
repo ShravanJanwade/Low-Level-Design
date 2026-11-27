@@ -1,0 +1,224 @@
+{
+  "units": {
+    "lessons/lesson-3-12-minimizing-mutability/after": {
+      "files": [
+        {
+          "path": "dailygrind/orders/MobileApp.java",
+          "source": "package dailygrind.orders;\n\n/** The mobile app, where customers change how many of a drink they want. */\npublic final class MobileApp {\n    public void changeQuantity(Order order, String drink, int quantity) {\n        order.changeQuantity(drink, quantity);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** An order: immutable lines, and a status that changes only through its own methods. */\npublic final class Order {\n    private final List<OrderLine> lines = new ArrayList<>();\n    private OrderStatus status = OrderStatus.OPEN;\n\n    public void add(OrderLine line) {\n        lines.add(Objects.requireNonNull(line, \"line\"));\n    }\n\n    /** Swaps the line for this drink for a new line with the new quantity. */\n    public void changeQuantity(String drink, int quantity) {\n        for (int i = 0; i < lines.size(); i++) {\n            if (lines.get(i).drink().equals(drink)) {\n                lines.set(i, lines.get(i).withQuantity(quantity));\n                return;\n            }\n        }\n        throw new IllegalArgumentException(\"No \" + drink + \" on this order\");\n    }\n\n    public void pay() {\n        requireStatus(OrderStatus.OPEN, \"pay\");\n        status = OrderStatus.PAID;\n    }\n\n    public void cancel() {\n        requireStatus(OrderStatus.OPEN, \"cancel\");\n        status = OrderStatus.CANCELLED;\n    }\n\n    /** A read-only copy of the lines. The lines themselves cannot change, so sharing them is safe. */\n    public List<OrderLine> lines() {\n        return List.copyOf(lines);\n    }\n\n    public OrderStatus status() {\n        return status;\n    }\n\n    public long totalCents() {\n        return lines.stream().mapToLong(OrderLine::totalCents).sum();\n    }\n\n    private void requireStatus(OrderStatus expected, String action) {\n        if (status != expected) {\n            throw new IllegalStateException(\"Cannot \" + action + \" an order that is \" + status);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderLine.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** One line of an order: a drink, how many, and the price of one. It never changes once made. */\npublic record OrderLine(String drink, int quantity, long unitCents) {\n    public OrderLine {\n        Objects.requireNonNull(drink, \"drink\");\n        if (quantity < 1) {\n            throw new IllegalArgumentException(\"quantity must be at least 1, was \" + quantity);\n        }\n        if (unitCents <= 0) {\n            throw new IllegalArgumentException(\"unitCents must be positive, was \" + unitCents);\n        }\n    }\n\n    /** A new line with a different quantity. This line stays exactly as it is. */\n    public OrderLine withQuantity(int newQuantity) {\n        return new OrderLine(drink, newQuantity, unitCents);\n    }\n\n    public long totalCents() {\n        return quantity * unitCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderStatus.java",
+          "source": "package dailygrind.orders;\n\n/** Where an order is in its life. */\npublic enum OrderStatus {\n    OPEN,\n    PAID,\n    CANCELLED\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Orders\")\nclass OrderTest {\n    private final Till till = new Till();\n\n    @Test\n    @DisplayName(\"the till totals the drinks it adds\")\n    void tillTotals() {\n        Order order = new Order();\n        till.addDrink(order, \"latte\", 2, 450);\n        assertEquals(900, order.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"the app changes how many of a drink\")\n    void appChangesQuantity() {\n        Order order = new Order();\n        till.addDrink(order, \"latte\", 2, 450);\n        new MobileApp().changeQuantity(order, \"latte\", 3);\n        assertEquals(1_350, order.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"taking payment marks the order paid\")\n    void paymentMarksPaid() {\n        Order order = new Order();\n        till.addDrink(order, \"latte\", 1, 450);\n        till.takePayment(order);\n        assertEquals(OrderStatus.PAID, order.status());\n    }\n\n    @Test\n    @DisplayName(\"order again starts an open order with the same drinks\")\n    void orderAgain() {\n        Order monday = new Order();\n        till.addDrink(monday, \"latte\", 1, 450);\n        till.takePayment(monday);\n        Order tuesday = new Reorder().repeat(monday);\n        assertEquals(OrderStatus.OPEN, tuesday.status());\n        assertEquals(450, tuesday.totalCents());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Reorder.java",
+          "source": "package dailygrind.orders;\n\n/** \"Order again\": starts a new order with the same lines as a past one. */\npublic final class Reorder {\n    public Order repeat(Order past) {\n        Order next = new Order();\n        past.lines().forEach(next::add);\n        return next;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Till.java",
+          "source": "package dailygrind.orders;\n\n/** The counter till: adds drinks to an order and takes payment, through the order's methods. */\npublic final class Till {\n    public void addDrink(Order order, String drink, int quantity, long unitCents) {\n        order.add(new OrderLine(drink, quantity, unitCents));\n    }\n\n    public void takePayment(Order order) {\n        order.pay();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-3-12-minimizing-mutability/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/orders/MobileApp.java",
+          "source": "package dailygrind.orders;\n\n/** The mobile app, where customers change how many of a drink they want. */\npublic final class MobileApp {\n    public void changeQuantity(Order order, String drink, int quantity) {\n        order.changeQuantity(drink, quantity);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** An order: immutable lines, and a status that changes only through its own methods. */\npublic final class Order {\n    private final List<OrderLine> lines = new ArrayList<>();\n    private OrderStatus status = OrderStatus.OPEN;\n\n    public void add(OrderLine line) {\n        requireStatus(OrderStatus.OPEN, \"change\");\n        lines.add(Objects.requireNonNull(line, \"line\"));\n    }\n\n    /** Swaps the line for this drink for a new line with the new quantity. */\n    public void changeQuantity(String drink, int quantity) {\n        requireStatus(OrderStatus.OPEN, \"change\");\n        for (int i = 0; i < lines.size(); i++) {\n            if (lines.get(i).drink().equals(drink)) {\n                lines.set(i, lines.get(i).withQuantity(quantity));\n                return;\n            }\n        }\n        throw new IllegalArgumentException(\"No \" + drink + \" on this order\");\n    }\n\n    public void pay() {\n        requireStatus(OrderStatus.OPEN, \"pay\");\n        status = OrderStatus.PAID;\n    }\n\n    public void cancel() {\n        requireStatus(OrderStatus.OPEN, \"cancel\");\n        status = OrderStatus.CANCELLED;\n    }\n\n    /** A read-only copy of the lines. The lines themselves cannot change, so sharing them is safe. */\n    public List<OrderLine> lines() {\n        return List.copyOf(lines);\n    }\n\n    public OrderStatus status() {\n        return status;\n    }\n\n    public long totalCents() {\n        return lines.stream().mapToLong(OrderLine::totalCents).sum();\n    }\n\n    private void requireStatus(OrderStatus expected, String action) {\n        if (status != expected) {\n            throw new IllegalStateException(\"Cannot \" + action + \" an order that is \" + status);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderLine.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** One line of an order: a drink, how many, and the price of one. It never changes once made. */\npublic record OrderLine(String drink, int quantity, long unitCents) {\n    public OrderLine {\n        Objects.requireNonNull(drink, \"drink\");\n        if (quantity < 1) {\n            throw new IllegalArgumentException(\"quantity must be at least 1, was \" + quantity);\n        }\n        if (unitCents <= 0) {\n            throw new IllegalArgumentException(\"unitCents must be positive, was \" + unitCents);\n        }\n    }\n\n    /** A new line with a different quantity. This line stays exactly as it is. */\n    public OrderLine withQuantity(int newQuantity) {\n        return new OrderLine(drink, newQuantity, unitCents);\n    }\n\n    public long totalCents() {\n        return quantity * unitCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderStatus.java",
+          "source": "package dailygrind.orders;\n\n/** Where an order is in its life. */\npublic enum OrderStatus {\n    OPEN,\n    PAID,\n    CANCELLED\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Orders\")\nclass OrderTest {\n    private final Till till = new Till();\n\n    @Test\n    @DisplayName(\"the till totals the drinks it adds\")\n    void tillTotals() {\n        Order order = new Order();\n        till.addDrink(order, \"latte\", 2, 450);\n        assertEquals(900, order.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"the app changes how many of a drink\")\n    void appChangesQuantity() {\n        Order order = new Order();\n        till.addDrink(order, \"latte\", 2, 450);\n        new MobileApp().changeQuantity(order, \"latte\", 3);\n        assertEquals(1_350, order.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"taking payment marks the order paid\")\n    void paymentMarksPaid() {\n        Order order = new Order();\n        till.addDrink(order, \"latte\", 1, 450);\n        till.takePayment(order);\n        assertEquals(OrderStatus.PAID, order.status());\n    }\n\n    @Test\n    @DisplayName(\"order again starts an open order with the same drinks\")\n    void orderAgain() {\n        Order monday = new Order();\n        till.addDrink(monday, \"latte\", 1, 450);\n        till.takePayment(monday);\n        Order tuesday = new Reorder().repeat(monday);\n        assertEquals(OrderStatus.OPEN, tuesday.status());\n        assertEquals(450, tuesday.totalCents());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/PaidOrderTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"A paid order is final\")\nclass PaidOrderTest {\n    private final Till till = new Till();\n\n    private Order paidLatte() {\n        Order order = new Order();\n        till.addDrink(order, \"latte\", 1, 450);\n        till.takePayment(order);\n        return order;\n    }\n\n    @Test\n    @DisplayName(\"the till cannot add drinks to a paid order\")\n    void tillCannotAdd() {\n        Order paid = paidLatte();\n        assertThrows(IllegalStateException.class, () -> till.addDrink(paid, \"mocha\", 1, 500));\n    }\n\n    @Test\n    @DisplayName(\"the app cannot change a paid order\")\n    void appCannotChange() {\n        Order paid = paidLatte();\n        assertThrows(IllegalStateException.class, () -> new MobileApp().changeQuantity(paid, \"latte\", 3));\n    }\n\n    @Test\n    @DisplayName(\"changing a repeated order leaves the paid one alone\")\n    void repeatLeavesPaidAlone() {\n        Order monday = paidLatte();\n        Order tuesday = new Reorder().repeat(monday);\n        new MobileApp().changeQuantity(tuesday, \"latte\", 3);\n        assertEquals(450, monday.totalCents());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Reorder.java",
+          "source": "package dailygrind.orders;\n\n/** \"Order again\": starts a new order with the same lines as a past one. */\npublic final class Reorder {\n    public Order repeat(Order past) {\n        Order next = new Order();\n        past.lines().forEach(next::add);\n        return next;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Till.java",
+          "source": "package dailygrind.orders;\n\n/** The counter till: adds drinks to an order and takes payment, through the order's methods. */\npublic final class Till {\n    public void addDrink(Order order, String drink, int quantity, long unitCents) {\n        order.add(new OrderLine(drink, quantity, unitCents));\n    }\n\n    public void takePayment(Order order) {\n        order.pay();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 7,
+        "passed": 7
+      }
+    },
+    "lessons/lesson-3-12-minimizing-mutability/before": {
+      "files": [
+        {
+          "path": "dailygrind/orders/MobileApp.java",
+          "source": "package dailygrind.orders;\n\n/** The mobile app, where customers change how many of a drink they want. */\npublic class MobileApp {\n    public void changeQuantity(Order order, String drink, int quantity) {\n        for (OrderLine line : order.getLines()) {\n            if (line.getDrink().equals(drink)) {\n                line.setQuantity(quantity);\n            }\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** An order: its lines and its status. Callers change both directly. */\npublic class Order {\n    private final List<OrderLine> lines = new ArrayList<>();\n    private OrderStatus status = OrderStatus.OPEN;\n\n    public List<OrderLine> getLines() {\n        return lines;\n    }\n\n    public OrderStatus getStatus() {\n        return status;\n    }\n\n    public void setStatus(OrderStatus status) {\n        this.status = status;\n    }\n\n    public long totalCents() {\n        return lines.stream().mapToLong(OrderLine::totalCents).sum();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderLine.java",
+          "source": "package dailygrind.orders;\n\n/** One line of an order: a drink, how many, and the price of one. Anyone holding it can change it. */\npublic class OrderLine {\n    private final String drink;\n    private int quantity;\n    private final long unitCents;\n\n    public OrderLine(String drink, int quantity, long unitCents) {\n        this.drink = drink;\n        this.quantity = quantity;\n        this.unitCents = unitCents;\n    }\n\n    public String getDrink() {\n        return drink;\n    }\n\n    public int getQuantity() {\n        return quantity;\n    }\n\n    public void setQuantity(int quantity) {\n        this.quantity = quantity;\n    }\n\n    public long getUnitCents() {\n        return unitCents;\n    }\n\n    public long totalCents() {\n        return quantity * unitCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderStatus.java",
+          "source": "package dailygrind.orders;\n\n/** Where an order is in its life. */\npublic enum OrderStatus {\n    OPEN,\n    PAID,\n    CANCELLED\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Orders\")\nclass OrderTest {\n    private final Till till = new Till();\n\n    @Test\n    @DisplayName(\"the till totals the drinks it adds\")\n    void tillTotals() {\n        Order order = new Order();\n        till.addDrink(order, \"latte\", 2, 450);\n        assertEquals(900, order.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"the app changes how many of a drink\")\n    void appChangesQuantity() {\n        Order order = new Order();\n        till.addDrink(order, \"latte\", 2, 450);\n        new MobileApp().changeQuantity(order, \"latte\", 3);\n        assertEquals(1_350, order.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"taking payment marks the order paid\")\n    void paymentMarksPaid() {\n        Order order = new Order();\n        till.addDrink(order, \"latte\", 1, 450);\n        till.takePayment(order);\n        assertEquals(OrderStatus.PAID, order.getStatus());\n    }\n\n    @Test\n    @DisplayName(\"order again starts an open order with the same drinks\")\n    void orderAgain() {\n        Order monday = new Order();\n        till.addDrink(monday, \"latte\", 1, 450);\n        till.takePayment(monday);\n        Order tuesday = new Reorder().repeat(monday);\n        assertEquals(OrderStatus.OPEN, tuesday.getStatus());\n        assertEquals(450, tuesday.totalCents());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Reorder.java",
+          "source": "package dailygrind.orders;\n\n/** \"Order again\": starts a new order with the same lines as a past one. */\npublic class Reorder {\n    public Order repeat(Order past) {\n        Order next = new Order();\n        next.getLines().addAll(past.getLines());\n        return next;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Till.java",
+          "source": "package dailygrind.orders;\n\n/** The counter till: adds drinks to an order and takes payment. */\npublic class Till {\n    public void addDrink(Order order, String drink, int quantity, long unitCents) {\n        order.getLines().add(new OrderLine(drink, quantity, unitCents));\n    }\n\n    public void takePayment(Order order) {\n        order.setStatus(OrderStatus.PAID);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-3-12-minimizing-mutability/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/orders/MobileApp.java",
+          "source": "package dailygrind.orders;\n\n/** The mobile app, where customers change how many of a drink they want. */\npublic class MobileApp {\n    public void changeQuantity(Order order, String drink, int quantity) {\n        if (order.getStatus() != OrderStatus.OPEN) {\n            throw new IllegalStateException(\"A paid order is final\");\n        }\n        for (OrderLine line : order.getLines()) {\n            if (line.getDrink().equals(drink)) {\n                line.setQuantity(quantity);\n            }\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** An order: its lines and its status. Callers change both directly. */\npublic class Order {\n    private final List<OrderLine> lines = new ArrayList<>();\n    private OrderStatus status = OrderStatus.OPEN;\n\n    public List<OrderLine> getLines() {\n        return lines;\n    }\n\n    public OrderStatus getStatus() {\n        return status;\n    }\n\n    public void setStatus(OrderStatus status) {\n        this.status = status;\n    }\n\n    public long totalCents() {\n        return lines.stream().mapToLong(OrderLine::totalCents).sum();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderLine.java",
+          "source": "package dailygrind.orders;\n\n/** One line of an order: a drink, how many, and the price of one. Anyone holding it can change it. */\npublic class OrderLine {\n    private final String drink;\n    private int quantity;\n    private final long unitCents;\n\n    public OrderLine(String drink, int quantity, long unitCents) {\n        this.drink = drink;\n        this.quantity = quantity;\n        this.unitCents = unitCents;\n    }\n\n    public String getDrink() {\n        return drink;\n    }\n\n    public int getQuantity() {\n        return quantity;\n    }\n\n    public void setQuantity(int quantity) {\n        this.quantity = quantity;\n    }\n\n    public long getUnitCents() {\n        return unitCents;\n    }\n\n    public long totalCents() {\n        return quantity * unitCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderStatus.java",
+          "source": "package dailygrind.orders;\n\n/** Where an order is in its life. */\npublic enum OrderStatus {\n    OPEN,\n    PAID,\n    CANCELLED\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Orders\")\nclass OrderTest {\n    private final Till till = new Till();\n\n    @Test\n    @DisplayName(\"the till totals the drinks it adds\")\n    void tillTotals() {\n        Order order = new Order();\n        till.addDrink(order, \"latte\", 2, 450);\n        assertEquals(900, order.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"the app changes how many of a drink\")\n    void appChangesQuantity() {\n        Order order = new Order();\n        till.addDrink(order, \"latte\", 2, 450);\n        new MobileApp().changeQuantity(order, \"latte\", 3);\n        assertEquals(1_350, order.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"taking payment marks the order paid\")\n    void paymentMarksPaid() {\n        Order order = new Order();\n        till.addDrink(order, \"latte\", 1, 450);\n        till.takePayment(order);\n        assertEquals(OrderStatus.PAID, order.getStatus());\n    }\n\n    @Test\n    @DisplayName(\"order again starts an open order with the same drinks\")\n    void orderAgain() {\n        Order monday = new Order();\n        till.addDrink(monday, \"latte\", 1, 450);\n        till.takePayment(monday);\n        Order tuesday = new Reorder().repeat(monday);\n        assertEquals(OrderStatus.OPEN, tuesday.getStatus());\n        assertEquals(450, tuesday.totalCents());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/PaidOrderTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"A paid order is final\")\nclass PaidOrderTest {\n    private final Till till = new Till();\n\n    private Order paidLatte() {\n        Order order = new Order();\n        till.addDrink(order, \"latte\", 1, 450);\n        till.takePayment(order);\n        return order;\n    }\n\n    @Test\n    @DisplayName(\"the till cannot add drinks to a paid order\")\n    void tillCannotAdd() {\n        Order paid = paidLatte();\n        assertThrows(IllegalStateException.class, () -> till.addDrink(paid, \"mocha\", 1, 500));\n    }\n\n    @Test\n    @DisplayName(\"the app cannot change a paid order\")\n    void appCannotChange() {\n        Order paid = paidLatte();\n        assertThrows(IllegalStateException.class, () -> new MobileApp().changeQuantity(paid, \"latte\", 3));\n    }\n\n    @Test\n    @DisplayName(\"changing a repeated order leaves the paid one alone\")\n    void repeatLeavesPaidAlone() {\n        Order monday = paidLatte();\n        Order tuesday = new Reorder().repeat(monday);\n        new MobileApp().changeQuantity(tuesday, \"latte\", 3);\n        assertEquals(450, monday.totalCents());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Reorder.java",
+          "source": "package dailygrind.orders;\n\n/** \"Order again\": starts a new order with copies of a past order's lines. */\npublic class Reorder {\n    public Order repeat(Order past) {\n        Order next = new Order();\n        for (OrderLine line : past.getLines()) {\n            next.getLines().add(new OrderLine(line.getDrink(), line.getQuantity(), line.getUnitCents()));\n        }\n        return next;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Till.java",
+          "source": "package dailygrind.orders;\n\n/** The counter till: adds drinks to an order and takes payment. */\npublic class Till {\n    public void addDrink(Order order, String drink, int quantity, long unitCents) {\n        if (order.getStatus() != OrderStatus.OPEN) {\n            throw new IllegalStateException(\"A paid order is final\");\n        }\n        order.getLines().add(new OrderLine(drink, quantity, unitCents));\n    }\n\n    public void takePayment(Order order) {\n        order.setStatus(OrderStatus.PAID);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 7,
+        "passed": 7
+      }
+    },
+    "lessons/lesson-3-12-minimizing-mutability/example": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\n/** Ben repeats Monday's paid order on Tuesday and asks for three lattes. Monday stays as it was. */\npublic class Main {\n    public static void main(String[] args) {\n        Order monday = new Order();\n        monday.add(new OrderLine(\"latte\", 1, 450));\n        monday.pay();\n\n        Order tuesday = new Reorder().repeat(monday);\n        tuesday.changeQuantity(\"latte\", 3);\n        System.out.println(\"Tuesday: \" + tuesday.totalCents() + \" cents, \" + tuesday.status());\n        System.out.println(\"Monday: \" + monday.totalCents() + \" cents, \" + monday.status());\n\n        attempt(\"change Monday\", () -> monday.changeQuantity(\"latte\", 5));\n        attempt(\"cancel Monday\", monday::cancel);\n    }\n\n    private static void attempt(String what, Runnable call) {\n        try {\n            call.run();\n            System.out.println(what + \": done\");\n        } catch (IllegalStateException e) {\n            System.out.println(what + \": refused, \" + e.getMessage());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** An order: immutable lines, and a status that changes only through its own methods. */\npublic final class Order {\n    private final List<OrderLine> lines = new ArrayList<>();\n    private OrderStatus status = OrderStatus.OPEN;\n\n    public void add(OrderLine line) {\n        requireStatus(OrderStatus.OPEN, \"change\");\n        lines.add(Objects.requireNonNull(line, \"line\"));\n    }\n\n    /** Swaps the line for this drink for a new line with the new quantity. */\n    public void changeQuantity(String drink, int quantity) {\n        requireStatus(OrderStatus.OPEN, \"change\");\n        for (int i = 0; i < lines.size(); i++) {\n            if (lines.get(i).drink().equals(drink)) {\n                lines.set(i, lines.get(i).withQuantity(quantity));\n                return;\n            }\n        }\n        throw new IllegalArgumentException(\"No \" + drink + \" on this order\");\n    }\n\n    public void pay() {\n        requireStatus(OrderStatus.OPEN, \"pay\");\n        status = OrderStatus.PAID;\n    }\n\n    public void cancel() {\n        requireStatus(OrderStatus.OPEN, \"cancel\");\n        status = OrderStatus.CANCELLED;\n    }\n\n    /** A read-only copy of the lines. The lines themselves cannot change, so sharing them is safe. */\n    public List<OrderLine> lines() {\n        return List.copyOf(lines);\n    }\n\n    public OrderStatus status() {\n        return status;\n    }\n\n    public long totalCents() {\n        return lines.stream().mapToLong(OrderLine::totalCents).sum();\n    }\n\n    private void requireStatus(OrderStatus expected, String action) {\n        if (status != expected) {\n            throw new IllegalStateException(\"Cannot \" + action + \" an order that is \" + status);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderLine.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** One line of an order: a drink, how many, and the price of one. It never changes once made. */\npublic record OrderLine(String drink, int quantity, long unitCents) {\n    public OrderLine {\n        Objects.requireNonNull(drink, \"drink\");\n        if (quantity < 1) {\n            throw new IllegalArgumentException(\"quantity must be at least 1, was \" + quantity);\n        }\n        if (unitCents <= 0) {\n            throw new IllegalArgumentException(\"unitCents must be positive, was \" + unitCents);\n        }\n    }\n\n    /** A new line with a different quantity. This line stays exactly as it is. */\n    public OrderLine withQuantity(int newQuantity) {\n        return new OrderLine(drink, newQuantity, unitCents);\n    }\n\n    public long totalCents() {\n        return quantity * unitCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderStatus.java",
+          "source": "package dailygrind.orders;\n\n/** Where an order is in its life. */\npublic enum OrderStatus {\n    OPEN,\n    PAID,\n    CANCELLED\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Reorder.java",
+          "source": "package dailygrind.orders;\n\n/** \"Order again\": starts a new order with the same lines as a past one. */\npublic final class Reorder {\n    public Order repeat(Order past) {\n        Order next = new Order();\n        past.lines().forEach(next::add);\n        return next;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "Tuesday: 1350 cents, OPEN\nMonday: 450 cents, PAID\nchange Monday: refused, Cannot change an order that is PAID\ncancel Monday: refused, Cannot cancel an order that is PAID\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-3-12-minimizing-mutability/pain": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\n/** Ben repeats Monday's paid order on Tuesday and asks for three lattes. Watch Monday. */\npublic class Main {\n    public static void main(String[] args) {\n        Order monday = new Order();\n        monday.getLines().add(new OrderLine(\"latte\", 1, 450));\n        monday.setStatus(OrderStatus.PAID);\n\n        Order tuesday = new Reorder().repeat(monday);\n        tuesday.getLines().get(0).setQuantity(3);\n        System.out.println(\"Tuesday: \" + tuesday.totalCents() + \" cents\");\n        System.out.println(\"Monday, paid 450: \" + monday.totalCents() + \" cents\");\n\n        monday.setStatus(OrderStatus.OPEN);\n        System.out.println(\"Monday's status: \" + monday.getStatus());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** An order: its lines and its status. Callers change both directly. */\npublic class Order {\n    private final List<OrderLine> lines = new ArrayList<>();\n    private OrderStatus status = OrderStatus.OPEN;\n\n    public List<OrderLine> getLines() {\n        return lines;\n    }\n\n    public OrderStatus getStatus() {\n        return status;\n    }\n\n    public void setStatus(OrderStatus status) {\n        this.status = status;\n    }\n\n    public long totalCents() {\n        return lines.stream().mapToLong(OrderLine::totalCents).sum();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderLine.java",
+          "source": "package dailygrind.orders;\n\n/** One line of an order: a drink, how many, and the price of one. Anyone holding it can change it. */\npublic class OrderLine {\n    private final String drink;\n    private int quantity;\n    private final long unitCents;\n\n    public OrderLine(String drink, int quantity, long unitCents) {\n        this.drink = drink;\n        this.quantity = quantity;\n        this.unitCents = unitCents;\n    }\n\n    public String getDrink() {\n        return drink;\n    }\n\n    public int getQuantity() {\n        return quantity;\n    }\n\n    public void setQuantity(int quantity) {\n        this.quantity = quantity;\n    }\n\n    public long getUnitCents() {\n        return unitCents;\n    }\n\n    public long totalCents() {\n        return quantity * unitCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderStatus.java",
+          "source": "package dailygrind.orders;\n\n/** Where an order is in its life. */\npublic enum OrderStatus {\n    OPEN,\n    PAID,\n    CANCELLED\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Reorder.java",
+          "source": "package dailygrind.orders;\n\n/** \"Order again\": starts a new order with the same lines as a past one. */\npublic class Reorder {\n    public Order repeat(Order past) {\n        Order next = new Order();\n        next.getLines().addAll(past.getLines());\n        return next;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "Tuesday: 1350 cents\nMonday, paid 450: 1350 cents\nMonday's status: OPEN\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

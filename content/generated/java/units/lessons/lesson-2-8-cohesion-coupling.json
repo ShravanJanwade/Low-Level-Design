@@ -1,0 +1,194 @@
+{
+  "units": {
+    "lessons/lesson-2-8-cohesion-coupling/after": {
+      "files": [
+        {
+          "path": "dailygrind/desk/DeskTest.java",
+          "source": "package dailygrind.desk;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Front desk\")\nclass DeskTest {\n    private static Menu menu() {\n        Menu menu = new Menu();\n        menu.add(\"latte\", 450);\n        menu.add(\"mocha\", 500);\n        return menu;\n    }\n\n    @Test\n    @DisplayName(\"the till adds up an order\")\n    void tillTotals() {\n        assertEquals(950, new Till(menu()).totalCents(List.of(\"latte\", \"mocha\")));\n    }\n\n    @Test\n    @DisplayName(\"the menu board lists drinks in name order\")\n    void boardLines() {\n        assertEquals(List.of(\"latte 450\", \"mocha 500\"), new MenuBoard(menu()).lines());\n    }\n\n    @Test\n    @DisplayName(\"the tenth tap earns a free drink\")\n    void tenthTap() {\n        LoyaltyKiosk kiosk = new LoyaltyKiosk(new StampBook());\n        for (int tap = 1; tap < 10; tap++) {\n            kiosk.tapIn(\"Ana\");\n        }\n        assertEquals(\"A free drink is waiting\", kiosk.tapIn(\"Ana\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/desk/LoyaltyKiosk.java",
+          "source": "package dailygrind.desk;\n\nimport java.util.Objects;\n\n/** The loyalty kiosk: customers tap in for a stamp and see whether a free drink is due. */\npublic final class LoyaltyKiosk {\n    private final StampBook stamps;\n\n    public LoyaltyKiosk(StampBook stamps) {\n        this.stamps = Objects.requireNonNull(stamps, \"stamps\");\n    }\n\n    public String tapIn(String customer) {\n        stamps.addStamp(customer);\n        return stamps.freeDrinkDue(customer) ? \"A free drink is waiting\" : \"Stamp added\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/desk/Menu.java",
+          "source": "package dailygrind.desk;\n\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\n\n/** The menu: which drinks Daily Grind sells, and what each one costs. */\npublic final class Menu {\n    private final Map<String, Long> pricesCents = new HashMap<>();\n\n    public void add(String drink, long priceCents) {\n        if (priceCents <= 0) {\n            throw new IllegalArgumentException(\"A price must be positive: \" + drink);\n        }\n        pricesCents.put(drink, priceCents);\n    }\n\n    public long priceOf(String drink) {\n        Long price = pricesCents.get(drink);\n        if (price == null) {\n            throw new IllegalArgumentException(\"Not on the menu: \" + drink);\n        }\n        return price;\n    }\n\n    public List<String> drinks() {\n        return pricesCents.keySet().stream().sorted().toList();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/desk/MenuBoard.java",
+          "source": "package dailygrind.desk;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** The board above the counter: every drink and its price, in name order. */\npublic final class MenuBoard {\n    private final Menu menu;\n\n    public MenuBoard(Menu menu) {\n        this.menu = Objects.requireNonNull(menu, \"menu\");\n    }\n\n    public List<String> lines() {\n        return menu.drinks().stream().map(drink -> drink + \" \" + menu.priceOf(drink)).toList();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/desk/StampBook.java",
+          "source": "package dailygrind.desk;\n\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** Loyalty stamps per customer; ten stamps earn a free drink. */\npublic final class StampBook {\n    private static final int STAMPS_FOR_FREE_DRINK = 10;\n\n    private final Map<String, Integer> stamps = new HashMap<>();\n\n    public void addStamp(String customer) {\n        stamps.merge(customer, 1, Integer::sum);\n    }\n\n    public boolean freeDrinkDue(String customer) {\n        return stamps.getOrDefault(customer, 0) >= STAMPS_FOR_FREE_DRINK;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/desk/Till.java",
+          "source": "package dailygrind.desk;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** Rings up drinks, asking the menu for each price. */\npublic final class Till {\n    private final Menu menu;\n\n    public Till(Menu menu) {\n        this.menu = Objects.requireNonNull(menu, \"menu\");\n    }\n\n    public long totalCents(List<String> drinks) {\n        long total = 0;\n        for (String drink : drinks) {\n            total += menu.priceOf(drink);\n        }\n        return total;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-2-8-cohesion-coupling/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/desk/DeskTest.java",
+          "source": "package dailygrind.desk;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Front desk\")\nclass DeskTest {\n    private static Menu menu() {\n        Menu menu = new Menu();\n        menu.add(\"latte\", 450);\n        menu.add(\"mocha\", 500);\n        return menu;\n    }\n\n    @Test\n    @DisplayName(\"the till adds up an order\")\n    void tillTotals() {\n        assertEquals(950, new Till(menu()).totalCents(List.of(\"latte\", \"mocha\")));\n    }\n\n    @Test\n    @DisplayName(\"the menu board lists drinks in name order\")\n    void boardLines() {\n        assertEquals(List.of(\"latte 450\", \"mocha 500\"), new MenuBoard(menu()).lines());\n    }\n\n    @Test\n    @DisplayName(\"the tenth tap earns a free drink\")\n    void tenthTap() {\n        LoyaltyKiosk kiosk = new LoyaltyKiosk(new StampBook());\n        for (int tap = 1; tap < 10; tap++) {\n            kiosk.tapIn(\"Ana\");\n        }\n        assertEquals(\"A free drink is waiting\", kiosk.tapIn(\"Ana\"));\n    }\n\n    @Test\n    @DisplayName(\"a retired drink is not sold\")\n    void retiredDrinkNotSold() {\n        Menu menu = menu();\n        menu.retire(\"mocha\");\n        Till till = new Till(menu);\n        assertThrows(IllegalArgumentException.class, () -> till.totalCents(List.of(\"mocha\")));\n    }\n\n    @Test\n    @DisplayName(\"a retired drink leaves the menu board\")\n    void retiredDrinkNotShown() {\n        Menu menu = menu();\n        menu.retire(\"mocha\");\n        assertEquals(List.of(\"latte 450\"), new MenuBoard(menu).lines());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/desk/LoyaltyKiosk.java",
+          "source": "package dailygrind.desk;\n\nimport java.util.Objects;\n\n/** The loyalty kiosk: customers tap in for a stamp and see whether a free drink is due. */\npublic final class LoyaltyKiosk {\n    private final StampBook stamps;\n\n    public LoyaltyKiosk(StampBook stamps) {\n        this.stamps = Objects.requireNonNull(stamps, \"stamps\");\n    }\n\n    public String tapIn(String customer) {\n        stamps.addStamp(customer);\n        return stamps.freeDrinkDue(customer) ? \"A free drink is waiting\" : \"Stamp added\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/desk/Menu.java",
+          "source": "package dailygrind.desk;\n\nimport java.util.HashMap;\nimport java.util.HashSet;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Set;\n\n/** The menu: which drinks Daily Grind sells, and what each one costs. */\npublic final class Menu {\n    private final Map<String, Long> pricesCents = new HashMap<>();\n    private final Set<String> retired = new HashSet<>();\n\n    public void add(String drink, long priceCents) {\n        if (priceCents <= 0) {\n            throw new IllegalArgumentException(\"A price must be positive: \" + drink);\n        }\n        pricesCents.put(drink, priceCents);\n    }\n\n    public void retire(String drink) {\n        if (!pricesCents.containsKey(drink)) {\n            throw new IllegalArgumentException(\"Not on the menu: \" + drink);\n        }\n        retired.add(drink);\n    }\n\n    public long priceOf(String drink) {\n        Long price = pricesCents.get(drink);\n        if (price == null || retired.contains(drink)) {\n            throw new IllegalArgumentException(\"Not on the menu: \" + drink);\n        }\n        return price;\n    }\n\n    public List<String> drinks() {\n        return pricesCents.keySet().stream()\n                .filter(drink -> !retired.contains(drink))\n                .sorted()\n                .toList();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/desk/MenuBoard.java",
+          "source": "package dailygrind.desk;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** The board above the counter: every drink and its price, in name order. */\npublic final class MenuBoard {\n    private final Menu menu;\n\n    public MenuBoard(Menu menu) {\n        this.menu = Objects.requireNonNull(menu, \"menu\");\n    }\n\n    public List<String> lines() {\n        return menu.drinks().stream().map(drink -> drink + \" \" + menu.priceOf(drink)).toList();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/desk/StampBook.java",
+          "source": "package dailygrind.desk;\n\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** Loyalty stamps per customer; ten stamps earn a free drink. */\npublic final class StampBook {\n    private static final int STAMPS_FOR_FREE_DRINK = 10;\n\n    private final Map<String, Integer> stamps = new HashMap<>();\n\n    public void addStamp(String customer) {\n        stamps.merge(customer, 1, Integer::sum);\n    }\n\n    public boolean freeDrinkDue(String customer) {\n        return stamps.getOrDefault(customer, 0) >= STAMPS_FOR_FREE_DRINK;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/desk/Till.java",
+          "source": "package dailygrind.desk;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** Rings up drinks, asking the menu for each price. */\npublic final class Till {\n    private final Menu menu;\n\n    public Till(Menu menu) {\n        this.menu = Objects.requireNonNull(menu, \"menu\");\n    }\n\n    public long totalCents(List<String> drinks) {\n        long total = 0;\n        for (String drink : drinks) {\n            total += menu.priceOf(drink);\n        }\n        return total;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-2-8-cohesion-coupling/before": {
+      "files": [
+        {
+          "path": "dailygrind/desk/CafeDesk.java",
+          "source": "package dailygrind.desk;\n\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** The front desk's helper: menu prices and loyalty stamps, in one class. */\npublic class CafeDesk {\n    private final Map<String, Long> prices = new HashMap<>();\n    private final Map<String, Integer> stamps = new HashMap<>();\n\n    public Map<String, Long> prices() {\n        return prices;\n    }\n\n    public void addStamp(String customer) {\n        stamps.merge(customer, 1, Integer::sum);\n    }\n\n    public boolean freeDrinkDue(String customer) {\n        return stamps.getOrDefault(customer, 0) >= 10;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/desk/DeskTest.java",
+          "source": "package dailygrind.desk;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Front desk\")\nclass DeskTest {\n    private static CafeDesk deskWithMenu() {\n        CafeDesk desk = new CafeDesk();\n        desk.prices().put(\"latte\", 450L);\n        desk.prices().put(\"mocha\", 500L);\n        return desk;\n    }\n\n    @Test\n    @DisplayName(\"the till adds up an order\")\n    void tillTotals() {\n        assertEquals(950, new Till(deskWithMenu()).totalCents(List.of(\"latte\", \"mocha\")));\n    }\n\n    @Test\n    @DisplayName(\"the menu board lists drinks in name order\")\n    void boardLines() {\n        assertEquals(List.of(\"latte 450\", \"mocha 500\"), new MenuBoard(deskWithMenu()).lines());\n    }\n\n    @Test\n    @DisplayName(\"the tenth tap earns a free drink\")\n    void tenthTap() {\n        LoyaltyKiosk kiosk = new LoyaltyKiosk(new CafeDesk());\n        for (int tap = 1; tap < 10; tap++) {\n            kiosk.tapIn(\"Ana\");\n        }\n        assertEquals(\"A free drink is waiting\", kiosk.tapIn(\"Ana\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/desk/LoyaltyKiosk.java",
+          "source": "package dailygrind.desk;\n\n/** The loyalty kiosk: customers tap in for a stamp and see whether a free drink is due. */\npublic class LoyaltyKiosk {\n    private final CafeDesk desk;\n\n    public LoyaltyKiosk(CafeDesk desk) {\n        this.desk = desk;\n    }\n\n    public String tapIn(String customer) {\n        desk.addStamp(customer);\n        return desk.freeDrinkDue(customer) ? \"A free drink is waiting\" : \"Stamp added\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/desk/MenuBoard.java",
+          "source": "package dailygrind.desk;\n\nimport java.util.List;\nimport java.util.Map;\n\n/** The board above the counter: every drink and its price, in name order. */\npublic class MenuBoard {\n    private final CafeDesk desk;\n\n    public MenuBoard(CafeDesk desk) {\n        this.desk = desk;\n    }\n\n    public List<String> lines() {\n        return desk.prices().entrySet().stream()\n                .sorted(Map.Entry.comparingByKey())\n                .map(entry -> entry.getKey() + \" \" + entry.getValue())\n                .toList();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/desk/Till.java",
+          "source": "package dailygrind.desk;\n\nimport java.util.List;\n\n/** Rings up drinks, reading prices straight out of the desk's map. */\npublic class Till {\n    private final CafeDesk desk;\n\n    public Till(CafeDesk desk) {\n        this.desk = desk;\n    }\n\n    public long totalCents(List<String> drinks) {\n        long total = 0;\n        for (String drink : drinks) {\n            total += desk.prices().get(drink);\n        }\n        return total;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-2-8-cohesion-coupling/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/desk/CafeDesk.java",
+          "source": "package dailygrind.desk;\n\nimport java.util.HashMap;\nimport java.util.HashSet;\nimport java.util.Map;\nimport java.util.Set;\n\n/** The front desk's helper: menu prices and loyalty stamps, in one class. */\npublic class CafeDesk {\n    private final Map<String, Long> prices = new HashMap<>();\n    private final Set<String> retired = new HashSet<>();\n    private final Map<String, Integer> stamps = new HashMap<>();\n\n    public Map<String, Long> prices() {\n        return prices;\n    }\n\n    public Set<String> retired() {\n        return retired;\n    }\n\n    public void addStamp(String customer) {\n        stamps.merge(customer, 1, Integer::sum);\n    }\n\n    public boolean freeDrinkDue(String customer) {\n        return stamps.getOrDefault(customer, 0) >= 10;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/desk/DeskTest.java",
+          "source": "package dailygrind.desk;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Front desk\")\nclass DeskTest {\n    private static CafeDesk deskWithMenu() {\n        CafeDesk desk = new CafeDesk();\n        desk.prices().put(\"latte\", 450L);\n        desk.prices().put(\"mocha\", 500L);\n        return desk;\n    }\n\n    @Test\n    @DisplayName(\"the till adds up an order\")\n    void tillTotals() {\n        assertEquals(950, new Till(deskWithMenu()).totalCents(List.of(\"latte\", \"mocha\")));\n    }\n\n    @Test\n    @DisplayName(\"the menu board lists drinks in name order\")\n    void boardLines() {\n        assertEquals(List.of(\"latte 450\", \"mocha 500\"), new MenuBoard(deskWithMenu()).lines());\n    }\n\n    @Test\n    @DisplayName(\"the tenth tap earns a free drink\")\n    void tenthTap() {\n        LoyaltyKiosk kiosk = new LoyaltyKiosk(new CafeDesk());\n        for (int tap = 1; tap < 10; tap++) {\n            kiosk.tapIn(\"Ana\");\n        }\n        assertEquals(\"A free drink is waiting\", kiosk.tapIn(\"Ana\"));\n    }\n\n    @Test\n    @DisplayName(\"a retired drink is not sold\")\n    void retiredDrinkNotSold() {\n        CafeDesk desk = deskWithMenu();\n        desk.retired().add(\"mocha\");\n        Till till = new Till(desk);\n        assertThrows(IllegalArgumentException.class, () -> till.totalCents(List.of(\"mocha\")));\n    }\n\n    @Test\n    @DisplayName(\"a retired drink leaves the menu board\")\n    void retiredDrinkNotShown() {\n        CafeDesk desk = deskWithMenu();\n        desk.retired().add(\"mocha\");\n        assertEquals(List.of(\"latte 450\"), new MenuBoard(desk).lines());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/desk/LoyaltyKiosk.java",
+          "source": "package dailygrind.desk;\n\n/** The loyalty kiosk: customers tap in for a stamp and see whether a free drink is due. */\npublic class LoyaltyKiosk {\n    private final CafeDesk desk;\n\n    public LoyaltyKiosk(CafeDesk desk) {\n        this.desk = desk;\n    }\n\n    public String tapIn(String customer) {\n        desk.addStamp(customer);\n        return desk.freeDrinkDue(customer) ? \"A free drink is waiting\" : \"Stamp added\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/desk/MenuBoard.java",
+          "source": "package dailygrind.desk;\n\nimport java.util.List;\nimport java.util.Map;\n\n/** The board above the counter: every drink and its price, in name order. */\npublic class MenuBoard {\n    private final CafeDesk desk;\n\n    public MenuBoard(CafeDesk desk) {\n        this.desk = desk;\n    }\n\n    public List<String> lines() {\n        return desk.prices().entrySet().stream()\n                .filter(entry -> !desk.retired().contains(entry.getKey()))\n                .sorted(Map.Entry.comparingByKey())\n                .map(entry -> entry.getKey() + \" \" + entry.getValue())\n                .toList();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/desk/Till.java",
+          "source": "package dailygrind.desk;\n\nimport java.util.List;\n\n/** Rings up drinks, reading prices straight out of the desk's map. */\npublic class Till {\n    private final CafeDesk desk;\n\n    public Till(CafeDesk desk) {\n        this.desk = desk;\n    }\n\n    public long totalCents(List<String> drinks) {\n        long total = 0;\n        for (String drink : drinks) {\n            if (desk.retired().contains(drink)) {\n                throw new IllegalArgumentException(\"No longer sold: \" + drink);\n            }\n            total += desk.prices().get(drink);\n        }\n        return total;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-2-8-cohesion-coupling/example": {
+      "files": [
+        {
+          "path": "dailygrind/desk/Main.java",
+          "source": "package dailygrind.desk;\n\nimport java.util.List;\n\n/** The same two jobs, now done by two focused classes that never meet. */\npublic class Main {\n    public static void main(String[] args) {\n        Menu menu = new Menu();\n        menu.add(\"latte\", 450);\n        menu.add(\"mocha\", 500);\n        Till till = new Till(menu);\n        System.out.println(\"total: \" + till.totalCents(List.of(\"latte\", \"mocha\")));\n\n        StampBook stamps = new StampBook();\n        for (int visit = 1; visit <= 10; visit++) {\n            stamps.addStamp(\"Ana\");\n        }\n        System.out.println(\"free drink due for Ana: \" + stamps.freeDrinkDue(\"Ana\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/desk/Menu.java",
+          "source": "package dailygrind.desk;\n\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** The menu: which drinks Daily Grind sells, and what each one costs. */\npublic final class Menu {\n    private final Map<String, Long> pricesCents = new HashMap<>();\n\n    public void add(String drink, long priceCents) {\n        if (priceCents <= 0) {\n            throw new IllegalArgumentException(\"A price must be positive: \" + drink);\n        }\n        pricesCents.put(drink, priceCents);\n    }\n\n    public long priceOf(String drink) {\n        Long price = pricesCents.get(drink);\n        if (price == null) {\n            throw new IllegalArgumentException(\"Not on the menu: \" + drink);\n        }\n        return price;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/desk/StampBook.java",
+          "source": "package dailygrind.desk;\n\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** Loyalty stamps per customer; ten stamps earn a free drink. */\npublic final class StampBook {\n    private static final int STAMPS_FOR_FREE_DRINK = 10;\n\n    private final Map<String, Integer> stamps = new HashMap<>();\n\n    public void addStamp(String customer) {\n        stamps.merge(customer, 1, Integer::sum);\n    }\n\n    public boolean freeDrinkDue(String customer) {\n        return stamps.getOrDefault(customer, 0) >= STAMPS_FOR_FREE_DRINK;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/desk/Till.java",
+          "source": "package dailygrind.desk;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** Rings up drinks, asking the menu for each price. */\npublic final class Till {\n    private final Menu menu;\n\n    public Till(Menu menu) {\n        this.menu = Objects.requireNonNull(menu, \"menu\");\n    }\n\n    public long totalCents(List<String> drinks) {\n        long total = 0;\n        for (String drink : drinks) {\n            total += menu.priceOf(drink);\n        }\n        return total;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.desk.Main",
+      "stdout": "total: 950\nfree drink due for Ana: true\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-2-8-cohesion-coupling/pain": {
+      "files": [
+        {
+          "path": "dailygrind/desk/CafeDesk.java",
+          "source": "package dailygrind.desk;\n\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** The front desk's helper: menu prices and loyalty stamps, in one class. */\npublic class CafeDesk {\n    private final Map<String, Long> prices = new HashMap<>();\n    private final Map<String, Integer> stamps = new HashMap<>();\n\n    public Map<String, Long> prices() {\n        return prices;\n    }\n\n    public void addStamp(String customer) {\n        stamps.merge(customer, 1, Integer::sum);\n    }\n\n    public boolean freeDrinkDue(String customer) {\n        return stamps.getOrDefault(customer, 0) >= 10;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/desk/Main.java",
+          "source": "package dailygrind.desk;\n\nimport java.util.List;\n\n/** Prices an order and stamps a loyalty card, both through the one desk object. */\npublic class Main {\n    public static void main(String[] args) {\n        CafeDesk desk = new CafeDesk();\n        desk.prices().put(\"latte\", 450L);\n        desk.prices().put(\"mocha\", 500L);\n\n        Till till = new Till(desk);\n        System.out.println(\"total: \" + till.totalCents(List.of(\"latte\", \"mocha\")));\n\n        desk.addStamp(\"Ana\");\n        System.out.println(\"free drink due for Ana: \" + desk.freeDrinkDue(\"Ana\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/desk/Till.java",
+          "source": "package dailygrind.desk;\n\nimport java.util.List;\n\n/** Rings up drinks, reading prices straight out of the desk's map. */\npublic class Till {\n    private final CafeDesk desk;\n\n    public Till(CafeDesk desk) {\n        this.desk = desk;\n    }\n\n    public long totalCents(List<String> drinks) {\n        long total = 0;\n        for (String drink : drinks) {\n            total += desk.prices().get(drink);\n        }\n        return total;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.desk.Main",
+      "stdout": "total: 950\nfree drink due for Ana: false\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-2-8-cohesion-coupling/quiz-spot": {
+      "files": [
+        {
+          "path": "dailygrind/desk/Menu.java",
+          "source": "package dailygrind.desk;\n\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** The menu, plus a few things that crept in over time. */\npublic class Menu {\n    private final Map<String, Long> pricesCents = new HashMap<>();\n    private final Map<String, Integer> stamps = new HashMap<>();\n    private int shiftHours;\n\n    public void add(String drink, long priceCents) {\n        pricesCents.put(drink, priceCents);\n    }\n\n    public long priceOf(String drink) {\n        return pricesCents.get(drink);\n    }\n\n    public void addStamp(String customer) {\n        stamps.merge(customer, 1, Integer::sum);\n    }\n\n    public void logShift(int hours) {\n        shiftHours += hours;\n    }\n\n    public boolean sells(String drink) {\n        return pricesCents.containsKey(drink);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,244 @@
+{
+  "units": {
+    "lessons/lesson-1-13-sealed-pattern-matching/after": {
+      "files": [
+        {
+          "path": "dailygrind/payments/Approved.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.Objects;\n\n/** The bank took the money. Only an approved payment has a receipt id. */\npublic record Approved(long amountCents, String receiptId) implements PaymentResult {\n    public Approved {\n        Objects.requireNonNull(receiptId, \"receiptId\");\n    }\n\n    @Override\n    public String nextStep() {\n        return \"Start the drink\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Declined.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.Objects;\n\n/** The bank said no. Only a declined payment has a reason. */\npublic record Declined(long amountCents, String reason) implements PaymentResult {\n    public Declined {\n        Objects.requireNonNull(reason, \"reason\");\n    }\n\n    @Override\n    public String nextStep() {\n        return \"Ask for another card\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/PaymentResult.java",
+          "source": "package dailygrind.payments;\n\n/** What the card terminal said: exactly one of the outcomes listed after permits. */\npublic sealed interface PaymentResult permits Approved, Declined, Pending {\n    long amountCents();\n\n    /** What the barista should do next. Every outcome must answer. */\n    String nextStep();\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/PaymentTest.java",
+          "source": "package dailygrind.payments;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Payment results\")\nclass PaymentTest {\n    private static final PaymentResult APPROVED = new Approved(450, \"R-1001\");\n    private static final PaymentResult DECLINED = new Declined(520, \"card expired\");\n    private static final PaymentResult PENDING = new Pending(2_400, \"P-77\");\n\n    @Test\n    @DisplayName(\"the receipt shows the receipt id, the reason or the reference\")\n    void receiptLines() {\n        ReceiptPrinter printer = new ReceiptPrinter();\n        assertEquals(\"Paid 450 cents, receipt R-1001\", printer.line(APPROVED));\n        assertEquals(\"Declined: card expired\", printer.line(DECLINED));\n        assertEquals(\"Pending, reference P-77\", printer.line(PENDING));\n    }\n\n    @Test\n    @DisplayName(\"each outcome tells the barista what to do next\")\n    void nextSteps() {\n        assertEquals(\"Start the drink\", APPROVED.nextStep());\n        assertEquals(\"Ask for another card\", DECLINED.nextStep());\n        assertEquals(\"Wait for the bank\", PENDING.nextStep());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Pending.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.Objects;\n\n/** The bank has not answered yet. Only a pending payment has a reference to check later. */\npublic record Pending(long amountCents, String reference) implements PaymentResult {\n    public Pending {\n        Objects.requireNonNull(reference, \"reference\");\n    }\n\n    @Override\n    public String nextStep() {\n        return \"Wait for the bank\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/ReceiptPrinter.java",
+          "source": "package dailygrind.payments;\n\n/** Turns a payment result into the line printed on the customer's receipt. */\npublic final class ReceiptPrinter {\n    public String line(PaymentResult result) {\n        if (result instanceof Approved approved) {\n            return \"Paid \" + approved.amountCents() + \" cents, receipt \" + approved.receiptId();\n        }\n        if (result instanceof Declined declined) {\n            return \"Declined: \" + declined.reason();\n        }\n        if (result instanceof Pending pending) {\n            return \"Pending, reference \" + pending.reference();\n        }\n        throw new IllegalStateException(\"No receipt line for \" + result);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-1-13-sealed-pattern-matching/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/payments/Approved.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.Objects;\n\n/** The bank took the money. Only an approved payment has a receipt id. */\npublic record Approved(long amountCents, String receiptId) implements PaymentResult {\n    public Approved {\n        Objects.requireNonNull(receiptId, \"receiptId\");\n    }\n\n    @Override\n    public String nextStep() {\n        return \"Start the drink\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Declined.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.Objects;\n\n/** The bank said no. Only a declined payment has a reason. */\npublic record Declined(long amountCents, String reason) implements PaymentResult {\n    public Declined {\n        Objects.requireNonNull(reason, \"reason\");\n    }\n\n    @Override\n    public String nextStep() {\n        return \"Ask for another card\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/NeedsVerification.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.Objects;\n\n/** The bank wants the customer to approve the payment in their banking app first. */\npublic record NeedsVerification(long amountCents, String appLink) implements PaymentResult {\n    public NeedsVerification {\n        Objects.requireNonNull(appLink, \"appLink\");\n    }\n\n    @Override\n    public String nextStep() {\n        return \"Ask the customer to approve it in their banking app\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/NeedsVerificationTest.java",
+          "source": "package dailygrind.payments;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"NeedsVerification\")\nclass NeedsVerificationTest {\n    private final PaymentResult verify = new NeedsVerification(900, \"bank://approve/42\");\n\n    @Test\n    @DisplayName(\"prints a receipt line that points to the banking app\")\n    void receiptLine() {\n        assertEquals(\"Waiting for approval in the banking app\", new ReceiptPrinter().line(verify));\n    }\n\n    @Test\n    @DisplayName(\"tells the barista to have the customer approve it\")\n    void nextStep() {\n        assertEquals(\"Ask the customer to approve it in their banking app\", verify.nextStep());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/PaymentResult.java",
+          "source": "package dailygrind.payments;\n\n/** What the card terminal said: exactly one of the outcomes listed after permits. */\npublic sealed interface PaymentResult permits Approved, Declined, Pending, NeedsVerification {\n    long amountCents();\n\n    /** What the barista should do next. Every outcome must answer. */\n    String nextStep();\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/PaymentTest.java",
+          "source": "package dailygrind.payments;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Payment results\")\nclass PaymentTest {\n    private static final PaymentResult APPROVED = new Approved(450, \"R-1001\");\n    private static final PaymentResult DECLINED = new Declined(520, \"card expired\");\n    private static final PaymentResult PENDING = new Pending(2_400, \"P-77\");\n\n    @Test\n    @DisplayName(\"the receipt shows the receipt id, the reason or the reference\")\n    void receiptLines() {\n        ReceiptPrinter printer = new ReceiptPrinter();\n        assertEquals(\"Paid 450 cents, receipt R-1001\", printer.line(APPROVED));\n        assertEquals(\"Declined: card expired\", printer.line(DECLINED));\n        assertEquals(\"Pending, reference P-77\", printer.line(PENDING));\n    }\n\n    @Test\n    @DisplayName(\"each outcome tells the barista what to do next\")\n    void nextSteps() {\n        assertEquals(\"Start the drink\", APPROVED.nextStep());\n        assertEquals(\"Ask for another card\", DECLINED.nextStep());\n        assertEquals(\"Wait for the bank\", PENDING.nextStep());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Pending.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.Objects;\n\n/** The bank has not answered yet. Only a pending payment has a reference to check later. */\npublic record Pending(long amountCents, String reference) implements PaymentResult {\n    public Pending {\n        Objects.requireNonNull(reference, \"reference\");\n    }\n\n    @Override\n    public String nextStep() {\n        return \"Wait for the bank\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/ReceiptPrinter.java",
+          "source": "package dailygrind.payments;\n\n/** Turns a payment result into the line printed on the customer's receipt. */\npublic final class ReceiptPrinter {\n    public String line(PaymentResult result) {\n        if (result instanceof Approved approved) {\n            return \"Paid \" + approved.amountCents() + \" cents, receipt \" + approved.receiptId();\n        }\n        if (result instanceof Declined declined) {\n            return \"Declined: \" + declined.reason();\n        }\n        if (result instanceof Pending pending) {\n            return \"Pending, reference \" + pending.reference();\n        }\n        if (result instanceof NeedsVerification) {\n            return \"Waiting for approval in the banking app\";\n        }\n        throw new IllegalStateException(\"No receipt line for \" + result);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-1-13-sealed-pattern-matching/before": {
+      "files": [
+        {
+          "path": "dailygrind/payments/PaymentResult.java",
+          "source": "package dailygrind.payments;\n\n/** What the card terminal said. Which fields mean anything depends on the status. */\npublic class PaymentResult {\n    private final String status; // \"APPROVED\", \"DECLINED\" or \"PENDING\"\n    private final long amountCents;\n    private final String receiptId; // only when APPROVED\n    private final String reason; // only when DECLINED\n    private final String reference; // only when PENDING\n\n    public PaymentResult(String status, long amountCents, String receiptId, String reason, String reference) {\n        this.status = status;\n        this.amountCents = amountCents;\n        this.receiptId = receiptId;\n        this.reason = reason;\n        this.reference = reference;\n    }\n\n    public String status() {\n        return status;\n    }\n\n    public long amountCents() {\n        return amountCents;\n    }\n\n    public String receiptId() {\n        return receiptId;\n    }\n\n    public String reason() {\n        return reason;\n    }\n\n    public String reference() {\n        return reference;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/PaymentTest.java",
+          "source": "package dailygrind.payments;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Payment results\")\nclass PaymentTest {\n    private static final PaymentResult APPROVED = new PaymentResult(\"APPROVED\", 450, \"R-1001\", null, null);\n    private static final PaymentResult DECLINED = new PaymentResult(\"DECLINED\", 520, null, \"card expired\", null);\n    private static final PaymentResult PENDING = new PaymentResult(\"PENDING\", 2_400, null, null, \"P-77\");\n\n    @Test\n    @DisplayName(\"the receipt shows the receipt id, the reason or the reference\")\n    void receiptLines() {\n        ReceiptPrinter printer = new ReceiptPrinter();\n        assertEquals(\"Paid 450 cents, receipt R-1001\", printer.line(APPROVED));\n        assertEquals(\"Declined: card expired\", printer.line(DECLINED));\n        assertEquals(\"Pending, reference P-77\", printer.line(PENDING));\n    }\n\n    @Test\n    @DisplayName(\"the till tells the barista what to do next\")\n    void nextSteps() {\n        Till till = new Till();\n        assertEquals(\"Start the drink\", till.nextStep(APPROVED));\n        assertEquals(\"Ask for another card\", till.nextStep(DECLINED));\n        assertEquals(\"Wait for the bank\", till.nextStep(PENDING));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/ReceiptPrinter.java",
+          "source": "package dailygrind.payments;\n\n/** Turns a payment result into the line printed on the customer's receipt. */\npublic class ReceiptPrinter {\n    public String line(PaymentResult result) {\n        if (result.status().equals(\"APPROVED\")) {\n            return \"Paid \" + result.amountCents() + \" cents, receipt \" + result.receiptId();\n        } else if (result.status().equals(\"DECLINED\")) {\n            return \"Declined: \" + result.reason();\n        }\n        return \"Pending, reference \" + result.reference();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Till.java",
+          "source": "package dailygrind.payments;\n\n/** Tells the barista what to do once the card terminal answers. */\npublic class Till {\n    public String nextStep(PaymentResult result) {\n        if (result.status().equals(\"APPROVED\")) {\n            return \"Start the drink\";\n        } else if (result.status().equals(\"DECLINED\")) {\n            return \"Ask for another card\";\n        }\n        return \"Wait for the bank\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-1-13-sealed-pattern-matching/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/payments/PaymentResult.java",
+          "source": "package dailygrind.payments;\n\n/** What the card terminal said. Which fields mean anything depends on the status. */\npublic class PaymentResult {\n    private final String status; // \"APPROVED\", \"DECLINED\", \"PENDING\" or \"NEEDS_VERIFICATION\"\n    private final long amountCents;\n    private final String receiptId; // only when APPROVED\n    private final String reason; // only when DECLINED\n    private final String reference; // only when PENDING\n    private final String appLink; // only when NEEDS_VERIFICATION\n\n    public PaymentResult(\n            String status, long amountCents, String receiptId, String reason, String reference, String appLink) {\n        this.status = status;\n        this.amountCents = amountCents;\n        this.receiptId = receiptId;\n        this.reason = reason;\n        this.reference = reference;\n        this.appLink = appLink;\n    }\n\n    public String status() {\n        return status;\n    }\n\n    public long amountCents() {\n        return amountCents;\n    }\n\n    public String receiptId() {\n        return receiptId;\n    }\n\n    public String reason() {\n        return reason;\n    }\n\n    public String reference() {\n        return reference;\n    }\n\n    public String appLink() {\n        return appLink;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/PaymentTest.java",
+          "source": "package dailygrind.payments;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Payment results\")\nclass PaymentTest {\n    private static final PaymentResult APPROVED = new PaymentResult(\"APPROVED\", 450, \"R-1001\", null, null, null);\n    private static final PaymentResult DECLINED = new PaymentResult(\"DECLINED\", 520, null, \"card expired\", null, null);\n    private static final PaymentResult PENDING = new PaymentResult(\"PENDING\", 2_400, null, null, \"P-77\", null);\n    private static final PaymentResult VERIFY =\n            new PaymentResult(\"NEEDS_VERIFICATION\", 900, null, null, null, \"bank://approve/42\");\n\n    @Test\n    @DisplayName(\"the receipt shows the receipt id, the reason or the reference\")\n    void receiptLines() {\n        ReceiptPrinter printer = new ReceiptPrinter();\n        assertEquals(\"Paid 450 cents, receipt R-1001\", printer.line(APPROVED));\n        assertEquals(\"Declined: card expired\", printer.line(DECLINED));\n        assertEquals(\"Pending, reference P-77\", printer.line(PENDING));\n    }\n\n    @Test\n    @DisplayName(\"the till tells the barista what to do next\")\n    void nextSteps() {\n        Till till = new Till();\n        assertEquals(\"Start the drink\", till.nextStep(APPROVED));\n        assertEquals(\"Ask for another card\", till.nextStep(DECLINED));\n        assertEquals(\"Wait for the bank\", till.nextStep(PENDING));\n    }\n\n    @Test\n    @DisplayName(\"a payment that needs verification sends the customer to their banking app\")\n    void needsVerification() {\n        assertEquals(\"Waiting for approval in the banking app\", new ReceiptPrinter().line(VERIFY));\n        assertEquals(\"Ask the customer to approve it in their banking app\", new Till().nextStep(VERIFY));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/ReceiptPrinter.java",
+          "source": "package dailygrind.payments;\n\n/** Turns a payment result into the line printed on the customer's receipt. */\npublic class ReceiptPrinter {\n    public String line(PaymentResult result) {\n        if (result.status().equals(\"APPROVED\")) {\n            return \"Paid \" + result.amountCents() + \" cents, receipt \" + result.receiptId();\n        } else if (result.status().equals(\"DECLINED\")) {\n            return \"Declined: \" + result.reason();\n        } else if (result.status().equals(\"NEEDS_VERIFICATION\")) {\n            return \"Waiting for approval in the banking app\";\n        }\n        return \"Pending, reference \" + result.reference();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Till.java",
+          "source": "package dailygrind.payments;\n\n/** Tells the barista what to do once the card terminal answers. */\npublic class Till {\n    public String nextStep(PaymentResult result) {\n        if (result.status().equals(\"APPROVED\")) {\n            return \"Start the drink\";\n        } else if (result.status().equals(\"DECLINED\")) {\n            return \"Ask for another card\";\n        } else if (result.status().equals(\"NEEDS_VERIFICATION\")) {\n            return \"Ask the customer to approve it in their banking app\";\n        }\n        return \"Wait for the bank\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-1-13-sealed-pattern-matching/deeper-classic": {
+      "files": [
+        {
+          "path": "dailygrind/payments/PaymentResult.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.Objects;\n\n/** Before sealed types: a private constructor means only the nested classes below can extend it. */\npublic abstract class PaymentResult {\n    private final long amountCents;\n\n    private PaymentResult(long amountCents) {\n        this.amountCents = amountCents;\n    }\n\n    public long amountCents() {\n        return amountCents;\n    }\n\n    /** The bank took the money. */\n    public static final class Approved extends PaymentResult {\n        private final String receiptId;\n\n        public Approved(long amountCents, String receiptId) {\n            super(amountCents);\n            this.receiptId = Objects.requireNonNull(receiptId, \"receiptId\");\n        }\n\n        public String receiptId() {\n            return receiptId;\n        }\n    }\n\n    /** The bank said no. */\n    public static final class Declined extends PaymentResult {\n        private final String reason;\n\n        public Declined(long amountCents, String reason) {\n            super(amountCents);\n            this.reason = Objects.requireNonNull(reason, \"reason\");\n        }\n\n        public String reason() {\n            return reason;\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/ReceiptPrinter.java",
+          "source": "package dailygrind.payments;\n\n/** instanceof, then a cast: how Java 8 to 15 took a result apart. */\npublic final class ReceiptPrinter {\n    public String line(PaymentResult result) {\n        if (result instanceof PaymentResult.Approved) {\n            PaymentResult.Approved approved = (PaymentResult.Approved) result;\n            return \"Paid \" + approved.amountCents() + \" cents, receipt \" + approved.receiptId();\n        }\n        if (result instanceof PaymentResult.Declined) {\n            PaymentResult.Declined declined = (PaymentResult.Declined) result;\n            return \"Declined: \" + declined.reason();\n        }\n        throw new IllegalStateException(\"No receipt line for \" + result);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-13-sealed-pattern-matching/deeper-switch-java21": {
+      "files": [
+        {
+          "path": "dailygrind/payments/Approved.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.Objects;\n\n/** The bank took the money. Only an approved payment has a receipt id. */\npublic record Approved(long amountCents, String receiptId) implements PaymentResult {\n    public Approved {\n        Objects.requireNonNull(receiptId, \"receiptId\");\n    }\n\n    @Override\n    public String nextStep() {\n        return \"Start the drink\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Declined.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.Objects;\n\n/** The bank said no. Only a declined payment has a reason. */\npublic record Declined(long amountCents, String reason) implements PaymentResult {\n    public Declined {\n        Objects.requireNonNull(reason, \"reason\");\n    }\n\n    @Override\n    public String nextStep() {\n        return \"Ask for another card\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Main.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.List;\n\n/** Runs the Java 21 printer over every kind of result, including a large pending payment. */\npublic class Main {\n    public static void main(String[] args) {\n        ReceiptPrinter printer = new ReceiptPrinter();\n        List<PaymentResult> results = List.of(\n                new Approved(450, \"R-1001\"),\n                new Declined(520, \"card expired\"),\n                new Pending(2_400, \"P-77\"),\n                new Pending(12_000, \"P-78\"));\n        for (PaymentResult result : results) {\n            System.out.println(printer.line(result));\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/PaymentResult.java",
+          "source": "package dailygrind.payments;\n\n/** What the card terminal said: exactly one of the outcomes listed after permits. */\npublic sealed interface PaymentResult permits Approved, Declined, Pending {\n    long amountCents();\n\n    /** What the barista should do next. Every outcome must answer. */\n    String nextStep();\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Pending.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.Objects;\n\n/** The bank has not answered yet. Only a pending payment has a reference to check later. */\npublic record Pending(long amountCents, String reference) implements PaymentResult {\n    public Pending {\n        Objects.requireNonNull(reference, \"reference\");\n    }\n\n    @Override\n    public String nextStep() {\n        return \"Wait for the bank\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/ReceiptPrinter.java",
+          "source": "package dailygrind.payments;\n\n/** The printer as a Java 21 pattern switch: no default, and the compiler checks every outcome. */\npublic final class ReceiptPrinter {\n    private static final long LARGE_CENTS = 10_000;\n\n    public String line(PaymentResult result) {\n        return switch (result) {\n            case Approved(long cents, String receiptId) -> \"Paid \" + cents + \" cents, receipt \" + receiptId;\n            case Declined declined -> \"Declined: \" + declined.reason();\n            case Pending pending when pending.amountCents() >= LARGE_CENTS ->\n                    \"Large payment pending, reference \" + pending.reference();\n            case Pending pending -> \"Pending, reference \" + pending.reference();\n        };\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.payments.Main",
+      "stdout": "Paid 450 cents, receipt R-1001\nDeclined: card expired\nPending, reference P-77\nLarge payment pending, reference P-78\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-13-sealed-pattern-matching/example": {
+      "files": [
+        {
+          "path": "dailygrind/payments/Approved.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.Objects;\n\n/** The bank took the money. Only an approved payment has a receipt id. */\npublic record Approved(long amountCents, String receiptId) implements PaymentResult {\n    public Approved {\n        Objects.requireNonNull(receiptId, \"receiptId\");\n    }\n\n    @Override\n    public String nextStep() {\n        return \"Start the drink\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Declined.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.Objects;\n\n/** The bank said no. Only a declined payment has a reason. */\npublic record Declined(long amountCents, DeclineReason reason) implements PaymentResult {\n    public Declined {\n        Objects.requireNonNull(reason, \"reason\");\n    }\n\n    @Override\n    public String nextStep() {\n        return switch (reason) {\n            case INSUFFICIENT_FUNDS, CARD_EXPIRED -> \"Ask for another card\";\n            case SUSPECTED_FRAUD -> \"Ask the customer to call their bank\";\n        };\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/DeclineReason.java",
+          "source": "package dailygrind.payments;\n\n/** Why the bank said no. A closed set, so a switch expression can cover every reason. */\npublic enum DeclineReason {\n    INSUFFICIENT_FUNDS(\"not enough funds\"),\n    CARD_EXPIRED(\"card expired\"),\n    SUSPECTED_FRAUD(\"flagged by the bank\");\n\n    private final String description;\n\n    DeclineReason(String description) {\n        this.description = description;\n    }\n\n    public String description() {\n        return description;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Main.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.List;\n\n/** Prints a receipt line and the barista's next step for each kind of payment result. */\npublic class Main {\n    public static void main(String[] args) {\n        List<PaymentResult> results = List.of(\n                new Approved(450, \"R-1001\"),\n                new Declined(520, DeclineReason.CARD_EXPIRED),\n                new Pending(2_400, \"P-77\"));\n\n        ReceiptPrinter printer = new ReceiptPrinter();\n        for (PaymentResult result : results) {\n            System.out.println(printer.line(result) + \" -> \" + result.nextStep());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/PaymentResult.java",
+          "source": "package dailygrind.payments;\n\n/** What the card terminal said: exactly one of the outcomes listed after permits. */\npublic sealed interface PaymentResult permits Approved, Declined, Pending {\n    long amountCents();\n\n    /** What the barista should do next. Every outcome must answer. */\n    String nextStep();\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Pending.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.Objects;\n\n/** The bank has not answered yet. Only a pending payment has a reference to check later. */\npublic record Pending(long amountCents, String reference) implements PaymentResult {\n    public Pending {\n        Objects.requireNonNull(reference, \"reference\");\n    }\n\n    @Override\n    public String nextStep() {\n        return \"Wait for the bank\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/ReceiptPrinter.java",
+          "source": "package dailygrind.payments;\n\n/** Turns a payment result into the line printed on the customer's receipt. */\npublic final class ReceiptPrinter {\n    private static final long CENTS_PER_DOLLAR = 100;\n\n    public String line(PaymentResult result) {\n        if (result instanceof Approved approved) {\n            return \"Paid \" + dollars(approved.amountCents()) + \", receipt \" + approved.receiptId();\n        }\n        if (result instanceof Declined declined) {\n            return \"Declined \" + dollars(declined.amountCents()) + \": \" + declined.reason().description();\n        }\n        if (result instanceof Pending pending) {\n            return \"Pending \" + dollars(pending.amountCents()) + \", reference \" + pending.reference();\n        }\n        throw new IllegalStateException(\"No receipt line for \" + result);\n    }\n\n    private static String dollars(long cents) {\n        return String.format(\"$%d.%02d\", cents / CENTS_PER_DOLLAR, cents % CENTS_PER_DOLLAR);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.payments.Main",
+      "stdout": "Paid $4.50, receipt R-1001 -> Start the drink\nDeclined $5.20: card expired -> Ask for another card\nPending $24.00, reference P-77 -> Wait for the bank\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-13-sealed-pattern-matching/pain": {
+      "files": [
+        {
+          "path": "dailygrind/payments/Main.java",
+          "source": "package dailygrind.payments;\n\n/** Prints receipt lines for three results, including one the class allows but makes no sense. */\npublic class Main {\n    public static void main(String[] args) {\n        ReceiptPrinter printer = new ReceiptPrinter();\n        System.out.println(printer.line(new PaymentResult(\"APPROVED\", 450, \"R-1001\", null, null)));\n        System.out.println(printer.line(new PaymentResult(\"DECLINED\", 520, null, \"card expired\", null)));\n        System.out.println(printer.line(new PaymentResult(\"APPROVED\", 300, null, \"card expired\", null)));\n        System.out.println(printer.line(new PaymentResult(\"NEEDS_VERIFICATION\", 2_400, null, null, null)));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/PaymentResult.java",
+          "source": "package dailygrind.payments;\n\n/** What the card terminal said. Which fields mean anything depends on the status. */\npublic class PaymentResult {\n    private final String status; // \"APPROVED\", \"DECLINED\" or \"PENDING\"\n    private final long amountCents;\n    private final String receiptId; // only when APPROVED\n    private final String reason; // only when DECLINED\n    private final String reference; // only when PENDING\n\n    public PaymentResult(String status, long amountCents, String receiptId, String reason, String reference) {\n        this.status = status;\n        this.amountCents = amountCents;\n        this.receiptId = receiptId;\n        this.reason = reason;\n        this.reference = reference;\n    }\n\n    public String status() {\n        return status;\n    }\n\n    public long amountCents() {\n        return amountCents;\n    }\n\n    public String receiptId() {\n        return receiptId;\n    }\n\n    public String reason() {\n        return reason;\n    }\n\n    public String reference() {\n        return reference;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/ReceiptPrinter.java",
+          "source": "package dailygrind.payments;\n\n/** Turns a payment result into the line printed on the customer's receipt. */\npublic class ReceiptPrinter {\n    public String line(PaymentResult result) {\n        if (result.status().equals(\"APPROVED\")) {\n            return \"Paid \" + result.amountCents() + \" cents, receipt \" + result.receiptId();\n        } else if (result.status().equals(\"DECLINED\")) {\n            return \"Declined: \" + result.reason();\n        }\n        return \"Pending, reference \" + result.reference();\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.payments.Main",
+      "stdout": "Paid 450 cents, receipt R-1001\nDeclined: card expired\nPaid 300 cents, receipt null\nPending, reference null\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

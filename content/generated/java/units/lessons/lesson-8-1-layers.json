@@ -1,0 +1,278 @@
+{
+  "units": {
+    "lessons/lesson-8-1-layers/after": {
+      "files": [
+        {
+          "path": "dailygrind/bookings/exception/NoTableFreeException.java",
+          "source": "package dailygrind.bookings.exception;\n\n/** Thrown when every table that would seat the party is already booked. */\npublic final class NoTableFreeException extends RuntimeException {\n    public NoTableFreeException(int partySize) {\n        super(\"No free table for a party of \" + partySize);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/LayerRulesTest.java",
+          "source": "package dailygrind.bookings;\n\nimport static com.tngtech.archunit.library.Architectures.layeredArchitecture;\n\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n/** An architecture test: it fails the build as soon as a dependency points the wrong way. */\n@DisplayName(\"Booking layers\")\nclass LayerRulesTest {\n    private static final String APP = \"dailygrind.bookings\";\n\n    @Test\n    @DisplayName(\"every dependency points from the driver toward the model\")\n    void layersPointOneWay() {\n        JavaClasses classes = new ClassFileImporter().importPackages(APP);\n\n        layeredArchitecture()\n                .consideringOnlyDependenciesInLayers()\n                .layer(\"Driver\").definedBy(APP)\n                .layer(\"Service\").definedBy(APP + \".service..\")\n                .layer(\"Repository\").definedBy(APP + \".repository..\")\n                .layer(\"Strategy\").definedBy(APP + \".strategy..\")\n                .layer(\"Model\").definedBy(APP + \".model..\")\n                .layer(\"Exception\").definedBy(APP + \".exception..\")\n                .whereLayer(\"Driver\").mayNotBeAccessedByAnyLayer()\n                .whereLayer(\"Service\").mayOnlyBeAccessedByLayers(\"Driver\")\n                .whereLayer(\"Repository\").mayOnlyAccessLayers(\"Model\", \"Exception\")\n                .whereLayer(\"Strategy\").mayOnlyAccessLayers(\"Model\", \"Exception\")\n                .whereLayer(\"Model\").mayOnlyAccessLayers(\"Exception\")\n                .whereLayer(\"Exception\").mayNotAccessAnyLayer()\n                .check(classes);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Main.java",
+          "source": "package dailygrind.bookings;\n\nimport dailygrind.bookings.exception.NoTableFreeException;\nimport dailygrind.bookings.model.Booking;\nimport dailygrind.bookings.model.Table;\nimport dailygrind.bookings.repository.InMemoryBookingRepository;\nimport dailygrind.bookings.service.BookingService;\nimport dailygrind.bookings.strategy.LargePartyDeposit;\nimport java.util.List;\n\n/** The driver: wires the layers together, books three parties and prints what happened. */\npublic class Main {\n    public static void main(String[] args) {\n        List<Table> tables = List.of(new Table(1, 2), new Table(2, 4), new Table(3, 6));\n        BookingService service =\n                new BookingService(tables, new InMemoryBookingRepository(), new LargePartyDeposit());\n\n        book(service, \"Maya\", 2);\n        book(service, \"Sam\", 6);\n        book(service, \"Priya\", 5);\n    }\n\n    private static void book(BookingService service, String customer, int partySize) {\n        try {\n            Booking booking = service.book(customer, partySize);\n            System.out.println(\"Booked \" + booking.id() + \" for \" + customer + \": table \"\n                    + booking.tableNumber() + \", deposit \" + money(booking.depositCents()));\n        } catch (NoTableFreeException e) {\n            System.out.println(\"Sorry \" + customer + \". \" + e.getMessage());\n        }\n    }\n\n    private static String money(long cents) {\n        return cents / 100 + \".\" + String.format(\"%02d\", cents % 100);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/model/Booking.java",
+          "source": "package dailygrind.bookings.model;\n\nimport java.util.Objects;\n\n/** A confirmed booking: who is coming, how many, at which table, and the deposit they pay. */\npublic record Booking(String id, String customer, int partySize, int tableNumber, long depositCents) {\n    public Booking {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(customer, \"customer\");\n        if (partySize < 1) {\n            throw new IllegalArgumentException(\"A party has at least one person, got \" + partySize);\n        }\n        if (depositCents < 0) {\n            throw new IllegalArgumentException(\"A deposit cannot be negative, got \" + depositCents);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/model/Table.java",
+          "source": "package dailygrind.bookings.model;\n\n/** One upstairs table: its number and how many people it seats. */\npublic record Table(int number, int seats) {\n    public Table {\n        if (number < 1) {\n            throw new IllegalArgumentException(\"Table numbers start at 1, got \" + number);\n        }\n        if (seats < 1) {\n            throw new IllegalArgumentException(\"A table seats at least one person, got \" + seats);\n        }\n    }\n\n    /** True when a party of this size fits around the table. */\n    public boolean fits(int partySize) {\n        return partySize <= seats;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/repository/BookingRepository.java",
+          "source": "package dailygrind.bookings.repository;\n\nimport dailygrind.bookings.model.Booking;\nimport java.util.List;\n\n/** Stores bookings and finds them again. Callers never see how they are kept. */\npublic interface BookingRepository {\n    String nextId();\n\n    void save(Booking booking);\n\n    List<Booking> findAll();\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/repository/InMemoryBookingRepository.java",
+          "source": "package dailygrind.bookings.repository;\n\nimport dailygrind.bookings.model.Booking;\nimport java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\n\n/** Keeps bookings in a map in memory: enough for a demo, an interview and the tests. */\npublic final class InMemoryBookingRepository implements BookingRepository {\n    private final Map<String, Booking> bookings = new LinkedHashMap<>();\n    private long lastId;\n\n    @Override\n    public String nextId() {\n        lastId++;\n        return \"B-\" + lastId;\n    }\n\n    @Override\n    public void save(Booking booking) {\n        bookings.put(booking.id(), booking);\n    }\n\n    @Override\n    public List<Booking> findAll() {\n        return List.copyOf(bookings.values());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/service/BookingService.java",
+          "source": "package dailygrind.bookings.service;\n\nimport dailygrind.bookings.exception.NoTableFreeException;\nimport dailygrind.bookings.model.Booking;\nimport dailygrind.bookings.model.Table;\nimport dailygrind.bookings.repository.BookingRepository;\nimport dailygrind.bookings.strategy.DepositPolicy;\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.Set;\nimport java.util.stream.Collectors;\n\n/** Books a table: finds a free one that fits, asks for the deposit and saves the booking. */\npublic final class BookingService {\n    private final List<Table> tables;\n    private final BookingRepository bookings;\n    private final DepositPolicy deposits;\n\n    public BookingService(List<Table> tables, BookingRepository bookings, DepositPolicy deposits) {\n        this.tables = List.copyOf(tables);\n        this.bookings = Objects.requireNonNull(bookings, \"bookings\");\n        this.deposits = Objects.requireNonNull(deposits, \"deposits\");\n    }\n\n    public Booking book(String customer, int partySize) {\n        Table table = smallestFreeTableFor(partySize);\n        long depositCents = deposits.depositCents(partySize);\n        Booking booking = new Booking(bookings.nextId(), customer, partySize, table.number(), depositCents);\n        bookings.save(booking);\n        return booking;\n    }\n\n    private Table smallestFreeTableFor(int partySize) {\n        Set<Integer> taken = bookings.findAll().stream().map(Booking::tableNumber).collect(Collectors.toSet());\n        return tables.stream()\n                .filter(table -> table.fits(partySize) && !taken.contains(table.number()))\n                .min(Comparator.comparingInt(Table::seats))\n                .orElseThrow(() -> new NoTableFreeException(partySize));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/service/BookingServiceTest.java",
+          "source": "package dailygrind.bookings.service;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport dailygrind.bookings.exception.NoTableFreeException;\nimport dailygrind.bookings.model.Booking;\nimport dailygrind.bookings.model.Table;\nimport dailygrind.bookings.repository.InMemoryBookingRepository;\nimport dailygrind.bookings.strategy.LargePartyDeposit;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"The booking service\")\nclass BookingServiceTest {\n    @Test\n    @DisplayName(\"a party of six gets the six-seat table and pays a 30.00 deposit\")\n    void largeParty() {\n        Booking booking = serviceWithThreeTables().book(\"Sam\", 6);\n\n        assertEquals(3, booking.tableNumber());\n        assertEquals(3000, booking.depositCents());\n    }\n\n    @Test\n    @DisplayName(\"a party that no free table seats is turned away\")\n    void noFreeTable() {\n        BookingService service = serviceWithThreeTables();\n        service.book(\"Sam\", 6);\n\n        assertThrows(NoTableFreeException.class, () -> service.book(\"Priya\", 5));\n    }\n\n    private static BookingService serviceWithThreeTables() {\n        List<Table> tables = List.of(new Table(1, 2), new Table(2, 4), new Table(3, 6));\n        return new BookingService(tables, new InMemoryBookingRepository(), new LargePartyDeposit());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/strategy/DepositPolicy.java",
+          "source": "package dailygrind.bookings.strategy;\n\n/** Decides the deposit a party pays when it books. */\npublic interface DepositPolicy {\n    long depositCents(int partySize);\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/strategy/LargePartyDeposit.java",
+          "source": "package dailygrind.bookings.strategy;\n\n/** Parties of six or more pay 5.00 a guest up front; smaller parties pay nothing. */\npublic final class LargePartyDeposit implements DepositPolicy {\n    private static final int LARGE_PARTY = 6;\n    private static final long CENTS_PER_GUEST = 500;\n\n    @Override\n    public long depositCents(int partySize) {\n        return partySize >= LARGE_PARTY ? CENTS_PER_GUEST * partySize : 0;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.bookings.Main",
+      "stdout": "Booked B-1 for Maya: table 1, deposit 0.00\nBooked B-2 for Sam: table 3, deposit 30.00\nSorry Priya. No free table for a party of 5\n",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-8-1-layers/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/bookings/exception/NoTableFreeException.java",
+          "source": "package dailygrind.bookings.exception;\n\n/** Thrown when every table that would seat the party is already booked. */\npublic final class NoTableFreeException extends RuntimeException {\n    public NoTableFreeException(int partySize) {\n        super(\"No free table for a party of \" + partySize);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/LayerRulesTest.java",
+          "source": "package dailygrind.bookings;\n\nimport static com.tngtech.archunit.library.Architectures.layeredArchitecture;\n\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n/** An architecture test: it fails the build as soon as a dependency points the wrong way. */\n@DisplayName(\"Booking layers\")\nclass LayerRulesTest {\n    private static final String APP = \"dailygrind.bookings\";\n\n    @Test\n    @DisplayName(\"every dependency points from the driver toward the model\")\n    void layersPointOneWay() {\n        JavaClasses classes = new ClassFileImporter().importPackages(APP);\n\n        layeredArchitecture()\n                .consideringOnlyDependenciesInLayers()\n                .layer(\"Driver\").definedBy(APP)\n                .layer(\"Service\").definedBy(APP + \".service..\")\n                .layer(\"Repository\").definedBy(APP + \".repository..\")\n                .layer(\"Strategy\").definedBy(APP + \".strategy..\")\n                .layer(\"Model\").definedBy(APP + \".model..\")\n                .layer(\"Exception\").definedBy(APP + \".exception..\")\n                .whereLayer(\"Driver\").mayNotBeAccessedByAnyLayer()\n                .whereLayer(\"Service\").mayOnlyBeAccessedByLayers(\"Driver\")\n                .whereLayer(\"Repository\").mayOnlyAccessLayers(\"Model\", \"Exception\")\n                .whereLayer(\"Strategy\").mayOnlyAccessLayers(\"Model\", \"Exception\")\n                .whereLayer(\"Model\").mayOnlyAccessLayers(\"Exception\")\n                .whereLayer(\"Exception\").mayNotAccessAnyLayer()\n                .check(classes);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Main.java",
+          "source": "package dailygrind.bookings;\n\nimport dailygrind.bookings.exception.NoTableFreeException;\nimport dailygrind.bookings.model.Booking;\nimport dailygrind.bookings.model.Table;\nimport dailygrind.bookings.repository.InMemoryBookingRepository;\nimport dailygrind.bookings.service.BookingService;\nimport dailygrind.bookings.strategy.LargePartyDeposit;\nimport java.util.List;\n\n/** The driver: wires the layers together, books three parties and prints what happened. */\npublic class Main {\n    public static void main(String[] args) {\n        List<Table> tables = List.of(new Table(1, 2), new Table(2, 4), new Table(3, 6));\n        BookingService service =\n                new BookingService(tables, new InMemoryBookingRepository(), new LargePartyDeposit());\n\n        book(service, \"Maya\", 2);\n        book(service, \"Sam\", 6);\n        book(service, \"Priya\", 5);\n    }\n\n    private static void book(BookingService service, String customer, int partySize) {\n        try {\n            Booking booking = service.book(customer, partySize);\n            System.out.println(\"Booked \" + booking.id() + \" for \" + customer + \": table \"\n                    + booking.tableNumber() + \", deposit \" + money(booking.depositCents()));\n        } catch (NoTableFreeException e) {\n            System.out.println(\"Sorry \" + customer + \". \" + e.getMessage());\n        }\n    }\n\n    private static String money(long cents) {\n        return cents / 100 + \".\" + String.format(\"%02d\", cents % 100);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/model/Booking.java",
+          "source": "package dailygrind.bookings.model;\n\nimport java.util.Objects;\n\n/** A confirmed booking: who is coming, how many, at which table, and the deposit they pay. */\npublic record Booking(String id, String customer, int partySize, int tableNumber, long depositCents) {\n    public Booking {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(customer, \"customer\");\n        if (partySize < 1) {\n            throw new IllegalArgumentException(\"A party has at least one person, got \" + partySize);\n        }\n        if (depositCents < 0) {\n            throw new IllegalArgumentException(\"A deposit cannot be negative, got \" + depositCents);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/model/Table.java",
+          "source": "package dailygrind.bookings.model;\n\n/** One upstairs table: its number and how many people it seats. */\npublic record Table(int number, int seats) {\n    public Table {\n        if (number < 1) {\n            throw new IllegalArgumentException(\"Table numbers start at 1, got \" + number);\n        }\n        if (seats < 1) {\n            throw new IllegalArgumentException(\"A table seats at least one person, got \" + seats);\n        }\n    }\n\n    /** True when a party of this size fits around the table. */\n    public boolean fits(int partySize) {\n        return partySize <= seats;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/repository/BookingRepository.java",
+          "source": "package dailygrind.bookings.repository;\n\nimport dailygrind.bookings.model.Booking;\nimport java.util.List;\n\n/** Stores bookings and finds them again. Callers never see how they are kept. */\npublic interface BookingRepository {\n    String nextId();\n\n    void save(Booking booking);\n\n    List<Booking> findAll();\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/repository/InMemoryBookingRepository.java",
+          "source": "package dailygrind.bookings.repository;\n\nimport dailygrind.bookings.model.Booking;\nimport java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\n\n/** Keeps bookings in a map in memory: enough for a demo, an interview and the tests. */\npublic final class InMemoryBookingRepository implements BookingRepository {\n    private final Map<String, Booking> bookings = new LinkedHashMap<>();\n    private long lastId;\n\n    @Override\n    public String nextId() {\n        lastId++;\n        return \"B-\" + lastId;\n    }\n\n    @Override\n    public void save(Booking booking) {\n        bookings.put(booking.id(), booking);\n    }\n\n    @Override\n    public List<Booking> findAll() {\n        return List.copyOf(bookings.values());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/service/BookingService.java",
+          "source": "package dailygrind.bookings.service;\n\nimport dailygrind.bookings.exception.NoTableFreeException;\nimport dailygrind.bookings.model.Booking;\nimport dailygrind.bookings.model.Table;\nimport dailygrind.bookings.repository.BookingRepository;\nimport dailygrind.bookings.strategy.DepositPolicy;\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.Set;\nimport java.util.stream.Collectors;\n\n/** Books a table: finds a free one that fits, asks for the deposit and saves the booking. */\npublic final class BookingService {\n    private final List<Table> tables;\n    private final BookingRepository bookings;\n    private final DepositPolicy deposits;\n\n    public BookingService(List<Table> tables, BookingRepository bookings, DepositPolicy deposits) {\n        this.tables = List.copyOf(tables);\n        this.bookings = Objects.requireNonNull(bookings, \"bookings\");\n        this.deposits = Objects.requireNonNull(deposits, \"deposits\");\n    }\n\n    public Booking book(String customer, int partySize) {\n        Table table = smallestFreeTableFor(partySize);\n        long depositCents = deposits.depositCents(partySize);\n        Booking booking = new Booking(bookings.nextId(), customer, partySize, table.number(), depositCents);\n        bookings.save(booking);\n        return booking;\n    }\n\n    private Table smallestFreeTableFor(int partySize) {\n        Set<Integer> taken = bookings.findAll().stream().map(Booking::tableNumber).collect(Collectors.toSet());\n        return tables.stream()\n                .filter(table -> table.fits(partySize) && !taken.contains(table.number()))\n                .min(Comparator.comparingInt(Table::seats))\n                .orElseThrow(() -> new NoTableFreeException(partySize));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/service/BookingServiceTest.java",
+          "source": "package dailygrind.bookings.service;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport dailygrind.bookings.exception.NoTableFreeException;\nimport dailygrind.bookings.model.Booking;\nimport dailygrind.bookings.model.Table;\nimport dailygrind.bookings.repository.InMemoryBookingRepository;\nimport dailygrind.bookings.strategy.LargePartyDeposit;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"The booking service\")\nclass BookingServiceTest {\n    @Test\n    @DisplayName(\"a party of six gets the six-seat table and pays a 30.00 deposit\")\n    void largeParty() {\n        Booking booking = serviceWithThreeTables().book(\"Sam\", 6);\n\n        assertEquals(3, booking.tableNumber());\n        assertEquals(3000, booking.depositCents());\n    }\n\n    @Test\n    @DisplayName(\"a party that no free table seats is turned away\")\n    void noFreeTable() {\n        BookingService service = serviceWithThreeTables();\n        service.book(\"Sam\", 6);\n\n        assertThrows(NoTableFreeException.class, () -> service.book(\"Priya\", 5));\n    }\n\n    private static BookingService serviceWithThreeTables() {\n        List<Table> tables = List.of(new Table(1, 2), new Table(2, 4), new Table(3, 6));\n        return new BookingService(tables, new InMemoryBookingRepository(), new LargePartyDeposit());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/strategy/DepositPolicy.java",
+          "source": "package dailygrind.bookings.strategy;\n\n/** Decides the deposit a party pays when it books. */\npublic interface DepositPolicy {\n    long depositCents(int partySize);\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/strategy/LargePartyDeposit.java",
+          "source": "package dailygrind.bookings.strategy;\n\n/** Parties of six or more pay 5.00 a guest up front; smaller parties pay nothing. */\npublic final class LargePartyDeposit implements DepositPolicy {\n    private static final int LARGE_PARTY = 6;\n    private static final long CENTS_PER_GUEST = 500;\n\n    @Override\n    public long depositCents(int partySize) {\n        return partySize >= LARGE_PARTY ? CENTS_PER_GUEST * partySize : 0;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/WebBookingPage.java",
+          "source": "package dailygrind.bookings;\n\nimport dailygrind.bookings.exception.NoTableFreeException;\nimport dailygrind.bookings.model.Booking;\nimport dailygrind.bookings.service.BookingService;\nimport java.util.Objects;\n\n/** The website's booking form: a second driver that books through the same service. */\npublic final class WebBookingPage {\n    private final BookingService service;\n\n    public WebBookingPage(BookingService service) {\n        this.service = Objects.requireNonNull(service, \"service\");\n    }\n\n    public String submit(String customer, int partySize) {\n        try {\n            Booking booking = service.book(customer, partySize);\n            return \"Table \" + booking.tableNumber() + \" is yours, \" + customer + \". Your reference is \" + booking.id() + \".\";\n        } catch (NoTableFreeException e) {\n            return \"Sorry, we have no table for \" + partySize + \" tonight. Please call us.\";\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/WebBookingPageTest.java",
+          "source": "package dailygrind.bookings;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport dailygrind.bookings.model.Table;\nimport dailygrind.bookings.repository.InMemoryBookingRepository;\nimport dailygrind.bookings.service.BookingService;\nimport dailygrind.bookings.strategy.LargePartyDeposit;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"The website's booking page\")\nclass WebBookingPageTest {\n    @Test\n    @DisplayName(\"the website words its own answer\")\n    void websiteAnswer() {\n        List<Table> tables = List.of(new Table(1, 2), new Table(2, 4), new Table(3, 6));\n        BookingService service = new BookingService(tables, new InMemoryBookingRepository(), new LargePartyDeposit());\n        WebBookingPage page = new WebBookingPage(service);\n\n        assertEquals(\"Table 3 is yours, Sam. Your reference is B-1.\", page.submit(\"Sam\", 6));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.bookings.Main",
+      "stdout": "Booked B-1 for Maya: table 1, deposit 0.00\nBooked B-2 for Sam: table 3, deposit 30.00\nSorry Priya. No free table for a party of 5\n",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-8-1-layers/before": {
+      "files": [
+        {
+          "path": "dailygrind/bookings/Booking.java",
+          "source": "package dailygrind.bookings;\n\n/** A confirmed booking: who is coming, how many, at which table, and the deposit they pay. */\npublic record Booking(String id, String customer, int partySize, int tableNumber, long depositCents) {}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingDesk.java",
+          "source": "package dailygrind.bookings;\n\nimport java.util.ArrayList;\nimport java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\n\n/** Books the upstairs tables. It stores bookings, applies every rule and prints every result. */\npublic class BookingDesk {\n    private final Map<Integer, Integer> seatsByTable = new LinkedHashMap<>();\n    private final List<Booking> bookings = new ArrayList<>();\n    private int nextId = 1;\n\n    public void addTable(int number, int seats) {\n        seatsByTable.put(number, seats);\n    }\n\n    public void book(String customer, int partySize) {\n        Integer best = null;\n        for (Map.Entry<Integer, Integer> table : seatsByTable.entrySet()) {\n            boolean fits = table.getValue() >= partySize;\n            boolean free = bookings.stream().noneMatch(b -> b.tableNumber() == table.getKey());\n            if (fits && free && (best == null || table.getValue() < seatsByTable.get(best))) {\n                best = table.getKey();\n            }\n        }\n        if (best == null) {\n            System.out.println(\"Sorry \" + customer + \". No free table for a party of \" + partySize);\n            return;\n        }\n        long depositCents = partySize >= 6 ? 500L * partySize : 0;\n        Booking booking = new Booking(\"B-\" + nextId++, customer, partySize, best, depositCents);\n        bookings.add(booking);\n        System.out.println(\"Booked \" + booking.id() + \" for \" + customer + \": table \" + best\n                + \", deposit \" + depositCents / 100 + \".\" + String.format(\"%02d\", depositCents % 100));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingDeskTest.java",
+          "source": "package dailygrind.bookings;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.io.ByteArrayOutputStream;\nimport java.io.PrintStream;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"The booking desk\")\nclass BookingDeskTest {\n    @Test\n    @DisplayName(\"a party of six gets the six-seat table and pays a 30.00 deposit\")\n    void largeParty() {\n        BookingDesk desk = deskWithThreeTables();\n\n        String printed = printedBy(() -> desk.book(\"Sam\", 6));\n\n        assertEquals(\"Booked B-1 for Sam: table 3, deposit 30.00\", printed);\n    }\n\n    @Test\n    @DisplayName(\"a party that no free table seats is turned away\")\n    void noFreeTable() {\n        BookingDesk desk = deskWithThreeTables();\n        printedBy(() -> desk.book(\"Sam\", 6));\n\n        String printed = printedBy(() -> desk.book(\"Priya\", 5));\n\n        assertEquals(\"Sorry Priya. No free table for a party of 5\", printed);\n    }\n\n    private static BookingDesk deskWithThreeTables() {\n        BookingDesk desk = new BookingDesk();\n        desk.addTable(1, 2);\n        desk.addTable(2, 4);\n        desk.addTable(3, 6);\n        return desk;\n    }\n\n    /** The desk prints its answers, so the only way to check one is to capture System.out. */\n    private static String printedBy(Runnable action) {\n        PrintStream original = System.out;\n        ByteArrayOutputStream captured = new ByteArrayOutputStream();\n        System.setOut(new PrintStream(captured, true));\n        try {\n            action.run();\n        } finally {\n            System.setOut(original);\n        }\n        return captured.toString().strip();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Main.java",
+          "source": "package dailygrind.bookings;\n\n/** Sets up the upstairs tables and books three parties. */\npublic class Main {\n    public static void main(String[] args) {\n        BookingDesk desk = new BookingDesk();\n        desk.addTable(1, 2);\n        desk.addTable(2, 4);\n        desk.addTable(3, 6);\n\n        desk.book(\"Maya\", 2);\n        desk.book(\"Sam\", 6);\n        desk.book(\"Priya\", 5);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.bookings.Main",
+      "stdout": "Booked B-1 for Maya: table 1, deposit 0.00\nBooked B-2 for Sam: table 3, deposit 30.00\nSorry Priya. No free table for a party of 5\n",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-8-1-layers/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/bookings/Booking.java",
+          "source": "package dailygrind.bookings;\n\n/** A confirmed booking: who is coming, how many, at which table, and the deposit they pay. */\npublic record Booking(String id, String customer, int partySize, int tableNumber, long depositCents) {}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingDesk.java",
+          "source": "package dailygrind.bookings;\n\nimport java.util.ArrayList;\nimport java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\n\n/** Books the upstairs tables. It stores bookings, applies every rule and returns the booking. */\npublic class BookingDesk {\n    private final Map<Integer, Integer> seatsByTable = new LinkedHashMap<>();\n    private final List<Booking> bookings = new ArrayList<>();\n    private int nextId = 1;\n\n    public void addTable(int number, int seats) {\n        seatsByTable.put(number, seats);\n    }\n\n    public Booking book(String customer, int partySize) {\n        Integer best = null;\n        for (Map.Entry<Integer, Integer> table : seatsByTable.entrySet()) {\n            boolean fits = table.getValue() >= partySize;\n            boolean free = bookings.stream().noneMatch(b -> b.tableNumber() == table.getKey());\n            if (fits && free && (best == null || table.getValue() < seatsByTable.get(best))) {\n                best = table.getKey();\n            }\n        }\n        if (best == null) {\n            throw new IllegalStateException(\"No free table for a party of \" + partySize);\n        }\n        long depositCents = partySize >= 6 ? 500L * partySize : 0;\n        Booking booking = new Booking(\"B-\" + nextId++, customer, partySize, best, depositCents);\n        bookings.add(booking);\n        return booking;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingDeskTest.java",
+          "source": "package dailygrind.bookings;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"The booking desk\")\nclass BookingDeskTest {\n    @Test\n    @DisplayName(\"a party of six gets the six-seat table and pays a 30.00 deposit\")\n    void largeParty() {\n        Booking booking = deskWithThreeTables().book(\"Sam\", 6);\n\n        assertEquals(3, booking.tableNumber());\n        assertEquals(3000, booking.depositCents());\n    }\n\n    @Test\n    @DisplayName(\"a party that no free table seats is turned away\")\n    void noFreeTable() {\n        BookingDesk desk = deskWithThreeTables();\n        desk.book(\"Sam\", 6);\n\n        assertThrows(IllegalStateException.class, () -> desk.book(\"Priya\", 5));\n    }\n\n    @Test\n    @DisplayName(\"the website words its own answer\")\n    void websiteAnswer() {\n        WebBookingPage page = new WebBookingPage(deskWithThreeTables());\n\n        assertEquals(\"Table 3 is yours, Sam. Your reference is B-1.\", page.submit(\"Sam\", 6));\n    }\n\n    private static BookingDesk deskWithThreeTables() {\n        BookingDesk desk = new BookingDesk();\n        desk.addTable(1, 2);\n        desk.addTable(2, 4);\n        desk.addTable(3, 6);\n        return desk;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Main.java",
+          "source": "package dailygrind.bookings;\n\n/** Sets up the upstairs tables, books three parties and prints what happened. */\npublic class Main {\n    public static void main(String[] args) {\n        BookingDesk desk = new BookingDesk();\n        desk.addTable(1, 2);\n        desk.addTable(2, 4);\n        desk.addTable(3, 6);\n\n        book(desk, \"Maya\", 2);\n        book(desk, \"Sam\", 6);\n        book(desk, \"Priya\", 5);\n    }\n\n    private static void book(BookingDesk desk, String customer, int partySize) {\n        try {\n            Booking booking = desk.book(customer, partySize);\n            long cents = booking.depositCents();\n            System.out.println(\"Booked \" + booking.id() + \" for \" + customer + \": table \" + booking.tableNumber()\n                    + \", deposit \" + cents / 100 + \".\" + String.format(\"%02d\", cents % 100));\n        } catch (IllegalStateException e) {\n            System.out.println(\"Sorry \" + customer + \". \" + e.getMessage());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/WebBookingPage.java",
+          "source": "package dailygrind.bookings;\n\nimport java.util.Objects;\n\n/** The website's booking form: it books through the desk and words the answer for the page. */\npublic final class WebBookingPage {\n    private final BookingDesk desk;\n\n    public WebBookingPage(BookingDesk desk) {\n        this.desk = Objects.requireNonNull(desk, \"desk\");\n    }\n\n    public String submit(String customer, int partySize) {\n        try {\n            Booking booking = desk.book(customer, partySize);\n            return \"Table \" + booking.tableNumber() + \" is yours, \" + customer + \". Your reference is \" + booking.id() + \".\";\n        } catch (IllegalStateException e) {\n            return \"Sorry, we have no table for \" + partySize + \" tonight. Please call us.\";\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.bookings.Main",
+      "stdout": "Booked B-1 for Maya: table 1, deposit 0.00\nBooked B-2 for Sam: table 3, deposit 30.00\nSorry Priya. No free table for a party of 5\n",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-8-1-layers/example": {
+      "files": [
+        {
+          "path": "dailygrind/bookings/exception/NoTableFreeException.java",
+          "source": "package dailygrind.bookings.exception;\n\n/** Thrown when every table that would seat the party is already booked. */\npublic final class NoTableFreeException extends RuntimeException {\n    public NoTableFreeException(int partySize) {\n        super(\"No free table for a party of \" + partySize);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/LayerRulesTest.java",
+          "source": "package dailygrind.bookings;\n\nimport static com.tngtech.archunit.library.Architectures.layeredArchitecture;\n\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n/** An architecture test: it fails the build as soon as a dependency points the wrong way. */\n@DisplayName(\"Booking layers\")\nclass LayerRulesTest {\n    private static final String APP = \"dailygrind.bookings\";\n\n    @Test\n    @DisplayName(\"every dependency points from the driver toward the model\")\n    void layersPointOneWay() {\n        JavaClasses classes = new ClassFileImporter().importPackages(APP);\n\n        layeredArchitecture()\n                .consideringOnlyDependenciesInLayers()\n                .layer(\"Driver\").definedBy(APP)\n                .layer(\"Service\").definedBy(APP + \".service..\")\n                .layer(\"Repository\").definedBy(APP + \".repository..\")\n                .layer(\"Strategy\").definedBy(APP + \".strategy..\")\n                .layer(\"Model\").definedBy(APP + \".model..\")\n                .layer(\"Exception\").definedBy(APP + \".exception..\")\n                .whereLayer(\"Driver\").mayNotBeAccessedByAnyLayer()\n                .whereLayer(\"Service\").mayOnlyBeAccessedByLayers(\"Driver\")\n                .whereLayer(\"Repository\").mayOnlyAccessLayers(\"Model\", \"Exception\")\n                .whereLayer(\"Strategy\").mayOnlyAccessLayers(\"Model\", \"Exception\")\n                .whereLayer(\"Model\").mayOnlyAccessLayers(\"Exception\")\n                .whereLayer(\"Exception\").mayNotAccessAnyLayer()\n                .check(classes);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Main.java",
+          "source": "package dailygrind.bookings;\n\nimport dailygrind.bookings.exception.NoTableFreeException;\nimport dailygrind.bookings.model.Booking;\nimport dailygrind.bookings.model.Table;\nimport dailygrind.bookings.repository.InMemoryBookingRepository;\nimport dailygrind.bookings.service.BookingService;\nimport dailygrind.bookings.strategy.LargePartyDeposit;\nimport java.util.List;\n\n/** The driver: wires the layers together, books three parties and prints what happened. */\npublic class Main {\n    public static void main(String[] args) {\n        List<Table> tables = List.of(new Table(1, 2), new Table(2, 4), new Table(3, 6));\n        BookingService service =\n                new BookingService(tables, new InMemoryBookingRepository(), new LargePartyDeposit());\n\n        book(service, \"Maya\", 2);\n        book(service, \"Sam\", 6);\n        book(service, \"Priya\", 5);\n    }\n\n    private static void book(BookingService service, String customer, int partySize) {\n        try {\n            Booking booking = service.book(customer, partySize);\n            System.out.println(\"Booked \" + booking.id() + \" for \" + customer + \": table \"\n                    + booking.tableNumber() + \", deposit \" + money(booking.depositCents()));\n        } catch (NoTableFreeException e) {\n            System.out.println(\"Sorry \" + customer + \". \" + e.getMessage());\n        }\n    }\n\n    private static String money(long cents) {\n        return cents / 100 + \".\" + String.format(\"%02d\", cents % 100);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/model/Booking.java",
+          "source": "package dailygrind.bookings.model;\n\nimport java.util.Objects;\n\n/** A confirmed booking: who is coming, how many, at which table, and the deposit they pay. */\npublic record Booking(String id, String customer, int partySize, int tableNumber, long depositCents) {\n    public Booking {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(customer, \"customer\");\n        if (partySize < 1) {\n            throw new IllegalArgumentException(\"A party has at least one person, got \" + partySize);\n        }\n        if (depositCents < 0) {\n            throw new IllegalArgumentException(\"A deposit cannot be negative, got \" + depositCents);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/model/Table.java",
+          "source": "package dailygrind.bookings.model;\n\n/** One upstairs table: its number and how many people it seats. */\npublic record Table(int number, int seats) {\n    public Table {\n        if (number < 1) {\n            throw new IllegalArgumentException(\"Table numbers start at 1, got \" + number);\n        }\n        if (seats < 1) {\n            throw new IllegalArgumentException(\"A table seats at least one person, got \" + seats);\n        }\n    }\n\n    /** True when a party of this size fits around the table. */\n    public boolean fits(int partySize) {\n        return partySize <= seats;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/repository/BookingRepository.java",
+          "source": "package dailygrind.bookings.repository;\n\nimport dailygrind.bookings.model.Booking;\nimport java.util.List;\n\n/** Stores bookings and finds them again. Callers never see how they are kept. */\npublic interface BookingRepository {\n    String nextId();\n\n    void save(Booking booking);\n\n    List<Booking> findAll();\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/repository/InMemoryBookingRepository.java",
+          "source": "package dailygrind.bookings.repository;\n\nimport dailygrind.bookings.model.Booking;\nimport java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\n\n/** Keeps bookings in a map in memory: enough for a demo, an interview and the tests. */\npublic final class InMemoryBookingRepository implements BookingRepository {\n    private final Map<String, Booking> bookings = new LinkedHashMap<>();\n    private long lastId;\n\n    @Override\n    public String nextId() {\n        lastId++;\n        return \"B-\" + lastId;\n    }\n\n    @Override\n    public void save(Booking booking) {\n        bookings.put(booking.id(), booking);\n    }\n\n    @Override\n    public List<Booking> findAll() {\n        return List.copyOf(bookings.values());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/service/BookingService.java",
+          "source": "package dailygrind.bookings.service;\n\nimport dailygrind.bookings.exception.NoTableFreeException;\nimport dailygrind.bookings.model.Booking;\nimport dailygrind.bookings.model.Table;\nimport dailygrind.bookings.repository.BookingRepository;\nimport dailygrind.bookings.strategy.DepositPolicy;\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.Set;\nimport java.util.stream.Collectors;\n\n/** Books a table: finds a free one that fits, asks for the deposit and saves the booking. */\npublic final class BookingService {\n    private final List<Table> tables;\n    private final BookingRepository bookings;\n    private final DepositPolicy deposits;\n\n    public BookingService(List<Table> tables, BookingRepository bookings, DepositPolicy deposits) {\n        this.tables = List.copyOf(tables);\n        this.bookings = Objects.requireNonNull(bookings, \"bookings\");\n        this.deposits = Objects.requireNonNull(deposits, \"deposits\");\n    }\n\n    public Booking book(String customer, int partySize) {\n        Table table = smallestFreeTableFor(partySize);\n        long depositCents = deposits.depositCents(partySize);\n        Booking booking = new Booking(bookings.nextId(), customer, partySize, table.number(), depositCents);\n        bookings.save(booking);\n        return booking;\n    }\n\n    private Table smallestFreeTableFor(int partySize) {\n        Set<Integer> taken = bookings.findAll().stream().map(Booking::tableNumber).collect(Collectors.toSet());\n        return tables.stream()\n                .filter(table -> table.fits(partySize) && !taken.contains(table.number()))\n                .min(Comparator.comparingInt(Table::seats))\n                .orElseThrow(() -> new NoTableFreeException(partySize));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/strategy/DepositPolicy.java",
+          "source": "package dailygrind.bookings.strategy;\n\n/** Decides the deposit a party pays when it books. */\npublic interface DepositPolicy {\n    long depositCents(int partySize);\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/strategy/LargePartyDeposit.java",
+          "source": "package dailygrind.bookings.strategy;\n\n/** Parties of six or more pay 5.00 a guest up front; smaller parties pay nothing. */\npublic final class LargePartyDeposit implements DepositPolicy {\n    private static final int LARGE_PARTY = 6;\n    private static final long CENTS_PER_GUEST = 500;\n\n    @Override\n    public long depositCents(int partySize) {\n        return partySize >= LARGE_PARTY ? CENTS_PER_GUEST * partySize : 0;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.bookings.Main",
+      "stdout": "Booked B-1 for Maya: table 1, deposit 0.00\nBooked B-2 for Sam: table 3, deposit 30.00\nSorry Priya. No free table for a party of 5\n",
+      "tests": {
+        "total": 1,
+        "passed": 1
+      }
+    },
+    "lessons/lesson-8-1-layers/pain": {
+      "files": [
+        {
+          "path": "dailygrind/bookings/Booking.java",
+          "source": "package dailygrind.bookings;\n\n/** A confirmed booking: who is coming, how many, at which table, and the deposit they pay. */\npublic record Booking(String id, String customer, int partySize, int tableNumber, long depositCents) {}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingDesk.java",
+          "source": "package dailygrind.bookings;\n\nimport java.util.ArrayList;\nimport java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\n\n/** Books the upstairs tables. It stores bookings, applies every rule and prints every result. */\npublic class BookingDesk {\n    private final Map<Integer, Integer> seatsByTable = new LinkedHashMap<>();\n    private final List<Booking> bookings = new ArrayList<>();\n    private int nextId = 1;\n\n    public void addTable(int number, int seats) {\n        seatsByTable.put(number, seats);\n    }\n\n    public void book(String customer, int partySize) {\n        Integer best = null;\n        for (Map.Entry<Integer, Integer> table : seatsByTable.entrySet()) {\n            boolean fits = table.getValue() >= partySize;\n            boolean free = bookings.stream().noneMatch(b -> b.tableNumber() == table.getKey());\n            if (fits && free && (best == null || table.getValue() < seatsByTable.get(best))) {\n                best = table.getKey();\n            }\n        }\n        if (best == null) {\n            System.out.println(\"Sorry \" + customer + \". No free table for a party of \" + partySize);\n            return;\n        }\n        long depositCents = partySize >= 6 ? 500L * partySize : 0;\n        Booking booking = new Booking(\"B-\" + nextId++, customer, partySize, best, depositCents);\n        bookings.add(booking);\n        System.out.println(\"Booked \" + booking.id() + \" for \" + customer + \": table \" + best\n                + \", deposit \" + depositCents / 100 + \".\" + String.format(\"%02d\", depositCents % 100));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Main.java",
+          "source": "package dailygrind.bookings;\n\n/** Sets up the upstairs tables and books three parties. */\npublic class Main {\n    public static void main(String[] args) {\n        BookingDesk desk = new BookingDesk();\n        desk.addTable(1, 2);\n        desk.addTable(2, 4);\n        desk.addTable(3, 6);\n\n        desk.book(\"Maya\", 2);\n        desk.book(\"Sam\", 6);\n        desk.book(\"Priya\", 5);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.bookings.Main",
+      "stdout": "Booked B-1 for Maya: table 1, deposit 0.00\nBooked B-2 for Sam: table 3, deposit 30.00\nSorry Priya. No free table for a party of 5\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-8-1-layers/quiz-spot": {
+      "files": [
+        {
+          "path": "dailygrind/bookings/Main.java",
+          "source": "package dailygrind.bookings;\n\nimport dailygrind.bookings.repository.InMemoryBookingRepository;\nimport dailygrind.bookings.service.BookingService;\n\n/** The driver: wires the service and prints announcements. */\npublic class Main {\n    public static void main(String[] args) {\n        BookingService service = new BookingService(new InMemoryBookingRepository());\n        service.book(\"Maya\", 2, 1);\n    }\n\n    public static void announce(String message) {\n        System.out.println(message);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/model/Booking.java",
+          "source": "package dailygrind.bookings.model;\n\nimport java.util.Objects;\n\n/** A confirmed booking: who is coming, how many, at which table, and the deposit they pay. */\npublic record Booking(String id, String customer, int partySize, int tableNumber, long depositCents) {\n    public Booking {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(customer, \"customer\");\n        if (partySize < 1) {\n            throw new IllegalArgumentException(\"A party has at least one person, got \" + partySize);\n        }\n        if (depositCents < 0) {\n            throw new IllegalArgumentException(\"A deposit cannot be negative, got \" + depositCents);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/repository/BookingRepository.java",
+          "source": "package dailygrind.bookings.repository;\n\nimport dailygrind.bookings.model.Booking;\nimport java.util.List;\n\n/** Stores bookings and finds them again. Callers never see how they are kept. */\npublic interface BookingRepository {\n    String nextId();\n\n    void save(Booking booking);\n\n    List<Booking> findAll();\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/repository/InMemoryBookingRepository.java",
+          "source": "package dailygrind.bookings.repository;\n\nimport dailygrind.bookings.Main;\nimport dailygrind.bookings.model.Booking;\nimport dailygrind.bookings.service.BookingService;\nimport java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\n\n/** Keeps bookings in memory, and reaches into layers it should know nothing about. */\npublic final class InMemoryBookingRepository implements BookingRepository {\n    private final Map<String, Booking> bookings = new LinkedHashMap<>();\n    private long lastId;\n\n    @Override\n    public String nextId() {\n        lastId++;\n        return \"B-\" + lastId;\n    }\n\n    @Override\n    public void save(Booking booking) {\n        if (booking.partySize() > BookingService.MAX_PARTY_SIZE) {\n            throw new IllegalArgumentException(\"Parties of more than eight must call us\");\n        }\n        bookings.put(booking.id(), booking);\n        Main.announce(\"Saved \" + booking.id());\n    }\n\n    @Override\n    public List<Booking> findAll() {\n        return List.copyOf(bookings.values());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/service/BookingService.java",
+          "source": "package dailygrind.bookings.service;\n\nimport dailygrind.bookings.model.Booking;\nimport dailygrind.bookings.repository.BookingRepository;\nimport java.util.Objects;\n\n/** Books tables through the repository it is given. */\npublic final class BookingService {\n    public static final int MAX_PARTY_SIZE = 8;\n\n    private final BookingRepository bookings;\n\n    public BookingService(BookingRepository bookings) {\n        this.bookings = Objects.requireNonNull(bookings, \"bookings\");\n    }\n\n    public Booking book(String customer, int partySize, int tableNumber) {\n        Booking booking = new Booking(bookings.nextId(), customer, partySize, tableNumber, 0);\n        bookings.save(booking);\n        return booking;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.bookings.Main",
+      "stdout": "Saved B-1\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

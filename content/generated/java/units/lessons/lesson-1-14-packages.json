@@ -1,0 +1,266 @@
+{
+  "units": {
+    "lessons/lesson-1-14-packages/after": {
+      "files": [
+        {
+          "path": "dailygrind/orders/exception/OrderNotFoundException.java",
+          "source": "package dailygrind.orders.exception;\n\n/** Thrown when an order id matches no stored order. */\npublic final class OrderNotFoundException extends RuntimeException {\n    public OrderNotFoundException(String id) {\n        super(\"No order \" + id);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\nimport dailygrind.orders.exception.OrderNotFoundException;\nimport dailygrind.orders.model.Order;\nimport dailygrind.orders.repository.InMemoryOrderRepository;\nimport dailygrind.orders.service.OrderService;\nimport dailygrind.orders.strategy.HappyHourPricing;\n\n/** Wires the packages together and runs the main flows. The only class that names every package. */\npublic class Main {\n    public static void main(String[] args) {\n        OrderService service = new OrderService(new InMemoryOrderRepository(), new HappyHourPricing());\n        Order order = service.place(\"latte\", 450);\n        System.out.println(order.id() + \" costs \" + order.totalCents());\n        System.out.println(Order.class.getName());\n        try {\n            service.find(\"A-99\");\n        } catch (OrderNotFoundException e) {\n            System.out.println(e.getMessage());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/model/Order.java",
+          "source": "package dailygrind.orders.model;\n\nimport java.util.Objects;\n\n/** One placed order: its number, the drink, and what the customer pays. */\npublic record Order(String id, String drink, long totalCents) {\n    public Order {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(drink, \"drink\");\n        if (totalCents < 0) {\n            throw new IllegalArgumentException(\"totalCents must not be negative\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/repository/InMemoryOrderRepository.java",
+          "source": "package dailygrind.orders.repository;\n\nimport dailygrind.orders.model.Order;\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** Keeps orders in a map: enough for an interview, and replaceable by a database later. */\npublic final class InMemoryOrderRepository implements OrderRepository {\n    private final Map<String, Order> orders = new HashMap<>();\n\n    @Override\n    public void save(Order order) {\n        orders.put(order.id(), order);\n    }\n\n    @Override\n    public Optional<Order> findById(String id) {\n        return Optional.ofNullable(orders.get(id));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/repository/OrderRepository.java",
+          "source": "package dailygrind.orders.repository;\n\nimport dailygrind.orders.model.Order;\nimport java.util.Optional;\n\n/** Stores orders and finds them by id; callers never learn how they are kept. */\npublic interface OrderRepository {\n    void save(Order order);\n\n    Optional<Order> findById(String id);\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/service/OrderNumbers.java",
+          "source": "package dailygrind.orders.service;\n\n/** Hands out order numbers A-1, A-2 and so on. Package-private: only the service package uses it. */\nfinal class OrderNumbers {\n    private int last;\n\n    String next() {\n        last++;\n        return \"A-\" + last;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/service/OrderService.java",
+          "source": "package dailygrind.orders.service;\n\nimport dailygrind.orders.exception.OrderNotFoundException;\nimport dailygrind.orders.model.Order;\nimport dailygrind.orders.repository.OrderRepository;\nimport dailygrind.orders.strategy.PricingStrategy;\nimport java.util.Objects;\n\n/** The use cases: place an order and find one. It coordinates; the rules live elsewhere. */\npublic final class OrderService {\n    private final OrderRepository repository;\n    private final PricingStrategy pricing;\n    private final OrderNumbers numbers = new OrderNumbers();\n\n    public OrderService(OrderRepository repository, PricingStrategy pricing) {\n        this.repository = Objects.requireNonNull(repository, \"repository\");\n        this.pricing = Objects.requireNonNull(pricing, \"pricing\");\n    }\n\n    public Order place(String drink, long subtotalCents) {\n        Order order = new Order(numbers.next(), drink, pricing.apply(subtotalCents));\n        repository.save(order);\n        return order;\n    }\n\n    public Order find(String id) {\n        return repository.findById(id).orElseThrow(() -> new OrderNotFoundException(id));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/service/OrderServiceTest.java",
+          "source": "package dailygrind.orders.service;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport dailygrind.orders.exception.OrderNotFoundException;\nimport dailygrind.orders.model.Order;\nimport dailygrind.orders.repository.InMemoryOrderRepository;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"OrderService\")\nclass OrderServiceTest {\n    private final OrderService service = new OrderService(new InMemoryOrderRepository(), subtotal -> subtotal);\n\n    @Test\n    @DisplayName(\"a placed order can be found by its id\")\n    void findsOrder() {\n        Order order = service.place(\"latte\", 450);\n        assertEquals(\"latte\", service.find(order.id()).drink());\n    }\n\n    @Test\n    @DisplayName(\"an unknown id is rejected\")\n    void unknownId() {\n        assertThrows(OrderNotFoundException.class, () -> service.find(\"A-99\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/strategy/HappyHourPricing.java",
+          "source": "package dailygrind.orders.strategy;\n\n/** Happy hour: 20% off the subtotal. */\npublic final class HappyHourPricing implements PricingStrategy {\n    @Override\n    public long apply(long subtotalCents) {\n        return subtotalCents * 80 / 100; // 20% off, rounded down\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/strategy/HappyHourPricingTest.java",
+          "source": "package dailygrind.orders.strategy;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"HappyHourPricing\")\nclass HappyHourPricingTest {\n    @Test\n    @DisplayName(\"takes 20% off\")\n    void takesTwentyPercentOff() {\n        assertEquals(360, new HappyHourPricing().apply(450));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/strategy/PricingStrategy.java",
+          "source": "package dailygrind.orders.strategy;\n\n/** A rule that turns an order's subtotal into the price the customer pays. */\npublic interface PricingStrategy {\n    long apply(long subtotalCents);\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "A-1 costs 360\ndailygrind.orders.model.Order\nNo order A-99\n",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-1-14-packages/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/orders/exception/OrderNotFoundException.java",
+          "source": "package dailygrind.orders.exception;\n\n/** Thrown when an order id matches no stored order. */\npublic final class OrderNotFoundException extends RuntimeException {\n    public OrderNotFoundException(String id) {\n        super(\"No order \" + id);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\nimport dailygrind.orders.exception.OrderNotFoundException;\nimport dailygrind.orders.model.Order;\nimport dailygrind.orders.repository.InMemoryOrderRepository;\nimport dailygrind.orders.service.OrderService;\nimport dailygrind.orders.strategy.HappyHourPricing;\n\n/** Wires the packages together and runs the main flows. The only class that names every package. */\npublic class Main {\n    public static void main(String[] args) {\n        OrderService service = new OrderService(new InMemoryOrderRepository(), new HappyHourPricing());\n        Order order = service.place(\"latte\", 450);\n        System.out.println(order.id() + \" costs \" + order.totalCents());\n        System.out.println(Order.class.getName());\n        try {\n            service.find(\"A-99\");\n        } catch (OrderNotFoundException e) {\n            System.out.println(e.getMessage());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/model/Order.java",
+          "source": "package dailygrind.orders.model;\n\nimport java.util.Objects;\n\n/** One placed order: its number, the drink, and what the customer pays. */\npublic record Order(String id, String drink, long totalCents) {\n    public Order {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(drink, \"drink\");\n        if (totalCents < 0) {\n            throw new IllegalArgumentException(\"totalCents must not be negative\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/repository/InMemoryOrderRepository.java",
+          "source": "package dailygrind.orders.repository;\n\nimport dailygrind.orders.model.Order;\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** Keeps orders in a map: enough for an interview, and replaceable by a database later. */\npublic final class InMemoryOrderRepository implements OrderRepository {\n    private final Map<String, Order> orders = new HashMap<>();\n\n    @Override\n    public void save(Order order) {\n        orders.put(order.id(), order);\n    }\n\n    @Override\n    public Optional<Order> findById(String id) {\n        return Optional.ofNullable(orders.get(id));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/repository/OrderRepository.java",
+          "source": "package dailygrind.orders.repository;\n\nimport dailygrind.orders.model.Order;\nimport java.util.Optional;\n\n/** Stores orders and finds them by id; callers never learn how they are kept. */\npublic interface OrderRepository {\n    void save(Order order);\n\n    Optional<Order> findById(String id);\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/service/OrderNumbers.java",
+          "source": "package dailygrind.orders.service;\n\n/** Hands out order numbers A-1, A-2 and so on. Package-private: only the service package uses it. */\nfinal class OrderNumbers {\n    private int last;\n\n    String next() {\n        last++;\n        return \"A-\" + last;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/service/OrderService.java",
+          "source": "package dailygrind.orders.service;\n\nimport dailygrind.orders.exception.OrderNotFoundException;\nimport dailygrind.orders.model.Order;\nimport dailygrind.orders.repository.OrderRepository;\nimport dailygrind.orders.strategy.PricingStrategy;\nimport java.util.Objects;\n\n/** The use cases: place an order and find one. It coordinates; the rules live elsewhere. */\npublic final class OrderService {\n    private final OrderRepository repository;\n    private final PricingStrategy pricing;\n    private final OrderNumbers numbers = new OrderNumbers();\n\n    public OrderService(OrderRepository repository, PricingStrategy pricing) {\n        this.repository = Objects.requireNonNull(repository, \"repository\");\n        this.pricing = Objects.requireNonNull(pricing, \"pricing\");\n    }\n\n    public Order place(String drink, long subtotalCents) {\n        Order order = new Order(numbers.next(), drink, pricing.apply(subtotalCents));\n        repository.save(order);\n        return order;\n    }\n\n    public Order find(String id) {\n        return repository.findById(id).orElseThrow(() -> new OrderNotFoundException(id));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/service/OrderServiceTest.java",
+          "source": "package dailygrind.orders.service;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport dailygrind.orders.exception.OrderNotFoundException;\nimport dailygrind.orders.model.Order;\nimport dailygrind.orders.repository.InMemoryOrderRepository;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"OrderService\")\nclass OrderServiceTest {\n    private final OrderService service = new OrderService(new InMemoryOrderRepository(), subtotal -> subtotal);\n\n    @Test\n    @DisplayName(\"a placed order can be found by its id\")\n    void findsOrder() {\n        Order order = service.place(\"latte\", 450);\n        assertEquals(\"latte\", service.find(order.id()).drink());\n    }\n\n    @Test\n    @DisplayName(\"an unknown id is rejected\")\n    void unknownId() {\n        assertThrows(OrderNotFoundException.class, () -> service.find(\"A-99\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/strategy/HappyHourPricing.java",
+          "source": "package dailygrind.orders.strategy;\n\n/** Happy hour: 20% off the subtotal. */\npublic final class HappyHourPricing implements PricingStrategy {\n    @Override\n    public long apply(long subtotalCents) {\n        return subtotalCents * 80 / 100; // 20% off, rounded down\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/strategy/HappyHourPricingTest.java",
+          "source": "package dailygrind.orders.strategy;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"HappyHourPricing\")\nclass HappyHourPricingTest {\n    @Test\n    @DisplayName(\"takes 20% off\")\n    void takesTwentyPercentOff() {\n        assertEquals(360, new HappyHourPricing().apply(450));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/strategy/PricingStrategy.java",
+          "source": "package dailygrind.orders.strategy;\n\n/** A rule that turns an order's subtotal into the price the customer pays. */\npublic interface PricingStrategy {\n    long apply(long subtotalCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/strategy/StudentPricing.java",
+          "source": "package dailygrind.orders.strategy;\n\n/** Student discount: one dollar off, never below zero. */\npublic final class StudentPricing implements PricingStrategy {\n    private static final long DISCOUNT_CENTS = 100;\n\n    @Override\n    public long apply(long subtotalCents) {\n        return Math.max(subtotalCents - DISCOUNT_CENTS, 0);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/strategy/StudentPricingTest.java",
+          "source": "package dailygrind.orders.strategy;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"StudentPricing\")\nclass StudentPricingTest {\n    @Test\n    @DisplayName(\"takes one dollar off, never below zero\")\n    void takesOneDollarOff() {\n        assertEquals(350, new StudentPricing().apply(450));\n        assertEquals(0, new StudentPricing().apply(50));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "A-1 costs 360\ndailygrind.orders.model.Order\nNo order A-99\n",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-1-14-packages/before": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** Daily Grind's prototype: every class of the app in one file. */\npublic class Main {\n    public static void main(String[] args) {\n        OrderService service = new OrderService(new InMemoryOrderRepository(), new HappyHourPricing());\n        Order order = service.place(\"latte\", 450);\n        System.out.println(order.id() + \" costs \" + order.totalCents());\n        System.out.println(service.find(order.id()).drink());\n        try {\n            service.find(\"A-99\");\n        } catch (OrderNotFoundException e) {\n            System.out.println(e.getMessage());\n        }\n    }\n}\n\nrecord Order(String id, String drink, long totalCents) {}\n\ninterface OrderRepository {\n    void save(Order order);\n\n    Optional<Order> findById(String id);\n}\n\nclass InMemoryOrderRepository implements OrderRepository {\n    private final Map<String, Order> orders = new HashMap<>();\n\n    public void save(Order order) {\n        orders.put(order.id(), order);\n    }\n\n    public Optional<Order> findById(String id) {\n        return Optional.ofNullable(orders.get(id));\n    }\n}\n\ninterface PricingStrategy {\n    long apply(long subtotalCents);\n}\n\nclass HappyHourPricing implements PricingStrategy {\n    public long apply(long subtotalCents) {\n        return subtotalCents * 80 / 100;\n    }\n}\n\nclass OrderNotFoundException extends RuntimeException {\n    OrderNotFoundException(String id) {\n        super(\"No order \" + id);\n    }\n}\n\nclass OrderService {\n    private final OrderRepository repository;\n    private final PricingStrategy pricing;\n    private int lastNumber;\n\n    OrderService(OrderRepository repository, PricingStrategy pricing) {\n        this.repository = repository;\n        this.pricing = pricing;\n    }\n\n    Order place(String drink, long subtotalCents) {\n        lastNumber++;\n        Order order = new Order(\"A-\" + lastNumber, drink, pricing.apply(subtotalCents));\n        repository.save(order);\n        return order;\n    }\n\n    Order find(String id) {\n        return repository.findById(id).orElseThrow(() -> new OrderNotFoundException(id));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/MainTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Daily Grind orders\")\nclass MainTest {\n    @Test\n    @DisplayName(\"happy hour takes 20% off\")\n    void happyHour() {\n        assertEquals(360, new HappyHourPricing().apply(450));\n    }\n\n    @Test\n    @DisplayName(\"a placed order can be found by its id\")\n    void findsOrder() {\n        OrderService service = new OrderService(new InMemoryOrderRepository(), new HappyHourPricing());\n        Order order = service.place(\"latte\", 450);\n        assertEquals(\"latte\", service.find(order.id()).drink());\n    }\n\n    @Test\n    @DisplayName(\"an unknown id is rejected\")\n    void unknownId() {\n        OrderService service = new OrderService(new InMemoryOrderRepository(), new HappyHourPricing());\n        assertThrows(OrderNotFoundException.class, () -> service.find(\"A-99\"));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "A-1 costs 360\nlatte\nNo order A-99\n",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-1-14-packages/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** Daily Grind's prototype: every class of the app in one file. */\npublic class Main {\n    public static void main(String[] args) {\n        OrderService service = new OrderService(new InMemoryOrderRepository(), new HappyHourPricing());\n        Order order = service.place(\"latte\", 450);\n        System.out.println(order.id() + \" costs \" + order.totalCents());\n        System.out.println(service.find(order.id()).drink());\n        try {\n            service.find(\"A-99\");\n        } catch (OrderNotFoundException e) {\n            System.out.println(e.getMessage());\n        }\n    }\n}\n\nrecord Order(String id, String drink, long totalCents) {}\n\ninterface OrderRepository {\n    void save(Order order);\n\n    Optional<Order> findById(String id);\n}\n\nclass InMemoryOrderRepository implements OrderRepository {\n    private final Map<String, Order> orders = new HashMap<>();\n\n    public void save(Order order) {\n        orders.put(order.id(), order);\n    }\n\n    public Optional<Order> findById(String id) {\n        return Optional.ofNullable(orders.get(id));\n    }\n}\n\ninterface PricingStrategy {\n    long apply(long subtotalCents);\n}\n\nclass HappyHourPricing implements PricingStrategy {\n    public long apply(long subtotalCents) {\n        return subtotalCents * 80 / 100;\n    }\n}\n\nclass StudentPricing implements PricingStrategy {\n    public long apply(long subtotalCents) {\n        return Math.max(subtotalCents - 100, 0);\n    }\n}\n\nclass OrderNotFoundException extends RuntimeException {\n    OrderNotFoundException(String id) {\n        super(\"No order \" + id);\n    }\n}\n\nclass OrderService {\n    private final OrderRepository repository;\n    private final PricingStrategy pricing;\n    private int lastNumber;\n\n    OrderService(OrderRepository repository, PricingStrategy pricing) {\n        this.repository = repository;\n        this.pricing = pricing;\n    }\n\n    Order place(String drink, long subtotalCents) {\n        lastNumber++;\n        Order order = new Order(\"A-\" + lastNumber, drink, pricing.apply(subtotalCents));\n        repository.save(order);\n        return order;\n    }\n\n    Order find(String id) {\n        return repository.findById(id).orElseThrow(() -> new OrderNotFoundException(id));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/MainTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Daily Grind orders\")\nclass MainTest {\n    @Test\n    @DisplayName(\"happy hour takes 20% off\")\n    void happyHour() {\n        assertEquals(360, new HappyHourPricing().apply(450));\n    }\n\n    @Test\n    @DisplayName(\"students get one dollar off, never below zero\")\n    void student() {\n        assertEquals(350, new StudentPricing().apply(450));\n        assertEquals(0, new StudentPricing().apply(50));\n    }\n\n    @Test\n    @DisplayName(\"a placed order can be found by its id\")\n    void findsOrder() {\n        OrderService service = new OrderService(new InMemoryOrderRepository(), new HappyHourPricing());\n        Order order = service.place(\"latte\", 450);\n        assertEquals(\"latte\", service.find(order.id()).drink());\n    }\n\n    @Test\n    @DisplayName(\"an unknown id is rejected\")\n    void unknownId() {\n        OrderService service = new OrderService(new InMemoryOrderRepository(), new HappyHourPricing());\n        assertThrows(OrderNotFoundException.class, () -> service.find(\"A-99\"));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "A-1 costs 360\nlatte\nNo order A-99\n",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-1-14-packages/deeper-archunit": {
+      "files": [
+        {
+          "path": "dailygrind/orders/exception/OrderNotFoundException.java",
+          "source": "package dailygrind.orders.exception;\n\n/** Thrown when an order id matches no stored order. */\npublic final class OrderNotFoundException extends RuntimeException {\n    public OrderNotFoundException(String id) {\n        super(\"No order \" + id);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/LayerRulesTest.java",
+          "source": "package dailygrind.orders;\n\nimport static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;\n\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Package rules\")\nclass LayerRulesTest {\n    private final JavaClasses classes = new ClassFileImporter().importPackages(\"dailygrind.orders\");\n\n    @Test\n    @DisplayName(\"the model depends on no other package of the app\")\n    void modelStandsAlone() {\n        noClasses()\n                .that().resideInAPackage(\"..model..\")\n                .should().dependOnClassesThat().resideInAnyPackage(\"..service..\", \"..repository..\", \"..strategy..\")\n                .check(classes);\n    }\n\n    @Test\n    @DisplayName(\"repositories and strategies never call the service\")\n    void nothingBelowUsesTheService() {\n        noClasses()\n                .that().resideInAnyPackage(\"..repository..\", \"..strategy..\")\n                .should().dependOnClassesThat().resideInAPackage(\"..service..\")\n                .check(classes);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\nimport dailygrind.orders.exception.OrderNotFoundException;\nimport dailygrind.orders.model.Order;\nimport dailygrind.orders.repository.InMemoryOrderRepository;\nimport dailygrind.orders.service.OrderService;\nimport dailygrind.orders.strategy.HappyHourPricing;\n\n/** Wires the packages together and runs the main flows. The only class that names every package. */\npublic class Main {\n    public static void main(String[] args) {\n        OrderService service = new OrderService(new InMemoryOrderRepository(), new HappyHourPricing());\n        Order order = service.place(\"latte\", 450);\n        System.out.println(order.id() + \" costs \" + order.totalCents());\n        System.out.println(Order.class.getName());\n        try {\n            service.find(\"A-99\");\n        } catch (OrderNotFoundException e) {\n            System.out.println(e.getMessage());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/model/Order.java",
+          "source": "package dailygrind.orders.model;\n\nimport java.util.Objects;\n\n/** One placed order: its number, the drink, and what the customer pays. */\npublic record Order(String id, String drink, long totalCents) {\n    public Order {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(drink, \"drink\");\n        if (totalCents < 0) {\n            throw new IllegalArgumentException(\"totalCents must not be negative\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/repository/InMemoryOrderRepository.java",
+          "source": "package dailygrind.orders.repository;\n\nimport dailygrind.orders.model.Order;\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** Keeps orders in a map: enough for an interview, and replaceable by a database later. */\npublic final class InMemoryOrderRepository implements OrderRepository {\n    private final Map<String, Order> orders = new HashMap<>();\n\n    @Override\n    public void save(Order order) {\n        orders.put(order.id(), order);\n    }\n\n    @Override\n    public Optional<Order> findById(String id) {\n        return Optional.ofNullable(orders.get(id));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/repository/OrderRepository.java",
+          "source": "package dailygrind.orders.repository;\n\nimport dailygrind.orders.model.Order;\nimport java.util.Optional;\n\n/** Stores orders and finds them by id; callers never learn how they are kept. */\npublic interface OrderRepository {\n    void save(Order order);\n\n    Optional<Order> findById(String id);\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/service/OrderNumbers.java",
+          "source": "package dailygrind.orders.service;\n\n/** Hands out order numbers A-1, A-2 and so on. Package-private: only the service package uses it. */\nfinal class OrderNumbers {\n    private int last;\n\n    String next() {\n        last++;\n        return \"A-\" + last;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/service/OrderService.java",
+          "source": "package dailygrind.orders.service;\n\nimport dailygrind.orders.exception.OrderNotFoundException;\nimport dailygrind.orders.model.Order;\nimport dailygrind.orders.repository.OrderRepository;\nimport dailygrind.orders.strategy.PricingStrategy;\nimport java.util.Objects;\n\n/** The use cases: place an order and find one. It coordinates; the rules live elsewhere. */\npublic final class OrderService {\n    private final OrderRepository repository;\n    private final PricingStrategy pricing;\n    private final OrderNumbers numbers = new OrderNumbers();\n\n    public OrderService(OrderRepository repository, PricingStrategy pricing) {\n        this.repository = Objects.requireNonNull(repository, \"repository\");\n        this.pricing = Objects.requireNonNull(pricing, \"pricing\");\n    }\n\n    public Order place(String drink, long subtotalCents) {\n        Order order = new Order(numbers.next(), drink, pricing.apply(subtotalCents));\n        repository.save(order);\n        return order;\n    }\n\n    public Order find(String id) {\n        return repository.findById(id).orElseThrow(() -> new OrderNotFoundException(id));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/strategy/HappyHourPricing.java",
+          "source": "package dailygrind.orders.strategy;\n\n/** Happy hour: 20% off the subtotal. */\npublic final class HappyHourPricing implements PricingStrategy {\n    @Override\n    public long apply(long subtotalCents) {\n        return subtotalCents * 80 / 100; // 20% off, rounded down\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/strategy/PricingStrategy.java",
+          "source": "package dailygrind.orders.strategy;\n\n/** A rule that turns an order's subtotal into the price the customer pays. */\npublic interface PricingStrategy {\n    long apply(long subtotalCents);\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "A-1 costs 360\ndailygrind.orders.model.Order\nNo order A-99\n",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-1-14-packages/example": {
+      "files": [
+        {
+          "path": "dailygrind/orders/exception/OrderNotFoundException.java",
+          "source": "package dailygrind.orders.exception;\n\n/** Thrown when an order id matches no stored order. */\npublic final class OrderNotFoundException extends RuntimeException {\n    public OrderNotFoundException(String id) {\n        super(\"No order \" + id);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\nimport dailygrind.orders.exception.OrderNotFoundException;\nimport dailygrind.orders.model.Order;\nimport dailygrind.orders.repository.InMemoryOrderRepository;\nimport dailygrind.orders.service.OrderService;\nimport dailygrind.orders.strategy.HappyHourPricing;\n\n/** Wires the packages together and runs the main flows. The only class that names every package. */\npublic class Main {\n    public static void main(String[] args) {\n        OrderService service = new OrderService(new InMemoryOrderRepository(), new HappyHourPricing());\n        Order order = service.place(\"latte\", 450);\n        System.out.println(order.id() + \" costs \" + order.totalCents());\n        System.out.println(Order.class.getName());\n        try {\n            service.find(\"A-99\");\n        } catch (OrderNotFoundException e) {\n            System.out.println(e.getMessage());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/model/Order.java",
+          "source": "package dailygrind.orders.model;\n\nimport java.util.Objects;\n\n/** One placed order: its number, the drink, and what the customer pays. */\npublic record Order(String id, String drink, long totalCents) {\n    public Order {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(drink, \"drink\");\n        if (totalCents < 0) {\n            throw new IllegalArgumentException(\"totalCents must not be negative\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/repository/InMemoryOrderRepository.java",
+          "source": "package dailygrind.orders.repository;\n\nimport dailygrind.orders.model.Order;\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** Keeps orders in a map: enough for an interview, and replaceable by a database later. */\npublic final class InMemoryOrderRepository implements OrderRepository {\n    private final Map<String, Order> orders = new HashMap<>();\n\n    @Override\n    public void save(Order order) {\n        orders.put(order.id(), order);\n    }\n\n    @Override\n    public Optional<Order> findById(String id) {\n        return Optional.ofNullable(orders.get(id));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/repository/OrderRepository.java",
+          "source": "package dailygrind.orders.repository;\n\nimport dailygrind.orders.model.Order;\nimport java.util.Optional;\n\n/** Stores orders and finds them by id; callers never learn how they are kept. */\npublic interface OrderRepository {\n    void save(Order order);\n\n    Optional<Order> findById(String id);\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/service/OrderNumbers.java",
+          "source": "package dailygrind.orders.service;\n\n/** Hands out order numbers A-1, A-2 and so on. Package-private: only the service package uses it. */\nfinal class OrderNumbers {\n    private int last;\n\n    String next() {\n        last++;\n        return \"A-\" + last;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/service/OrderService.java",
+          "source": "package dailygrind.orders.service;\n\nimport dailygrind.orders.exception.OrderNotFoundException;\nimport dailygrind.orders.model.Order;\nimport dailygrind.orders.repository.OrderRepository;\nimport dailygrind.orders.strategy.PricingStrategy;\nimport java.util.Objects;\n\n/** The use cases: place an order and find one. It coordinates; the rules live elsewhere. */\npublic final class OrderService {\n    private final OrderRepository repository;\n    private final PricingStrategy pricing;\n    private final OrderNumbers numbers = new OrderNumbers();\n\n    public OrderService(OrderRepository repository, PricingStrategy pricing) {\n        this.repository = Objects.requireNonNull(repository, \"repository\");\n        this.pricing = Objects.requireNonNull(pricing, \"pricing\");\n    }\n\n    public Order place(String drink, long subtotalCents) {\n        Order order = new Order(numbers.next(), drink, pricing.apply(subtotalCents));\n        repository.save(order);\n        return order;\n    }\n\n    public Order find(String id) {\n        return repository.findById(id).orElseThrow(() -> new OrderNotFoundException(id));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/strategy/HappyHourPricing.java",
+          "source": "package dailygrind.orders.strategy;\n\n/** Happy hour: 20% off the subtotal. */\npublic final class HappyHourPricing implements PricingStrategy {\n    @Override\n    public long apply(long subtotalCents) {\n        return subtotalCents * 80 / 100; // 20% off, rounded down\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/strategy/PricingStrategy.java",
+          "source": "package dailygrind.orders.strategy;\n\n/** A rule that turns an order's subtotal into the price the customer pays. */\npublic interface PricingStrategy {\n    long apply(long subtotalCents);\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "A-1 costs 360\ndailygrind.orders.model.Order\nNo order A-99\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-14-packages/pain": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** Daily Grind's prototype: every class of the app in one file. */\npublic class Main {\n    public static void main(String[] args) {\n        OrderService service = new OrderService(new InMemoryOrderRepository(), new HappyHourPricing());\n        Order order = service.place(\"latte\", 450);\n        System.out.println(order.id() + \" costs \" + order.totalCents());\n        System.out.println(service.find(order.id()).drink());\n        try {\n            service.find(\"A-99\");\n        } catch (OrderNotFoundException e) {\n            System.out.println(e.getMessage());\n        }\n    }\n}\n\nrecord Order(String id, String drink, long totalCents) {}\n\ninterface OrderRepository {\n    void save(Order order);\n\n    Optional<Order> findById(String id);\n}\n\nclass InMemoryOrderRepository implements OrderRepository {\n    private final Map<String, Order> orders = new HashMap<>();\n\n    public void save(Order order) {\n        orders.put(order.id(), order);\n    }\n\n    public Optional<Order> findById(String id) {\n        return Optional.ofNullable(orders.get(id));\n    }\n}\n\ninterface PricingStrategy {\n    long apply(long subtotalCents);\n}\n\nclass HappyHourPricing implements PricingStrategy {\n    public long apply(long subtotalCents) {\n        return subtotalCents * 80 / 100;\n    }\n}\n\nclass OrderNotFoundException extends RuntimeException {\n    OrderNotFoundException(String id) {\n        super(\"No order \" + id);\n    }\n}\n\nclass OrderService {\n    private final OrderRepository repository;\n    private final PricingStrategy pricing;\n    private int lastNumber;\n\n    OrderService(OrderRepository repository, PricingStrategy pricing) {\n        this.repository = repository;\n        this.pricing = pricing;\n    }\n\n    Order place(String drink, long subtotalCents) {\n        lastNumber++;\n        Order order = new Order(\"A-\" + lastNumber, drink, pricing.apply(subtotalCents));\n        repository.save(order);\n        return order;\n    }\n\n    Order find(String id) {\n        return repository.findById(id).orElseThrow(() -> new OrderNotFoundException(id));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "A-1 costs 360\nlatte\nNo order A-99\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

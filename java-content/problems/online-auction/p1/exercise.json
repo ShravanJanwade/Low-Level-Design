@@ -1,0 +1,7 @@
+{
+  "mainClass": "onlineauction.Main",
+  "unchangedFiles": [
+    "onlineauction/strategy/IncrementPolicy.java",
+    "onlineauction/service/AuctionListener.java"
+  ]
+}

@@ -1,0 +1,4 @@
+{
+  "mainClass": "lfucache.Main",
+  "unchangedFiles": ["lfucache/EvictionPolicy.java"]
+}

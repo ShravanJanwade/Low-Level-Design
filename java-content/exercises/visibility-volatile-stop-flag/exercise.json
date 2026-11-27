@@ -1,0 +1,4 @@
+{
+  "mainClass": "dailygrind.espresso.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 }
+}

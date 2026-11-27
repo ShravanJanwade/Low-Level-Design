@@ -1,0 +1,204 @@
+{
+  "units": {
+    "lessons/lesson-3-6-dependency-injection/after": {
+      "files": [
+        {
+          "path": "dailygrind/happyhour/BreakfastMenu.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.Clock;\nimport java.time.LocalTime;\nimport java.util.Objects;\nimport java.util.Set;\n\n/** Breakfast items are sold until 11 am, everything else all day, by the clock it is given. */\npublic final class BreakfastMenu {\n    private static final LocalTime BREAKFAST_ENDS = LocalTime.of(11, 0);\n    private static final Set<String> BREAKFAST_ITEMS = Set.of(\"bacon roll\", \"porridge\");\n    private final Clock clock;\n\n    public BreakfastMenu(Clock clock) {\n        this.clock = Objects.requireNonNull(clock, \"clock\");\n    }\n\n    public boolean isAvailable(String item) {\n        if (!BREAKFAST_ITEMS.contains(item)) {\n            return true;\n        }\n        return LocalTime.now(clock).isBefore(BREAKFAST_ENDS);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/HappyHour.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.Clock;\nimport java.time.LocalTime;\nimport java.util.Objects;\n\n/** Everything is half price from 3 pm to 5 pm, by the clock it is given. */\npublic final class HappyHour {\n    private static final LocalTime STARTS = LocalTime.of(15, 0);\n    private static final LocalTime ENDS = LocalTime.of(17, 0);\n    private final Clock clock;\n\n    public HappyHour(Clock clock) {\n        this.clock = Objects.requireNonNull(clock, \"clock\");\n    }\n\n    public long priceCents(long fullPriceCents) {\n        LocalTime now = LocalTime.now(clock);\n        boolean on = !now.isBefore(STARTS) && now.isBefore(ENDS);\n        return on ? fullPriceCents / 2 : fullPriceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/Main.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.Clock;\n\n/** The composition root: the one place that picks the clock and wires the till. */\npublic class Main {\n    public static void main(String[] args) {\n        Clock clock = Clock.systemDefaultZone();\n        Till till = new Till(new BreakfastMenu(clock), new HappyHour(clock), new ReceiptPrinter(clock));\n        String receipt = till.ring(\"latte\", 450);\n        System.out.println(\"Item on the receipt: \" + receipt.split(\" \")[1]);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/ReceiptPrinter.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.Clock;\nimport java.time.LocalTime;\nimport java.time.format.DateTimeFormatter;\nimport java.util.Objects;\n\n/** Prints one line per sale, starting with the time on the clock it is given. */\npublic final class ReceiptPrinter {\n    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern(\"HH:mm\");\n    private final Clock clock;\n\n    public ReceiptPrinter(Clock clock) {\n        this.clock = Objects.requireNonNull(clock, \"clock\");\n    }\n\n    public String print(String item, long priceCents) {\n        return LocalTime.now(clock).format(TIME) + \" \" + item + \" \" + priceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/Till.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.util.Objects;\n\n/** Rings up sales with the menu, happy hour and printer it is given. It creates none of them. */\npublic final class Till {\n    private final BreakfastMenu menu;\n    private final HappyHour happyHour;\n    private final ReceiptPrinter printer;\n\n    public Till(BreakfastMenu menu, HappyHour happyHour, ReceiptPrinter printer) {\n        this.menu = Objects.requireNonNull(menu, \"menu\");\n        this.happyHour = Objects.requireNonNull(happyHour, \"happyHour\");\n        this.printer = Objects.requireNonNull(printer, \"printer\");\n    }\n\n    public String ring(String item, long fullPriceCents) {\n        if (!menu.isAvailable(item)) {\n            throw new IllegalStateException(item + \" is not on the menu right now\");\n        }\n        return printer.print(item, happyHour.priceCents(fullPriceCents));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/TillTest.java",
+          "source": "package dailygrind.happyhour;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.time.Clock;\nimport java.time.Instant;\nimport java.time.ZoneId;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"The till\")\nclass TillTest {\n    private static final ZoneId LONDON = ZoneId.of(\"Europe/London\");\n\n    @Test\n    @DisplayName(\"a latte is half price at 3:30 pm\")\n    void halfPriceInHappyHour() {\n        assertEquals(\"15:30 latte 225\", tillAt(\"2026-11-20T15:30:00Z\").ring(\"latte\", 450));\n    }\n\n    @Test\n    @DisplayName(\"a latte is full price at 6 pm\")\n    void fullPriceInTheEvening() {\n        assertEquals(\"18:00 latte 450\", tillAt(\"2026-11-20T18:00:00Z\").ring(\"latte\", 450));\n    }\n\n    @Test\n    @DisplayName(\"bacon rolls are not sold after 11 am\")\n    void noBreakfastAfterEleven() {\n        Till till = tillAt(\"2026-11-20T11:30:00Z\");\n        assertThrows(IllegalStateException.class, () -> till.ring(\"bacon roll\", 350));\n    }\n\n    private static Till tillAt(String instant) {\n        Clock clock = Clock.fixed(Instant.parse(instant), LONDON);\n        return new Till(new BreakfastMenu(clock), new HappyHour(clock), new ReceiptPrinter(clock));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.happyhour.Main",
+      "stdout": "Item on the receipt: latte\n",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-3-6-dependency-injection/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/happyhour/BreakfastMenu.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.Clock;\nimport java.time.LocalTime;\nimport java.util.Objects;\nimport java.util.Set;\n\n/** Breakfast items are sold until 11 am, everything else all day, by the clock it is given. */\npublic final class BreakfastMenu {\n    private static final LocalTime BREAKFAST_ENDS = LocalTime.of(11, 0);\n    private static final Set<String> BREAKFAST_ITEMS = Set.of(\"bacon roll\", \"porridge\");\n    private final Clock clock;\n\n    public BreakfastMenu(Clock clock) {\n        this.clock = Objects.requireNonNull(clock, \"clock\");\n    }\n\n    public boolean isAvailable(String item) {\n        if (!BREAKFAST_ITEMS.contains(item)) {\n            return true;\n        }\n        return LocalTime.now(clock).isBefore(BREAKFAST_ENDS);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/HappyHour.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.Clock;\nimport java.time.LocalTime;\nimport java.util.Objects;\n\n/** Everything is half price from 3 pm to 5 pm, by the clock it is given. */\npublic final class HappyHour {\n    private static final LocalTime STARTS = LocalTime.of(15, 0);\n    private static final LocalTime ENDS = LocalTime.of(17, 0);\n    private final Clock clock;\n\n    public HappyHour(Clock clock) {\n        this.clock = Objects.requireNonNull(clock, \"clock\");\n    }\n\n    public long priceCents(long fullPriceCents) {\n        LocalTime now = LocalTime.now(clock);\n        boolean on = !now.isBefore(STARTS) && now.isBefore(ENDS);\n        return on ? fullPriceCents / 2 : fullPriceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/Main.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.Clock;\nimport java.time.ZoneId;\n\n/** The composition root: the one place that picks the clock and wires the till. */\npublic class Main {\n    public static void main(String[] args) {\n        Clock clock = Clock.system(ZoneId.of(\"Europe/London\"));\n        Till till = new Till(new BreakfastMenu(clock), new HappyHour(clock), new ReceiptPrinter(clock));\n        String receipt = till.ring(\"latte\", 450);\n        System.out.println(\"Item on the receipt: \" + receipt.split(\" \")[1]);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/ReceiptPrinter.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.Clock;\nimport java.time.LocalTime;\nimport java.time.format.DateTimeFormatter;\nimport java.util.Objects;\n\n/** Prints one line per sale, starting with the time on the clock it is given. */\npublic final class ReceiptPrinter {\n    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern(\"HH:mm\");\n    private final Clock clock;\n\n    public ReceiptPrinter(Clock clock) {\n        this.clock = Objects.requireNonNull(clock, \"clock\");\n    }\n\n    public String print(String item, long priceCents) {\n        return LocalTime.now(clock).format(TIME) + \" \" + item + \" \" + priceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/Till.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.util.Objects;\n\n/** Rings up sales with the menu, happy hour and printer it is given. It creates none of them. */\npublic final class Till {\n    private final BreakfastMenu menu;\n    private final HappyHour happyHour;\n    private final ReceiptPrinter printer;\n\n    public Till(BreakfastMenu menu, HappyHour happyHour, ReceiptPrinter printer) {\n        this.menu = Objects.requireNonNull(menu, \"menu\");\n        this.happyHour = Objects.requireNonNull(happyHour, \"happyHour\");\n        this.printer = Objects.requireNonNull(printer, \"printer\");\n    }\n\n    public String ring(String item, long fullPriceCents) {\n        if (!menu.isAvailable(item)) {\n            throw new IllegalStateException(item + \" is not on the menu right now\");\n        }\n        return printer.print(item, happyHour.priceCents(fullPriceCents));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/TillTest.java",
+          "source": "package dailygrind.happyhour;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.time.Clock;\nimport java.time.Instant;\nimport java.time.ZoneId;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"The till\")\nclass TillTest {\n    private static final ZoneId LONDON = ZoneId.of(\"Europe/London\");\n\n    @Test\n    @DisplayName(\"a latte is half price at 3:30 pm\")\n    void halfPriceInHappyHour() {\n        assertEquals(\"15:30 latte 225\", tillAt(\"2026-11-20T15:30:00Z\").ring(\"latte\", 450));\n    }\n\n    @Test\n    @DisplayName(\"a latte is full price at 6 pm\")\n    void fullPriceInTheEvening() {\n        assertEquals(\"18:00 latte 450\", tillAt(\"2026-11-20T18:00:00Z\").ring(\"latte\", 450));\n    }\n\n    @Test\n    @DisplayName(\"bacon rolls are not sold after 11 am\")\n    void noBreakfastAfterEleven() {\n        Till till = tillAt(\"2026-11-20T11:30:00Z\");\n        assertThrows(IllegalStateException.class, () -> till.ring(\"bacon roll\", 350));\n    }\n\n    private static Till tillAt(String instant) {\n        Clock clock = Clock.fixed(Instant.parse(instant), LONDON);\n        return new Till(new BreakfastMenu(clock), new HappyHour(clock), new ReceiptPrinter(clock));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.happyhour.Main",
+      "stdout": "Item on the receipt: latte\n",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-3-6-dependency-injection/before": {
+      "files": [
+        {
+          "path": "dailygrind/happyhour/BreakfastMenu.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\nimport java.util.Set;\n\n/** Breakfast items are sold until 11 am, everything else all day. It reads the system clock itself. */\npublic class BreakfastMenu {\n    private static final LocalTime BREAKFAST_ENDS = LocalTime.of(11, 0);\n    private static final Set<String> BREAKFAST_ITEMS = Set.of(\"bacon roll\", \"porridge\");\n\n    public boolean isAvailable(String item) {\n        if (!BREAKFAST_ITEMS.contains(item)) {\n            return true;\n        }\n        return LocalTime.now().isBefore(BREAKFAST_ENDS);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/HappyHour.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\n\n/** Everything is half price from 3 pm to 5 pm. It reads the system clock itself. */\npublic class HappyHour {\n    private static final LocalTime STARTS = LocalTime.of(15, 0);\n    private static final LocalTime ENDS = LocalTime.of(17, 0);\n\n    public long priceCents(long fullPriceCents) {\n        LocalTime now = LocalTime.now();\n        boolean on = !now.isBefore(STARTS) && now.isBefore(ENDS);\n        return on ? fullPriceCents / 2 : fullPriceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/Main.java",
+          "source": "package dailygrind.happyhour;\n\n/** Rings up a latte. The time and price on the receipt come from the system clock, so only the item is printed. */\npublic class Main {\n    public static void main(String[] args) {\n        Till till = new Till();\n        String receipt = till.ring(\"latte\", 450);\n        System.out.println(\"Item on the receipt: \" + receipt.split(\" \")[1]);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/ReceiptPrinter.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\nimport java.time.format.DateTimeFormatter;\n\n/** Prints one line per sale, starting with the time. It reads the system clock itself. */\npublic class ReceiptPrinter {\n    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern(\"HH:mm\");\n\n    public String print(String item, long priceCents) {\n        return LocalTime.now().format(TIME) + \" \" + item + \" \" + priceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/Till.java",
+          "source": "package dailygrind.happyhour;\n\n/** Rings up sales. It builds its own menu, happy hour and receipt printer. */\npublic class Till {\n    private final BreakfastMenu menu = new BreakfastMenu();\n    private final HappyHour happyHour = new HappyHour();\n    private final ReceiptPrinter printer = new ReceiptPrinter();\n\n    public String ring(String item, long fullPriceCents) {\n        if (!menu.isAvailable(item)) {\n            throw new IllegalStateException(item + \" is not on the menu right now\");\n        }\n        return printer.print(item, happyHour.priceCents(fullPriceCents));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/TillTest.java",
+          "source": "package dailygrind.happyhour;\n\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"The till\")\nclass TillTest {\n    @Test\n    @DisplayName(\"the receipt names the item\")\n    void receiptNamesTheItem() {\n        assertTrue(new Till().ring(\"latte\", 450).contains(\"latte\"));\n    }\n\n    @Test\n    @DisplayName(\"a latte costs 450 cents, or 225 in happy hour, depending on when this runs\")\n    void latteHasOneOfTwoPrices() {\n        String receipt = new Till().ring(\"latte\", 450);\n        assertTrue(receipt.endsWith(\" 450\") || receipt.endsWith(\" 225\"), receipt);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.happyhour.Main",
+      "stdout": "Item on the receipt: latte\n",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-3-6-dependency-injection/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/happyhour/BreakfastMenu.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\nimport java.time.ZoneId;\nimport java.util.Set;\n\n/** Breakfast items are sold until 11 am, everything else all day. It reads the system clock itself. */\npublic class BreakfastMenu {\n    private static final ZoneId CAFE_ZONE = ZoneId.of(\"Europe/London\");\n    private static final LocalTime BREAKFAST_ENDS = LocalTime.of(11, 0);\n    private static final Set<String> BREAKFAST_ITEMS = Set.of(\"bacon roll\", \"porridge\");\n\n    public boolean isAvailable(String item) {\n        if (!BREAKFAST_ITEMS.contains(item)) {\n            return true;\n        }\n        return LocalTime.now(CAFE_ZONE).isBefore(BREAKFAST_ENDS);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/HappyHour.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\nimport java.time.ZoneId;\n\n/** Everything is half price from 3 pm to 5 pm. It reads the system clock itself. */\npublic class HappyHour {\n    private static final ZoneId CAFE_ZONE = ZoneId.of(\"Europe/London\");\n    private static final LocalTime STARTS = LocalTime.of(15, 0);\n    private static final LocalTime ENDS = LocalTime.of(17, 0);\n\n    public long priceCents(long fullPriceCents) {\n        LocalTime now = LocalTime.now(CAFE_ZONE);\n        boolean on = !now.isBefore(STARTS) && now.isBefore(ENDS);\n        return on ? fullPriceCents / 2 : fullPriceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/Main.java",
+          "source": "package dailygrind.happyhour;\n\n/** Rings up a latte. The time and price on the receipt come from the system clock, so only the item is printed. */\npublic class Main {\n    public static void main(String[] args) {\n        Till till = new Till();\n        String receipt = till.ring(\"latte\", 450);\n        System.out.println(\"Item on the receipt: \" + receipt.split(\" \")[1]);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/ReceiptPrinter.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\nimport java.time.ZoneId;\nimport java.time.format.DateTimeFormatter;\n\n/** Prints one line per sale, starting with the time. It reads the system clock itself. */\npublic class ReceiptPrinter {\n    private static final ZoneId CAFE_ZONE = ZoneId.of(\"Europe/London\");\n    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern(\"HH:mm\");\n\n    public String print(String item, long priceCents) {\n        return LocalTime.now(CAFE_ZONE).format(TIME) + \" \" + item + \" \" + priceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/Till.java",
+          "source": "package dailygrind.happyhour;\n\n/** Rings up sales. It builds its own menu, happy hour and receipt printer. */\npublic class Till {\n    private final BreakfastMenu menu = new BreakfastMenu();\n    private final HappyHour happyHour = new HappyHour();\n    private final ReceiptPrinter printer = new ReceiptPrinter();\n\n    public String ring(String item, long fullPriceCents) {\n        if (!menu.isAvailable(item)) {\n            throw new IllegalStateException(item + \" is not on the menu right now\");\n        }\n        return printer.print(item, happyHour.priceCents(fullPriceCents));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/TillTest.java",
+          "source": "package dailygrind.happyhour;\n\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"The till\")\nclass TillTest {\n    @Test\n    @DisplayName(\"the receipt names the item\")\n    void receiptNamesTheItem() {\n        assertTrue(new Till().ring(\"latte\", 450).contains(\"latte\"));\n    }\n\n    @Test\n    @DisplayName(\"a latte costs 450 cents, or 225 in happy hour, depending on when this runs\")\n    void latteHasOneOfTwoPrices() {\n        String receipt = new Till().ring(\"latte\", 450);\n        assertTrue(receipt.endsWith(\" 450\") || receipt.endsWith(\" 225\"), receipt);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.happyhour.Main",
+      "stdout": "Item on the receipt: latte\n",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-3-6-dependency-injection/example": {
+      "files": [
+        {
+          "path": "dailygrind/happyhour/BreakfastMenu.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.Clock;\nimport java.time.LocalTime;\nimport java.util.Objects;\nimport java.util.Set;\n\n/** Breakfast items are sold until 11 am, everything else all day, by the clock it is given. */\npublic final class BreakfastMenu {\n    private static final LocalTime BREAKFAST_ENDS = LocalTime.of(11, 0);\n    private static final Set<String> BREAKFAST_ITEMS = Set.of(\"bacon roll\", \"porridge\");\n    private final Clock clock;\n\n    public BreakfastMenu(Clock clock) {\n        this.clock = Objects.requireNonNull(clock, \"clock\");\n    }\n\n    public boolean isAvailable(String item) {\n        if (!BREAKFAST_ITEMS.contains(item)) {\n            return true;\n        }\n        return LocalTime.now(clock).isBefore(BREAKFAST_ENDS);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/HappyHour.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.Clock;\nimport java.time.LocalTime;\nimport java.util.Objects;\n\n/** Everything is half price from 3 pm to 5 pm, by the clock it is given. */\npublic final class HappyHour {\n    private static final LocalTime STARTS = LocalTime.of(15, 0);\n    private static final LocalTime ENDS = LocalTime.of(17, 0);\n    private final Clock clock;\n\n    public HappyHour(Clock clock) {\n        this.clock = Objects.requireNonNull(clock, \"clock\");\n    }\n\n    public long priceCents(long fullPriceCents) {\n        LocalTime now = LocalTime.now(clock);\n        boolean on = !now.isBefore(STARTS) && now.isBefore(ENDS);\n        return on ? fullPriceCents / 2 : fullPriceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/Main.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.Clock;\nimport java.time.Instant;\nimport java.time.ZoneId;\n\n/** The composition root: it creates every object the till needs and wires them together. */\npublic class Main {\n    private static final ZoneId LONDON = ZoneId.of(\"Europe/London\");\n\n    public static void main(String[] args) {\n        Till afternoon = openTill(Clock.fixed(Instant.parse(\"2026-11-20T15:30:00Z\"), LONDON));\n        Till evening = openTill(Clock.fixed(Instant.parse(\"2026-11-20T18:00:00Z\"), LONDON));\n\n        System.out.println(afternoon.ring(\"latte\", 450));\n        System.out.println(evening.ring(\"latte\", 450));\n        try {\n            evening.ring(\"bacon roll\", 350);\n        } catch (IllegalStateException e) {\n            System.out.println(e.getMessage());\n        }\n    }\n\n    /** Builds the object graph. A live café passes Clock.system(LONDON) instead of a fixed clock. */\n    static Till openTill(Clock clock) {\n        return new Till(new BreakfastMenu(clock), new HappyHour(clock), new ReceiptPrinter(clock));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/ReceiptPrinter.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.Clock;\nimport java.time.LocalTime;\nimport java.time.format.DateTimeFormatter;\nimport java.util.Objects;\n\n/** Prints one line per sale, starting with the time on the clock it is given. */\npublic final class ReceiptPrinter {\n    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern(\"HH:mm\");\n    private final Clock clock;\n\n    public ReceiptPrinter(Clock clock) {\n        this.clock = Objects.requireNonNull(clock, \"clock\");\n    }\n\n    public String print(String item, long priceCents) {\n        return LocalTime.now(clock).format(TIME) + \" \" + item + \" \" + priceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/Till.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.util.Objects;\n\n/** Rings up sales with the menu, happy hour and printer it is given. It creates none of them. */\npublic final class Till {\n    private final BreakfastMenu menu;\n    private final HappyHour happyHour;\n    private final ReceiptPrinter printer;\n\n    public Till(BreakfastMenu menu, HappyHour happyHour, ReceiptPrinter printer) {\n        this.menu = Objects.requireNonNull(menu, \"menu\");\n        this.happyHour = Objects.requireNonNull(happyHour, \"happyHour\");\n        this.printer = Objects.requireNonNull(printer, \"printer\");\n    }\n\n    public String ring(String item, long fullPriceCents) {\n        if (!menu.isAvailable(item)) {\n            throw new IllegalStateException(item + \" is not on the menu right now\");\n        }\n        return printer.print(item, happyHour.priceCents(fullPriceCents));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/TillTest.java",
+          "source": "package dailygrind.happyhour;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.time.Clock;\nimport java.time.Instant;\nimport java.time.ZoneId;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"The till\")\nclass TillTest {\n    private static final ZoneId LONDON = ZoneId.of(\"Europe/London\");\n\n    @Test\n    @DisplayName(\"a latte is half price at 3:30 pm\")\n    void halfPriceInHappyHour() {\n        assertEquals(\"15:30 latte 225\", tillAt(\"2026-11-20T15:30:00Z\").ring(\"latte\", 450));\n    }\n\n    @Test\n    @DisplayName(\"a latte is full price at 6 pm\")\n    void fullPriceInTheEvening() {\n        assertEquals(\"18:00 latte 450\", tillAt(\"2026-11-20T18:00:00Z\").ring(\"latte\", 450));\n    }\n\n    @Test\n    @DisplayName(\"bacon rolls are not sold after 11 am\")\n    void noBreakfastAfterEleven() {\n        Till till = tillAt(\"2026-11-20T11:30:00Z\");\n        assertThrows(IllegalStateException.class, () -> till.ring(\"bacon roll\", 350));\n    }\n\n    private static Till tillAt(String instant) {\n        Clock clock = Clock.fixed(Instant.parse(instant), LONDON);\n        return new Till(new BreakfastMenu(clock), new HappyHour(clock), new ReceiptPrinter(clock));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.happyhour.Main",
+      "stdout": "15:30 latte 225\n18:00 latte 450\nbacon roll is not on the menu right now\n",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-3-6-dependency-injection/pain": {
+      "files": [
+        {
+          "path": "dailygrind/happyhour/BreakfastMenu.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\nimport java.util.Set;\n\n/** Breakfast items are sold until 11 am, everything else all day. It reads the system clock itself. */\npublic class BreakfastMenu {\n    private static final LocalTime BREAKFAST_ENDS = LocalTime.of(11, 0);\n    private static final Set<String> BREAKFAST_ITEMS = Set.of(\"bacon roll\", \"porridge\");\n\n    public boolean isAvailable(String item) {\n        if (!BREAKFAST_ITEMS.contains(item)) {\n            return true;\n        }\n        return LocalTime.now().isBefore(BREAKFAST_ENDS);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/HappyHour.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\n\n/** Everything is half price from 3 pm to 5 pm. It reads the system clock itself. */\npublic class HappyHour {\n    private static final LocalTime STARTS = LocalTime.of(15, 0);\n    private static final LocalTime ENDS = LocalTime.of(17, 0);\n\n    public long priceCents(long fullPriceCents) {\n        LocalTime now = LocalTime.now();\n        boolean on = !now.isBefore(STARTS) && now.isBefore(ENDS);\n        return on ? fullPriceCents / 2 : fullPriceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/Main.java",
+          "source": "package dailygrind.happyhour;\n\n/** Rings up a latte. The time and price on the receipt come from the system clock, so only the item is printed. */\npublic class Main {\n    public static void main(String[] args) {\n        Till till = new Till();\n        String receipt = till.ring(\"latte\", 450);\n        System.out.println(\"Item on the receipt: \" + receipt.split(\" \")[1]);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/ReceiptPrinter.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\nimport java.time.format.DateTimeFormatter;\n\n/** Prints one line per sale, starting with the time. It reads the system clock itself. */\npublic class ReceiptPrinter {\n    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern(\"HH:mm\");\n\n    public String print(String item, long priceCents) {\n        return LocalTime.now().format(TIME) + \" \" + item + \" \" + priceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/Till.java",
+          "source": "package dailygrind.happyhour;\n\n/** Rings up sales. It builds its own menu, happy hour and receipt printer. */\npublic class Till {\n    private final BreakfastMenu menu = new BreakfastMenu();\n    private final HappyHour happyHour = new HappyHour();\n    private final ReceiptPrinter printer = new ReceiptPrinter();\n\n    public String ring(String item, long fullPriceCents) {\n        if (!menu.isAvailable(item)) {\n            throw new IllegalStateException(item + \" is not on the menu right now\");\n        }\n        return printer.print(item, happyHour.priceCents(fullPriceCents));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.happyhour.Main",
+      "stdout": "Item on the receipt: latte\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

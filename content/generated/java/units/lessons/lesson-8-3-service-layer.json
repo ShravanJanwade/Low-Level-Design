@@ -1,0 +1,338 @@
+{
+  "units": {
+    "lessons/lesson-8-3-service-layer/after": {
+      "files": [
+        {
+          "path": "dailygrind/bookings/Booking.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.Duration;\nimport java.time.LocalDateTime;\nimport java.util.Objects;\n\n/** A booking, and the rules that are always true about it, such as how much of the deposit comes back. */\npublic record Booking(String id, String customer, int partySize, LocalDateTime start, long depositCents) {\n    private static final Duration FULL_REFUND_NOTICE = Duration.ofHours(24);\n\n    public Booking {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(customer, \"customer\");\n        Objects.requireNonNull(start, \"start\");\n        if (partySize < 1) {\n            throw new IllegalArgumentException(\"A party has at least one person, got \" + partySize);\n        }\n        if (depositCents < 0) {\n            throw new IllegalArgumentException(\"A deposit cannot be negative, got \" + depositCents);\n        }\n    }\n\n    /** True once the party's start time has come. */\n    public boolean hasStarted(LocalDateTime now) {\n        return !now.isBefore(start);\n    }\n\n    /** With at least 24 hours' notice the whole deposit comes back; with less, none of it does. */\n    public long refundCents(LocalDateTime cancelledAt) {\n        Duration notice = Duration.between(cancelledAt, start);\n        return notice.compareTo(FULL_REFUND_NOTICE) >= 0 ? depositCents : 0;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingNotFoundException.java",
+          "source": "package dailygrind.bookings;\n\n/** Thrown when no booking has the given ID. */\npublic final class BookingNotFoundException extends RuntimeException {\n    public BookingNotFoundException(String bookingId) {\n        super(\"No booking \" + bookingId);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingRepository.java",
+          "source": "package dailygrind.bookings;\n\nimport java.util.Optional;\n\n/** Stores and finds bookings. */\npublic interface BookingRepository {\n    void save(Booking booking);\n\n    Optional<Booking> findById(String id);\n\n    boolean delete(String id);\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingTest.java",
+          "source": "package dailygrind.bookings;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.time.Duration;\nimport java.time.LocalDateTime;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n/** The rules are tested on the booking itself: no service, no repository, no fakes. */\n@DisplayName(\"A booking's rules\")\nclass BookingTest {\n    private static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 26, 18, 0);\n\n    @Test\n    @DisplayName(\"three days' notice gets the whole deposit back\")\n    void fullRefund() {\n        assertEquals(3000, startingIn(Duration.ofDays(3)).refundCents(NOW));\n    }\n\n    @Test\n    @DisplayName(\"two hours' notice gets nothing back\")\n    void noRefund() {\n        assertEquals(0, startingIn(Duration.ofHours(2)).refundCents(NOW));\n    }\n\n    @Test\n    @DisplayName(\"a booking has started once its start time comes\")\n    void started() {\n        assertTrue(startingIn(Duration.ZERO).hasStarted(NOW));\n    }\n\n    private static Booking startingIn(Duration notice) {\n        return new Booking(\"B-1\", \"Maya\", 6, NOW.plus(notice), 3000);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/CancellationService.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.Clock;\nimport java.time.LocalDateTime;\nimport java.util.Objects;\n\n/** Cancels a booking by cueing, in order, the repository, the booking, the payments and the notifier. */\npublic final class CancellationService {\n    private final BookingRepository bookings;\n    private final Payments payments;\n    private final Notifier notifier;\n    private final Clock clock;\n\n    public CancellationService(BookingRepository bookings, Payments payments, Notifier notifier, Clock clock) {\n        this.bookings = Objects.requireNonNull(bookings, \"bookings\");\n        this.payments = Objects.requireNonNull(payments, \"payments\");\n        this.notifier = Objects.requireNonNull(notifier, \"notifier\");\n        this.clock = Objects.requireNonNull(clock, \"clock\");\n    }\n\n    public long cancel(String bookingId) {\n        Booking booking = bookings.findById(bookingId).orElseThrow(() -> new BookingNotFoundException(bookingId));\n        LocalDateTime now = LocalDateTime.now(clock);\n        if (booking.hasStarted(now)) {\n            throw new IllegalStateException(\"Booking \" + bookingId + \" has already started\");\n        }\n        long refundCents = booking.refundCents(now);\n\n        if (!bookings.delete(bookingId)) {\n            throw new BookingNotFoundException(bookingId);\n        }\n        if (refundCents > 0) {\n            payments.refund(booking.customer(), refundCents);\n        }\n        notifier.bookingCancelled(booking, refundCents);\n        return refundCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/CancellationServiceTest.java",
+          "source": "package dailygrind.bookings;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.time.Clock;\nimport java.time.Instant;\nimport java.time.LocalDateTime;\nimport java.time.ZoneOffset;\nimport java.util.ArrayList;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n/** The service is tested for its cues, in order, with a real in-memory repository and two recording fakes. */\n@DisplayName(\"Cancelling a booking\")\nclass CancellationServiceTest {\n    private static final Clock THURSDAY_6PM = Clock.fixed(Instant.parse(\"2026-11-26T18:00:00Z\"), ZoneOffset.UTC);\n    private static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 26, 18, 0);\n\n    private final BookingRepository bookings = new InMemoryBookingRepository();\n    private final List<String> refunds = new ArrayList<>();\n    private final List<String> texts = new ArrayList<>();\n    private final CancellationService service = new CancellationService(\n            bookings,\n            (customer, cents) -> refunds.add(customer + \" \" + cents),\n            (booking, refund) -> texts.add(booking.id() + \" \" + refund),\n            THURSDAY_6PM);\n\n    @Test\n    @DisplayName(\"a cancellation refunds the card, removes the booking and tells the customer\")\n    void wholeFlow() {\n        bookings.save(new Booking(\"B-1\", \"Maya\", 6, NOW.plusDays(3), 3000));\n\n        long refund = service.cancel(\"B-1\");\n\n        assertEquals(3000, refund);\n        assertEquals(List.of(\"Maya 3000\"), refunds);\n        assertTrue(bookings.findById(\"B-1\").isEmpty());\n        assertEquals(List.of(\"B-1 3000\"), texts);\n    }\n\n    @Test\n    @DisplayName(\"with no refund due, the card is left alone but the customer is still told\")\n    void noRefundDue() {\n        bookings.save(new Booking(\"B-1\", \"Maya\", 6, NOW.plusHours(2), 3000));\n\n        service.cancel(\"B-1\");\n\n        assertEquals(List.of(), refunds);\n        assertEquals(List.of(\"B-1 0\"), texts);\n    }\n\n    @Test\n    @DisplayName(\"a booking that has started is not deleted, refunded or announced\")\n    void alreadyStarted() {\n        bookings.save(new Booking(\"B-1\", \"Maya\", 6, NOW.minusHours(1), 3000));\n\n        assertThrows(IllegalStateException.class, () -> service.cancel(\"B-1\"));\n        assertTrue(bookings.findById(\"B-1\").isPresent());\n        assertEquals(List.of(), refunds);\n        assertEquals(List.of(), texts);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/InMemoryBookingRepository.java",
+          "source": "package dailygrind.bookings;\n\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.concurrent.ConcurrentHashMap;\n\n/** Keeps bookings in a concurrent map in memory. */\npublic final class InMemoryBookingRepository implements BookingRepository {\n    private final Map<String, Booking> bookings = new ConcurrentHashMap<>();\n\n    @Override\n    public void save(Booking booking) {\n        Objects.requireNonNull(booking, \"booking\");\n        bookings.put(booking.id(), booking);\n    }\n\n    @Override\n    public Optional<Booking> findById(String id) {\n        return Optional.ofNullable(bookings.get(id));\n    }\n\n    @Override\n    public boolean delete(String id) {\n        return bookings.remove(id) != null;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Main.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.Clock;\nimport java.time.Instant;\nimport java.time.LocalDateTime;\nimport java.time.ZoneOffset;\n\n/** It is Thursday, 6 pm. Two parties cancel their weekend bookings, and one tries twice. */\npublic class Main {\n    public static void main(String[] args) {\n        Clock clock = Clock.fixed(Instant.parse(\"2026-11-26T18:00:00Z\"), ZoneOffset.UTC);\n        BookingRepository bookings = new InMemoryBookingRepository();\n        bookings.save(new Booking(\"B-1\", \"Maya\", 6, LocalDateTime.of(2026, 11, 28, 19, 0), 3000));\n        bookings.save(new Booking(\"B-2\", \"Sam\", 6, LocalDateTime.of(2026, 11, 27, 13, 0), 3000));\n\n        Payments payments = (customer, cents) -> System.out.println(\"Card refund to \" + customer + \": \" + money(cents));\n        Notifier notifier = (booking, refund) ->\n                System.out.println(\"Text to \" + booking.customer() + \": \" + booking.id() + \" is cancelled, \" + money(refund) + \" back\");\n        CancellationService cancellations = new CancellationService(bookings, payments, notifier, clock);\n        RefundQuote quotes = new RefundQuote(bookings, clock);\n\n        System.out.println(\"Website quote for B-1: \" + money(quotes.quoteCents(\"B-1\")));\n        cancellations.cancel(\"B-1\");\n        cancellations.cancel(\"B-2\");\n        try {\n            cancellations.cancel(\"B-2\");\n        } catch (BookingNotFoundException e) {\n            System.out.println(e.getMessage());\n        }\n    }\n\n    private static String money(long cents) {\n        return cents / 100 + \".\" + String.format(\"%02d\", cents % 100);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Notifier.java",
+          "source": "package dailygrind.bookings;\n\n/** Tells a customer what happened to their booking. The implementation picks the words and the channel. */\npublic interface Notifier {\n    void bookingCancelled(Booking booking, long refundCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Payments.java",
+          "source": "package dailygrind.bookings;\n\n/** Moves money back to the card a customer paid with. */\npublic interface Payments {\n    void refund(String customer, long cents);\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/RefundQuote.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.Clock;\nimport java.time.LocalDateTime;\nimport java.util.Objects;\n\n/** The website's \"cancel now and get this back\" line, worked out by the same rule a cancellation uses. */\npublic final class RefundQuote {\n    private final BookingRepository bookings;\n    private final Clock clock;\n\n    public RefundQuote(BookingRepository bookings, Clock clock) {\n        this.bookings = Objects.requireNonNull(bookings, \"bookings\");\n        this.clock = Objects.requireNonNull(clock, \"clock\");\n    }\n\n    public long quoteCents(String bookingId) {\n        Booking booking = bookings.findById(bookingId).orElseThrow(() -> new BookingNotFoundException(bookingId));\n        return booking.refundCents(LocalDateTime.now(clock));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.bookings.Main",
+      "stdout": "Website quote for B-1: 30.00\nCard refund to Maya: 30.00\nText to Maya: B-1 is cancelled, 30.00 back\nText to Sam: B-2 is cancelled, 0.00 back\nNo booking B-2\n",
+      "tests": {
+        "total": 6,
+        "passed": 6
+      }
+    },
+    "lessons/lesson-8-3-service-layer/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/bookings/Booking.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.Duration;\nimport java.time.LocalDateTime;\nimport java.util.Objects;\n\n/** A booking, and the rules that are always true about it, such as how much of the deposit comes back. */\npublic record Booking(String id, String customer, int partySize, LocalDateTime start, long depositCents) {\n    private static final Duration FULL_REFUND_NOTICE = Duration.ofHours(48);\n    private static final Duration HALF_REFUND_NOTICE = Duration.ofHours(24);\n\n    public Booking {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(customer, \"customer\");\n        Objects.requireNonNull(start, \"start\");\n        if (partySize < 1) {\n            throw new IllegalArgumentException(\"A party has at least one person, got \" + partySize);\n        }\n        if (depositCents < 0) {\n            throw new IllegalArgumentException(\"A deposit cannot be negative, got \" + depositCents);\n        }\n    }\n\n    /** True once the party's start time has come. */\n    public boolean hasStarted(LocalDateTime now) {\n        return !now.isBefore(start);\n    }\n\n    /** 48 hours' notice gets the whole deposit back, 24 hours gets half, and less gets nothing. */\n    public long refundCents(LocalDateTime cancelledAt) {\n        Duration notice = Duration.between(cancelledAt, start);\n        if (notice.compareTo(FULL_REFUND_NOTICE) >= 0) {\n            return depositCents;\n        }\n        return notice.compareTo(HALF_REFUND_NOTICE) >= 0 ? depositCents / 2 : 0;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingNotFoundException.java",
+          "source": "package dailygrind.bookings;\n\n/** Thrown when no booking has the given ID. */\npublic final class BookingNotFoundException extends RuntimeException {\n    public BookingNotFoundException(String bookingId) {\n        super(\"No booking \" + bookingId);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingRepository.java",
+          "source": "package dailygrind.bookings;\n\nimport java.util.Optional;\n\n/** Stores and finds bookings. */\npublic interface BookingRepository {\n    void save(Booking booking);\n\n    Optional<Booking> findById(String id);\n\n    boolean delete(String id);\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingTest.java",
+          "source": "package dailygrind.bookings;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.time.Duration;\nimport java.time.LocalDateTime;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n/** The rules are tested on the booking itself: no service, no repository, no fakes. */\n@DisplayName(\"A booking's rules\")\nclass BookingTest {\n    private static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 26, 18, 0);\n\n    @Test\n    @DisplayName(\"three days' notice gets the whole deposit back\")\n    void fullRefund() {\n        assertEquals(3000, startingIn(Duration.ofDays(3)).refundCents(NOW));\n    }\n\n    @Test\n    @DisplayName(\"a day and a half's notice gets half the deposit back\")\n    void halfRefund() {\n        assertEquals(1500, startingIn(Duration.ofHours(36)).refundCents(NOW));\n    }\n\n    @Test\n    @DisplayName(\"two hours' notice gets nothing back\")\n    void noRefund() {\n        assertEquals(0, startingIn(Duration.ofHours(2)).refundCents(NOW));\n    }\n\n    @Test\n    @DisplayName(\"a booking has started once its start time comes\")\n    void started() {\n        assertTrue(startingIn(Duration.ZERO).hasStarted(NOW));\n    }\n\n    private static Booking startingIn(Duration notice) {\n        return new Booking(\"B-1\", \"Maya\", 6, NOW.plus(notice), 3000);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/CancellationService.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.Clock;\nimport java.time.LocalDateTime;\nimport java.util.Objects;\n\n/** Cancels a booking by cueing, in order, the repository, the booking, the payments and the notifier. */\npublic final class CancellationService {\n    private final BookingRepository bookings;\n    private final Payments payments;\n    private final Notifier notifier;\n    private final Clock clock;\n\n    public CancellationService(BookingRepository bookings, Payments payments, Notifier notifier, Clock clock) {\n        this.bookings = Objects.requireNonNull(bookings, \"bookings\");\n        this.payments = Objects.requireNonNull(payments, \"payments\");\n        this.notifier = Objects.requireNonNull(notifier, \"notifier\");\n        this.clock = Objects.requireNonNull(clock, \"clock\");\n    }\n\n    public long cancel(String bookingId) {\n        Booking booking = bookings.findById(bookingId).orElseThrow(() -> new BookingNotFoundException(bookingId));\n        LocalDateTime now = LocalDateTime.now(clock);\n        if (booking.hasStarted(now)) {\n            throw new IllegalStateException(\"Booking \" + bookingId + \" has already started\");\n        }\n        long refundCents = booking.refundCents(now);\n\n        if (!bookings.delete(bookingId)) {\n            throw new BookingNotFoundException(bookingId);\n        }\n        if (refundCents > 0) {\n            payments.refund(booking.customer(), refundCents);\n        }\n        notifier.bookingCancelled(booking, refundCents);\n        return refundCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/CancellationServiceTest.java",
+          "source": "package dailygrind.bookings;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.time.Clock;\nimport java.time.Instant;\nimport java.time.LocalDateTime;\nimport java.time.ZoneOffset;\nimport java.util.ArrayList;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n/** The service is tested for its cues, in order, with a real in-memory repository and two recording fakes. */\n@DisplayName(\"Cancelling a booking\")\nclass CancellationServiceTest {\n    private static final Clock THURSDAY_6PM = Clock.fixed(Instant.parse(\"2026-11-26T18:00:00Z\"), ZoneOffset.UTC);\n    private static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 26, 18, 0);\n\n    private final BookingRepository bookings = new InMemoryBookingRepository();\n    private final List<String> refunds = new ArrayList<>();\n    private final List<String> texts = new ArrayList<>();\n    private final CancellationService service = new CancellationService(\n            bookings,\n            (customer, cents) -> refunds.add(customer + \" \" + cents),\n            (booking, refund) -> texts.add(booking.id() + \" \" + refund),\n            THURSDAY_6PM);\n\n    @Test\n    @DisplayName(\"a cancellation refunds the card, removes the booking and tells the customer\")\n    void wholeFlow() {\n        bookings.save(new Booking(\"B-1\", \"Maya\", 6, NOW.plusDays(3), 3000));\n\n        long refund = service.cancel(\"B-1\");\n\n        assertEquals(3000, refund);\n        assertEquals(List.of(\"Maya 3000\"), refunds);\n        assertTrue(bookings.findById(\"B-1\").isEmpty());\n        assertEquals(List.of(\"B-1 3000\"), texts);\n    }\n\n    @Test\n    @DisplayName(\"with no refund due, the card is left alone but the customer is still told\")\n    void noRefundDue() {\n        bookings.save(new Booking(\"B-1\", \"Maya\", 6, NOW.plusHours(2), 3000));\n\n        service.cancel(\"B-1\");\n\n        assertEquals(List.of(), refunds);\n        assertEquals(List.of(\"B-1 0\"), texts);\n    }\n\n    @Test\n    @DisplayName(\"a booking that has started is not deleted, refunded or announced\")\n    void alreadyStarted() {\n        bookings.save(new Booking(\"B-1\", \"Maya\", 6, NOW.minusHours(1), 3000));\n\n        assertThrows(IllegalStateException.class, () -> service.cancel(\"B-1\"));\n        assertTrue(bookings.findById(\"B-1\").isPresent());\n        assertEquals(List.of(), refunds);\n        assertEquals(List.of(), texts);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/InMemoryBookingRepository.java",
+          "source": "package dailygrind.bookings;\n\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.concurrent.ConcurrentHashMap;\n\n/** Keeps bookings in a concurrent map in memory. */\npublic final class InMemoryBookingRepository implements BookingRepository {\n    private final Map<String, Booking> bookings = new ConcurrentHashMap<>();\n\n    @Override\n    public void save(Booking booking) {\n        Objects.requireNonNull(booking, \"booking\");\n        bookings.put(booking.id(), booking);\n    }\n\n    @Override\n    public Optional<Booking> findById(String id) {\n        return Optional.ofNullable(bookings.get(id));\n    }\n\n    @Override\n    public boolean delete(String id) {\n        return bookings.remove(id) != null;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Main.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.Clock;\nimport java.time.Instant;\nimport java.time.LocalDateTime;\nimport java.time.ZoneOffset;\n\n/** It is Thursday, 6 pm. Two parties cancel their weekend bookings, and one tries twice. */\npublic class Main {\n    public static void main(String[] args) {\n        Clock clock = Clock.fixed(Instant.parse(\"2026-11-26T18:00:00Z\"), ZoneOffset.UTC);\n        BookingRepository bookings = new InMemoryBookingRepository();\n        bookings.save(new Booking(\"B-1\", \"Maya\", 6, LocalDateTime.of(2026, 11, 28, 19, 0), 3000));\n        bookings.save(new Booking(\"B-2\", \"Sam\", 6, LocalDateTime.of(2026, 11, 27, 13, 0), 3000));\n\n        Payments payments = (customer, cents) -> System.out.println(\"Card refund to \" + customer + \": \" + money(cents));\n        Notifier notifier = (booking, refund) ->\n                System.out.println(\"Text to \" + booking.customer() + \": \" + booking.id() + \" is cancelled, \" + money(refund) + \" back\");\n        CancellationService cancellations = new CancellationService(bookings, payments, notifier, clock);\n        RefundQuote quotes = new RefundQuote(bookings, clock);\n\n        System.out.println(\"Website quote for B-1: \" + money(quotes.quoteCents(\"B-1\")));\n        cancellations.cancel(\"B-1\");\n        cancellations.cancel(\"B-2\");\n        try {\n            cancellations.cancel(\"B-2\");\n        } catch (BookingNotFoundException e) {\n            System.out.println(e.getMessage());\n        }\n    }\n\n    private static String money(long cents) {\n        return cents / 100 + \".\" + String.format(\"%02d\", cents % 100);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Notifier.java",
+          "source": "package dailygrind.bookings;\n\n/** Tells a customer what happened to their booking. The implementation picks the words and the channel. */\npublic interface Notifier {\n    void bookingCancelled(Booking booking, long refundCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Payments.java",
+          "source": "package dailygrind.bookings;\n\n/** Moves money back to the card a customer paid with. */\npublic interface Payments {\n    void refund(String customer, long cents);\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/RefundQuote.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.Clock;\nimport java.time.LocalDateTime;\nimport java.util.Objects;\n\n/** The website's \"cancel now and get this back\" line, worked out by the same rule a cancellation uses. */\npublic final class RefundQuote {\n    private final BookingRepository bookings;\n    private final Clock clock;\n\n    public RefundQuote(BookingRepository bookings, Clock clock) {\n        this.bookings = Objects.requireNonNull(bookings, \"bookings\");\n        this.clock = Objects.requireNonNull(clock, \"clock\");\n    }\n\n    public long quoteCents(String bookingId) {\n        Booking booking = bookings.findById(bookingId).orElseThrow(() -> new BookingNotFoundException(bookingId));\n        return booking.refundCents(LocalDateTime.now(clock));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.bookings.Main",
+      "stdout": "Website quote for B-1: 30.00\nCard refund to Maya: 30.00\nText to Maya: B-1 is cancelled, 30.00 back\nText to Sam: B-2 is cancelled, 0.00 back\nNo booking B-2\n",
+      "tests": {
+        "total": 7,
+        "passed": 7
+      }
+    },
+    "lessons/lesson-8-3-service-layer/before": {
+      "files": [
+        {
+          "path": "dailygrind/bookings/Booking.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDateTime;\n\n/** A booking. Just the data: every rule about it lives somewhere else. */\npublic record Booking(String id, String customer, int partySize, LocalDateTime start, long depositCents) {}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingNotFoundException.java",
+          "source": "package dailygrind.bookings;\n\n/** Thrown when no booking has the given ID. */\npublic final class BookingNotFoundException extends RuntimeException {\n    public BookingNotFoundException(String bookingId) {\n        super(\"No booking \" + bookingId);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingRepository.java",
+          "source": "package dailygrind.bookings;\n\nimport java.util.Optional;\n\n/** Stores and finds bookings. */\npublic interface BookingRepository {\n    void save(Booking booking);\n\n    Optional<Booking> findById(String id);\n\n    boolean delete(String id);\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/CancellationService.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.Clock;\nimport java.time.Duration;\nimport java.time.LocalDateTime;\n\n/** Cancels bookings. It finds the booking, decides the refund, pays it and words the text, all in one method. */\npublic class CancellationService {\n    private final BookingRepository bookings;\n    private final Payments payments;\n    private final Notifier notifier;\n    private final Clock clock;\n\n    public CancellationService(BookingRepository bookings, Payments payments, Notifier notifier, Clock clock) {\n        this.bookings = bookings;\n        this.payments = payments;\n        this.notifier = notifier;\n        this.clock = clock;\n    }\n\n    public long cancel(String bookingId) {\n        Booking booking = bookings.findById(bookingId).orElseThrow(() -> new BookingNotFoundException(bookingId));\n        LocalDateTime now = LocalDateTime.now(clock);\n        if (!now.isBefore(booking.start())) {\n            throw new IllegalStateException(\"Booking \" + bookingId + \" has already started\");\n        }\n        long refundCents = 0;\n        if (Duration.between(now, booking.start()).toHours() >= 24) {\n            refundCents = booking.depositCents();\n        }\n        bookings.delete(bookingId);\n        if (refundCents > 0) {\n            payments.refund(booking.customer(), refundCents);\n        }\n        String amount = refundCents / 100 + \".\" + String.format(\"%02d\", refundCents % 100);\n        notifier.send(booking.customer(), booking.id() + \" is cancelled, \" + amount + \" back\");\n        return refundCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/CancellationServiceTest.java",
+          "source": "package dailygrind.bookings;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.time.Clock;\nimport java.time.Instant;\nimport java.time.LocalDateTime;\nimport java.time.ZoneOffset;\nimport java.util.ArrayList;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Cancelling a booking\")\nclass CancellationServiceTest {\n    private static final Clock THURSDAY_6PM = Clock.fixed(Instant.parse(\"2026-11-26T18:00:00Z\"), ZoneOffset.UTC);\n    private static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 26, 18, 0);\n\n    private final BookingRepository bookings = new InMemoryBookingRepository();\n    private final List<String> refunds = new ArrayList<>();\n    private final CancellationService service =\n            new CancellationService(bookings, (customer, cents) -> refunds.add(customer + \" \" + cents), (customer, message) -> {}, THURSDAY_6PM);\n\n    @Test\n    @DisplayName(\"three days' notice refunds the whole deposit\")\n    void fullRefund() {\n        bookings.save(new Booking(\"B-1\", \"Maya\", 6, NOW.plusDays(3), 3000));\n\n        assertEquals(3000, service.cancel(\"B-1\"));\n        assertEquals(List.of(\"Maya 3000\"), refunds);\n    }\n\n    @Test\n    @DisplayName(\"two hours' notice refunds nothing\")\n    void noRefund() {\n        bookings.save(new Booking(\"B-1\", \"Maya\", 6, NOW.plusHours(2), 3000));\n\n        assertEquals(0, service.cancel(\"B-1\"));\n        assertEquals(List.of(), refunds);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/InMemoryBookingRepository.java",
+          "source": "package dailygrind.bookings;\n\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.concurrent.ConcurrentHashMap;\n\n/** Keeps bookings in a concurrent map in memory. */\npublic final class InMemoryBookingRepository implements BookingRepository {\n    private final Map<String, Booking> bookings = new ConcurrentHashMap<>();\n\n    @Override\n    public void save(Booking booking) {\n        Objects.requireNonNull(booking, \"booking\");\n        bookings.put(booking.id(), booking);\n    }\n\n    @Override\n    public Optional<Booking> findById(String id) {\n        return Optional.ofNullable(bookings.get(id));\n    }\n\n    @Override\n    public boolean delete(String id) {\n        return bookings.remove(id) != null;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Main.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.Clock;\nimport java.time.Instant;\nimport java.time.LocalDateTime;\nimport java.time.ZoneOffset;\n\n/** It is Thursday, 6 pm. Two parties cancel their weekend bookings, and one tries twice. */\npublic class Main {\n    public static void main(String[] args) {\n        Clock clock = Clock.fixed(Instant.parse(\"2026-11-26T18:00:00Z\"), ZoneOffset.UTC);\n        BookingRepository bookings = new InMemoryBookingRepository();\n        bookings.save(new Booking(\"B-1\", \"Maya\", 6, LocalDateTime.of(2026, 11, 28, 19, 0), 3000));\n        bookings.save(new Booking(\"B-2\", \"Sam\", 6, LocalDateTime.of(2026, 11, 27, 13, 0), 3000));\n\n        Payments payments = (customer, cents) ->\n                System.out.println(\"Card refund to \" + customer + \": \" + cents / 100 + \".\" + String.format(\"%02d\", cents % 100));\n        Notifier notifier = (customer, message) -> System.out.println(\"Text to \" + customer + \": \" + message);\n        CancellationService cancellations = new CancellationService(bookings, payments, notifier, clock);\n        RefundQuote quotes = new RefundQuote(bookings, clock);\n\n        long quote = quotes.quoteCents(\"B-1\");\n        System.out.println(\"Website quote for B-1: \" + quote / 100 + \".\" + String.format(\"%02d\", quote % 100));\n        cancellations.cancel(\"B-1\");\n        cancellations.cancel(\"B-2\");\n        try {\n            cancellations.cancel(\"B-2\");\n        } catch (BookingNotFoundException e) {\n            System.out.println(e.getMessage());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Notifier.java",
+          "source": "package dailygrind.bookings;\n\n/** Sends a customer a text message. */\npublic interface Notifier {\n    void send(String customer, String message);\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Payments.java",
+          "source": "package dailygrind.bookings;\n\n/** Moves money back to the card a customer paid with. */\npublic interface Payments {\n    void refund(String customer, long cents);\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/RefundQuote.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.Clock;\nimport java.time.Duration;\nimport java.time.LocalDateTime;\n\n/** The website's \"cancel now and get this back\" line. It works the refund out for itself. */\npublic class RefundQuote {\n    private final BookingRepository bookings;\n    private final Clock clock;\n\n    public RefundQuote(BookingRepository bookings, Clock clock) {\n        this.bookings = bookings;\n        this.clock = clock;\n    }\n\n    public long quoteCents(String bookingId) {\n        Booking booking = bookings.findById(bookingId).orElseThrow(() -> new BookingNotFoundException(bookingId));\n        long hoursOfNotice = Duration.between(LocalDateTime.now(clock), booking.start()).toHours();\n        return hoursOfNotice >= 24 ? booking.depositCents() : 0;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/RefundQuoteTest.java",
+          "source": "package dailygrind.bookings;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.time.Clock;\nimport java.time.Instant;\nimport java.time.LocalDateTime;\nimport java.time.ZoneOffset;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"The website's refund quote\")\nclass RefundQuoteTest {\n    private static final Clock THURSDAY_6PM = Clock.fixed(Instant.parse(\"2026-11-26T18:00:00Z\"), ZoneOffset.UTC);\n    private static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 26, 18, 0);\n\n    private final BookingRepository bookings = new InMemoryBookingRepository();\n    private final RefundQuote quotes = new RefundQuote(bookings, THURSDAY_6PM);\n\n    @Test\n    @DisplayName(\"three days' notice quotes the whole deposit\")\n    void fullQuote() {\n        bookings.save(new Booking(\"B-1\", \"Maya\", 6, NOW.plusDays(3), 3000));\n\n        assertEquals(3000, quotes.quoteCents(\"B-1\"));\n    }\n\n    @Test\n    @DisplayName(\"two hours' notice quotes nothing\")\n    void noQuote() {\n        bookings.save(new Booking(\"B-1\", \"Maya\", 6, NOW.plusHours(2), 3000));\n\n        assertEquals(0, quotes.quoteCents(\"B-1\"));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.bookings.Main",
+      "stdout": "Website quote for B-1: 30.00\nCard refund to Maya: 30.00\nText to Maya: B-1 is cancelled, 30.00 back\nText to Sam: B-2 is cancelled, 0.00 back\nNo booking B-2\n",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-8-3-service-layer/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/bookings/Booking.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDateTime;\n\n/** A booking. Just the data: every rule about it lives somewhere else. */\npublic record Booking(String id, String customer, int partySize, LocalDateTime start, long depositCents) {}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingNotFoundException.java",
+          "source": "package dailygrind.bookings;\n\n/** Thrown when no booking has the given ID. */\npublic final class BookingNotFoundException extends RuntimeException {\n    public BookingNotFoundException(String bookingId) {\n        super(\"No booking \" + bookingId);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingRepository.java",
+          "source": "package dailygrind.bookings;\n\nimport java.util.Optional;\n\n/** Stores and finds bookings. */\npublic interface BookingRepository {\n    void save(Booking booking);\n\n    Optional<Booking> findById(String id);\n\n    boolean delete(String id);\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/CancellationService.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.Clock;\nimport java.time.Duration;\nimport java.time.LocalDateTime;\n\n/** Cancels bookings. It finds the booking, decides the refund, pays it and words the text, all in one method. */\npublic class CancellationService {\n    private final BookingRepository bookings;\n    private final Payments payments;\n    private final Notifier notifier;\n    private final Clock clock;\n\n    public CancellationService(BookingRepository bookings, Payments payments, Notifier notifier, Clock clock) {\n        this.bookings = bookings;\n        this.payments = payments;\n        this.notifier = notifier;\n        this.clock = clock;\n    }\n\n    public long cancel(String bookingId) {\n        Booking booking = bookings.findById(bookingId).orElseThrow(() -> new BookingNotFoundException(bookingId));\n        LocalDateTime now = LocalDateTime.now(clock);\n        if (!now.isBefore(booking.start())) {\n            throw new IllegalStateException(\"Booking \" + bookingId + \" has already started\");\n        }\n        long hoursOfNotice = Duration.between(now, booking.start()).toHours();\n        long refundCents = 0;\n        if (hoursOfNotice >= 48) {\n            refundCents = booking.depositCents();\n        } else if (hoursOfNotice >= 24) {\n            refundCents = booking.depositCents() / 2;\n        }\n        bookings.delete(bookingId);\n        if (refundCents > 0) {\n            payments.refund(booking.customer(), refundCents);\n        }\n        String amount = refundCents / 100 + \".\" + String.format(\"%02d\", refundCents % 100);\n        notifier.send(booking.customer(), booking.id() + \" is cancelled, \" + amount + \" back\");\n        return refundCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/CancellationServiceTest.java",
+          "source": "package dailygrind.bookings;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.time.Clock;\nimport java.time.Instant;\nimport java.time.LocalDateTime;\nimport java.time.ZoneOffset;\nimport java.util.ArrayList;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Cancelling a booking\")\nclass CancellationServiceTest {\n    private static final Clock THURSDAY_6PM = Clock.fixed(Instant.parse(\"2026-11-26T18:00:00Z\"), ZoneOffset.UTC);\n    private static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 26, 18, 0);\n\n    private final BookingRepository bookings = new InMemoryBookingRepository();\n    private final List<String> refunds = new ArrayList<>();\n    private final CancellationService service =\n            new CancellationService(bookings, (customer, cents) -> refunds.add(customer + \" \" + cents), (customer, message) -> {}, THURSDAY_6PM);\n\n    @Test\n    @DisplayName(\"three days' notice refunds the whole deposit\")\n    void fullRefund() {\n        bookings.save(new Booking(\"B-1\", \"Maya\", 6, NOW.plusDays(3), 3000));\n\n        assertEquals(3000, service.cancel(\"B-1\"));\n        assertEquals(List.of(\"Maya 3000\"), refunds);\n    }\n\n    @Test\n    @DisplayName(\"a day and a half's notice refunds half the deposit\")\n    void halfRefund() {\n        bookings.save(new Booking(\"B-1\", \"Maya\", 6, NOW.plusHours(36), 3000));\n\n        assertEquals(1500, service.cancel(\"B-1\"));\n        assertEquals(List.of(\"Maya 1500\"), refunds);\n    }\n\n    @Test\n    @DisplayName(\"two hours' notice refunds nothing\")\n    void noRefund() {\n        bookings.save(new Booking(\"B-1\", \"Maya\", 6, NOW.plusHours(2), 3000));\n\n        assertEquals(0, service.cancel(\"B-1\"));\n        assertEquals(List.of(), refunds);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/InMemoryBookingRepository.java",
+          "source": "package dailygrind.bookings;\n\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.concurrent.ConcurrentHashMap;\n\n/** Keeps bookings in a concurrent map in memory. */\npublic final class InMemoryBookingRepository implements BookingRepository {\n    private final Map<String, Booking> bookings = new ConcurrentHashMap<>();\n\n    @Override\n    public void save(Booking booking) {\n        Objects.requireNonNull(booking, \"booking\");\n        bookings.put(booking.id(), booking);\n    }\n\n    @Override\n    public Optional<Booking> findById(String id) {\n        return Optional.ofNullable(bookings.get(id));\n    }\n\n    @Override\n    public boolean delete(String id) {\n        return bookings.remove(id) != null;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Main.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.Clock;\nimport java.time.Instant;\nimport java.time.LocalDateTime;\nimport java.time.ZoneOffset;\n\n/** It is Thursday, 6 pm. Two parties cancel their weekend bookings, and one tries twice. */\npublic class Main {\n    public static void main(String[] args) {\n        Clock clock = Clock.fixed(Instant.parse(\"2026-11-26T18:00:00Z\"), ZoneOffset.UTC);\n        BookingRepository bookings = new InMemoryBookingRepository();\n        bookings.save(new Booking(\"B-1\", \"Maya\", 6, LocalDateTime.of(2026, 11, 28, 19, 0), 3000));\n        bookings.save(new Booking(\"B-2\", \"Sam\", 6, LocalDateTime.of(2026, 11, 27, 13, 0), 3000));\n\n        Payments payments = (customer, cents) ->\n                System.out.println(\"Card refund to \" + customer + \": \" + cents / 100 + \".\" + String.format(\"%02d\", cents % 100));\n        Notifier notifier = (customer, message) -> System.out.println(\"Text to \" + customer + \": \" + message);\n        CancellationService cancellations = new CancellationService(bookings, payments, notifier, clock);\n        RefundQuote quotes = new RefundQuote(bookings, clock);\n\n        long quote = quotes.quoteCents(\"B-1\");\n        System.out.println(\"Website quote for B-1: \" + quote / 100 + \".\" + String.format(\"%02d\", quote % 100));\n        cancellations.cancel(\"B-1\");\n        cancellations.cancel(\"B-2\");\n        try {\n            cancellations.cancel(\"B-2\");\n        } catch (BookingNotFoundException e) {\n            System.out.println(e.getMessage());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Notifier.java",
+          "source": "package dailygrind.bookings;\n\n/** Sends a customer a text message. */\npublic interface Notifier {\n    void send(String customer, String message);\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Payments.java",
+          "source": "package dailygrind.bookings;\n\n/** Moves money back to the card a customer paid with. */\npublic interface Payments {\n    void refund(String customer, long cents);\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/RefundQuote.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.Clock;\nimport java.time.Duration;\nimport java.time.LocalDateTime;\n\n/** The website's \"cancel now and get this back\" line. It works the refund out for itself. */\npublic class RefundQuote {\n    private final BookingRepository bookings;\n    private final Clock clock;\n\n    public RefundQuote(BookingRepository bookings, Clock clock) {\n        this.bookings = bookings;\n        this.clock = clock;\n    }\n\n    public long quoteCents(String bookingId) {\n        Booking booking = bookings.findById(bookingId).orElseThrow(() -> new BookingNotFoundException(bookingId));\n        long hoursOfNotice = Duration.between(LocalDateTime.now(clock), booking.start()).toHours();\n        if (hoursOfNotice >= 48) {\n            return booking.depositCents();\n        }\n        return hoursOfNotice >= 24 ? booking.depositCents() / 2 : 0;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/RefundQuoteTest.java",
+          "source": "package dailygrind.bookings;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.time.Clock;\nimport java.time.Instant;\nimport java.time.LocalDateTime;\nimport java.time.ZoneOffset;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"The website's refund quote\")\nclass RefundQuoteTest {\n    private static final Clock THURSDAY_6PM = Clock.fixed(Instant.parse(\"2026-11-26T18:00:00Z\"), ZoneOffset.UTC);\n    private static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 26, 18, 0);\n\n    private final BookingRepository bookings = new InMemoryBookingRepository();\n    private final RefundQuote quotes = new RefundQuote(bookings, THURSDAY_6PM);\n\n    @Test\n    @DisplayName(\"three days' notice quotes the whole deposit\")\n    void fullQuote() {\n        bookings.save(new Booking(\"B-1\", \"Maya\", 6, NOW.plusDays(3), 3000));\n\n        assertEquals(3000, quotes.quoteCents(\"B-1\"));\n    }\n\n    @Test\n    @DisplayName(\"a day and a half's notice quotes half the deposit\")\n    void halfQuote() {\n        bookings.save(new Booking(\"B-1\", \"Maya\", 6, NOW.plusHours(36), 3000));\n\n        assertEquals(1500, quotes.quoteCents(\"B-1\"));\n    }\n\n    @Test\n    @DisplayName(\"two hours' notice quotes nothing\")\n    void noQuote() {\n        bookings.save(new Booking(\"B-1\", \"Maya\", 6, NOW.plusHours(2), 3000));\n\n        assertEquals(0, quotes.quoteCents(\"B-1\"));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.bookings.Main",
+      "stdout": "Website quote for B-1: 30.00\nCard refund to Maya: 30.00\nText to Maya: B-1 is cancelled, 30.00 back\nText to Sam: B-2 is cancelled, 0.00 back\nNo booking B-2\n",
+      "tests": {
+        "total": 6,
+        "passed": 6
+      }
+    },
+    "lessons/lesson-8-3-service-layer/example": {
+      "files": [
+        {
+          "path": "dailygrind/bookings/Booking.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.Duration;\nimport java.time.LocalDateTime;\nimport java.util.Objects;\n\n/** A booking, and the rules that are always true about it, such as how much of the deposit comes back. */\npublic record Booking(String id, String customer, int partySize, LocalDateTime start, long depositCents) {\n    private static final Duration FULL_REFUND_NOTICE = Duration.ofHours(24);\n\n    public Booking {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(customer, \"customer\");\n        Objects.requireNonNull(start, \"start\");\n        if (partySize < 1) {\n            throw new IllegalArgumentException(\"A party has at least one person, got \" + partySize);\n        }\n        if (depositCents < 0) {\n            throw new IllegalArgumentException(\"A deposit cannot be negative, got \" + depositCents);\n        }\n    }\n\n    /** True once the party's start time has come. */\n    public boolean hasStarted(LocalDateTime now) {\n        return !now.isBefore(start);\n    }\n\n    /** With at least 24 hours' notice the whole deposit comes back; with less, none of it does. */\n    public long refundCents(LocalDateTime cancelledAt) {\n        Duration notice = Duration.between(cancelledAt, start);\n        return notice.compareTo(FULL_REFUND_NOTICE) >= 0 ? depositCents : 0;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingNotFoundException.java",
+          "source": "package dailygrind.bookings;\n\n/** Thrown when no booking has the given ID. */\npublic final class BookingNotFoundException extends RuntimeException {\n    public BookingNotFoundException(String bookingId) {\n        super(\"No booking \" + bookingId);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingRepository.java",
+          "source": "package dailygrind.bookings;\n\nimport java.util.Optional;\n\n/** Stores and finds bookings. */\npublic interface BookingRepository {\n    void save(Booking booking);\n\n    Optional<Booking> findById(String id);\n\n    boolean delete(String id);\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/CancellationService.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.Clock;\nimport java.time.LocalDateTime;\nimport java.util.Objects;\n\n/** Cancels a booking by cueing, in order, the repository, the booking, the payments and the notifier. */\npublic final class CancellationService {\n    private final BookingRepository bookings;\n    private final Payments payments;\n    private final Notifier notifier;\n    private final Clock clock;\n\n    public CancellationService(BookingRepository bookings, Payments payments, Notifier notifier, Clock clock) {\n        this.bookings = Objects.requireNonNull(bookings, \"bookings\");\n        this.payments = Objects.requireNonNull(payments, \"payments\");\n        this.notifier = Objects.requireNonNull(notifier, \"notifier\");\n        this.clock = Objects.requireNonNull(clock, \"clock\");\n    }\n\n    public long cancel(String bookingId) {\n        Booking booking = bookings.findById(bookingId).orElseThrow(() -> new BookingNotFoundException(bookingId));\n        LocalDateTime now = LocalDateTime.now(clock);\n        if (booking.hasStarted(now)) {\n            throw new IllegalStateException(\"Booking \" + bookingId + \" has already started\");\n        }\n        long refundCents = booking.refundCents(now);\n\n        if (!bookings.delete(bookingId)) {\n            throw new BookingNotFoundException(bookingId);\n        }\n        if (refundCents > 0) {\n            payments.refund(booking.customer(), refundCents);\n        }\n        notifier.bookingCancelled(booking, refundCents);\n        return refundCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/InMemoryBookingRepository.java",
+          "source": "package dailygrind.bookings;\n\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.concurrent.ConcurrentHashMap;\n\n/** Keeps bookings in a concurrent map in memory. */\npublic final class InMemoryBookingRepository implements BookingRepository {\n    private final Map<String, Booking> bookings = new ConcurrentHashMap<>();\n\n    @Override\n    public void save(Booking booking) {\n        Objects.requireNonNull(booking, \"booking\");\n        bookings.put(booking.id(), booking);\n    }\n\n    @Override\n    public Optional<Booking> findById(String id) {\n        return Optional.ofNullable(bookings.get(id));\n    }\n\n    @Override\n    public boolean delete(String id) {\n        return bookings.remove(id) != null;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Main.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.Clock;\nimport java.time.Instant;\nimport java.time.LocalDateTime;\nimport java.time.ZoneOffset;\n\n/** It is Thursday, 6 pm. Two parties cancel their weekend bookings, and one tries twice. */\npublic class Main {\n    public static void main(String[] args) {\n        Clock clock = Clock.fixed(Instant.parse(\"2026-11-26T18:00:00Z\"), ZoneOffset.UTC);\n        BookingRepository bookings = new InMemoryBookingRepository();\n        bookings.save(new Booking(\"B-1\", \"Maya\", 6, LocalDateTime.of(2026, 11, 28, 19, 0), 3000));\n        bookings.save(new Booking(\"B-2\", \"Sam\", 6, LocalDateTime.of(2026, 11, 27, 13, 0), 3000));\n\n        Payments payments = (customer, cents) -> System.out.println(\"Card refund to \" + customer + \": \" + money(cents));\n        Notifier notifier = (booking, refund) ->\n                System.out.println(\"Text to \" + booking.customer() + \": \" + booking.id() + \" is cancelled, \" + money(refund) + \" back\");\n        CancellationService cancellations = new CancellationService(bookings, payments, notifier, clock);\n        RefundQuote quotes = new RefundQuote(bookings, clock);\n\n        System.out.println(\"Website quote for B-1: \" + money(quotes.quoteCents(\"B-1\")));\n        cancellations.cancel(\"B-1\");\n        cancellations.cancel(\"B-2\");\n        try {\n            cancellations.cancel(\"B-2\");\n        } catch (BookingNotFoundException e) {\n            System.out.println(e.getMessage());\n        }\n    }\n\n    private static String money(long cents) {\n        return cents / 100 + \".\" + String.format(\"%02d\", cents % 100);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Notifier.java",
+          "source": "package dailygrind.bookings;\n\n/** Tells a customer what happened to their booking. The implementation picks the words and the channel. */\npublic interface Notifier {\n    void bookingCancelled(Booking booking, long refundCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Payments.java",
+          "source": "package dailygrind.bookings;\n\n/** Moves money back to the card a customer paid with. */\npublic interface Payments {\n    void refund(String customer, long cents);\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/RefundQuote.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.Clock;\nimport java.time.LocalDateTime;\nimport java.util.Objects;\n\n/** The website's \"cancel now and get this back\" line, worked out by the same rule a cancellation uses. */\npublic final class RefundQuote {\n    private final BookingRepository bookings;\n    private final Clock clock;\n\n    public RefundQuote(BookingRepository bookings, Clock clock) {\n        this.bookings = Objects.requireNonNull(bookings, \"bookings\");\n        this.clock = Objects.requireNonNull(clock, \"clock\");\n    }\n\n    public long quoteCents(String bookingId) {\n        Booking booking = bookings.findById(bookingId).orElseThrow(() -> new BookingNotFoundException(bookingId));\n        return booking.refundCents(LocalDateTime.now(clock));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.bookings.Main",
+      "stdout": "Website quote for B-1: 30.00\nCard refund to Maya: 30.00\nText to Maya: B-1 is cancelled, 30.00 back\nText to Sam: B-2 is cancelled, 0.00 back\nNo booking B-2\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-8-3-service-layer/pain": {
+      "files": [
+        {
+          "path": "dailygrind/bookings/Booking.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.LocalDateTime;\n\n/** A booking. Just the data: every rule about it lives somewhere else. */\npublic record Booking(String id, String customer, int partySize, LocalDateTime start, long depositCents) {}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingNotFoundException.java",
+          "source": "package dailygrind.bookings;\n\n/** Thrown when no booking has the given ID. */\npublic final class BookingNotFoundException extends RuntimeException {\n    public BookingNotFoundException(String bookingId) {\n        super(\"No booking \" + bookingId);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingRepository.java",
+          "source": "package dailygrind.bookings;\n\nimport java.util.Optional;\n\n/** Stores and finds bookings. */\npublic interface BookingRepository {\n    void save(Booking booking);\n\n    Optional<Booking> findById(String id);\n\n    boolean delete(String id);\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/CancellationService.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.Clock;\nimport java.time.Duration;\nimport java.time.LocalDateTime;\n\n/** Cancels bookings. It finds the booking, decides the refund, pays it and words the text, all in one method. */\npublic class CancellationService {\n    private final BookingRepository bookings;\n    private final Payments payments;\n    private final Notifier notifier;\n    private final Clock clock;\n\n    public CancellationService(BookingRepository bookings, Payments payments, Notifier notifier, Clock clock) {\n        this.bookings = bookings;\n        this.payments = payments;\n        this.notifier = notifier;\n        this.clock = clock;\n    }\n\n    public long cancel(String bookingId) {\n        Booking booking = bookings.findById(bookingId).orElseThrow(() -> new BookingNotFoundException(bookingId));\n        LocalDateTime now = LocalDateTime.now(clock);\n        if (!now.isBefore(booking.start())) {\n            throw new IllegalStateException(\"Booking \" + bookingId + \" has already started\");\n        }\n        long refundCents = 0;\n        if (Duration.between(now, booking.start()).toHours() >= 24) {\n            refundCents = booking.depositCents();\n        }\n        bookings.delete(bookingId);\n        if (refundCents > 0) {\n            payments.refund(booking.customer(), refundCents);\n        }\n        String amount = refundCents / 100 + \".\" + String.format(\"%02d\", refundCents % 100);\n        notifier.send(booking.customer(), booking.id() + \" is cancelled, \" + amount + \" back\");\n        return refundCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/InMemoryBookingRepository.java",
+          "source": "package dailygrind.bookings;\n\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.concurrent.ConcurrentHashMap;\n\n/** Keeps bookings in a concurrent map in memory. */\npublic final class InMemoryBookingRepository implements BookingRepository {\n    private final Map<String, Booking> bookings = new ConcurrentHashMap<>();\n\n    @Override\n    public void save(Booking booking) {\n        Objects.requireNonNull(booking, \"booking\");\n        bookings.put(booking.id(), booking);\n    }\n\n    @Override\n    public Optional<Booking> findById(String id) {\n        return Optional.ofNullable(bookings.get(id));\n    }\n\n    @Override\n    public boolean delete(String id) {\n        return bookings.remove(id) != null;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Main.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.Clock;\nimport java.time.Instant;\nimport java.time.LocalDateTime;\nimport java.time.ZoneOffset;\n\n/** It is Thursday, 6 pm. Two parties cancel their weekend bookings, and one tries twice. */\npublic class Main {\n    public static void main(String[] args) {\n        Clock clock = Clock.fixed(Instant.parse(\"2026-11-26T18:00:00Z\"), ZoneOffset.UTC);\n        BookingRepository bookings = new InMemoryBookingRepository();\n        bookings.save(new Booking(\"B-1\", \"Maya\", 6, LocalDateTime.of(2026, 11, 28, 19, 0), 3000));\n        bookings.save(new Booking(\"B-2\", \"Sam\", 6, LocalDateTime.of(2026, 11, 27, 13, 0), 3000));\n\n        Payments payments = (customer, cents) ->\n                System.out.println(\"Card refund to \" + customer + \": \" + cents / 100 + \".\" + String.format(\"%02d\", cents % 100));\n        Notifier notifier = (customer, message) -> System.out.println(\"Text to \" + customer + \": \" + message);\n        CancellationService cancellations = new CancellationService(bookings, payments, notifier, clock);\n        RefundQuote quotes = new RefundQuote(bookings, clock);\n\n        long quote = quotes.quoteCents(\"B-1\");\n        System.out.println(\"Website quote for B-1: \" + quote / 100 + \".\" + String.format(\"%02d\", quote % 100));\n        cancellations.cancel(\"B-1\");\n        cancellations.cancel(\"B-2\");\n        try {\n            cancellations.cancel(\"B-2\");\n        } catch (BookingNotFoundException e) {\n            System.out.println(e.getMessage());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Notifier.java",
+          "source": "package dailygrind.bookings;\n\n/** Sends a customer a text message. */\npublic interface Notifier {\n    void send(String customer, String message);\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/Payments.java",
+          "source": "package dailygrind.bookings;\n\n/** Moves money back to the card a customer paid with. */\npublic interface Payments {\n    void refund(String customer, long cents);\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/RefundQuote.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.Clock;\nimport java.time.Duration;\nimport java.time.LocalDateTime;\n\n/** The website's \"cancel now and get this back\" line. It works the refund out for itself. */\npublic class RefundQuote {\n    private final BookingRepository bookings;\n    private final Clock clock;\n\n    public RefundQuote(BookingRepository bookings, Clock clock) {\n        this.bookings = bookings;\n        this.clock = clock;\n    }\n\n    public long quoteCents(String bookingId) {\n        Booking booking = bookings.findById(bookingId).orElseThrow(() -> new BookingNotFoundException(bookingId));\n        long hoursOfNotice = Duration.between(LocalDateTime.now(clock), booking.start()).toHours();\n        return hoursOfNotice >= 24 ? booking.depositCents() : 0;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.bookings.Main",
+      "stdout": "Website quote for B-1: 30.00\nCard refund to Maya: 30.00\nText to Maya: B-1 is cancelled, 30.00 back\nText to Sam: B-2 is cancelled, 0.00 back\nNo booking B-2\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-8-3-service-layer/quiz-spot": {
+      "files": [
+        {
+          "path": "dailygrind/bookings/Booking.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.Duration;\nimport java.time.LocalDateTime;\nimport java.util.Objects;\n\n/** A booking, and the rules that are always true about it, such as how much of the deposit comes back. */\npublic record Booking(String id, String customer, int partySize, LocalDateTime start, long depositCents) {\n    private static final Duration FULL_REFUND_NOTICE = Duration.ofHours(24);\n\n    public Booking {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(customer, \"customer\");\n        Objects.requireNonNull(start, \"start\");\n        if (partySize < 1) {\n            throw new IllegalArgumentException(\"A party has at least one person, got \" + partySize);\n        }\n        if (depositCents < 0) {\n            throw new IllegalArgumentException(\"A deposit cannot be negative, got \" + depositCents);\n        }\n    }\n\n    /** True once the party's start time has come. */\n    public boolean hasStarted(LocalDateTime now) {\n        return !now.isBefore(start);\n    }\n\n    /** With at least 24 hours' notice the whole deposit comes back; with less, none of it does. */\n    public long refundCents(LocalDateTime cancelledAt) {\n        Duration notice = Duration.between(cancelledAt, start);\n        return notice.compareTo(FULL_REFUND_NOTICE) >= 0 ? depositCents : 0;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingNotFoundException.java",
+          "source": "package dailygrind.bookings;\n\n/** Thrown when no booking has the given ID. */\npublic final class BookingNotFoundException extends RuntimeException {\n    public BookingNotFoundException(String bookingId) {\n        super(\"No booking \" + bookingId);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/BookingRepository.java",
+          "source": "package dailygrind.bookings;\n\nimport java.util.Optional;\n\n/** Stores and finds bookings. */\npublic interface BookingRepository {\n    void save(Booking booking);\n\n    Optional<Booking> findById(String id);\n\n    boolean delete(String id);\n}\n"
+        },
+        {
+          "path": "dailygrind/bookings/MoveService.java",
+          "source": "package dailygrind.bookings;\n\nimport java.time.Clock;\nimport java.time.DayOfWeek;\nimport java.time.Duration;\nimport java.time.LocalDateTime;\nimport java.util.Objects;\n\n/** Moves a booking to another time. Some of these lines are not the service's to write. */\npublic final class MoveService {\n    private final BookingRepository bookings;\n    private final Clock clock;\n\n    public MoveService(BookingRepository bookings, Clock clock) {\n        this.bookings = Objects.requireNonNull(bookings, \"bookings\");\n        this.clock = Objects.requireNonNull(clock, \"clock\");\n    }\n\n    public Booking move(String bookingId, LocalDateTime newStart) {\n        Booking booking = bookings.findById(bookingId).orElseThrow(() -> new BookingNotFoundException(bookingId));\n        if (Duration.between(LocalDateTime.now(clock), booking.start()).toHours() < 24) {\n            throw new IllegalStateException(\"Too late to move \" + bookingId);\n        }\n        if (newStart.getHour() < 12 || newStart.getHour() > 21) {\n            throw new IllegalArgumentException(\"We seat parties from 12:00 to 21:00\");\n        }\n        long depositCents = booking.depositCents();\n        if (newStart.getDayOfWeek() == DayOfWeek.SATURDAY) {\n            depositCents += 1000;\n        }\n        Booking moved = new Booking(booking.id(), booking.customer(), booking.partySize(), newStart, depositCents);\n        bookings.save(moved);\n        return moved;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

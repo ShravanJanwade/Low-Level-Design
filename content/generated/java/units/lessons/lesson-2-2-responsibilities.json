@@ -1,0 +1,220 @@
+{
+  "units": {
+    "lessons/lesson-2-2-responsibilities/after": {
+      "files": [
+        {
+          "path": "dailygrind/till/MenuItem.java",
+          "source": "package dailygrind.till;\n\nimport java.util.Objects;\n\n/** A drink as the menu lists it: a name and a base price. */\npublic record MenuItem(String name, long basePriceCents) {\n    public MenuItem {\n        Objects.requireNonNull(name, \"name\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Order.java",
+          "source": "package dailygrind.till;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** A customer's order. It creates its own lines and adds up its own total. */\npublic final class Order {\n    private final String customer;\n    private final List<OrderLine> lines = new ArrayList<>();\n\n    public Order(String customer) {\n        this.customer = Objects.requireNonNull(customer, \"customer\");\n    }\n\n    public void add(MenuItem item, Size size) {\n        lines.add(new OrderLine(item, size));\n    }\n\n    public long totalCents() {\n        return lines.stream().mapToLong(OrderLine::priceCents).sum();\n    }\n\n    public String customer() {\n        return customer;\n    }\n\n    public List<OrderLine> lines() {\n        return List.copyOf(lines);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/OrderLine.java",
+          "source": "package dailygrind.till;\n\nimport java.util.Objects;\n\n/** One drink on an order. It has the item and the size, so it prices itself. */\npublic record OrderLine(MenuItem item, Size size) {\n    public OrderLine {\n        Objects.requireNonNull(item, \"item\");\n        Objects.requireNonNull(size, \"size\");\n    }\n\n    public long priceCents() {\n        return item.basePriceCents() + size.extraCents();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/OrderTest.java",
+          "source": "package dailygrind.till;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Orders\")\nclass OrderTest {\n    private static final MenuItem LATTE = new MenuItem(\"latte\", 380);\n\n    @Test\n    @DisplayName(\"the total adds each drink's price and size step\")\n    void total() {\n        Order order = new Order(\"Ana\");\n        order.add(LATTE, Size.MEDIUM);\n        order.add(LATTE, Size.SMALL);\n        assertEquals(810, order.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"the receipt shows what the customer pays\")\n    void receipt() {\n        Order order = new Order(\"Ana\");\n        order.add(LATTE, Size.MEDIUM);\n        assertEquals(\"Ana pays 430 cents\", new ReceiptPrinter().print(order));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/ReceiptPrinter.java",
+          "source": "package dailygrind.till;\n\n/** Prints the bill. The order knows its own total, so the printer only asks. */\npublic final class ReceiptPrinter {\n    public String print(Order order) {\n        return order.customer() + \" pays \" + order.totalCents() + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Size.java",
+          "source": "package dailygrind.till;\n\n/** The cup sizes Daily Grind sells, each with its price step. */\npublic enum Size {\n    SMALL(0),\n    MEDIUM(50),\n    LARGE(100);\n\n    private final long extraCents;\n\n    Size(long extraCents) {\n        this.extraCents = extraCents;\n    }\n\n    public long extraCents() {\n        return extraCents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-2-2-responsibilities/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/till/MenuItem.java",
+          "source": "package dailygrind.till;\n\nimport java.util.Objects;\n\n/** A drink as the menu lists it: a name and a base price. */\npublic record MenuItem(String name, long basePriceCents) {\n    public MenuItem {\n        Objects.requireNonNull(name, \"name\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Order.java",
+          "source": "package dailygrind.till;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** A customer's order. It creates its own lines and adds up its own total. */\npublic final class Order {\n    private static final int BULK_DRINKS = 5;\n    private static final long BULK_PERCENT_PAID = 90;\n    private static final long PERCENT = 100;\n\n    private final String customer;\n    private final List<OrderLine> lines = new ArrayList<>();\n\n    public Order(String customer) {\n        this.customer = Objects.requireNonNull(customer, \"customer\");\n    }\n\n    public void add(MenuItem item, Size size) {\n        lines.add(new OrderLine(item, size));\n    }\n\n    public long totalCents() {\n        long subtotal = lines.stream().mapToLong(OrderLine::priceCents).sum();\n        return lines.size() >= BULK_DRINKS ? subtotal * BULK_PERCENT_PAID / PERCENT : subtotal;\n    }\n\n    public String customer() {\n        return customer;\n    }\n\n    public List<OrderLine> lines() {\n        return List.copyOf(lines);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/OrderLine.java",
+          "source": "package dailygrind.till;\n\nimport java.util.Objects;\n\n/** One drink on an order. It has the item and the size, so it prices itself. */\npublic record OrderLine(MenuItem item, Size size) {\n    public OrderLine {\n        Objects.requireNonNull(item, \"item\");\n        Objects.requireNonNull(size, \"size\");\n    }\n\n    public long priceCents() {\n        return item.basePriceCents() + size.extraCents();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/OrderTest.java",
+          "source": "package dailygrind.till;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Orders\")\nclass OrderTest {\n    private static final MenuItem LATTE = new MenuItem(\"latte\", 380);\n\n    @Test\n    @DisplayName(\"the total adds each drink's price and size step\")\n    void total() {\n        Order order = new Order(\"Ana\");\n        order.add(LATTE, Size.MEDIUM);\n        order.add(LATTE, Size.SMALL);\n        assertEquals(810, order.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"the receipt shows what the customer pays\")\n    void receipt() {\n        Order order = new Order(\"Ana\");\n        order.add(LATTE, Size.MEDIUM);\n        assertEquals(\"Ana pays 430 cents\", new ReceiptPrinter().print(order));\n    }\n\n    @Test\n    @DisplayName(\"five or more drinks get 10% off, on the total and on the receipt\")\n    void bulkDiscount() {\n        Order order = new Order(\"Office\");\n        for (int i = 0; i < 5; i++) {\n            order.add(LATTE, Size.SMALL);\n        }\n        assertEquals(1_710, order.totalCents());\n        assertEquals(\"Office pays 1710 cents\", new ReceiptPrinter().print(order));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/ReceiptPrinter.java",
+          "source": "package dailygrind.till;\n\n/** Prints the bill. The order knows its own total, so the printer only asks. */\npublic final class ReceiptPrinter {\n    public String print(Order order) {\n        return order.customer() + \" pays \" + order.totalCents() + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Size.java",
+          "source": "package dailygrind.till;\n\n/** The cup sizes Daily Grind sells, each with its price step. */\npublic enum Size {\n    SMALL(0),\n    MEDIUM(50),\n    LARGE(100);\n\n    private final long extraCents;\n\n    Size(long extraCents) {\n        this.extraCents = extraCents;\n    }\n\n    public long extraCents() {\n        return extraCents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-2-2-responsibilities/before": {
+      "files": [
+        {
+          "path": "dailygrind/till/MenuItem.java",
+          "source": "package dailygrind.till;\n\nimport java.util.Objects;\n\n/** A drink as the menu lists it: a name and a base price. */\npublic record MenuItem(String name, long basePriceCents) {\n    public MenuItem {\n        Objects.requireNonNull(name, \"name\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Order.java",
+          "source": "package dailygrind.till;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** A customer's order. It hands its own list of lines to anyone who asks. */\npublic class Order {\n    private final String customer;\n    private final List<OrderLine> lines = new ArrayList<>();\n\n    public Order(String customer) {\n        this.customer = customer;\n    }\n\n    public String getCustomer() {\n        return customer;\n    }\n\n    public List<OrderLine> getLines() {\n        return lines;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/OrderLine.java",
+          "source": "package dailygrind.till;\n\n/** One drink on an order. It only holds data; other classes do the work. */\npublic class OrderLine {\n    private MenuItem item;\n    private Size size;\n\n    public MenuItem getItem() {\n        return item;\n    }\n\n    public void setItem(MenuItem item) {\n        this.item = item;\n    }\n\n    public Size getSize() {\n        return size;\n    }\n\n    public void setSize(Size size) {\n        this.size = size;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/OrderManager.java",
+          "source": "package dailygrind.till;\n\n/** Does all the work for orders, using data it pulls out of Order and OrderLine. */\npublic class OrderManager {\n    public void addLine(Order order, MenuItem item, Size size) {\n        OrderLine line = new OrderLine();\n        line.setItem(item);\n        line.setSize(size);\n        order.getLines().add(line);\n    }\n\n    public long lineTotal(OrderLine line) {\n        return line.getItem().basePriceCents() + line.getSize().extraCents();\n    }\n\n    public long orderTotal(Order order) {\n        long total = 0;\n        for (OrderLine line : order.getLines()) {\n            total += lineTotal(line);\n        }\n        return total;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/OrderTest.java",
+          "source": "package dailygrind.till;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Orders\")\nclass OrderTest {\n    private static final MenuItem LATTE = new MenuItem(\"latte\", 380);\n\n    @Test\n    @DisplayName(\"the total adds each drink's price and size step\")\n    void total() {\n        OrderManager manager = new OrderManager();\n        Order order = new Order(\"Ana\");\n        manager.addLine(order, LATTE, Size.MEDIUM);\n        manager.addLine(order, LATTE, Size.SMALL);\n        assertEquals(810, manager.orderTotal(order));\n    }\n\n    @Test\n    @DisplayName(\"the receipt shows what the customer pays\")\n    void receipt() {\n        Order order = new Order(\"Ana\");\n        new OrderManager().addLine(order, LATTE, Size.MEDIUM);\n        assertEquals(\"Ana pays 430 cents\", new ReceiptPrinter().print(order));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/ReceiptPrinter.java",
+          "source": "package dailygrind.till;\n\n/** Prints the bill. It adds up the lines itself, because Order cannot. */\npublic class ReceiptPrinter {\n    public String print(Order order) {\n        long total = 0;\n        for (OrderLine line : order.getLines()) {\n            total += line.getItem().basePriceCents() + line.getSize().extraCents();\n        }\n        return order.getCustomer() + \" pays \" + total + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Size.java",
+          "source": "package dailygrind.till;\n\n/** The cup sizes Daily Grind sells, each with its price step. */\npublic enum Size {\n    SMALL(0),\n    MEDIUM(50),\n    LARGE(100);\n\n    private final long extraCents;\n\n    Size(long extraCents) {\n        this.extraCents = extraCents;\n    }\n\n    public long extraCents() {\n        return extraCents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-2-2-responsibilities/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/till/MenuItem.java",
+          "source": "package dailygrind.till;\n\nimport java.util.Objects;\n\n/** A drink as the menu lists it: a name and a base price. */\npublic record MenuItem(String name, long basePriceCents) {\n    public MenuItem {\n        Objects.requireNonNull(name, \"name\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Order.java",
+          "source": "package dailygrind.till;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** A customer's order. It hands its own list of lines to anyone who asks. */\npublic class Order {\n    private final String customer;\n    private final List<OrderLine> lines = new ArrayList<>();\n\n    public Order(String customer) {\n        this.customer = customer;\n    }\n\n    public String getCustomer() {\n        return customer;\n    }\n\n    public List<OrderLine> getLines() {\n        return lines;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/OrderLine.java",
+          "source": "package dailygrind.till;\n\n/** One drink on an order. It only holds data; other classes do the work. */\npublic class OrderLine {\n    private MenuItem item;\n    private Size size;\n\n    public MenuItem getItem() {\n        return item;\n    }\n\n    public void setItem(MenuItem item) {\n        this.item = item;\n    }\n\n    public Size getSize() {\n        return size;\n    }\n\n    public void setSize(Size size) {\n        this.size = size;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/OrderManager.java",
+          "source": "package dailygrind.till;\n\n/** Does all the work for orders, using data it pulls out of Order and OrderLine. */\npublic class OrderManager {\n    public void addLine(Order order, MenuItem item, Size size) {\n        OrderLine line = new OrderLine();\n        line.setItem(item);\n        line.setSize(size);\n        order.getLines().add(line);\n    }\n\n    public long lineTotal(OrderLine line) {\n        return line.getItem().basePriceCents() + line.getSize().extraCents();\n    }\n\n    public long orderTotal(Order order) {\n        long total = 0;\n        for (OrderLine line : order.getLines()) {\n            total += lineTotal(line);\n        }\n        if (order.getLines().size() >= 5) {\n            total = total * 90 / 100;\n        }\n        return total;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/OrderTest.java",
+          "source": "package dailygrind.till;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Orders\")\nclass OrderTest {\n    private static final MenuItem LATTE = new MenuItem(\"latte\", 380);\n\n    @Test\n    @DisplayName(\"the total adds each drink's price and size step\")\n    void total() {\n        OrderManager manager = new OrderManager();\n        Order order = new Order(\"Ana\");\n        manager.addLine(order, LATTE, Size.MEDIUM);\n        manager.addLine(order, LATTE, Size.SMALL);\n        assertEquals(810, manager.orderTotal(order));\n    }\n\n    @Test\n    @DisplayName(\"the receipt shows what the customer pays\")\n    void receipt() {\n        Order order = new Order(\"Ana\");\n        new OrderManager().addLine(order, LATTE, Size.MEDIUM);\n        assertEquals(\"Ana pays 430 cents\", new ReceiptPrinter().print(order));\n    }\n\n    @Test\n    @DisplayName(\"five or more drinks get 10% off, on the total and on the receipt\")\n    void bulkDiscount() {\n        OrderManager manager = new OrderManager();\n        Order order = new Order(\"Office\");\n        for (int i = 0; i < 5; i++) {\n            manager.addLine(order, LATTE, Size.SMALL);\n        }\n        assertEquals(1_710, manager.orderTotal(order));\n        assertEquals(\"Office pays 1710 cents\", new ReceiptPrinter().print(order));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/ReceiptPrinter.java",
+          "source": "package dailygrind.till;\n\n/** Prints the bill. It adds up the lines itself, because Order cannot. */\npublic class ReceiptPrinter {\n    public String print(Order order) {\n        long total = 0;\n        for (OrderLine line : order.getLines()) {\n            total += line.getItem().basePriceCents() + line.getSize().extraCents();\n        }\n        if (order.getLines().size() >= 5) {\n            total = total * 90 / 100;\n        }\n        return order.getCustomer() + \" pays \" + total + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Size.java",
+          "source": "package dailygrind.till;\n\n/** The cup sizes Daily Grind sells, each with its price step. */\npublic enum Size {\n    SMALL(0),\n    MEDIUM(50),\n    LARGE(100);\n\n    private final long extraCents;\n\n    Size(long extraCents) {\n        this.extraCents = extraCents;\n    }\n\n    public long extraCents() {\n        return extraCents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-2-2-responsibilities/example": {
+      "files": [
+        {
+          "path": "dailygrind/till/Main.java",
+          "source": "package dailygrind.till;\n\nimport java.util.List;\n\n/** A barista rings up Ana's order on the till; each class does the part it owns. */\npublic class Main {\n    public static void main(String[] args) {\n        Menu menu = new Menu(List.of(new MenuItem(\"latte\", 380), new MenuItem(\"mocha\", 420)));\n        Till till = new Till(menu);\n\n        Order order = till.startOrder(\"Ana\");\n        till.addDrink(order, \"latte\", Size.MEDIUM);\n        till.addDrink(order, \"mocha\", Size.SMALL);\n        System.out.println(till.checkout(order));\n\n        try {\n            till.addDrink(order, \"milkshake\", Size.LARGE);\n        } catch (IllegalArgumentException e) {\n            System.out.println(e.getMessage());\n        }\n        System.out.println(\"Lines: \" + order.lines().size());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Menu.java",
+          "source": "package dailygrind.till;\n\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** The drinks Daily Grind sells. It holds the items, so it is the expert at finding one. */\npublic final class Menu {\n    private final Map<String, MenuItem> byName = new HashMap<>();\n\n    public Menu(List<MenuItem> items) {\n        for (MenuItem item : items) {\n            byName.put(item.name(), item);\n        }\n    }\n\n    public Optional<MenuItem> find(String name) {\n        return Optional.ofNullable(byName.get(name));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/MenuItem.java",
+          "source": "package dailygrind.till;\n\nimport java.util.Objects;\n\n/** A drink as the menu lists it: a name and a base price. */\npublic record MenuItem(String name, long basePriceCents) {\n    public MenuItem {\n        Objects.requireNonNull(name, \"name\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Order.java",
+          "source": "package dailygrind.till;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** A customer's order. It creates its own lines and adds up its own total. */\npublic final class Order {\n    private final String customer;\n    private final List<OrderLine> lines = new ArrayList<>();\n\n    public Order(String customer) {\n        this.customer = Objects.requireNonNull(customer, \"customer\");\n    }\n\n    public void add(MenuItem item, Size size) {\n        lines.add(new OrderLine(item, size));\n    }\n\n    public long totalCents() {\n        return lines.stream().mapToLong(OrderLine::priceCents).sum();\n    }\n\n    public String customer() {\n        return customer;\n    }\n\n    public List<OrderLine> lines() {\n        return List.copyOf(lines);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/OrderLine.java",
+          "source": "package dailygrind.till;\n\nimport java.util.Objects;\n\n/** One drink on an order. It has the item and the size, so it prices itself. */\npublic record OrderLine(MenuItem item, Size size) {\n    public OrderLine {\n        Objects.requireNonNull(item, \"item\");\n        Objects.requireNonNull(size, \"size\");\n    }\n\n    public long priceCents() {\n        return item.basePriceCents() + size.extraCents();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Size.java",
+          "source": "package dailygrind.till;\n\n/** The cup sizes Daily Grind sells, each with its price step. */\npublic enum Size {\n    SMALL(0),\n    MEDIUM(50),\n    LARGE(100);\n\n    private final long extraCents;\n\n    Size(long extraCents) {\n        this.extraCents = extraCents;\n    }\n\n    public long extraCents() {\n        return extraCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Till.java",
+          "source": "package dailygrind.till;\n\nimport java.util.Objects;\n\n/** The controller: receives the till screen's requests and hands each step to the class that owns it. */\npublic final class Till {\n    private final Menu menu;\n\n    public Till(Menu menu) {\n        this.menu = Objects.requireNonNull(menu, \"menu\");\n    }\n\n    public Order startOrder(String customer) {\n        return new Order(customer);\n    }\n\n    public void addDrink(Order order, String drinkName, Size size) {\n        MenuItem item = menu.find(drinkName)\n                .orElseThrow(() -> new IllegalArgumentException(\"Not on the menu: \" + drinkName));\n        order.add(item, size);\n    }\n\n    public String checkout(Order order) {\n        return order.customer() + \" pays \" + order.totalCents() + \" cents\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.till.Main",
+      "stdout": "Ana pays 850 cents\nNot on the menu: milkshake\nLines: 2\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-2-2-responsibilities/pain": {
+      "files": [
+        {
+          "path": "dailygrind/till/Main.java",
+          "source": "package dailygrind.till;\n\n/** Rings up Ana's order through OrderManager, which reaches into every other class. */\npublic class Main {\n    public static void main(String[] args) {\n        OrderManager manager = new OrderManager();\n        Order order = new Order(\"Ana\");\n        manager.addLine(order, new MenuItem(\"latte\", 380), Size.MEDIUM);\n        manager.addLine(order, new MenuItem(\"mocha\", 420), Size.SMALL);\n        System.out.println(order.getCustomer() + \" pays \" + manager.orderTotal(order));\n\n        order.getLines().add(new OrderLine()); // nothing stops a half-built line\n        System.out.println(\"Lines: \" + order.getLines().size());\n        try {\n            manager.orderTotal(order);\n        } catch (NullPointerException e) {\n            System.out.println(\"Total failed: a line has no item\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/MenuItem.java",
+          "source": "package dailygrind.till;\n\nimport java.util.Objects;\n\n/** A drink as the menu lists it: a name and a base price. */\npublic record MenuItem(String name, long basePriceCents) {\n    public MenuItem {\n        Objects.requireNonNull(name, \"name\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Order.java",
+          "source": "package dailygrind.till;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** A customer's order. It hands its own list of lines to anyone who asks. */\npublic class Order {\n    private final String customer;\n    private final List<OrderLine> lines = new ArrayList<>();\n\n    public Order(String customer) {\n        this.customer = customer;\n    }\n\n    public String getCustomer() {\n        return customer;\n    }\n\n    public List<OrderLine> getLines() {\n        return lines;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/OrderLine.java",
+          "source": "package dailygrind.till;\n\n/** One drink on an order. It only holds data; other classes do the work. */\npublic class OrderLine {\n    private MenuItem item;\n    private Size size;\n\n    public MenuItem getItem() {\n        return item;\n    }\n\n    public void setItem(MenuItem item) {\n        this.item = item;\n    }\n\n    public Size getSize() {\n        return size;\n    }\n\n    public void setSize(Size size) {\n        this.size = size;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/OrderManager.java",
+          "source": "package dailygrind.till;\n\n/** Does all the work for orders, using data it pulls out of Order and OrderLine. */\npublic class OrderManager {\n    public void addLine(Order order, MenuItem item, Size size) {\n        OrderLine line = new OrderLine();\n        line.setItem(item);\n        line.setSize(size);\n        order.getLines().add(line);\n    }\n\n    public long lineTotal(OrderLine line) {\n        return line.getItem().basePriceCents() + line.getSize().extraCents();\n    }\n\n    public long orderTotal(Order order) {\n        long total = 0;\n        for (OrderLine line : order.getLines()) {\n            total += lineTotal(line);\n        }\n        return total;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Size.java",
+          "source": "package dailygrind.till;\n\n/** The cup sizes Daily Grind sells, each with its price step. */\npublic enum Size {\n    SMALL(0),\n    MEDIUM(50),\n    LARGE(100);\n\n    private final long extraCents;\n\n    Size(long extraCents) {\n        this.extraCents = extraCents;\n    }\n\n    public long extraCents() {\n        return extraCents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.till.Main",
+      "stdout": "Ana pays 850\nLines: 3\nTotal failed: a line has no item\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

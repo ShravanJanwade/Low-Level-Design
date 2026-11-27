@@ -1,0 +1,170 @@
+{
+  "units": {
+    "lessons/lesson-2-11-public-api/after": {
+      "files": [
+        {
+          "path": "dailygrind/pickup/MobileApp.java",
+          "source": "package dailygrind.pickup;\n\nimport java.util.Objects;\n\n/** The mobile app: orders paid ahead skip the line. */\npublic final class MobileApp {\n    private final PickupQueue queue;\n\n    public MobileApp(PickupQueue queue) {\n        this.queue = Objects.requireNonNull(queue, \"queue\");\n    }\n\n    public void placeOrder(String orderNumber) {\n        queue.addPreOrder(orderNumber);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pickup/PickupQueue.java",
+          "source": "package dailygrind.pickup;\n\nimport java.util.ArrayDeque;\nimport java.util.Deque;\nimport java.util.Objects;\nimport java.util.Optional;\n\n/** The orders waiting at the pickup counter, in the order they will be handed over. */\npublic final class PickupQueue {\n    private final Deque<String> preOrders = new ArrayDeque<>();\n    private final Deque<String> walkIns = new ArrayDeque<>();\n\n    /** An order placed at the till waits behind everything already in the queue. */\n    public void addWalkIn(String orderNumber) {\n        walkIns.addLast(Objects.requireNonNull(orderNumber, \"orderNumber\"));\n    }\n\n    /** An order paid ahead in the app goes before every walk-in. */\n    public void addPreOrder(String orderNumber) {\n        preOrders.addLast(Objects.requireNonNull(orderNumber, \"orderNumber\"));\n    }\n\n    /** The order to hand over next, if any. Asking changes nothing. */\n    public Optional<String> nextUp() {\n        String next = preOrders.isEmpty() ? walkIns.peekFirst() : preOrders.peekFirst();\n        return Optional.ofNullable(next);\n    }\n\n    /** Hands over the next order. Calling it with nothing waiting is a mistake, so it throws. */\n    public void handOverNext() {\n        if (!preOrders.isEmpty()) {\n            preOrders.removeFirst();\n        } else if (!walkIns.isEmpty()) {\n            walkIns.removeFirst();\n        } else {\n            throw new IllegalStateException(\"No orders waiting\");\n        }\n    }\n\n    public int waitingCount() {\n        return preOrders.size() + walkIns.size();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pickup/PickupQueueTest.java",
+          "source": "package dailygrind.pickup;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.Optional;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Pickup queue\")\nclass PickupQueueTest {\n    @Test\n    @DisplayName(\"app orders are handed over before till orders\")\n    void appOrdersFirst() {\n        PickupQueue queue = new PickupQueue();\n        new Till(queue).placeOrder(\"A-17\");\n        new MobileApp(queue).placeOrder(\"A-18\");\n        assertEquals(Optional.of(\"A-18\"), queue.nextUp());\n        queue.handOverNext();\n        assertEquals(Optional.of(\"A-17\"), queue.nextUp());\n    }\n\n    @Test\n    @DisplayName(\"an empty queue has nothing next, and nothing to hand over\")\n    void emptyQueue() {\n        PickupQueue queue = new PickupQueue();\n        assertEquals(Optional.empty(), queue.nextUp());\n        assertThrows(IllegalStateException.class, queue::handOverNext);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pickup/Till.java",
+          "source": "package dailygrind.pickup;\n\nimport java.util.Objects;\n\n/** The till: every order placed here waits as a walk-in. */\npublic final class Till {\n    private final PickupQueue queue;\n\n    public Till(PickupQueue queue) {\n        this.queue = Objects.requireNonNull(queue, \"queue\");\n    }\n\n    public void placeOrder(String orderNumber) {\n        queue.addWalkIn(orderNumber);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-2-11-public-api/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/pickup/MobileApp.java",
+          "source": "package dailygrind.pickup;\n\nimport java.util.Objects;\n\n/** The mobile app: orders paid ahead skip the line. */\npublic final class MobileApp {\n    private final PickupQueue queue;\n\n    public MobileApp(PickupQueue queue) {\n        this.queue = Objects.requireNonNull(queue, \"queue\");\n    }\n\n    public void placeOrder(String orderNumber) {\n        queue.addPreOrder(orderNumber);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pickup/PickupQueue.java",
+          "source": "package dailygrind.pickup;\n\nimport java.util.ArrayDeque;\nimport java.util.Deque;\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.stream.Stream;\n\n/** The orders waiting at the pickup counter, in the order they will be handed over. */\npublic final class PickupQueue {\n    private final Deque<String> preOrders = new ArrayDeque<>();\n    private final Deque<String> walkIns = new ArrayDeque<>();\n    private final Deque<String> staffOrders = new ArrayDeque<>();\n\n    /** An order placed at the till waits behind everything already in the queue. */\n    public void addWalkIn(String orderNumber) {\n        walkIns.addLast(Objects.requireNonNull(orderNumber, \"orderNumber\"));\n    }\n\n    /** An order paid ahead in the app goes before every walk-in. */\n    public void addPreOrder(String orderNumber) {\n        preOrders.addLast(Objects.requireNonNull(orderNumber, \"orderNumber\"));\n    }\n\n    /** A drink the staff make for themselves waits behind every customer order. */\n    public void addStaffOrder(String orderNumber) {\n        staffOrders.addLast(Objects.requireNonNull(orderNumber, \"orderNumber\"));\n    }\n\n    /** The order to hand over next, if any. Asking changes nothing. */\n    public Optional<String> nextUp() {\n        return firstWaitingLine().map(Deque::peekFirst);\n    }\n\n    /** Hands over the next order. Calling it with nothing waiting is a mistake, so it throws. */\n    public void handOverNext() {\n        firstWaitingLine()\n                .orElseThrow(() -> new IllegalStateException(\"No orders waiting\"))\n                .removeFirst();\n    }\n\n    public int waitingCount() {\n        return preOrders.size() + walkIns.size() + staffOrders.size();\n    }\n\n    private Optional<Deque<String>> firstWaitingLine() {\n        return Stream.of(preOrders, walkIns, staffOrders).filter(line -> !line.isEmpty()).findFirst();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pickup/PickupQueueTest.java",
+          "source": "package dailygrind.pickup;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.Optional;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Pickup queue\")\nclass PickupQueueTest {\n    @Test\n    @DisplayName(\"app orders are handed over before till orders\")\n    void appOrdersFirst() {\n        PickupQueue queue = new PickupQueue();\n        new Till(queue).placeOrder(\"A-17\");\n        new MobileApp(queue).placeOrder(\"A-18\");\n        assertEquals(Optional.of(\"A-18\"), queue.nextUp());\n        queue.handOverNext();\n        assertEquals(Optional.of(\"A-17\"), queue.nextUp());\n    }\n\n    @Test\n    @DisplayName(\"an empty queue has nothing next, and nothing to hand over\")\n    void emptyQueue() {\n        PickupQueue queue = new PickupQueue();\n        assertEquals(Optional.empty(), queue.nextUp());\n        assertThrows(IllegalStateException.class, queue::handOverNext);\n    }\n\n    @Test\n    @DisplayName(\"staff drinks come after every customer order\")\n    void staffLast() {\n        PickupQueue queue = new PickupQueue();\n        new StaffRoom(queue).placeOrder(\"S-1\");\n        new Till(queue).placeOrder(\"A-17\");\n        assertEquals(Optional.of(\"A-17\"), queue.nextUp());\n        queue.handOverNext();\n        assertEquals(Optional.of(\"S-1\"), queue.nextUp());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pickup/StaffRoom.java",
+          "source": "package dailygrind.pickup;\n\nimport java.util.Objects;\n\n/** Drinks the staff make for themselves, which wait behind every customer order. */\npublic final class StaffRoom {\n    private final PickupQueue queue;\n\n    public StaffRoom(PickupQueue queue) {\n        this.queue = Objects.requireNonNull(queue, \"queue\");\n    }\n\n    public void placeOrder(String orderNumber) {\n        queue.addStaffOrder(orderNumber);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pickup/Till.java",
+          "source": "package dailygrind.pickup;\n\nimport java.util.Objects;\n\n/** The till: every order placed here waits as a walk-in. */\npublic final class Till {\n    private final PickupQueue queue;\n\n    public Till(PickupQueue queue) {\n        this.queue = Objects.requireNonNull(queue, \"queue\");\n    }\n\n    public void placeOrder(String orderNumber) {\n        queue.addWalkIn(orderNumber);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-2-11-public-api/before": {
+      "files": [
+        {
+          "path": "dailygrind/pickup/MobileApp.java",
+          "source": "package dailygrind.pickup;\n\n/** The mobile app: orders paid ahead skip the line. */\npublic class MobileApp {\n    private final PickupQueue queue;\n\n    public MobileApp(PickupQueue queue) {\n        this.queue = queue;\n    }\n\n    public void placeOrder(String orderNumber) {\n        queue.add(orderNumber, true);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pickup/PickupQueue.java",
+          "source": "package dailygrind.pickup;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The orders waiting at the pickup counter. */\npublic class PickupQueue {\n    private final List<String> priority = new ArrayList<>();\n    private final List<String> regular = new ArrayList<>();\n\n    public void add(String order, boolean isPriority) {\n        if (isPriority) {\n            priority.add(order);\n        } else {\n            regular.add(order);\n        }\n    }\n\n    public String next() {\n        if (!priority.isEmpty()) {\n            return priority.remove(0);\n        }\n        return regular.isEmpty() ? null : regular.remove(0);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pickup/PickupQueueTest.java",
+          "source": "package dailygrind.pickup;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertNull;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Pickup queue\")\nclass PickupQueueTest {\n    @Test\n    @DisplayName(\"app orders are handed over before till orders\")\n    void appOrdersFirst() {\n        PickupQueue queue = new PickupQueue();\n        new Till(queue).placeOrder(\"A-17\");\n        new MobileApp(queue).placeOrder(\"A-18\");\n        assertEquals(\"A-18\", queue.next());\n        assertEquals(\"A-17\", queue.next());\n    }\n\n    @Test\n    @DisplayName(\"an empty queue has nothing next\")\n    void emptyQueue() {\n        assertNull(new PickupQueue().next());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pickup/Till.java",
+          "source": "package dailygrind.pickup;\n\n/** The till: every order placed here waits as a regular order. */\npublic class Till {\n    private final PickupQueue queue;\n\n    public Till(PickupQueue queue) {\n        this.queue = queue;\n    }\n\n    public void placeOrder(String orderNumber) {\n        queue.add(orderNumber, false);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-2-11-public-api/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/pickup/MobileApp.java",
+          "source": "package dailygrind.pickup;\n\n/** The mobile app: orders paid ahead skip the line. */\npublic class MobileApp {\n    private final PickupQueue queue;\n\n    public MobileApp(PickupQueue queue) {\n        this.queue = queue;\n    }\n\n    public void placeOrder(String orderNumber) {\n        queue.add(orderNumber, true, false);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pickup/PickupQueue.java",
+          "source": "package dailygrind.pickup;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The orders waiting at the pickup counter. */\npublic class PickupQueue {\n    private final List<String> priority = new ArrayList<>();\n    private final List<String> regular = new ArrayList<>();\n    private final List<String> staff = new ArrayList<>();\n\n    public void add(String order, boolean isPriority, boolean isStaff) {\n        if (isPriority) {\n            priority.add(order);\n        } else if (isStaff) {\n            staff.add(order);\n        } else {\n            regular.add(order);\n        }\n    }\n\n    public String next() {\n        if (!priority.isEmpty()) {\n            return priority.remove(0);\n        }\n        if (!regular.isEmpty()) {\n            return regular.remove(0);\n        }\n        return staff.isEmpty() ? null : staff.remove(0);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pickup/PickupQueueTest.java",
+          "source": "package dailygrind.pickup;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertNull;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Pickup queue\")\nclass PickupQueueTest {\n    @Test\n    @DisplayName(\"app orders are handed over before till orders\")\n    void appOrdersFirst() {\n        PickupQueue queue = new PickupQueue();\n        new Till(queue).placeOrder(\"A-17\");\n        new MobileApp(queue).placeOrder(\"A-18\");\n        assertEquals(\"A-18\", queue.next());\n        assertEquals(\"A-17\", queue.next());\n    }\n\n    @Test\n    @DisplayName(\"an empty queue has nothing next\")\n    void emptyQueue() {\n        assertNull(new PickupQueue().next());\n    }\n\n    @Test\n    @DisplayName(\"staff drinks come after every customer order\")\n    void staffLast() {\n        PickupQueue queue = new PickupQueue();\n        new StaffRoom(queue).placeOrder(\"S-1\");\n        new Till(queue).placeOrder(\"A-17\");\n        assertEquals(\"A-17\", queue.next());\n        assertEquals(\"S-1\", queue.next());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pickup/StaffRoom.java",
+          "source": "package dailygrind.pickup;\n\n/** Drinks the staff make for themselves, which wait behind every customer order. */\npublic class StaffRoom {\n    private final PickupQueue queue;\n\n    public StaffRoom(PickupQueue queue) {\n        this.queue = queue;\n    }\n\n    public void placeOrder(String orderNumber) {\n        queue.add(orderNumber, false, true);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pickup/Till.java",
+          "source": "package dailygrind.pickup;\n\n/** The till: every order placed here waits as a regular order. */\npublic class Till {\n    private final PickupQueue queue;\n\n    public Till(PickupQueue queue) {\n        this.queue = queue;\n    }\n\n    public void placeOrder(String orderNumber) {\n        queue.add(orderNumber, false, false);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-2-11-public-api/deeper-factories": {
+      "files": [
+        {
+          "path": "dailygrind/pricing/Discount.java",
+          "source": "package dailygrind.pricing;\n\n/** A discount made by name, percentOff(10) or centsOff(100), never by a bare boolean. */\npublic final class Discount {\n    private final long amount;\n    private final boolean percent;\n\n    private Discount(long amount, boolean percent) {\n        if (amount < 0) {\n            throw new IllegalArgumentException(\"A discount cannot be negative\");\n        }\n        this.amount = amount;\n        this.percent = percent;\n    }\n\n    public static Discount percentOff(long percent) {\n        if (percent > 100) {\n            throw new IllegalArgumentException(\"At most 100% off\");\n        }\n        return new Discount(percent, true);\n    }\n\n    public static Discount centsOff(long cents) {\n        return new Discount(cents, false);\n    }\n\n    public long applyTo(long priceCents) {\n        long off = percent ? priceCents * amount / 100 : amount;\n        return Math.max(priceCents - off, 0);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/Main.java",
+          "source": "package dailygrind.pricing;\n\n/** Ten percent off and ten cents off read differently at the call site, as they should. */\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(Discount.percentOff(10).applyTo(450));\n        System.out.println(Discount.centsOff(10).applyTo(450));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.pricing.Main",
+      "stdout": "405\n440\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-2-11-public-api/example": {
+      "files": [
+        {
+          "path": "dailygrind/pickup/Main.java",
+          "source": "package dailygrind.pickup;\n\n/** The screen asks as often as it likes; only the barista changes the queue. */\npublic class Main {\n    public static void main(String[] args) {\n        PickupQueue queue = new PickupQueue();\n        queue.addWalkIn(\"A-17\");\n        queue.addPreOrder(\"A-18\");\n\n        System.out.println(\"screen shows: \" + queue.nextUp().orElse(\"nobody\"));\n        System.out.println(\"screen still shows: \" + queue.nextUp().orElse(\"nobody\"));\n\n        queue.handOverNext();\n        queue.handOverNext();\n        System.out.println(\"screen shows: \" + queue.nextUp().orElse(\"nobody\"));\n\n        try {\n            queue.handOverNext();\n        } catch (IllegalStateException e) {\n            System.out.println(\"barista: \" + e.getMessage());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pickup/PickupQueue.java",
+          "source": "package dailygrind.pickup;\n\nimport java.util.ArrayDeque;\nimport java.util.Deque;\nimport java.util.Objects;\nimport java.util.Optional;\n\n/** The orders waiting at the pickup counter, in the order they will be handed over. */\npublic final class PickupQueue {\n    private final Deque<String> preOrders = new ArrayDeque<>();\n    private final Deque<String> walkIns = new ArrayDeque<>();\n\n    /** An order placed at the till waits behind everything already in the queue. */\n    public void addWalkIn(String orderNumber) {\n        walkIns.addLast(Objects.requireNonNull(orderNumber, \"orderNumber\"));\n    }\n\n    /** An order paid ahead in the app goes before every walk-in. */\n    public void addPreOrder(String orderNumber) {\n        preOrders.addLast(Objects.requireNonNull(orderNumber, \"orderNumber\"));\n    }\n\n    /** The order to hand over next, if any. Asking changes nothing. */\n    public Optional<String> nextUp() {\n        String next = preOrders.isEmpty() ? walkIns.peekFirst() : preOrders.peekFirst();\n        return Optional.ofNullable(next);\n    }\n\n    /** Hands over the next order. Calling it with nothing waiting is a mistake, so it throws. */\n    public void handOverNext() {\n        if (!preOrders.isEmpty()) {\n            preOrders.removeFirst();\n        } else if (!walkIns.isEmpty()) {\n            walkIns.removeFirst();\n        } else {\n            throw new IllegalStateException(\"No orders waiting\");\n        }\n    }\n\n    public int waitingCount() {\n        return preOrders.size() + walkIns.size();\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.pickup.Main",
+      "stdout": "screen shows: A-18\nscreen still shows: A-18\nscreen shows: nobody\nbarista: No orders waiting\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-2-11-public-api/pain": {
+      "files": [
+        {
+          "path": "dailygrind/pickup/Main.java",
+          "source": "package dailygrind.pickup;\n\n/** The pickup screen only wants to look at the next order. The barista then hands over the wrong one. */\npublic class Main {\n    public static void main(String[] args) {\n        PickupQueue queue = new PickupQueue();\n        queue.add(\"A-17\", false);\n        queue.add(\"A-18\", true);\n\n        System.out.println(\"screen shows: \" + queue.next());\n        System.out.println(\"barista hands over: \" + queue.next());\n        System.out.println(\"then: \" + queue.next());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pickup/PickupQueue.java",
+          "source": "package dailygrind.pickup;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The orders waiting at the pickup counter. */\npublic class PickupQueue {\n    private final List<String> priority = new ArrayList<>();\n    private final List<String> regular = new ArrayList<>();\n\n    public void add(String order, boolean isPriority) {\n        if (isPriority) {\n            priority.add(order);\n        } else {\n            regular.add(order);\n        }\n    }\n\n    public String next() {\n        if (!priority.isEmpty()) {\n            return priority.remove(0);\n        }\n        return regular.isEmpty() ? null : regular.remove(0);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.pickup.Main",
+      "stdout": "screen shows: A-18\nbarista hands over: A-17\nthen: null\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

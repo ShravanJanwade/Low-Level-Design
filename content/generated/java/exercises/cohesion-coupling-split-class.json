@@ -1,0 +1,67 @@
+{
+  "exercises": {
+    "cohesion-coupling-split-class": {
+      "meta": {
+        "mainClass": "dailygrind.backoffice.Main"
+      },
+      "starter": [
+        {
+          "path": "dailygrind/backoffice/CafeManager.java",
+          "source": "package dailygrind.backoffice;\n\nimport java.util.ArrayList;\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\n\n/** The back office: counts stock and looks after the tip jar. Two jobs, one class. */\npublic class CafeManager {\n    private final Map<String, Integer> stock = new HashMap<>();\n    private long tipsCents;\n\n    public void restock(String item, int units) {\n        if (units <= 0) {\n            throw new IllegalArgumentException(\"Restock at least one unit\");\n        }\n        stock.merge(item, units, Integer::sum);\n    }\n\n    public void use(String item, int units) {\n        int onHand = stockOf(item);\n        if (units > onHand) {\n            throw new IllegalStateException(\"Only \" + onHand + \" \" + item + \" left\");\n        }\n        stock.put(item, onHand - units);\n    }\n\n    public int stockOf(String item) {\n        return stock.getOrDefault(item, 0);\n    }\n\n    public void addTip(long cents) {\n        if (cents <= 0) {\n            throw new IllegalArgumentException(\"A tip must be positive\");\n        }\n        tipsCents += cents;\n    }\n\n    public long tipsCents() {\n        return tipsCents;\n    }\n\n    /** Splits the jar evenly; the first shares get any leftover cents. */\n    public List<Long> splitTips(int staff) {\n        if (staff <= 0) {\n            throw new IllegalArgumentException(\"Split between at least one person\");\n        }\n        List<Long> shares = new ArrayList<>();\n        for (int i = 0; i < staff; i++) {\n            shares.add(tipsCents / staff + (i < tipsCents % staff ? 1 : 0));\n        }\n        return shares;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/backoffice/Inventory.java",
+          "source": "package dailygrind.backoffice;\n\n/** Stock on hand, counted in units per item. */\npublic final class Inventory {\n    public void restock(String item, int units) {\n        throw new UnsupportedOperationException(\"Move restock here from CafeManager\");\n    }\n\n    public void use(String item, int units) {\n        throw new UnsupportedOperationException(\"Move use here from CafeManager\");\n    }\n\n    public int stockOf(String item) {\n        throw new UnsupportedOperationException(\"Move stockOf here from CafeManager\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/backoffice/Main.java",
+          "source": "package dailygrind.backoffice;\n\n/** One morning in the back office: milk comes in and goes out, and the tips get shared. */\npublic class Main {\n    public static void main(String[] args) {\n        CafeManager manager = new CafeManager();\n        manager.restock(\"milk\", 12);\n        manager.use(\"milk\", 5);\n        System.out.println(\"milk left: \" + manager.stockOf(\"milk\"));\n\n        manager.addTip(250);\n        manager.addTip(125);\n        System.out.println(\"tips: \" + manager.tipsCents() + \", shares: \" + manager.splitTips(2));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/backoffice/TipJar.java",
+          "source": "package dailygrind.backoffice;\n\nimport java.util.List;\n\n/** The tip jar: tips in cents, shared evenly between the staff on shift. */\npublic final class TipJar {\n    public void addTip(long cents) {\n        throw new UnsupportedOperationException(\"Move addTip here from CafeManager\");\n    }\n\n    public long totalCents() {\n        throw new UnsupportedOperationException(\"Move tipsCents here from CafeManager, renamed totalCents\");\n    }\n\n    public List<Long> split(int staff) {\n        throw new UnsupportedOperationException(\"Move splitTips here from CafeManager, renamed split\");\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/backoffice/Inventory.java",
+          "source": "package dailygrind.backoffice;\n\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** Stock on hand, counted in units per item. */\npublic final class Inventory {\n    private final Map<String, Integer> stock = new HashMap<>();\n\n    public void restock(String item, int units) {\n        if (units <= 0) {\n            throw new IllegalArgumentException(\"Restock at least one unit\");\n        }\n        stock.merge(item, units, Integer::sum);\n    }\n\n    public void use(String item, int units) {\n        int onHand = stockOf(item);\n        if (units > onHand) {\n            throw new IllegalStateException(\"Only \" + onHand + \" \" + item + \" left\");\n        }\n        stock.put(item, onHand - units);\n    }\n\n    public int stockOf(String item) {\n        return stock.getOrDefault(item, 0);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/backoffice/Main.java",
+          "source": "package dailygrind.backoffice;\n\n/** One morning in the back office: milk comes in and goes out, and the tips get shared. */\npublic class Main {\n    public static void main(String[] args) {\n        Inventory inventory = new Inventory();\n        inventory.restock(\"milk\", 12);\n        inventory.use(\"milk\", 5);\n        System.out.println(\"milk left: \" + inventory.stockOf(\"milk\"));\n\n        TipJar tips = new TipJar();\n        tips.addTip(250);\n        tips.addTip(125);\n        System.out.println(\"tips: \" + tips.totalCents() + \", shares: \" + tips.split(2));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/backoffice/TipJar.java",
+          "source": "package dailygrind.backoffice;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The tip jar: tips in cents, shared evenly between the staff on shift. */\npublic final class TipJar {\n    private long totalCents;\n\n    public void addTip(long cents) {\n        if (cents <= 0) {\n            throw new IllegalArgumentException(\"A tip must be positive\");\n        }\n        totalCents += cents;\n    }\n\n    public long totalCents() {\n        return totalCents;\n    }\n\n    /** Splits the jar evenly; the first shares get any leftover cents. */\n    public List<Long> split(int staff) {\n        if (staff <= 0) {\n            throw new IllegalArgumentException(\"Split between at least one person\");\n        }\n        List<Long> shares = new ArrayList<>();\n        for (int i = 0; i < staff; i++) {\n            shares.add(totalCents / staff + (i < totalCents % staff ? 1 : 0));\n        }\n        return shares;\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/backoffice/BackOfficeTest.java",
+          "source": "package dailygrind.backoffice;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Inventory and TipJar\")\nclass BackOfficeTest {\n    @Test\n    @DisplayName(\"restocking adds to what is on hand\")\n    void restockAdds() {\n        Inventory inventory = new Inventory();\n        inventory.restock(\"milk\", 12);\n        inventory.restock(\"milk\", 3);\n        assertEquals(15, inventory.stockOf(\"milk\"));\n    }\n\n    @Test\n    @DisplayName(\"using stock takes it away\")\n    void useTakesAway() {\n        Inventory inventory = new Inventory();\n        inventory.restock(\"oat milk\", 6);\n        inventory.use(\"oat milk\", 4);\n        assertEquals(2, inventory.stockOf(\"oat milk\"));\n    }\n\n    @Test\n    @DisplayName(\"using more than is on hand is rejected and changes nothing\")\n    void useTooMuch() {\n        Inventory inventory = new Inventory();\n        inventory.restock(\"milk\", 2);\n        assertThrows(IllegalStateException.class, () -> inventory.use(\"milk\", 3));\n        assertEquals(2, inventory.stockOf(\"milk\"));\n    }\n\n    @Test\n    @DisplayName(\"tips add up in the jar\")\n    void tipsAddUp() {\n        TipJar jar = new TipJar();\n        jar.addTip(250);\n        jar.addTip(125);\n        assertEquals(375, jar.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"the jar splits evenly, and the first shares get the leftover cents\")\n    void splitsEvenly() {\n        TipJar jar = new TipJar();\n        jar.addTip(500);\n        assertEquals(List.of(167L, 167L, 166L), jar.split(3));\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/backoffice/BackOfficeHiddenTest.java",
+          "source": "package dailygrind.backoffice;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Inventory and TipJar, hidden cases\")\nclass BackOfficeHiddenTest {\n    @Test\n    @DisplayName(\"an item never stocked has none on hand\")\n    void unknownItem() {\n        assertEquals(0, new Inventory().stockOf(\"saffron\"));\n    }\n\n    @Test\n    @DisplayName(\"restocking zero units is rejected\")\n    void restockZero() {\n        assertThrows(IllegalArgumentException.class, () -> new Inventory().restock(\"milk\", 0));\n    }\n\n    @Test\n    @DisplayName(\"two inventories keep separate stock\")\n    void inventoriesAreSeparate() {\n        Inventory front = new Inventory();\n        Inventory back = new Inventory();\n        front.restock(\"cups\", 50);\n        assertEquals(0, back.stockOf(\"cups\"));\n    }\n\n    @Test\n    @DisplayName(\"a tip must be positive\")\n    void tipMustBePositive() {\n        assertThrows(IllegalArgumentException.class, () -> new TipJar().addTip(0));\n    }\n\n    @Test\n    @DisplayName(\"splitting between nobody is rejected\")\n    void splitBetweenNobody() {\n        TipJar jar = new TipJar();\n        jar.addTip(100);\n        assertThrows(IllegalArgumentException.class, () -> jar.split(0));\n    }\n\n    @Test\n    @DisplayName(\"splitting is a question: it leaves the jar as it was\")\n    void splitDoesNotEmpty() {\n        TipJar jar = new TipJar();\n        jar.addTip(301);\n        assertEquals(List.of(151L, 150L), jar.split(2));\n        assertEquals(301, jar.totalCents());\n    }\n\n    @Test\n    @DisplayName(\"two tip jars keep separate tips\")\n    void jarsAreSeparate() {\n        TipJar morning = new TipJar();\n        TipJar evening = new TipJar();\n        morning.addTip(200);\n        assertEquals(0, evening.totalCents());\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/backoffice/SplitDesignTest.java",
+          "source": "package dailygrind.backoffice;\n\nimport static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport java.lang.reflect.Field;\nimport java.util.Map;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass SplitDesignTest {\n    @Test\n    @DisplayName(\"CafeManager is gone: its two jobs live in Inventory and TipJar\")\n    void cafeManagerIsGone() {\n        try {\n            Class.forName(\"dailygrind.backoffice.CafeManager\");\n            fail(\"Delete CafeManager once its stock code is in Inventory and its tip code is in TipJar\");\n        } catch (ClassNotFoundException expected) {\n            // the class was split up and removed\n        }\n    }\n\n    @Test\n    @DisplayName(\"Inventory and TipJar do not depend on each other\")\n    void noDependencyBetweenThem() {\n        JavaClasses classes = new ClassFileImporter().importPackagesOf(Inventory.class);\n        noClasses().that().haveSimpleName(\"Inventory\")\n                .should().dependOnClassesThat().haveSimpleName(\"TipJar\")\n                .because(\"stock and tips change for different reasons\")\n                .check(classes);\n        noClasses().that().haveSimpleName(\"TipJar\")\n                .should().dependOnClassesThat().haveSimpleName(\"Inventory\")\n                .because(\"stock and tips change for different reasons\")\n                .check(classes);\n    }\n\n    @Test\n    @DisplayName(\"Inventory keeps no money, and TipJar keeps no stock\")\n    void eachClassKeepsOnlyItsOwnData() {\n        for (Field field : Inventory.class.getDeclaredFields()) {\n            assertFalse(field.getType() == long.class, \"Inventory counts units; move the cents field '\" + field.getName() + \"' to TipJar\");\n        }\n        for (Field field : TipJar.class.getDeclaredFields()) {\n            assertFalse(Map.class.isAssignableFrom(field.getType()), \"TipJar holds tips; move the stock map '\" + field.getName() + \"' to Inventory\");\n        }\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.backoffice.Main",
+      "solutionStdout": "milk left: 7\ntips: 375, shares: [188, 187]\n",
+      "verified": true,
+      "starterFailures": 13,
+      "solutionTests": {
+        "total": 15,
+        "passed": 15
+      }
+    }
+  }
+}

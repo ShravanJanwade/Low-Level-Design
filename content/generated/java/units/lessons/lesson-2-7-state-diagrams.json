@@ -1,0 +1,180 @@
+{
+  "units": {
+    "lessons/lesson-2-7-state-diagrams/after": {
+      "files": [
+        {
+          "path": "dailygrind/floor/FloorScreen.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.List;\n\n/** The host's screen: which tables can take a new party right now. */\npublic class FloorScreen {\n    public List<Integer> freeTables(List<Table> tables) {\n        return tables.stream()\n                .filter(table -> table.status() == Table.Status.FREE)\n                .map(Table::number)\n                .toList();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/Table.java",
+          "source": "package dailygrind.floor;\n\n/** A café table whose status follows the table state diagram. */\npublic final class Table {\n    /** The states from the diagram. */\n    public enum Status {\n        FREE,\n        OCCUPIED,\n        NEEDS_CLEANING\n    }\n\n    private final int number;\n    private Status status = Status.FREE;\n\n    public Table(int number) {\n        this.number = number;\n    }\n\n    public int number() {\n        return number;\n    }\n\n    public Status status() {\n        return status;\n    }\n\n    public void seat() {\n        requireStatus(Status.FREE, \"seat\");\n        status = Status.OCCUPIED;\n    }\n\n    public void leave() {\n        requireStatus(Status.OCCUPIED, \"leave\");\n        status = Status.NEEDS_CLEANING;\n    }\n\n    public void clean() {\n        requireStatus(Status.NEEDS_CLEANING, \"clean\");\n        status = Status.FREE;\n    }\n\n    private void requireStatus(Status expected, String event) {\n        if (status != expected) {\n            throw new IllegalStateException(\n                    \"Cannot \" + event + \": table \" + number + \" is \" + status);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/TableTest.java",
+          "source": "package dailygrind.floor;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Tables\")\nclass TableTest {\n    @Test\n    @DisplayName(\"a table that needs cleaning cannot be seated\")\n    void dirtyTableCannotBeSeated() {\n        Table table = new Table(7);\n        table.seat();\n        table.leave();\n        assertThrows(IllegalStateException.class, table::seat);\n    }\n\n    @Test\n    @DisplayName(\"the floor screen lists only free tables\")\n    void screenListsFreeTables() {\n        Table busy = new Table(1);\n        Table free = new Table(2);\n        busy.seat();\n        assertEquals(List.of(2), new FloorScreen().freeTables(List.of(busy, free)));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-2-7-state-diagrams/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/floor/FloorScreen.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.List;\n\n/** The host's screen: which tables can take a new party right now. */\npublic class FloorScreen {\n    public List<Integer> freeTables(List<Table> tables) {\n        return tables.stream()\n                .filter(table -> table.status() == Table.Status.FREE)\n                .map(Table::number)\n                .toList();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/Table.java",
+          "source": "package dailygrind.floor;\n\n/** A café table whose status follows the table state diagram. */\npublic final class Table {\n    /** The states from the diagram. */\n    public enum Status {\n        FREE,\n        RESERVED,\n        OCCUPIED,\n        NEEDS_CLEANING\n    }\n\n    private final int number;\n    private Status status = Status.FREE;\n\n    public Table(int number) {\n        this.number = number;\n    }\n\n    public int number() {\n        return number;\n    }\n\n    public Status status() {\n        return status;\n    }\n\n    public void reserve() {\n        requireStatus(Status.FREE, \"reserve\");\n        status = Status.RESERVED;\n    }\n\n    public void seat() {\n        if (status != Status.RESERVED) {\n            requireStatus(Status.FREE, \"seat\");\n        }\n        status = Status.OCCUPIED;\n    }\n\n    public void leave() {\n        requireStatus(Status.OCCUPIED, \"leave\");\n        status = Status.NEEDS_CLEANING;\n    }\n\n    public void clean() {\n        requireStatus(Status.NEEDS_CLEANING, \"clean\");\n        status = Status.FREE;\n    }\n\n    private void requireStatus(Status expected, String event) {\n        if (status != expected) {\n            throw new IllegalStateException(\n                    \"Cannot \" + event + \": table \" + number + \" is \" + status);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/TableTest.java",
+          "source": "package dailygrind.floor;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Tables\")\nclass TableTest {\n    @Test\n    @DisplayName(\"a table that needs cleaning cannot be seated\")\n    void dirtyTableCannotBeSeated() {\n        Table table = new Table(7);\n        table.seat();\n        table.leave();\n        assertThrows(IllegalStateException.class, table::seat);\n    }\n\n    @Test\n    @DisplayName(\"the floor screen lists only free tables\")\n    void screenListsFreeTables() {\n        Table busy = new Table(1);\n        Table free = new Table(2);\n        busy.seat();\n        assertEquals(List.of(2), new FloorScreen().freeTables(List.of(busy, free)));\n    }\n\n    @Test\n    @DisplayName(\"a reserved table is not listed as free\")\n    void reservedTableIsNotFree() {\n        Table held = new Table(3);\n        held.reserve();\n        assertEquals(List.of(), new FloorScreen().freeTables(List.of(held)));\n    }\n\n    @Test\n    @DisplayName(\"the booked party can sit at a reserved table\")\n    void bookedPartySits() {\n        Table held = new Table(3);\n        held.reserve();\n        held.seat();\n        assertEquals(Table.Status.OCCUPIED, held.status());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-2-7-state-diagrams/before": {
+      "files": [
+        {
+          "path": "dailygrind/floor/FloorScreen.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.List;\n\n/** The host's screen: which tables can take a new party right now. */\npublic class FloorScreen {\n    public List<Integer> freeTables(List<Table> tables) {\n        return tables.stream()\n                .filter(table -> !table.isOccupied() && !table.isDirty())\n                .map(Table::number)\n                .toList();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/Host.java",
+          "source": "package dailygrind.floor;\n\n/** Seats, clears and cleans tables, checking the flags before each change. */\npublic class Host {\n    public void seat(Table table) {\n        if (table.isOccupied() || table.isDirty()) {\n            throw new IllegalStateException(\"Table \" + table.number() + \" is not free\");\n        }\n        table.setOccupied(true);\n    }\n\n    public void clear(Table table) {\n        if (!table.isOccupied()) {\n            throw new IllegalStateException(\"Nobody is at table \" + table.number());\n        }\n        table.setOccupied(false);\n        table.setDirty(true);\n    }\n\n    public void clean(Table table) {\n        if (!table.isDirty()) {\n            throw new IllegalStateException(\"Table \" + table.number() + \" is already clean\");\n        }\n        table.setDirty(false);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/Table.java",
+          "source": "package dailygrind.floor;\n\n/** A café table. Its condition is two flags that any class can set. */\npublic class Table {\n    private final int number;\n    private boolean occupied;\n    private boolean dirty;\n\n    public Table(int number) {\n        this.number = number;\n    }\n\n    public int number() {\n        return number;\n    }\n\n    public boolean isOccupied() {\n        return occupied;\n    }\n\n    public void setOccupied(boolean occupied) {\n        this.occupied = occupied;\n    }\n\n    public boolean isDirty() {\n        return dirty;\n    }\n\n    public void setDirty(boolean dirty) {\n        this.dirty = dirty;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/TableTest.java",
+          "source": "package dailygrind.floor;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Tables\")\nclass TableTest {\n    private final Host host = new Host();\n\n    @Test\n    @DisplayName(\"a table that needs cleaning cannot be seated\")\n    void dirtyTableCannotBeSeated() {\n        Table table = new Table(7);\n        host.seat(table);\n        host.clear(table);\n        assertThrows(IllegalStateException.class, () -> host.seat(table));\n    }\n\n    @Test\n    @DisplayName(\"the floor screen lists only free tables\")\n    void screenListsFreeTables() {\n        Table busy = new Table(1);\n        Table free = new Table(2);\n        host.seat(busy);\n        assertEquals(List.of(2), new FloorScreen().freeTables(List.of(busy, free)));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-2-7-state-diagrams/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/floor/FloorScreen.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.List;\n\n/** The host's screen: which tables can take a new party right now. */\npublic class FloorScreen {\n    public List<Integer> freeTables(List<Table> tables) {\n        return tables.stream()\n                .filter(table -> !table.isOccupied() && !table.isDirty() && !table.isReserved())\n                .map(Table::number)\n                .toList();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/Host.java",
+          "source": "package dailygrind.floor;\n\n/** Seats, clears and cleans tables, checking the flags before each change. */\npublic class Host {\n    public void reserve(Table table) {\n        if (table.isOccupied() || table.isDirty() || table.isReserved()) {\n            throw new IllegalStateException(\"Table \" + table.number() + \" is not free\");\n        }\n        table.setReserved(true);\n    }\n\n    public void seat(Table table) {\n        if (table.isOccupied() || table.isDirty()) {\n            throw new IllegalStateException(\"Table \" + table.number() + \" is not free\");\n        }\n        table.setReserved(false);\n        table.setOccupied(true);\n    }\n\n    public void clear(Table table) {\n        if (!table.isOccupied()) {\n            throw new IllegalStateException(\"Nobody is at table \" + table.number());\n        }\n        table.setOccupied(false);\n        table.setDirty(true);\n    }\n\n    public void clean(Table table) {\n        if (!table.isDirty()) {\n            throw new IllegalStateException(\"Table \" + table.number() + \" is already clean\");\n        }\n        table.setDirty(false);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/Table.java",
+          "source": "package dailygrind.floor;\n\n/** A café table. Its condition is three flags that any class can set. */\npublic class Table {\n    private final int number;\n    private boolean occupied;\n    private boolean dirty;\n    private boolean reserved;\n\n    public Table(int number) {\n        this.number = number;\n    }\n\n    public int number() {\n        return number;\n    }\n\n    public boolean isOccupied() {\n        return occupied;\n    }\n\n    public void setOccupied(boolean occupied) {\n        this.occupied = occupied;\n    }\n\n    public boolean isDirty() {\n        return dirty;\n    }\n\n    public void setDirty(boolean dirty) {\n        this.dirty = dirty;\n    }\n\n    public boolean isReserved() {\n        return reserved;\n    }\n\n    public void setReserved(boolean reserved) {\n        this.reserved = reserved;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/TableTest.java",
+          "source": "package dailygrind.floor;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Tables\")\nclass TableTest {\n    private final Host host = new Host();\n\n    @Test\n    @DisplayName(\"a table that needs cleaning cannot be seated\")\n    void dirtyTableCannotBeSeated() {\n        Table table = new Table(7);\n        host.seat(table);\n        host.clear(table);\n        assertThrows(IllegalStateException.class, () -> host.seat(table));\n    }\n\n    @Test\n    @DisplayName(\"the floor screen lists only free tables\")\n    void screenListsFreeTables() {\n        Table busy = new Table(1);\n        Table free = new Table(2);\n        host.seat(busy);\n        assertEquals(List.of(2), new FloorScreen().freeTables(List.of(busy, free)));\n    }\n\n    @Test\n    @DisplayName(\"a reserved table is not listed as free\")\n    void reservedTableIsNotFree() {\n        Table held = new Table(3);\n        host.reserve(held);\n        assertEquals(List.of(), new FloorScreen().freeTables(List.of(held)));\n    }\n\n    @Test\n    @DisplayName(\"the booked party can sit at a reserved table\")\n    void bookedPartySits() {\n        Table held = new Table(3);\n        host.reserve(held);\n        host.seat(held);\n        assertTrue(held.isOccupied());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-2-7-state-diagrams/deeper-switch": {
+      "files": [
+        {
+          "path": "dailygrind/floor/Main.java",
+          "source": "package dailygrind.floor;\n\n/** The switch-expression table rejects the same events as the if-check version. */\npublic class Main {\n    public static void main(String[] args) {\n        Table table = new Table(3);\n        table.seat();\n        table.leave();\n        try {\n            table.seat();\n        } catch (IllegalStateException e) {\n            System.out.println(e.getMessage());\n        }\n        table.clean();\n        System.out.println(table.status());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/Table.java",
+          "source": "package dailygrind.floor;\n\n/** The same table, with each event written as an exhaustive switch expression. */\npublic final class Table {\n    public enum Status {\n        FREE,\n        OCCUPIED,\n        NEEDS_CLEANING\n    }\n\n    private final int number;\n    private Status status = Status.FREE;\n\n    public Table(int number) {\n        this.number = number;\n    }\n\n    public Status status() {\n        return status;\n    }\n\n    public void seat() {\n        status = switch (status) {\n            case FREE -> Status.OCCUPIED;\n            case OCCUPIED, NEEDS_CLEANING -> throw rejected(\"seat\");\n        };\n    }\n\n    public void leave() {\n        status = switch (status) {\n            case OCCUPIED -> Status.NEEDS_CLEANING;\n            case FREE, NEEDS_CLEANING -> throw rejected(\"leave\");\n        };\n    }\n\n    public void clean() {\n        status = switch (status) {\n            case NEEDS_CLEANING -> Status.FREE;\n            case FREE, OCCUPIED -> throw rejected(\"clean\");\n        };\n    }\n\n    private IllegalStateException rejected(String event) {\n        return new IllegalStateException(\"Cannot \" + event + \": table \" + number + \" is \" + status);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.floor.Main",
+      "stdout": "Cannot seat: table 3 is NEEDS_CLEANING\nFREE\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-2-7-state-diagrams/example": {
+      "files": [
+        {
+          "path": "dailygrind/floor/Main.java",
+          "source": "package dailygrind.floor;\n\n/** Walks table 7 around its diagram, including two events that get rejected. */\npublic class Main {\n    public static void main(String[] args) {\n        Pager pager = message -> System.out.println(\"pager: \" + message);\n        Table window = new Table(7, 4, pager);\n\n        window.seat(3);\n        window.leave();\n        System.out.println(\"status: \" + window.status());\n\n        try {\n            window.seat(2);\n        } catch (IllegalStateException e) {\n            System.out.println(\"rejected: \" + e.getMessage());\n        }\n\n        window.clean();\n        try {\n            window.seat(6);\n        } catch (IllegalArgumentException e) {\n            System.out.println(\"rejected: \" + e.getMessage());\n        }\n        System.out.println(\"status: \" + window.status());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/Pager.java",
+          "source": "package dailygrind.floor;\n\n/** Sends a short message to the pagers the staff carry. */\npublic interface Pager {\n    void send(String message);\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/Table.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.Objects;\n\n/** A café table that follows the table state diagram: free, occupied, needs cleaning. */\npublic final class Table {\n    /** The states from the diagram, and nothing else. */\n    public enum Status {\n        FREE,\n        OCCUPIED,\n        NEEDS_CLEANING\n    }\n\n    private final int number;\n    private final int seats;\n    private final Pager pager;\n    private Status status = Status.FREE;\n\n    public Table(int number, int seats, Pager pager) {\n        if (seats < 1) {\n            throw new IllegalArgumentException(\"A table needs at least one seat\");\n        }\n        this.number = number;\n        this.seats = seats;\n        this.pager = Objects.requireNonNull(pager, \"pager\");\n    }\n\n    public Status status() {\n        return status;\n    }\n\n    /** seat [party fits] / page a server: Free to Occupied. */\n    public void seat(int partySize) {\n        requireStatus(Status.FREE, \"seat\");\n        if (partySize > seats) {\n            throw new IllegalArgumentException(\n                    \"Table \" + number + \" seats \" + seats + \", not \" + partySize);\n        }\n        pager.send(\"Table \" + number + \": party of \" + partySize + \", please take the order\");\n        status = Status.OCCUPIED;\n    }\n\n    /** leave / page a busser: Occupied to Needs cleaning. */\n    public void leave() {\n        requireStatus(Status.OCCUPIED, \"leave\");\n        pager.send(\"Table \" + number + \" needs cleaning\");\n        status = Status.NEEDS_CLEANING;\n    }\n\n    /** clean: Needs cleaning to Free. */\n    public void clean() {\n        requireStatus(Status.NEEDS_CLEANING, \"clean\");\n        status = Status.FREE;\n    }\n\n    private void requireStatus(Status expected, String event) {\n        if (status != expected) {\n            throw new IllegalStateException(\n                    \"Cannot \" + event + \": table \" + number + \" is \" + status);\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.floor.Main",
+      "stdout": "pager: Table 7: party of 3, please take the order\npager: Table 7 needs cleaning\nstatus: NEEDS_CLEANING\nrejected: Cannot seat: table 7 is NEEDS_CLEANING\nrejected: Table 7 seats 4, not 6\nstatus: FREE\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-2-7-state-diagrams/pain": {
+      "files": [
+        {
+          "path": "dailygrind/floor/Host.java",
+          "source": "package dailygrind.floor;\n\n/** Seats and clears tables, checking whichever flags it remembers to check. */\npublic class Host {\n    public void seat(Table table) {\n        if (table.isOccupied()) {\n            throw new IllegalStateException(\"Table \" + table.number() + \" is taken\");\n        }\n        table.setOccupied(true);\n    }\n\n    public void clear(Table table) {\n        table.setOccupied(false);\n        table.setDirty(true);\n    }\n\n    public void clean(Table table) {\n        table.setDirty(false);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/Main.java",
+          "source": "package dailygrind.floor;\n\n/** Seats a party, clears the table, then seats another party before anyone cleans it. */\npublic class Main {\n    public static void main(String[] args) {\n        Table window = new Table(7);\n        Host host = new Host();\n\n        host.seat(window);\n        host.clear(window);\n        System.out.println(\"occupied=\" + window.isOccupied() + \", dirty=\" + window.isDirty());\n\n        host.seat(window); // nobody cleaned it, and nothing checks\n        System.out.println(\"occupied=\" + window.isOccupied() + \", dirty=\" + window.isDirty());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/Table.java",
+          "source": "package dailygrind.floor;\n\n/** A café table. Its condition is two flags that any class can set. */\npublic class Table {\n    private final int number;\n    private boolean occupied;\n    private boolean dirty;\n\n    public Table(int number) {\n        this.number = number;\n    }\n\n    public int number() {\n        return number;\n    }\n\n    public boolean isOccupied() {\n        return occupied;\n    }\n\n    public void setOccupied(boolean occupied) {\n        this.occupied = occupied;\n    }\n\n    public boolean isDirty() {\n        return dirty;\n    }\n\n    public void setDirty(boolean dirty) {\n        this.dirty = dirty;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.floor.Main",
+      "stdout": "occupied=false, dirty=true\noccupied=true, dirty=true\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-2-7-state-diagrams/quiz-spot": {
+      "files": [
+        {
+          "path": "dailygrind/floor/Pager.java",
+          "source": "package dailygrind.floor;\n\n/** Sends a short message to the pagers the staff carry. */\npublic interface Pager {\n    void send(String message);\n}\n"
+        },
+        {
+          "path": "dailygrind/floor/Table.java",
+          "source": "package dailygrind.floor;\n\nimport java.util.Objects;\n\n/** A table whose seat method breaks the diagram in three places. */\npublic final class Table {\n    public enum Status {\n        FREE,\n        OCCUPIED,\n        NEEDS_CLEANING\n    }\n\n    private final int number;\n    private final int seats;\n    private final Pager pager;\n    private Status status = Status.FREE;\n\n    public Table(int number, int seats, Pager pager) {\n        this.number = number;\n        this.seats = seats;\n        this.pager = Objects.requireNonNull(pager, \"pager\");\n    }\n\n    public void seat(int partySize) {\n        if (status == Status.OCCUPIED) {\n            throw new IllegalStateException(\"Table \" + number + \" is taken\");\n        }\n        pager.send(\"Table \" + number + \": party of \" + partySize);\n        status = Status.OCCUPIED;\n        if (partySize > seats) {\n            throw new IllegalArgumentException(\"Too many people for table \" + number);\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

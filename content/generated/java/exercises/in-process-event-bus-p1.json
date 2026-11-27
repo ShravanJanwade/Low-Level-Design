@@ -1,0 +1,97 @@
+{
+  "exercises": {
+    "in-process-event-bus-p1": {
+      "meta": {
+        "mainClass": "eventbus.Main",
+        "unchangedFiles": [
+          "eventbus/bus/Subscription.java",
+          "eventbus/events/OrderEvent.java",
+          "eventbus/events/OrderPlaced.java",
+          "eventbus/events/PaymentFailed.java"
+        ]
+      },
+      "starter": [
+        {
+          "path": "eventbus/bus/EventBus.java",
+          "source": "package eventbus.bus;\n\nimport java.util.function.Consumer;\n\n/** Carries events from publishers to subscribers by event type, so neither side knows the other. */\npublic final class EventBus {\n\n    /** Delivers every event of the given type, or a subtype, to the handler until the subscription is cancelled. */\n    public <E> Subscription subscribe(String name, Class<E> type, Consumer<? super E> handler) {\n        throw new UnsupportedOperationException(\n                \"Part 1: remember the name, the type and the handler, and return a Subscription that cancels it\");\n    }\n\n    /** Hands the event to every subscriber that wants it, in the order they subscribed, on this thread. */\n    public void publish(Object event) {\n        throw new UnsupportedOperationException(\n                \"Part 1: deliver the event to each active subscriber whose type it is an instance of\");\n    }\n}\n"
+        },
+        {
+          "path": "eventbus/bus/Subscription.java",
+          "source": "package eventbus.bus;\n\n/** The handle subscribe returns. Cancelling it stops the deliveries; cancelling twice does nothing. */\npublic interface Subscription {\n    void cancel();\n}\n"
+        },
+        {
+          "path": "eventbus/events/OrderEvent.java",
+          "source": "package eventbus.events;\n\n/** Something that happened to an order. A subscriber to OrderEvent hears about every kind. */\npublic sealed interface OrderEvent permits OrderPlaced, PaymentFailed {\n    String orderId();\n}\n"
+        },
+        {
+          "path": "eventbus/events/OrderPlaced.java",
+          "source": "package eventbus.events;\n\nimport java.util.Objects;\n\n/** A customer placed an order worth totalCents. */\npublic record OrderPlaced(String orderId, long totalCents) implements OrderEvent {\n    public OrderPlaced {\n        Objects.requireNonNull(orderId, \"orderId\");\n    }\n}\n"
+        },
+        {
+          "path": "eventbus/events/PaymentFailed.java",
+          "source": "package eventbus.events;\n\nimport java.util.Objects;\n\n/** The payment for an order was refused. */\npublic record PaymentFailed(String orderId, String reason) implements OrderEvent {\n    public PaymentFailed {\n        Objects.requireNonNull(orderId, \"orderId\");\n        Objects.requireNonNull(reason, \"reason\");\n    }\n}\n"
+        },
+        {
+          "path": "eventbus/Main.java",
+          "source": "package eventbus;\n\nimport eventbus.bus.EventBus;\nimport eventbus.bus.Subscription;\nimport eventbus.events.OrderEvent;\nimport eventbus.events.OrderPlaced;\nimport eventbus.events.PaymentFailed;\n\n/** Runs part 1: three subscribers hear about orders, each one only about the events it asked for. */\npublic final class Main {\n    public static void main(String[] args) {\n        EventBus bus = new EventBus();\n        bus.subscribe(\"inventory\", OrderPlaced.class,\n                placed -> System.out.println(\"inventory reserves stock for \" + placed.orderId()));\n        bus.subscribe(\"mailer\", OrderEvent.class,\n                event -> System.out.println(\"mailer writes about \" + event.getClass().getSimpleName() + \" \" + event.orderId()));\n        Subscription audit = bus.subscribe(\"audit\", Object.class, event -> System.out.println(\"audit records \" + event));\n\n        bus.publish(new OrderPlaced(\"A-17\", 1250));\n        bus.publish(new PaymentFailed(\"A-17\", \"card declined\"));\n        audit.cancel();\n        bus.publish(new OrderPlaced(\"A-18\", 990));\n        bus.publish(\"a note nobody subscribed to\");\n        System.out.println(\"After audit cancelled, the note reached nobody, and publish was still fine\");\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "eventbus/bus/EventBus.java",
+          "source": "package eventbus.bus;\n\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.concurrent.CopyOnWriteArrayList;\nimport java.util.function.Consumer;\n\n/** Carries events from publishers to subscribers by event type, so neither side knows the other. */\npublic final class EventBus {\n    private final List<Subscriber<?>> subscribers = new CopyOnWriteArrayList<>(); // in subscription order\n\n    /** Delivers every event of the given type, or a subtype, to the handler until the subscription is cancelled. */\n    public <E> Subscription subscribe(String name, Class<E> type, Consumer<? super E> handler) {\n        Subscriber<E> subscriber = new Subscriber<>(name, type, handler);\n        subscribers.add(subscriber);\n        return () -> {\n            subscriber.deactivate();\n            subscribers.remove(subscriber);\n        };\n    }\n\n    /** Hands the event to every subscriber that wants it, in the order they subscribed, on this thread. */\n    public void publish(Object event) {\n        Objects.requireNonNull(event, \"event\");\n        for (Subscriber<?> subscriber : subscribers) { // a snapshot: subscribing during a publish is safe\n            if (subscriber.wants(event)) {\n                deliverQuietly(subscriber, event);\n            }\n        }\n    }\n\n    /** One failing handler must not stop the others. Part 1 drops the failure; part 3 keeps it. */\n    private static void deliverQuietly(Subscriber<?> subscriber, Object event) {\n        try {\n            subscriber.deliver(event);\n        } catch (RuntimeException ignored) {\n            // the next subscriber still gets the event\n        }\n    }\n}\n"
+        },
+        {
+          "path": "eventbus/bus/Subscriber.java",
+          "source": "package eventbus.bus;\n\nimport java.util.Objects;\nimport java.util.function.Consumer;\n\n/** One subscription: a name, the type of event it wants, and the handler that receives those events. */\nfinal class Subscriber<E> {\n    private final String name;\n    private final Class<E> type;\n    private final Consumer<? super E> handler;\n    private volatile boolean active = true;\n\n    Subscriber(String name, Class<E> type, Consumer<? super E> handler) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.type = Objects.requireNonNull(type, \"type\");\n        this.handler = Objects.requireNonNull(handler, \"handler\");\n    }\n\n    String name() {\n        return name;\n    }\n\n    /** True for an event of the subscribed type or any subtype, while the subscription is active. */\n    boolean wants(Object event) {\n        return active && type.isInstance(event);\n    }\n\n    /** Hands the event to the handler. The cast is safe because wants checked the type. */\n    void deliver(Object event) {\n        handler.accept(type.cast(event));\n    }\n\n    void deactivate() {\n        active = false;\n    }\n}\n"
+        },
+        {
+          "path": "eventbus/bus/Subscription.java",
+          "source": "package eventbus.bus;\n\n/** The handle subscribe returns. Cancelling it stops the deliveries; cancelling twice does nothing. */\npublic interface Subscription {\n    void cancel();\n}\n"
+        },
+        {
+          "path": "eventbus/events/OrderEvent.java",
+          "source": "package eventbus.events;\n\n/** Something that happened to an order. A subscriber to OrderEvent hears about every kind. */\npublic sealed interface OrderEvent permits OrderPlaced, PaymentFailed {\n    String orderId();\n}\n"
+        },
+        {
+          "path": "eventbus/events/OrderPlaced.java",
+          "source": "package eventbus.events;\n\nimport java.util.Objects;\n\n/** A customer placed an order worth totalCents. */\npublic record OrderPlaced(String orderId, long totalCents) implements OrderEvent {\n    public OrderPlaced {\n        Objects.requireNonNull(orderId, \"orderId\");\n    }\n}\n"
+        },
+        {
+          "path": "eventbus/events/PaymentFailed.java",
+          "source": "package eventbus.events;\n\nimport java.util.Objects;\n\n/** The payment for an order was refused. */\npublic record PaymentFailed(String orderId, String reason) implements OrderEvent {\n    public PaymentFailed {\n        Objects.requireNonNull(orderId, \"orderId\");\n        Objects.requireNonNull(reason, \"reason\");\n    }\n}\n"
+        },
+        {
+          "path": "eventbus/Main.java",
+          "source": "package eventbus;\n\nimport eventbus.bus.EventBus;\nimport eventbus.bus.Subscription;\nimport eventbus.events.OrderEvent;\nimport eventbus.events.OrderPlaced;\nimport eventbus.events.PaymentFailed;\n\n/** Runs part 1: three subscribers hear about orders, each one only about the events it asked for. */\npublic final class Main {\n    public static void main(String[] args) {\n        EventBus bus = new EventBus();\n        bus.subscribe(\"inventory\", OrderPlaced.class,\n                placed -> System.out.println(\"inventory reserves stock for \" + placed.orderId()));\n        bus.subscribe(\"mailer\", OrderEvent.class,\n                event -> System.out.println(\"mailer writes about \" + event.getClass().getSimpleName() + \" \" + event.orderId()));\n        Subscription audit = bus.subscribe(\"audit\", Object.class, event -> System.out.println(\"audit records \" + event));\n\n        bus.publish(new OrderPlaced(\"A-17\", 1250));\n        bus.publish(new PaymentFailed(\"A-17\", \"card declined\"));\n        audit.cancel();\n        bus.publish(new OrderPlaced(\"A-18\", 990));\n        bus.publish(\"a note nobody subscribed to\");\n        System.out.println(\"After audit cancelled, the note reached nobody, and publish was still fine\");\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "eventbus/bus/EventBusTest.java",
+          "source": "package eventbus.bus;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport eventbus.events.OrderEvent;\nimport eventbus.events.OrderPlaced;\nimport eventbus.events.PaymentFailed;\nimport java.util.ArrayList;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\nimport org.junit.jupiter.api.Timeout;\n\n@Timeout(10)\n@DisplayName(\"EventBus, part 1\")\nclass EventBusTest {\n    private static final OrderPlaced PLACED = new OrderPlaced(\"A-17\", 1250);\n    private static final PaymentFailed DECLINED = new PaymentFailed(\"A-17\", \"card declined\");\n\n    private final EventBus bus = new EventBus();\n    private final List<String> heard = new ArrayList<>();\n\n    @Test\n    @DisplayName(\"a subscriber receives the events of the type it subscribed to\")\n    void receivesItsType() {\n        bus.subscribe(\"inventory\", OrderPlaced.class, placed -> heard.add(\"inventory \" + placed.orderId()));\n\n        bus.publish(PLACED);\n\n        assertEquals(List.of(\"inventory A-17\"), heard);\n    }\n\n    @Test\n    @DisplayName(\"a subscriber never receives events of another type\")\n    void ignoresOtherTypes() {\n        bus.subscribe(\"inventory\", OrderPlaced.class, placed -> heard.add(\"inventory \" + placed.orderId()));\n\n        bus.publish(DECLINED);\n\n        assertEquals(List.of(), heard);\n    }\n\n    @Test\n    @DisplayName(\"a subscriber to a supertype receives every subtype\")\n    void supertypeGetsSubtypes() {\n        bus.subscribe(\"mailer\", OrderEvent.class, event -> heard.add(\"mailer \" + event.getClass().getSimpleName()));\n\n        bus.publish(PLACED);\n        bus.publish(DECLINED);\n\n        assertEquals(List.of(\"mailer OrderPlaced\", \"mailer PaymentFailed\"), heard);\n    }\n\n    @Test\n    @DisplayName(\"subscribers receive an event in the order they subscribed\")\n    void subscriptionOrder() {\n        bus.subscribe(\"first\", OrderPlaced.class, placed -> heard.add(\"first\"));\n        bus.subscribe(\"second\", OrderEvent.class, event -> heard.add(\"second\"));\n        bus.subscribe(\"third\", Object.class, event -> heard.add(\"third\"));\n\n        bus.publish(PLACED);\n\n        assertEquals(List.of(\"first\", \"second\", \"third\"), heard);\n    }\n\n    @Test\n    @DisplayName(\"a cancelled subscription receives nothing more\")\n    void cancelStopsDeliveries() {\n        Subscription inventory = bus.subscribe(\"inventory\", OrderPlaced.class, placed -> heard.add(placed.orderId()));\n        bus.publish(PLACED);\n\n        inventory.cancel();\n        bus.publish(new OrderPlaced(\"A-18\", 990));\n\n        assertEquals(List.of(\"A-17\"), heard);\n    }\n\n    @Test\n    @DisplayName(\"a handler that throws does not stop the subscribers after it\")\n    void failingHandlerIsolated() {\n        bus.subscribe(\"broken\", OrderPlaced.class, placed -> {\n            throw new IllegalStateException(\"the warehouse is offline\");\n        });\n        bus.subscribe(\"mailer\", OrderPlaced.class, placed -> heard.add(\"mailer \" + placed.orderId()));\n\n        bus.publish(PLACED);\n\n        assertEquals(List.of(\"mailer A-17\"), heard);\n    }\n\n    @Test\n    @DisplayName(\"publishing an event nobody subscribed to is harmless\")\n    void nobodyListening() {\n        bus.subscribe(\"inventory\", OrderPlaced.class, placed -> heard.add(\"inventory\"));\n\n        bus.publish(\"a note\");\n\n        assertEquals(List.of(), heard);\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "eventbus/bus/EventBusHiddenTest.java",
+          "source": "package eventbus.bus;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport eventbus.events.OrderEvent;\nimport eventbus.events.OrderPlaced;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.concurrent.atomic.AtomicReference;\nimport java.util.function.Consumer;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\nimport org.junit.jupiter.api.Timeout;\n\n@Timeout(10)\n@DisplayName(\"EventBus, part 1, hidden cases\")\nclass EventBusHiddenTest {\n    private static final OrderPlaced PLACED = new OrderPlaced(\"A-17\", 1250);\n\n    private final EventBus bus = new EventBus();\n    private final List<String> heard = new ArrayList<>();\n\n    @Test\n    @DisplayName(\"rejects a null name, type, handler or event\")\n    void rejectsNulls() {\n        Consumer<Object> handler = event -> { };\n\n        assertThrows(NullPointerException.class, () -> bus.subscribe(null, Object.class, handler));\n        assertThrows(NullPointerException.class, () -> bus.subscribe(\"audit\", null, handler));\n        assertThrows(NullPointerException.class, () -> bus.subscribe(\"audit\", Object.class, null));\n        assertThrows(NullPointerException.class, () -> bus.publish(null));\n    }\n\n    @Test\n    @DisplayName(\"cancelling a subscription twice does no harm\")\n    void cancelTwice() {\n        Subscription audit = bus.subscribe(\"audit\", Object.class, event -> heard.add(\"audit\"));\n\n        audit.cancel();\n        audit.cancel();\n        bus.publish(PLACED);\n\n        assertEquals(List.of(), heard);\n    }\n\n    @Test\n    @DisplayName(\"two subscriptions with one handler each receive the event once\")\n    void sameHandlerTwice() {\n        Consumer<OrderEvent> handler = event -> heard.add(event.orderId());\n        bus.subscribe(\"by type\", OrderPlaced.class, handler);\n        bus.subscribe(\"by supertype\", OrderEvent.class, handler);\n\n        bus.publish(PLACED);\n\n        assertEquals(List.of(\"A-17\", \"A-17\"), heard);\n    }\n\n    @Test\n    @DisplayName(\"a subscriber added during a publish receives only later events\")\n    void subscribeDuringPublish() {\n        bus.subscribe(\"recruiter\", OrderPlaced.class, placed -> {\n            if (heard.isEmpty()) {\n                heard.add(\"recruiter\");\n                bus.subscribe(\"late\", OrderPlaced.class, later -> heard.add(\"late \" + later.orderId()));\n            }\n        });\n\n        bus.publish(PLACED);\n        bus.publish(new OrderPlaced(\"A-18\", 990));\n\n        assertEquals(List.of(\"recruiter\", \"late A-18\"), heard);\n    }\n\n    @Test\n    @DisplayName(\"a subscription cancelled by an earlier handler during a publish does not receive that event\")\n    void cancelDuringPublish() {\n        AtomicReference<Subscription> second = new AtomicReference<>();\n        bus.subscribe(\"first\", OrderPlaced.class, placed -> second.get().cancel());\n        second.set(bus.subscribe(\"second\", OrderPlaced.class, placed -> heard.add(\"second\")));\n\n        bus.publish(PLACED);\n\n        assertEquals(List.of(), heard);\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "eventbus/DesignTest.java",
+          "source": "package eventbus;\n\nimport static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport eventbus.bus.EventBus;\nimport java.lang.reflect.Field;\nimport java.lang.reflect.Modifier;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass DesignTest {\n    /** Test classes, and the classes nested in them, which these rules leave out. */\n    private static final String TESTS = \".*Test(\\\\$.*)?\";\n\n    @Test\n    @DisplayName(\"No class in eventbus.bus names an event class: the bus carries any type of event\")\n    void busKnowsNoEvents() {\n        noClasses()\n                .that().resideInAPackage(\"eventbus.bus..\")\n                .and().haveNameNotMatching(TESTS)\n                .should().dependOnClassesThat().resideInAPackage(\"eventbus.events..\")\n                .because(\"publishers and subscribers agree on event types; the bus in between stays generic\")\n                .check(busClasses());\n    }\n\n    @Test\n    @DisplayName(\"EventBus keeps every field private\")\n    void fieldsArePrivate() {\n        for (Field field : EventBus.class.getDeclaredFields()) {\n            assertTrue(Modifier.isPrivate(field.getModifiers()),\n                    field.getName() + \" should be private: only the bus may change who is subscribed\");\n        }\n    }\n\n    private static JavaClasses busClasses() {\n        return new ClassFileImporter().importPackages(\"eventbus\");\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "eventbus.Main",
+      "solutionStdout": "inventory reserves stock for A-17\nmailer writes about OrderPlaced A-17\naudit records OrderPlaced[orderId=A-17, totalCents=1250]\nmailer writes about PaymentFailed A-17\naudit records PaymentFailed[orderId=A-17, reason=card declined]\ninventory reserves stock for A-18\nmailer writes about OrderPlaced A-18\nAfter audit cancelled, the note reached nobody, and publish was still fine\n",
+      "verified": true,
+      "starterFailures": 12,
+      "solutionTests": {
+        "total": 14,
+        "passed": 14
+      }
+    }
+  }
+}

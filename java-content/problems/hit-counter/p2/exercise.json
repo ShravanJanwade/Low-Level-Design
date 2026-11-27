@@ -1,0 +1,4 @@
+{
+  "mainClass": "hitcounter.Main",
+  "unchangedFiles": ["hitcounter/ManualClock.java"]
+}

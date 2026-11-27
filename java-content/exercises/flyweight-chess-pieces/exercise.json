@@ -1,0 +1,4 @@
+{
+  "mainClass": "dailygrind.chess.Main",
+  "unchangedFiles": ["dailygrind/chess/Kind.java", "dailygrind/chess/Color.java", "dailygrind/chess/Sprites.java"]
+}

@@ -1,0 +1,4 @@
+{
+  "mainClass": "carrental.Main",
+  "unchangedFiles": ["carrental/ManualClock.java", "carrental/strategy/PricingStrategy.java"]
+}

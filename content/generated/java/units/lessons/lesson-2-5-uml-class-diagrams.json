@@ -1,0 +1,202 @@
+{
+  "units": {
+    "lessons/lesson-2-5-uml-class-diagrams/after": {
+      "files": [
+        {
+          "path": "dailygrind/menu/DeliveryApp.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Objects;\n\n/** Orders that arrive from the delivery app, recorded in the same ledger. */\npublic final class DeliveryApp {\n    private final SalesLedger ledger;\n\n    public DeliveryApp(SalesLedger ledger) {\n        this.ledger = Objects.requireNonNull(ledger, \"ledger\");\n    }\n\n    public long accept(Drink drink) {\n        ledger.record(drink);\n        return drink.priceCents();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Drink.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Objects;\n\n/** A drink on the menu. Its data cannot change once it is created. */\npublic record Drink(String name, long priceCents) {\n    public Drink {\n        Objects.requireNonNull(name, \"name\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/SalesLedger.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Objects;\n\n/** Counts sales. It is the only class that knows how sales are stored. */\npublic final class SalesLedger {\n    private int total;\n\n    public void record(Drink drink) {\n        Objects.requireNonNull(drink, \"drink\");\n        total++;\n    }\n\n    public int total() {\n        return total;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/SalesLedgerTest.java",
+          "source": "package dailygrind.menu;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"SalesLedger\")\nclass SalesLedgerTest {\n    @Test\n    @DisplayName(\"the till and the delivery app record into one ledger\")\n    void bothRecordIntoOneLedger() {\n        SalesLedger ledger = new SalesLedger();\n        Drink latte = new Drink(\"Latte\", 450);\n        new Till(ledger).ring(latte);\n        new DeliveryApp(ledger).accept(latte);\n        assertEquals(2, ledger.total());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Till.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Objects;\n\n/** The counter till. It rings up a drink and records the sale in the ledger. */\npublic final class Till {\n    private final SalesLedger ledger;\n\n    public Till(SalesLedger ledger) {\n        this.ledger = Objects.requireNonNull(ledger, \"ledger\");\n    }\n\n    public long ring(Drink drink) {\n        ledger.record(drink);\n        return drink.priceCents();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 1,
+        "passed": 1
+      }
+    },
+    "lessons/lesson-2-5-uml-class-diagrams/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/menu/DeliveryApp.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Objects;\n\n/** Orders that arrive from the delivery app, recorded in the same ledger. */\npublic final class DeliveryApp {\n    private final SalesLedger ledger;\n\n    public DeliveryApp(SalesLedger ledger) {\n        this.ledger = Objects.requireNonNull(ledger, \"ledger\");\n    }\n\n    public long accept(Drink drink) {\n        ledger.record(drink);\n        return drink.priceCents();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Drink.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Objects;\n\n/** A drink on the menu. Its data cannot change once it is created. */\npublic record Drink(String name, long priceCents) {\n    public Drink {\n        Objects.requireNonNull(name, \"name\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/PerDrinkSalesTest.java",
+          "source": "package dailygrind.menu;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Sales per drink\")\nclass PerDrinkSalesTest {\n    @Test\n    @DisplayName(\"counts each drink separately\")\n    void countsEachDrinkSeparately() {\n        SalesLedger ledger = new SalesLedger();\n        Drink latte = new Drink(\"Latte\", 450);\n        Drink mocha = new Drink(\"Mocha\", 500);\n        new Till(ledger).ring(latte);\n        new DeliveryApp(ledger).accept(latte);\n        new Till(ledger).ring(mocha);\n        assertEquals(2, ledger.soldOf(latte));\n        assertEquals(1, ledger.soldOf(mocha));\n        assertEquals(3, ledger.total());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/SalesLedger.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Counts sales per drink. It is the only class that knows how sales are stored. */\npublic final class SalesLedger {\n    private final Map<Drink, Integer> counts = new HashMap<>();\n\n    public void record(Drink drink) {\n        counts.merge(Objects.requireNonNull(drink, \"drink\"), 1, Integer::sum);\n    }\n\n    public int total() {\n        int total = 0;\n        for (int count : counts.values()) {\n            total += count;\n        }\n        return total;\n    }\n\n    public int soldOf(Drink drink) {\n        return counts.getOrDefault(drink, 0);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/SalesLedgerTest.java",
+          "source": "package dailygrind.menu;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"SalesLedger\")\nclass SalesLedgerTest {\n    @Test\n    @DisplayName(\"the till and the delivery app record into one ledger\")\n    void bothRecordIntoOneLedger() {\n        SalesLedger ledger = new SalesLedger();\n        Drink latte = new Drink(\"Latte\", 450);\n        new Till(ledger).ring(latte);\n        new DeliveryApp(ledger).accept(latte);\n        assertEquals(2, ledger.total());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Till.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Objects;\n\n/** The counter till. It rings up a drink and records the sale in the ledger. */\npublic final class Till {\n    private final SalesLedger ledger;\n\n    public Till(SalesLedger ledger) {\n        this.ledger = Objects.requireNonNull(ledger, \"ledger\");\n    }\n\n    public long ring(Drink drink) {\n        ledger.record(drink);\n        return drink.priceCents();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-2-5-uml-class-diagrams/before": {
+      "files": [
+        {
+          "path": "dailygrind/menu/DeliveryApp.java",
+          "source": "package dailygrind.menu;\n\n/** Orders that arrive from the delivery app. They count as sales too. */\npublic class DeliveryApp {\n    public long accept(Drink drink) {\n        Drink.sold++;\n        return drink.priceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Drink.java",
+          "source": "package dailygrind.menu;\n\n/** A drink on the menu. Every field is public, and sold counts every drink sold. */\npublic class Drink {\n    public String name;\n    public long priceCents;\n    public static int sold;\n\n    public Drink(String name, long priceCents) {\n        this.name = name;\n        this.priceCents = priceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/SalesTest.java",
+          "source": "package dailygrind.menu;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Sales\")\nclass SalesTest {\n    @Test\n    @DisplayName(\"the till and the delivery app both count sales\")\n    void bothCountSales() {\n        Drink.sold = 0; // static state outlives each test, so reset it first\n        Drink latte = new Drink(\"Latte\", 450);\n        new Till().ring(latte);\n        new DeliveryApp().accept(latte);\n        assertEquals(2, Drink.sold);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Till.java",
+          "source": "package dailygrind.menu;\n\n/** The counter till. It rings up a drink and bumps the sales count. */\npublic class Till {\n    public long ring(Drink drink) {\n        Drink.sold++;\n        return drink.priceCents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 1,
+        "passed": 1
+      }
+    },
+    "lessons/lesson-2-5-uml-class-diagrams/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/menu/DeliveryApp.java",
+          "source": "package dailygrind.menu;\n\n/** Orders that arrive from the delivery app. They count as sales too. */\npublic class DeliveryApp {\n    public long accept(Drink drink) {\n        drink.sold++;\n        return drink.priceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Drink.java",
+          "source": "package dailygrind.menu;\n\n/** A drink on the menu. Every field is public, and sold counts this drink's sales. */\npublic class Drink {\n    public String name;\n    public long priceCents;\n    public int sold;\n\n    public Drink(String name, long priceCents) {\n        this.name = name;\n        this.priceCents = priceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/SalesTest.java",
+          "source": "package dailygrind.menu;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Sales\")\nclass SalesTest {\n    @Test\n    @DisplayName(\"each drink counts its own sales\")\n    void eachDrinkCountsItsOwnSales() {\n        Drink latte = new Drink(\"Latte\", 450);\n        Drink mocha = new Drink(\"Mocha\", 500);\n        new Till().ring(latte);\n        new DeliveryApp().accept(latte);\n        new Till().ring(mocha);\n        assertEquals(2, latte.sold);\n        assertEquals(1, mocha.sold);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Till.java",
+          "source": "package dailygrind.menu;\n\n/** The counter till. It rings up a drink and bumps that drink's sales count. */\npublic class Till {\n    public long ring(Drink drink) {\n        drink.sold++;\n        return drink.priceCents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 1,
+        "passed": 1
+      }
+    },
+    "lessons/lesson-2-5-uml-class-diagrams/builder": {
+      "files": [
+        {
+          "path": "dailygrind/cards/Card.java",
+          "source": "package dailygrind.cards;\n\nimport java.util.Objects;\n\n/** Any card a customer carries. Each kind of card describes itself. */\npublic abstract class Card {\n    protected final String number;\n\n    protected Card(String number) {\n        this.number = Objects.requireNonNull(number, \"number\");\n    }\n\n    public abstract String describe();\n}\n"
+        },
+        {
+          "path": "dailygrind/cards/GiftCard.java",
+          "source": "package dailygrind.cards;\n\n/** A prepaid gift card. Spending takes money off its balance. */\npublic final class GiftCard extends Card implements Redeemable {\n    public static final long MAX_BALANCE_CENTS = 50_000;\n\n    private long balanceCents;\n\n    public GiftCard(String number, long balanceCents) {\n        super(number);\n        if (balanceCents < 0 || balanceCents > MAX_BALANCE_CENTS) {\n            throw new IllegalArgumentException(\"balance must be 0 to \" + MAX_BALANCE_CENTS + \" cents\");\n        }\n        this.balanceCents = balanceCents;\n    }\n\n    @Override\n    public long redeem(long amountCents) {\n        long spent = Math.min(amountCents, balanceCents);\n        balanceCents -= spent;\n        return spent;\n    }\n\n    @Override\n    public String describe() {\n        return \"Gift card \" + number + \": \" + balanceCents + \" cents left\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/cards/Redeemable.java",
+          "source": "package dailygrind.cards;\n\n/** Something a customer can spend at the till. */\npublic interface Redeemable {\n    long redeem(long amountCents);\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-2-5-uml-class-diagrams/example": {
+      "files": [
+        {
+          "path": "dailygrind/menu/Discount.java",
+          "source": "package dailygrind.menu;\n\n/** A rule that lowers a price. Any class can fulfill it. */\npublic interface Discount {\n    long apply(long priceCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Drink.java",
+          "source": "package dailygrind.menu;\n\n/** A drink in one cup size. A drink is a kind of menu item. */\npublic final class Drink extends MenuItem {\n    public static final int MAX_SIZE_ML = 470;\n    private static final int SMALL_ML = 240;\n\n    private final int sizeMl;\n\n    public Drink(String name, long priceCents, int sizeMl) {\n        super(name, priceCents);\n        if (sizeMl <= 0 || sizeMl > MAX_SIZE_ML) {\n            throw new IllegalArgumentException(\"size must be 1 to \" + MAX_SIZE_ML + \" ml\");\n        }\n        this.sizeMl = sizeMl;\n    }\n\n    public static Drink small(String name, long priceCents) {\n        return new Drink(name, priceCents, SMALL_ML);\n    }\n\n    @Override\n    public String label() {\n        return name + \" (\" + sizeMl + \" ml)\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/HappyHour.java",
+          "source": "package dailygrind.menu;\n\n/** Happy hour: 20% off, rounded down. */\npublic final class HappyHour implements Discount {\n    @Override\n    public long apply(long priceCents) {\n        return priceCents * 80 / 100;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Main.java",
+          "source": "package dailygrind.menu;\n\n/** Builds a drinks menu and uses every kind of member the class diagram shows. */\npublic class Main {\n    public static void main(String[] args) {\n        Menu<Drink> drinks = new Menu<>();\n        drinks.add(new Drink(\"Latte\", 450, 350));\n        drinks.add(Drink.small(\"Espresso\", 300));\n        System.out.println(drinks.labels());\n\n        Drink cheapest = drinks.cheapest().orElseThrow();\n        System.out.println(\"Cheapest: \" + cheapest.label());\n        System.out.println(\"At happy hour: \" + cheapest.priceWith(new HappyHour()) + \" cents\");\n        System.out.println(\"Staff price: \" + cheapest.staffPriceCents() + \" cents\");\n        System.out.println(\"Largest cup: \" + Drink.MAX_SIZE_ML + \" ml\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Menu.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.ArrayList;\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.Optional;\n\n/** A menu of one kind of item, such as drinks only. T is that kind. */\npublic final class Menu<T extends MenuItem> {\n    private final List<T> items = new ArrayList<>();\n\n    public void add(T item) {\n        items.add(item);\n    }\n\n    public Optional<T> cheapest() {\n        return items.stream().min(Comparator.comparingLong(MenuItem::priceCents));\n    }\n\n    public List<String> labels() {\n        List<String> labels = new ArrayList<>();\n        for (T item : items) {\n            labels.add(item.label());\n        }\n        return labels;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuItem.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Objects;\n\n/** Anything on the menu. Subclasses decide how an item is labeled. */\npublic abstract class MenuItem {\n    protected final String name;\n    private final long priceCents;\n\n    protected MenuItem(String name, long priceCents) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.priceCents = priceCents;\n    }\n\n    public long priceCents() {\n        return priceCents;\n    }\n\n    public long priceWith(Discount discount) {\n        return discount.apply(priceCents);\n    }\n\n    public abstract String label();\n\n    long staffPriceCents() {\n        return priceCents / 2;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.menu.Main",
+      "stdout": "[Latte (350 ml), Espresso (240 ml)]\nCheapest: Espresso (240 ml)\nAt happy hour: 240 cents\nStaff price: 150 cents\nLargest cup: 470 ml\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-2-5-uml-class-diagrams/pain": {
+      "files": [
+        {
+          "path": "dailygrind/menu/DeliveryApp.java",
+          "source": "package dailygrind.menu;\n\n/** Orders that arrive from the delivery app. They count as sales too. */\npublic class DeliveryApp {\n    public long accept(Drink drink) {\n        Drink.sold++;\n        return drink.priceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Drink.java",
+          "source": "package dailygrind.menu;\n\n/** A drink on the menu. Every field is public, and sold counts every drink sold. */\npublic class Drink {\n    public String name;\n    public long priceCents;\n    public static int sold;\n\n    public Drink(String name, long priceCents) {\n        this.name = name;\n        this.priceCents = priceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Main.java",
+          "source": "package dailygrind.menu;\n\n/** Two sales at the till and one through the app, all counted in Drink.sold. */\npublic class Main {\n    public static void main(String[] args) {\n        Drink latte = new Drink(\"Latte\", 450);\n        Drink mocha = new Drink(\"Mocha\", 500);\n        new Till().ring(latte);\n        new Till().ring(mocha);\n        new DeliveryApp().accept(latte);\n        System.out.println(\"Drinks sold today: \" + Drink.sold);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Till.java",
+          "source": "package dailygrind.menu;\n\n/** The counter till. It rings up a drink and bumps the sales count. */\npublic class Till {\n    public long ring(Drink drink) {\n        Drink.sold++;\n        return drink.priceCents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.menu.Main",
+      "stdout": "Drinks sold today: 3\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

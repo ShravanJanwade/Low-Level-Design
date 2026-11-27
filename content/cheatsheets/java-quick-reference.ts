@@ -1,0 +1,825 @@
+import { snippet, unitFiles, unitOutput } from '../java';
+import type { Block, JavaFileRef, QuickRefEntry, ReferenceSheet } from '../types';
+
+/**
+ * Reference → Java quick reference (spec section 11): every language feature the app's Java uses,
+ * with the first release where it is standard. Each example is one line of a verified program in
+ * java-content/snippets/quickref-<topic>/; the Java 21 rows come from the -java21 units of lessons
+ * 1.13 and 9.2, the only code the verifier compiles with Java 21.
+ */
+
+const SWITCH_JAVA21 = 'lessons/lesson-1-13-sealed-pattern-matching/deeper-switch-java21';
+const VIRTUAL_JAVA21 = 'lessons/lesson-9-2-threads-executors/deeper-virtual-java21';
+
+/** One table of features, with the program its example lines come from. */
+function quickRef(program: { files: JavaFileRef[]; stdout: string | null }, entries: QuickRefEntry[]): Block {
+  return { kind: 'quickRef', entries, source: program.files, output: program.stdout };
+}
+
+const classes = quickRef(snippet('quickref-types'), [
+  {
+    feature: 'Private final fields',
+    since: 1,
+    example: 'private final String name;',
+    note: 'Assigned once, in the constructor, and hidden from other classes: the default for every field.',
+    lessonId: 'encapsulation',
+  },
+  {
+    feature: 'Constants (static final)',
+    since: 1,
+    example: 'private static final long LATTE_CENTS = 450;',
+    note: 'One named value shared by the whole class, in place of a magic number.',
+    lessonId: 'classes-objects',
+  },
+  {
+    feature: 'Constructor chaining with this(...)',
+    since: 1,
+    example: 'this("latte", false);',
+    note: 'One constructor calls another, so the setup code lives in one place.',
+    lessonId: 'classes-objects',
+  },
+  {
+    feature: 'Interfaces',
+    since: 1,
+    example: 'interface Item {',
+    note: 'The methods a class promises to have; code that depends on `Item` accepts any class that implements it.',
+    lessonId: 'abstract-vs-interface',
+  },
+  {
+    feature: 'Default methods',
+    since: 8,
+    example: 'default String label() {',
+    note: 'A method with a body inside an interface: every implementing class gets it and may override it.',
+    lessonId: 'abstract-vs-interface',
+  },
+  {
+    feature: 'Static methods on interfaces',
+    since: 8,
+    example: 'static Item pastry(String name, long cents) {',
+    note: 'Called on the interface itself, as in `Item.pastry("croissant", 325)`: a good home for a factory method.',
+    lessonId: 'abstract-vs-interface',
+  },
+  {
+    feature: 'Private methods on interfaces',
+    since: 9,
+    example: 'private String inCents() {',
+    note: 'A helper that default methods share without adding it to what the interface promises.',
+    lessonId: 'abstract-vs-interface',
+  },
+  {
+    feature: 'Abstract classes',
+    since: 1,
+    example: 'abstract static class Drink implements Item {',
+    note: 'Holds shared fields and code but cannot be created with `new`; subclasses supply the missing methods.',
+    lessonId: 'abstract-vs-interface',
+  },
+  {
+    feature: 'Inheritance and super(...)',
+    since: 1,
+    example: 'super(name);',
+    note: 'A subclass `extends` one parent class, and its constructor calls the parent constructor first.',
+    lessonId: 'inheritance-polymorphism',
+  },
+  {
+    feature: 'Final classes',
+    since: 1,
+    example: 'static final class Latte extends Drink {',
+    note: 'No class can extend a `final` class, so no subclass can change how it behaves.',
+    lessonId: 'immutability-records',
+  },
+  {
+    feature: '@Override',
+    since: 5,
+    example: '@Override',
+    note: 'Asks the compiler to check that the method really overrides one, so a misspelled name fails to compile.',
+    lessonId: 'inheritance-polymorphism',
+  },
+  {
+    feature: 'equals, hashCode and toString',
+    since: 1,
+    example: 'public boolean equals(Object other) {',
+    note: 'Override `equals` and `hashCode` together: equal objects must have equal hash codes, or a `HashMap` loses them.',
+    lessonId: 'equals-hashcode',
+  },
+  {
+    feature: 'Objects.requireNonNull and Objects.hash',
+    since: 7,
+    example: 'this.name = Objects.requireNonNull(name, "name");',
+    note: '`requireNonNull` rejects a null argument at once, and `Objects.hash` builds a hash code from several fields.',
+    lessonId: 'design-by-contract',
+  },
+  {
+    feature: 'Static nested classes',
+    since: 1,
+    example: 'static final class Receipt {',
+    note: 'A class declared inside another that needs no outer object, such as a builder or a small helper type.',
+    lessonId: 'builder',
+  },
+  {
+    feature: 'Inner classes',
+    since: 1,
+    example: 'private final class Line {',
+    note: 'A nested class without `static`: each `Line` belongs to one `Receipt` and can read its fields.',
+    lessonId: 'iterator',
+  },
+  {
+    feature: 'Anonymous classes',
+    since: 1,
+    example: 'Item special = new Item() {',
+    note: 'A one-off class written where it is used; for an interface with one method, a [[lambda]] is shorter.',
+    lessonId: 'lambdas-streams',
+  },
+]);
+
+const recordsAndEnums = quickRef(snippet('quickref-records-enums'), [
+  {
+    feature: 'Enums',
+    since: 5,
+    example: 'enum Size { SMALL, MEDIUM, LARGE }',
+    note: 'A closed set of named constants that the compiler checks, in place of strings or number codes.',
+    lessonId: 'enums-with-behavior',
+  },
+  {
+    feature: 'Enum fields and constructors',
+    since: 5,
+    example: 'Status(String label) {',
+    note: 'Each constant passes its own values to the constructor, as in `PLACED("Order received")`.',
+    lessonId: 'enums-with-behavior',
+  },
+  {
+    feature: 'Enum constants with their own bodies',
+    since: 5,
+    example: 'PLACED("Order received") {',
+    note: 'Each constant implements an abstract method in its own body, here `next()`.',
+    lessonId: 'enums-with-behavior',
+  },
+  {
+    feature: 'EnumMap',
+    since: 5,
+    example: 'Map<Size, Integer> cupsBySize = new EnumMap<>(Size.class);',
+    note: 'A map keyed by an enum, backed by an array and kept in declaration order.',
+    lessonId: 'enums-with-behavior',
+  },
+  {
+    feature: 'EnumSet',
+    since: 5,
+    example: 'Set<Status> open = EnumSet.of(Status.PLACED, Status.READY);',
+    note: 'A set of enum constants stored as bits, so `contains` is a quick check.',
+    lessonId: 'enums-with-behavior',
+  },
+  {
+    feature: 'Records',
+    since: 16,
+    example: 'record Line(String drink, Size size, long cents) {',
+    note: 'A class with final fields in one line: the compiler writes the constructor, the accessors, `equals`, `hashCode` and `toString`.',
+    lessonId: 'immutability-records',
+  },
+  {
+    feature: 'Compact constructors',
+    since: 16,
+    example: 'Line {',
+    note: 'A record constructor with no parameter list, for checks; the fields are assigned after it runs.',
+    lessonId: 'immutability-records',
+  },
+  {
+    feature: 'Sealed interfaces and permits',
+    since: 17,
+    example: 'sealed interface Payment permits Card, Cash, Voucher {',
+    note: 'Only the types listed after `permits` may implement it, so code can rely on that closed list.',
+    lessonId: 'sealed-pattern-matching',
+  },
+  {
+    feature: 'Non-sealed subtypes',
+    since: 17,
+    example: 'non-sealed interface Voucher extends Payment {}',
+    note: 'Reopens one branch of a sealed hierarchy: any class may implement `Voucher`.',
+    lessonId: 'sealed-pattern-matching',
+  },
+]);
+
+const controlFlow = quickRef(snippet('quickref-control-flow'), [
+  {
+    feature: 'Switch expressions',
+    since: 14,
+    example: 'return switch (size) {',
+    note: 'Each `->` arm produces a value, and a switch over an enum must cover every constant or have a `default`.',
+    lessonId: 'enums-with-behavior',
+  },
+  {
+    feature: 'Several labels in one arm',
+    since: 14,
+    example: 'case "latte", "flat white" -> MILK_DRINK_CENTS;',
+    note: 'One arm for several values; a switch also works on strings (Java 7) and enums (Java 5).',
+    lessonId: 'enums-with-behavior',
+  },
+  {
+    feature: 'Pattern matching for instanceof',
+    since: 16,
+    example: 'if (item instanceof Drink drink && drink.size() == Size.LARGE) {',
+    note: 'Tests the type and names the cast value in one step, and the name works in the rest of the condition.',
+    lessonId: 'sealed-pattern-matching',
+  },
+  {
+    feature: 'Enhanced for loop',
+    since: 5,
+    example: 'for (Drink drink : order) {',
+    note: 'Visits every element of an array or of anything `Iterable`, with no index to get wrong.',
+  },
+  {
+    feature: 'Local variables with var',
+    since: 10,
+    example: 'var receipt = new StringBuilder();',
+    note: 'The compiler infers the type from the right-hand side; use it only when that type is plain to see.',
+  },
+  {
+    feature: 'Text blocks',
+    since: 15,
+    example: 'private static final String MENU = """',
+    note: 'A multi-line string between triple quotes, with the indentation its lines share removed.',
+    lessonId: 'refactoring-safely',
+  },
+  {
+    feature: 'Underscores in numbers',
+    since: 7,
+    example: 'private static final long BIG_ORDER_CENTS = 10_000;',
+    note: 'The underscores are only for reading: `10_000` is ten thousand.',
+  },
+  {
+    feature: 'Unchecked exceptions',
+    since: 1,
+    example: 'static final class SoldOutException extends RuntimeException {',
+    note: 'They extend `RuntimeException` and need no `throws` clause: the usual choice for a broken business rule.',
+    lessonId: 'exceptions',
+  },
+  {
+    feature: 'Checked exceptions and throws',
+    since: 1,
+    example: 'static String reorder(String supplier) throws SupplierDownException {',
+    note: 'They extend `Exception`, so every caller must catch or declare them: for failures a caller can plan for.',
+    lessonId: 'exceptions',
+  },
+  {
+    feature: 'Try and catch',
+    since: 1,
+    example: '} catch (SupplierDownException e) {',
+    note: 'Catch the most specific type you can handle; an empty catch block hides the failure.',
+    lessonId: 'exceptions',
+  },
+  {
+    feature: 'Finally blocks',
+    since: 1,
+    example: '} finally {',
+    note: 'Runs whether the block finished or threw, so it is where a lock is released.',
+    lessonId: 'exceptions',
+  },
+  {
+    feature: 'Multi-catch',
+    since: 7,
+    example: '} catch (IllegalArgumentException | IllegalStateException e) {',
+    note: 'One handler for several exception types that are not subclasses of each other.',
+    lessonId: 'error-handling',
+  },
+  {
+    feature: 'Try-with-resources',
+    since: 7,
+    example: 'try (Shift shift = new Shift("morning")) {',
+    note: 'Closes each `AutoCloseable` resource when the block ends, even when it throws, before any `catch` runs.',
+    lessonId: 'exceptions',
+  },
+]);
+
+const collections = quickRef(snippet('quickref-collections'), [
+  {
+    feature: 'Generic classes',
+    since: 5,
+    example: 'static final class Shelf<T> implements Iterable<T> {',
+    note: 'Each use fills in `T`, as in `Shelf<String>`, and the compiler checks what goes in and comes out.',
+    lessonId: 'generics',
+  },
+  {
+    feature: 'Generic methods',
+    since: 5,
+    example: 'static <T> T firstOr(List<T> items, T fallback) {',
+    note: 'The method declares its own type parameter before the return type, and the compiler infers it at each call.',
+    lessonId: 'generics',
+  },
+  {
+    feature: 'Bounded type parameters',
+    since: 5,
+    example: 'static <T extends Comparable<T>> T largest(List<T> items) {',
+    note: 'Accepts only types that can be compared, so the method may call `compareTo`.',
+    lessonId: 'generics',
+  },
+  {
+    feature: 'Wildcards: ? extends',
+    since: 5,
+    example: 'static long sumOf(List<? extends Number> amounts) {',
+    note: 'Accepts a list of any subtype, such as `List<Integer>`, to read from but not to add to.',
+    lessonId: 'generics',
+  },
+  {
+    feature: 'Wildcards: ? super',
+    since: 5,
+    example: 'static void addHouseBlend(List<? super String> beans) {',
+    note: 'Accepts a list of the type or any supertype, such as `List<Object>`, to add to.',
+    lessonId: 'generics',
+  },
+  {
+    feature: 'Varargs',
+    since: 5,
+    example: 'static long totalCents(long... prices) {',
+    note: 'Callers pass any number of values, as in `totalCents(450, 520, 325)`, and the method sees an array.',
+  },
+  {
+    feature: 'The diamond <>',
+    since: 7,
+    example: 'Shelf<String> pastries = new Shelf<>();',
+    note: 'The compiler copies the type arguments from the left-hand side.',
+    lessonId: 'generics',
+  },
+  {
+    feature: 'Iterable for for-each loops',
+    since: 5,
+    example: 'public Iterator<T> iterator() {',
+    note: 'A class that implements `Iterable` works in a for-each loop.',
+    lessonId: 'iterator',
+  },
+  {
+    feature: 'List.of, Set.of and Map.of',
+    since: 9,
+    example: 'List<String> menu = List.of("latte", "mocha", "flat white");',
+    note: 'Unmodifiable collections in one call: they reject `null` and throw on any change.',
+    lessonId: 'immutability-records',
+  },
+  {
+    feature: 'List.copyOf',
+    since: 10,
+    example: 'List<String> snapshot = List.copyOf(queue);',
+    note: 'An unmodifiable copy that later changes to the original cannot reach: the usual [[defensive-copy|defensive copy]].',
+    lessonId: 'references-aliasing',
+  },
+  {
+    feature: 'Unmodifiable views',
+    since: 1,
+    example: 'List<String> readOnly = Collections.unmodifiableList(queue);',
+    note: 'Read-only for whoever holds it, but changes to the list underneath still show through.',
+    lessonId: 'references-aliasing',
+  },
+  {
+    feature: 'merge and getOrDefault',
+    since: 8,
+    example: 'stock.merge("beans", 2, Integer::sum);',
+    note: '`merge` combines a new value with the one already stored, and `getOrDefault` reads with a fallback.',
+  },
+  {
+    feature: 'computeIfAbsent',
+    since: 8,
+    example: 'ordersByCustomer.computeIfAbsent("Maya", name -> new ArrayList<>()).add("latte");',
+    note: 'Creates the value the first time a key is used, such as a list per customer; `putIfAbsent` stores a ready-made one.',
+  },
+  {
+    feature: 'removeIf',
+    since: 8,
+    example: 'queue.removeIf(drink -> drink.startsWith("iced"));',
+    note: 'Removes every element that matches, with no iterator to manage.',
+    lessonId: 'collections',
+  },
+  {
+    feature: 'ArrayDeque',
+    since: 6,
+    example: 'Deque<String> undo = new ArrayDeque<>();',
+    note: 'A stack with `push` and `pop`, or a queue with `offer` and `poll`, usually faster than `Stack` or `LinkedList`.',
+    lessonId: 'collections',
+  },
+  {
+    feature: 'PriorityQueue',
+    since: 5,
+    example: 'Queue<Integer> pickupMinutes = new PriorityQueue<>();',
+    note: '`poll()` always returns the smallest element, by natural order or by a `Comparator`.',
+    lessonId: 'collections',
+  },
+  {
+    feature: 'LinkedHashMap',
+    since: 1,
+    example: 'Map<String, Integer> arrivals = new LinkedHashMap<>();',
+    note: 'A hash map that keeps insertion order; in access order it is the base of a least recently used (LRU) cache.',
+    lessonId: 'collections',
+  },
+  {
+    feature: 'TreeMap and floorEntry',
+    since: 6,
+    example: 'String tier = tiers.floorEntry(points).getValue();',
+    note: 'Keys stay sorted, and `floorEntry` finds the greatest key at or below a value.',
+    lessonId: 'collections',
+  },
+]);
+
+const functional = quickRef(snippet('quickref-functional'), [
+  {
+    feature: 'Lambdas',
+    since: 8,
+    example: 'Predicate<Order> big = order -> order.cents() >= BIG_ORDER_CENTS;',
+    note: 'A function written inline; it may use local variables that never change after they are set.',
+    lessonId: 'lambdas-streams',
+  },
+  {
+    feature: 'Method references',
+    since: 8,
+    example: 'names.forEach(System.out::println);',
+    note: 'Shorthand for a lambda that only calls one method, such as `Order::customer`.',
+    lessonId: 'lambdas-streams',
+  },
+  {
+    feature: 'Built-in functional interfaces',
+    since: 8,
+    example: 'Function<Order, String> receipt = order -> order.customer() + " paid " + order.cents();',
+    note: '`Function`, `Predicate`, `Supplier`, `Consumer` and their relatives in `java.util.function` cover most needs.',
+    lessonId: 'lambdas-streams',
+  },
+  {
+    feature: '@FunctionalInterface',
+    since: 8,
+    example: '@FunctionalInterface',
+    note: 'Asks the compiler to check that the interface has exactly one abstract method, the shape a lambda can implement.',
+    lessonId: 'lambdas-streams',
+  },
+  {
+    feature: 'Streams: filter and count',
+    since: 8,
+    example: 'long bigOrders = orders.stream().filter(big).count();',
+    note: 'A pipeline over a collection: nothing runs until a final step such as `count()` asks for a result.',
+    lessonId: 'lambdas-streams',
+  },
+  {
+    feature: 'mapToLong and sum',
+    since: 8,
+    example: 'long takings = orders.stream().mapToLong(Order::cents).sum();',
+    note: 'A stream of plain `long` values, with `sum()`, `max()` and `average()` built in.',
+    lessonId: 'lambdas-streams',
+  },
+  {
+    feature: 'Stream.toList',
+    since: 16,
+    example: 'List<String> names = orders.stream().map(Order::customer).sorted().toList();',
+    note: 'Collects into an unmodifiable list; before Java 16, write `collect(Collectors.toList())`.',
+    lessonId: 'lambdas-streams',
+  },
+  {
+    feature: 'Collectors.joining',
+    since: 8,
+    example: 'String everyone = names.stream().distinct().collect(joining(", "));',
+    note: 'Joins a stream of strings with a separator.',
+  },
+  {
+    feature: 'anyMatch, allMatch and noneMatch',
+    since: 8,
+    example: 'boolean anyFree = orders.stream().anyMatch(order -> order.cents() == 0);',
+    note: 'Answers a yes-or-no question and stops at the first element that settles it.',
+  },
+  {
+    feature: 'Comparator.comparing and thenComparing',
+    since: 8,
+    example: 'Comparator.comparingLong(Order::cents).reversed().thenComparing(Order::customer);',
+    note: 'Builds a sort order from a key; `reversed()` flips it and `thenComparing` breaks ties.',
+    lessonId: 'lambdas-streams',
+  },
+  {
+    feature: 'Optional',
+    since: 8,
+    example: 'return Optional.ofNullable(byCustomer.get(customer));',
+    note: 'The return type for a lookup that may find nothing, so the caller must handle the empty case.',
+    lessonId: 'null-object-optional',
+  },
+  {
+    feature: 'Optional.map and orElse',
+    since: 8,
+    example: 'String zoe = find(byCustomer, "Zoe").map(Order::drink).orElse("no order");',
+    note: 'Transforms the value when there is one, and gives a fallback when there is not.',
+    lessonId: 'null-object-optional',
+  },
+  {
+    feature: 'Optional.orElseThrow()',
+    since: 10,
+    example: 'Order ana = find(byCustomer, "Ana").orElseThrow();',
+    note: 'Returns the value or throws `NoSuchElementException`; Java 8 code calls `get()` or passes an exception supplier.',
+    lessonId: 'null-object-optional',
+  },
+  {
+    feature: 'Static imports',
+    since: 5,
+    example: 'import static java.util.stream.Collectors.joining;',
+    note: 'Uses a static method or constant by its simple name, the way tests call `assertEquals`.',
+  },
+]);
+
+const concurrency = quickRef(snippet('quickref-concurrency'), [
+  {
+    feature: 'Threads: start and join',
+    since: 1,
+    example: 'Thread till = new Thread(work, "till-" + t);',
+    note: '`start()` runs the task on a new thread, and `join()` waits for that thread to finish.',
+    lessonId: 'threads-executors',
+  },
+  {
+    feature: 'Synchronized methods',
+    since: 1,
+    example: 'synchronized void add(int count) {',
+    note: 'One thread at a time per object, and a thread that takes the lock sees every change made by the thread that held it last.',
+    lessonId: 'synchronized',
+  },
+  {
+    feature: 'Volatile fields',
+    since: 1,
+    example: 'private volatile boolean open = true;',
+    note: 'Every read sees the latest write, but `count++` on a volatile field is still not atomic.',
+    lessonId: 'visibility-volatile',
+  },
+  {
+    feature: 'Atomic variables',
+    since: 5,
+    example: 'AtomicInteger orderNumbers = new AtomicInteger();',
+    note: '`incrementAndGet` is one indivisible step, with no lock.',
+    lessonId: 'atomics-cas',
+  },
+  {
+    feature: 'Compare-and-set',
+    since: 5,
+    example: 'if (freeCup.compareAndSet(false, true)) {',
+    note: 'Changes the value only if it still holds what you expect, so exactly one of several racing threads wins.',
+    lessonId: 'atomics-cas',
+  },
+  {
+    feature: 'LongAdder',
+    since: 8,
+    example: 'LongAdder cupsSold = new LongAdder();',
+    note: 'A counter that many threads update often and read rarely; `sum()` adds up its parts.',
+    lessonId: 'atomics-cas',
+  },
+  {
+    feature: 'Thread pools',
+    since: 5,
+    example: 'ExecutorService pool = Executors.newFixedThreadPool(TILLS);',
+    note: 'Reuses a fixed number of threads for every task you submit.',
+    lessonId: 'threads-executors',
+  },
+  {
+    feature: 'Callable and Future',
+    since: 5,
+    example: 'Future<String> latte = pool.submit(() -> brew("latte"));',
+    note: 'A task that returns a value; `get()` waits for it and wraps the task’s exception in `ExecutionException`.',
+    lessonId: 'threads-executors',
+  },
+  {
+    feature: 'Shutting down a pool',
+    since: 5,
+    example: 'pool.shutdown();',
+    note: 'Accepts no new tasks and lets queued ones finish; a pool that is never shut down keeps the program running.',
+    lessonId: 'threads-executors',
+  },
+  {
+    feature: 'ConcurrentHashMap',
+    since: 5,
+    example: 'Map<String, Integer> stamps = new ConcurrentHashMap<>();',
+    note: 'A thread-safe map whose `merge` and `compute` (Java 8) update one key without a lock of your own.',
+    lessonId: 'concurrent-collections',
+  },
+  {
+    feature: 'CopyOnWriteArrayList',
+    since: 5,
+    example: 'List<String> made = new CopyOnWriteArrayList<>();',
+    note: 'Copies the array on every write, so reads never wait: good for listener lists that rarely change.',
+    lessonId: 'concurrent-collections',
+  },
+  {
+    feature: 'ReentrantLock and tryLock',
+    since: 5,
+    example: 'if (grinder.tryLock(WAIT_MS, TimeUnit.MILLISECONDS)) {',
+    note: 'A lock you can try with a timeout; always call `unlock()` in a `finally` block.',
+    lessonId: 'explicit-locks',
+  },
+  {
+    feature: 'Read-write locks',
+    since: 5,
+    example: 'private final ReadWriteLock lock = new ReentrantReadWriteLock();',
+    note: 'Many readers at once, or one writer alone.',
+    lessonId: 'explicit-locks',
+  },
+  {
+    feature: 'CountDownLatch',
+    since: 5,
+    example: 'CountDownLatch done = new CountDownLatch(TILLS);',
+    note: 'Threads call `countDown()`, and `await()` blocks until the count reaches zero; it cannot be reset.',
+    lessonId: 'coordination-tools',
+  },
+  {
+    feature: 'Semaphore',
+    since: 5,
+    example: 'Semaphore machines = new Semaphore(MACHINES);',
+    note: 'Hands out a fixed number of permits, so at most that many threads use a resource at once.',
+    lessonId: 'coordination-tools',
+  },
+  {
+    feature: 'BlockingQueue',
+    since: 5,
+    example: 'BlockingQueue<String> tickets = new ArrayBlockingQueue<>(QUEUE_CAPACITY);',
+    note: '`put` waits while the queue is full and `take` waits while it is empty: producer–consumer in one class.',
+    lessonId: 'producer-consumer',
+  },
+  {
+    feature: 'CompletableFuture',
+    since: 8,
+    example: 'long restock = beans.thenCombine(milk, Long::sum).join();',
+    note: '`supplyAsync` starts a step, `thenCombine` joins two results, and `join()` waits for the answer.',
+    lessonId: 'completable-future',
+  },
+  {
+    feature: 'Timeouts on a CompletableFuture',
+    since: 9,
+    example: 'long quote = slow.completeOnTimeout(FALLBACK_CENTS, WAIT_MS, TimeUnit.MILLISECONDS).join();',
+    note: '`completeOnTimeout` supplies a fallback value after a deadline, and `orTimeout` fails the future instead.',
+    lessonId: 'completable-future',
+  },
+  {
+    feature: 'Restoring the interrupt',
+    since: 1,
+    example: 'Thread.currentThread().interrupt();',
+    note: 'After catching `InterruptedException`, set the flag again so the code that owns the thread sees the [[thread-interruption|request to stop]].',
+    lessonId: 'producer-consumer',
+  },
+]);
+
+const values = quickRef(snippet('quickref-values'), [
+  {
+    feature: 'java.time.Clock',
+    since: 8,
+    example: 'Clock morning = Clock.fixed(Instant.parse("2026-11-23T08:00:00Z"), ZoneOffset.UTC);',
+    note: 'Inject a `Clock` instead of calling `now()` directly, so a test can fix the time.',
+    lessonId: 'dependency-injection',
+  },
+  {
+    feature: 'Instant and Duration',
+    since: 8,
+    example: 'Instant ready = morning.instant().plus(BREW_TIME);',
+    note: 'A point on the timeline and an amount of time, both [[immutable]] values.',
+  },
+  {
+    feature: 'LocalDate and LocalTime',
+    since: 8,
+    example: 'LocalDate today = LocalDate.now(morning);',
+    note: 'A date, or a time of day, with no time zone attached, read here from the injected clock.',
+  },
+  {
+    feature: 'Seeded Random',
+    since: 1,
+    example: 'Random random = new Random(SEED);',
+    note: 'The same seed gives the same numbers on every run, so a shuffle or a simulation can be tested.',
+    lessonId: 'testing-demoing',
+  },
+  {
+    feature: 'Math.addExact',
+    since: 8,
+    example: 'long total = Math.addExact(LATTE_CENTS, BEANS_CENTS);',
+    note: 'Throws `ArithmeticException` on overflow instead of wrapping around to a negative number.',
+    lessonId: 'entities-value-objects',
+  },
+  {
+    feature: 'Math.floorMod',
+    since: 8,
+    example: 'int bucket = Math.floorMod(hash, BUCKETS);',
+    note: 'Never negative for a positive divisor, unlike `%` on a negative hash code.',
+  },
+  {
+    feature: 'String.format',
+    since: 5,
+    example: 'return String.format("$%d.%02d", cents / CENTS_PER_DOLLAR, cents % CENTS_PER_DOLLAR);',
+    note: 'Fills placeholders such as `%d` and `%02d`; here it turns cents into dollars.',
+  },
+  {
+    feature: 'StringBuilder',
+    since: 5,
+    example: 'StringBuilder receipt = new StringBuilder();',
+    note: 'Builds a string in place, where `+` in a loop makes a new string on every pass.',
+  },
+  {
+    feature: 'String.join',
+    since: 8,
+    example: 'String drinks = String.join(", ", List.of("latte", "mocha", "tea"));',
+    note: 'Joins strings with a separator, with no trailing comma to trim.',
+  },
+  {
+    feature: 'String.strip',
+    since: 11,
+    example: 'String name = raw.strip();',
+    note: 'Removes white space at both ends, including the Unicode spaces that the older `trim()` misses.',
+  },
+  {
+    feature: 'String.isBlank',
+    since: 11,
+    example: 'if (name.isBlank()) {',
+    note: 'True for an empty string or one with only white space.',
+  },
+  {
+    feature: 'String.repeat',
+    since: 11,
+    example: 'String rule = "-".repeat(RULE_WIDTH);',
+    note: 'Repeats a string a given number of times.',
+  },
+]);
+
+const patternSwitch = quickRef(
+  {
+    files: unitFiles(SWITCH_JAVA21, {
+      tests: 'exclude',
+      order: ['ReceiptPrinter.java', 'PaymentResult.java', 'Approved.java', 'Declined.java', 'Pending.java', 'Main.java'],
+    }),
+    stdout: unitOutput(SWITCH_JAVA21),
+  },
+  [
+    {
+      feature: 'Pattern matching for switch',
+      since: 21,
+      example: 'case Declined declined -> "Declined: " + declined.reason();',
+      note: 'A switch can match on type, and over a sealed type with no `default` the compiler checks that every case is covered.',
+      lessonId: 'sealed-pattern-matching',
+    },
+    {
+      feature: 'Record patterns',
+      since: 21,
+      example: 'case Approved(long cents, String receiptId) -> "Paid " + cents + " cents, receipt " + receiptId;',
+      note: 'Matches a record and unpacks its components into variables in one step.',
+      lessonId: 'sealed-pattern-matching',
+    },
+    {
+      feature: 'Guards with when',
+      since: 21,
+      example: 'case Pending pending when pending.amountCents() >= LARGE_CENTS ->',
+      note: 'Adds a condition to a case; the guarded case must come before the plain case for the same type.',
+      lessonId: 'sealed-pattern-matching',
+    },
+  ],
+);
+
+const virtualThreads = quickRef({ files: unitFiles(VIRTUAL_JAVA21), stdout: unitOutput(VIRTUAL_JAVA21) }, [
+  {
+    feature: 'Virtual threads',
+    since: 21,
+    example: 'try (ExecutorService perOrder = Executors.newVirtualThreadPerTaskExecutor()) {',
+    note: 'One cheap thread per task, for work that mostly waits; an `ExecutorService` is `AutoCloseable` from Java 19, so the `try` waits for every task.',
+    lessonId: 'threads-executors',
+  },
+]);
+
+const sheet: ReferenceSheet = {
+  id: 'java-quick-reference',
+  title: 'Java quick reference',
+  summary: 'Every Java language feature the app’s code uses, with the release that made it standard and one line from a program that compiled and ran.',
+  kind: 'quickRef',
+  lessons: [
+    'classes-objects',
+    'encapsulation',
+    'references-aliasing',
+    'equals-hashcode',
+    'immutability-records',
+    'inheritance-polymorphism',
+    'abstract-vs-interface',
+    'enums-with-behavior',
+    'generics',
+    'collections',
+    'exceptions',
+    'lambdas-streams',
+    'sealed-pattern-matching',
+    'threads-executors',
+  ],
+  sections: [
+    {
+      title: 'Classes and interfaces',
+      blocks: [
+        {
+          kind: 'prose',
+          md: 'Each row names a feature, the first Java release where it is standard, and one line copied from a program that compiled and ran. A release of 1.x means one of the early releases, Java 1.0 to 1.4. Open the program under a table to see each line in context, with the output it printed. The app’s code is Java 17, and the last section lists the Java 21 features that its Go deeper panels show.',
+        },
+        classes,
+      ],
+    },
+    { title: 'Records, enums and sealed types', blocks: [recordsAndEnums] },
+    { title: 'Control flow and exceptions', blocks: [controlFlow] },
+    { title: 'Generics and collections', blocks: [collections] },
+    { title: 'Lambdas, streams and Optional', blocks: [functional] },
+    { title: 'Concurrency', blocks: [concurrency] },
+    { title: 'Time, numbers and text', blocks: [values] },
+    {
+      title: 'Java 21',
+      blocks: [
+        {
+          kind: 'callout',
+          tone: 'javaNote',
+          md: '**These need Java 21.** The app’s code compiles with `--release 17`, where these features are missing or only previews. The rows below come from the Go deeper panels of lessons 1.13 and 9.2, which compile with Java 21.',
+        },
+        patternSwitch,
+        virtualThreads,
+      ],
+    },
+  ],
+};
+
+export default sheet;

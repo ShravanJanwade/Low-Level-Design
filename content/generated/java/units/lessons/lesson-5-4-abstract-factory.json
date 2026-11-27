@@ -1,0 +1,316 @@
+{
+  "units": {
+    "lessons/lesson-5-4-abstract-factory/after": {
+      "files": [
+        {
+          "path": "dailygrind/serving/Barista.java",
+          "source": "package dailygrind.serving;\n\nimport java.util.Objects;\n\n/** Makes drinks and serves them with the parts of the kit at this station. */\npublic final class Barista {\n    private final ServingKit kit;\n\n    public Barista(ServingKit kit) {\n        this.kit = Objects.requireNonNull(kit, \"kit\");\n    }\n\n    public String serve(String drink) {\n        Cup cup = kit.cup();\n        Cover cover = kit.cover();\n        return cup.fill(drink) + \", \" + cover.fit();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/BaristaTest.java",
+          "source": "package dailygrind.serving;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\nclass BaristaTest {\n    @Test\n    @DisplayName(\"serves a dine-in drink in a mug on a saucer\")\n    void dineIn() {\n        assertEquals(\"Latte in a ceramic mug, on a saucer\", new Barista(new DineInKit()).serve(\"Latte\"));\n    }\n\n    @Test\n    @DisplayName(\"serves a takeaway drink in a paper cup with a sip lid\")\n    void takeaway() {\n        assertEquals(\"Mocha in a paper cup, with a sip lid\", new Barista(new TakeawayKit()).serve(\"Mocha\"));\n    }\n\n    @Test\n    @DisplayName(\"needs a kit before it can serve anything\")\n    void needsKit() {\n        assertThrows(NullPointerException.class, () -> new Barista(null));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/CeramicMug.java",
+          "source": "package dailygrind.serving;\n\n/** A reusable mug for drinks enjoyed at a table. */\npublic final class CeramicMug implements Cup {\n    @Override\n    public String fill(String drink) {\n        return drink + \" in a ceramic mug\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/Cover.java",
+          "source": "package dailygrind.serving;\n\n/** What goes with the cup: under it, or on top of it. */\npublic interface Cover {\n    String fit();\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/Cup.java",
+          "source": "package dailygrind.serving;\n\n/** What a drink is served in. */\npublic interface Cup {\n    String fill(String drink);\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/DineInKit.java",
+          "source": "package dailygrind.serving;\n\n/** The parts for drinks enjoyed at a table: a mug on a saucer. */\npublic final class DineInKit implements ServingKit {\n    @Override\n    public Cup cup() {\n        return new CeramicMug();\n    }\n\n    @Override\n    public Cover cover() {\n        return new Saucer();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/PaperCup.java",
+          "source": "package dailygrind.serving;\n\n/** A recyclable cup for drinks to go. */\npublic final class PaperCup implements Cup {\n    @Override\n    public String fill(String drink) {\n        return drink + \" in a paper cup\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/Saucer.java",
+          "source": "package dailygrind.serving;\n\n/** A saucer that sits under a mug. */\npublic final class Saucer implements Cover {\n    @Override\n    public String fit() {\n        return \"on a saucer\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/ServingKit.java",
+          "source": "package dailygrind.serving;\n\n/** A matching set of serving parts: every part one kit makes belongs to the same family. */\npublic interface ServingKit {\n    Cup cup();\n\n    Cover cover();\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/SipLid.java",
+          "source": "package dailygrind.serving;\n\n/** A lid that snaps onto a paper cup. */\npublic final class SipLid implements Cover {\n    @Override\n    public String fit() {\n        return \"with a sip lid\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/TakeawayKit.java",
+          "source": "package dailygrind.serving;\n\n/** The parts for drinks to go: a paper cup with a sip lid. */\npublic final class TakeawayKit implements ServingKit {\n    @Override\n    public Cup cup() {\n        return new PaperCup();\n    }\n\n    @Override\n    public Cover cover() {\n        return new SipLid();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-5-4-abstract-factory/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/serving/Barista.java",
+          "source": "package dailygrind.serving;\n\nimport java.util.Objects;\n\n/** Makes drinks and serves them with the parts of the kit at this station. */\npublic final class Barista {\n    private final ServingKit kit;\n\n    public Barista(ServingKit kit) {\n        this.kit = Objects.requireNonNull(kit, \"kit\");\n    }\n\n    public String serve(String drink) {\n        Cup cup = kit.cup();\n        Cover cover = kit.cover();\n        return cup.fill(drink) + \", \" + cover.fit();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/BaristaTest.java",
+          "source": "package dailygrind.serving;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\nclass BaristaTest {\n    @Test\n    @DisplayName(\"serves a dine-in drink in a mug on a saucer\")\n    void dineIn() {\n        assertEquals(\"Latte in a ceramic mug, on a saucer\", new Barista(new DineInKit()).serve(\"Latte\"));\n    }\n\n    @Test\n    @DisplayName(\"serves a takeaway drink in a paper cup with a sip lid\")\n    void takeaway() {\n        assertEquals(\"Mocha in a paper cup, with a sip lid\", new Barista(new TakeawayKit()).serve(\"Mocha\"));\n    }\n\n    @Test\n    @DisplayName(\"needs a kit before it can serve anything\")\n    void needsKit() {\n        assertThrows(NullPointerException.class, () -> new Barista(null));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/CeramicMug.java",
+          "source": "package dailygrind.serving;\n\n/** A reusable mug for drinks enjoyed at a table. */\npublic final class CeramicMug implements Cup {\n    @Override\n    public String fill(String drink) {\n        return drink + \" in a ceramic mug\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/Cover.java",
+          "source": "package dailygrind.serving;\n\n/** What goes with the cup: under it, or on top of it. */\npublic interface Cover {\n    String fit();\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/Cup.java",
+          "source": "package dailygrind.serving;\n\n/** What a drink is served in. */\npublic interface Cup {\n    String fill(String drink);\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/DeliveryKit.java",
+          "source": "package dailygrind.serving;\n\n/** The parts for drinks a courier carries: a sealed cup under a tamper-proof seal. */\npublic final class DeliveryKit implements ServingKit {\n    @Override\n    public Cup cup() {\n        return new SealedCup();\n    }\n\n    @Override\n    public Cover cover() {\n        return new TamperSeal();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/DeliveryKitTest.java",
+          "source": "package dailygrind.serving;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\nclass DeliveryKitTest {\n    @Test\n    @DisplayName(\"serves a delivery drink in a sealed cup with a tamper-proof seal\")\n    void delivery() {\n        assertEquals(\"Latte in a sealed delivery cup, with a tamper-proof seal\", new Barista(new DeliveryKit()).serve(\"Latte\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/DineInKit.java",
+          "source": "package dailygrind.serving;\n\n/** The parts for drinks enjoyed at a table: a mug on a saucer. */\npublic final class DineInKit implements ServingKit {\n    @Override\n    public Cup cup() {\n        return new CeramicMug();\n    }\n\n    @Override\n    public Cover cover() {\n        return new Saucer();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/PaperCup.java",
+          "source": "package dailygrind.serving;\n\n/** A recyclable cup for drinks to go. */\npublic final class PaperCup implements Cup {\n    @Override\n    public String fill(String drink) {\n        return drink + \" in a paper cup\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/Saucer.java",
+          "source": "package dailygrind.serving;\n\n/** A saucer that sits under a mug. */\npublic final class Saucer implements Cover {\n    @Override\n    public String fit() {\n        return \"on a saucer\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/SealedCup.java",
+          "source": "package dailygrind.serving;\n\n/** A cup with a heat-sealed top, for drinks that travel with a courier. */\npublic final class SealedCup implements Cup {\n    @Override\n    public String fill(String drink) {\n        return drink + \" in a sealed delivery cup\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/ServingKit.java",
+          "source": "package dailygrind.serving;\n\n/** A matching set of serving parts: every part one kit makes belongs to the same family. */\npublic interface ServingKit {\n    Cup cup();\n\n    Cover cover();\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/SipLid.java",
+          "source": "package dailygrind.serving;\n\n/** A lid that snaps onto a paper cup. */\npublic final class SipLid implements Cover {\n    @Override\n    public String fit() {\n        return \"with a sip lid\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/TakeawayKit.java",
+          "source": "package dailygrind.serving;\n\n/** The parts for drinks to go: a paper cup with a sip lid. */\npublic final class TakeawayKit implements ServingKit {\n    @Override\n    public Cup cup() {\n        return new PaperCup();\n    }\n\n    @Override\n    public Cover cover() {\n        return new SipLid();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/TamperSeal.java",
+          "source": "package dailygrind.serving;\n\n/** A sticker over the lid that shows whether a delivery was opened on the way. */\npublic final class TamperSeal implements Cover {\n    @Override\n    public String fit() {\n        return \"with a tamper-proof seal\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-5-4-abstract-factory/before": {
+      "files": [
+        {
+          "path": "dailygrind/serving/Barista.java",
+          "source": "package dailygrind.serving;\n\nimport java.util.Objects;\n\n/** Makes drinks and serves them in the cup and cover that suit the station. */\npublic final class Barista {\n    private final String station;\n\n    public Barista(String station) {\n        this.station = Objects.requireNonNull(station, \"station\");\n    }\n\n    public String serve(String drink) {\n        return cupFor(station).fill(drink) + \", \" + coverFor(station).fit();\n    }\n\n    private static Cup cupFor(String station) {\n        return switch (station) {\n            case \"DINE_IN\" -> new CeramicMug();\n            case \"TAKEAWAY\" -> new PaperCup();\n            default -> throw new IllegalArgumentException(\"Unknown station: \" + station);\n        };\n    }\n\n    private static Cover coverFor(String station) {\n        return switch (station) {\n            case \"DINE_IN\" -> new Saucer();\n            default -> new SipLid();\n        };\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/BaristaTest.java",
+          "source": "package dailygrind.serving;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\nclass BaristaTest {\n    @Test\n    @DisplayName(\"serves a dine-in drink in a mug on a saucer\")\n    void dineIn() {\n        assertEquals(\"Latte in a ceramic mug, on a saucer\", new Barista(\"DINE_IN\").serve(\"Latte\"));\n    }\n\n    @Test\n    @DisplayName(\"serves a takeaway drink in a paper cup with a sip lid\")\n    void takeaway() {\n        assertEquals(\"Mocha in a paper cup, with a sip lid\", new Barista(\"TAKEAWAY\").serve(\"Mocha\"));\n    }\n\n    @Test\n    @DisplayName(\"rejects a station it does not know\")\n    void unknownStation() {\n        assertThrows(IllegalArgumentException.class, () -> new Barista(\"DRIVE_THRU\").serve(\"Latte\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/CeramicMug.java",
+          "source": "package dailygrind.serving;\n\n/** A reusable mug for drinks enjoyed at a table. */\npublic final class CeramicMug implements Cup {\n    @Override\n    public String fill(String drink) {\n        return drink + \" in a ceramic mug\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/Cover.java",
+          "source": "package dailygrind.serving;\n\n/** What goes with the cup: under it, or on top of it. */\npublic interface Cover {\n    String fit();\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/Cup.java",
+          "source": "package dailygrind.serving;\n\n/** What a drink is served in. */\npublic interface Cup {\n    String fill(String drink);\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/PaperCup.java",
+          "source": "package dailygrind.serving;\n\n/** A recyclable cup for drinks to go. */\npublic final class PaperCup implements Cup {\n    @Override\n    public String fill(String drink) {\n        return drink + \" in a paper cup\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/Saucer.java",
+          "source": "package dailygrind.serving;\n\n/** A saucer that sits under a mug. */\npublic final class Saucer implements Cover {\n    @Override\n    public String fit() {\n        return \"on a saucer\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/SipLid.java",
+          "source": "package dailygrind.serving;\n\n/** A lid that snaps onto a paper cup. */\npublic final class SipLid implements Cover {\n    @Override\n    public String fit() {\n        return \"with a sip lid\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-5-4-abstract-factory/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/serving/Barista.java",
+          "source": "package dailygrind.serving;\n\nimport java.util.Objects;\n\n/** Makes drinks and serves them in the cup and cover that suit the station. */\npublic final class Barista {\n    private final String station;\n\n    public Barista(String station) {\n        this.station = Objects.requireNonNull(station, \"station\");\n    }\n\n    public String serve(String drink) {\n        return cupFor(station).fill(drink) + \", \" + coverFor(station).fit();\n    }\n\n    private static Cup cupFor(String station) {\n        return switch (station) {\n            case \"DINE_IN\" -> new CeramicMug();\n            case \"TAKEAWAY\" -> new PaperCup();\n            case \"DELIVERY\" -> new SealedCup();\n            default -> throw new IllegalArgumentException(\"Unknown station: \" + station);\n        };\n    }\n\n    private static Cover coverFor(String station) {\n        return switch (station) {\n            case \"DINE_IN\" -> new Saucer();\n            case \"DELIVERY\" -> new TamperSeal();\n            default -> new SipLid();\n        };\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/BaristaTest.java",
+          "source": "package dailygrind.serving;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\nclass BaristaTest {\n    @Test\n    @DisplayName(\"serves a dine-in drink in a mug on a saucer\")\n    void dineIn() {\n        assertEquals(\"Latte in a ceramic mug, on a saucer\", new Barista(\"DINE_IN\").serve(\"Latte\"));\n    }\n\n    @Test\n    @DisplayName(\"serves a takeaway drink in a paper cup with a sip lid\")\n    void takeaway() {\n        assertEquals(\"Mocha in a paper cup, with a sip lid\", new Barista(\"TAKEAWAY\").serve(\"Mocha\"));\n    }\n\n    @Test\n    @DisplayName(\"serves a delivery drink in a sealed cup with a tamper-proof seal\")\n    void delivery() {\n        assertEquals(\"Latte in a sealed delivery cup, with a tamper-proof seal\", new Barista(\"DELIVERY\").serve(\"Latte\"));\n    }\n\n    @Test\n    @DisplayName(\"rejects a station it does not know\")\n    void unknownStation() {\n        assertThrows(IllegalArgumentException.class, () -> new Barista(\"DRIVE_THRU\").serve(\"Latte\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/CeramicMug.java",
+          "source": "package dailygrind.serving;\n\n/** A reusable mug for drinks enjoyed at a table. */\npublic final class CeramicMug implements Cup {\n    @Override\n    public String fill(String drink) {\n        return drink + \" in a ceramic mug\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/Cover.java",
+          "source": "package dailygrind.serving;\n\n/** What goes with the cup: under it, or on top of it. */\npublic interface Cover {\n    String fit();\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/Cup.java",
+          "source": "package dailygrind.serving;\n\n/** What a drink is served in. */\npublic interface Cup {\n    String fill(String drink);\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/PaperCup.java",
+          "source": "package dailygrind.serving;\n\n/** A recyclable cup for drinks to go. */\npublic final class PaperCup implements Cup {\n    @Override\n    public String fill(String drink) {\n        return drink + \" in a paper cup\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/Saucer.java",
+          "source": "package dailygrind.serving;\n\n/** A saucer that sits under a mug. */\npublic final class Saucer implements Cover {\n    @Override\n    public String fit() {\n        return \"on a saucer\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/SealedCup.java",
+          "source": "package dailygrind.serving;\n\n/** A cup with a heat-sealed top, for drinks that travel with a courier. */\npublic final class SealedCup implements Cup {\n    @Override\n    public String fill(String drink) {\n        return drink + \" in a sealed delivery cup\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/SipLid.java",
+          "source": "package dailygrind.serving;\n\n/** A lid that snaps onto a paper cup. */\npublic final class SipLid implements Cover {\n    @Override\n    public String fit() {\n        return \"with a sip lid\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/TamperSeal.java",
+          "source": "package dailygrind.serving;\n\n/** A sticker over the lid that shows whether a delivery was opened on the way. */\npublic final class TamperSeal implements Cover {\n    @Override\n    public String fit() {\n        return \"with a tamper-proof seal\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-5-4-abstract-factory/example": {
+      "files": [
+        {
+          "path": "dailygrind/serving/Barista.java",
+          "source": "package dailygrind.serving;\n\nimport java.util.Objects;\n\n/** Makes drinks and serves them with the parts of the kit at this station. */\npublic final class Barista {\n    private final ServingKit kit;\n\n    public Barista(ServingKit kit) {\n        this.kit = Objects.requireNonNull(kit, \"kit\");\n    }\n\n    public String serve(String drink) {\n        Cup cup = kit.cup();\n        Cover cover = kit.cover();\n        return cup.fill(drink) + \", \" + cover.fit();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/CeramicMug.java",
+          "source": "package dailygrind.serving;\n\n/** A reusable mug for drinks enjoyed at a table. */\npublic final class CeramicMug implements Cup {\n    @Override\n    public String fill(String drink) {\n        return drink + \" in a ceramic mug\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/Cover.java",
+          "source": "package dailygrind.serving;\n\n/** What goes with the cup: under it, or on top of it. */\npublic interface Cover {\n    String fit();\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/Cup.java",
+          "source": "package dailygrind.serving;\n\n/** What a drink is served in. */\npublic interface Cup {\n    String fill(String drink);\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/DineInKit.java",
+          "source": "package dailygrind.serving;\n\n/** The parts for drinks enjoyed at a table: a mug on a saucer. */\npublic final class DineInKit implements ServingKit {\n    @Override\n    public Cup cup() {\n        return new CeramicMug();\n    }\n\n    @Override\n    public Cover cover() {\n        return new Saucer();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/Main.java",
+          "source": "package dailygrind.serving;\n\n/** Two stations, one Barista class: each station is handed its own kit. */\npublic class Main {\n    public static void main(String[] args) {\n        Barista counter = new Barista(new DineInKit());\n        Barista window = new Barista(new TakeawayKit());\n        System.out.println(counter.serve(\"Latte\"));\n        System.out.println(window.serve(\"Mocha\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/PaperCup.java",
+          "source": "package dailygrind.serving;\n\n/** A recyclable cup for drinks to go. */\npublic final class PaperCup implements Cup {\n    @Override\n    public String fill(String drink) {\n        return drink + \" in a paper cup\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/Saucer.java",
+          "source": "package dailygrind.serving;\n\n/** A saucer that sits under a mug. */\npublic final class Saucer implements Cover {\n    @Override\n    public String fit() {\n        return \"on a saucer\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/ServingKit.java",
+          "source": "package dailygrind.serving;\n\n/** A matching set of serving parts: every part one kit makes belongs to the same family. */\npublic interface ServingKit {\n    Cup cup();\n\n    Cover cover();\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/SipLid.java",
+          "source": "package dailygrind.serving;\n\n/** A lid that snaps onto a paper cup. */\npublic final class SipLid implements Cover {\n    @Override\n    public String fit() {\n        return \"with a sip lid\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/TakeawayKit.java",
+          "source": "package dailygrind.serving;\n\n/** The parts for drinks to go: a paper cup with a sip lid. */\npublic final class TakeawayKit implements ServingKit {\n    @Override\n    public Cup cup() {\n        return new PaperCup();\n    }\n\n    @Override\n    public Cover cover() {\n        return new SipLid();\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.serving.Main",
+      "stdout": "Latte in a ceramic mug, on a saucer\nMocha in a paper cup, with a sip lid\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-5-4-abstract-factory/pain": {
+      "files": [
+        {
+          "path": "dailygrind/serving/Barista.java",
+          "source": "package dailygrind.serving;\n\nimport java.util.Objects;\n\n/** Makes drinks and serves them in the cup and cover that suit the station. */\npublic final class Barista {\n    private final String station;\n\n    public Barista(String station) {\n        this.station = Objects.requireNonNull(station, \"station\");\n    }\n\n    public String serve(String drink) {\n        return cupFor(station).fill(drink) + \", \" + coverFor(station).fit();\n    }\n\n    private static Cup cupFor(String station) {\n        return switch (station) {\n            case \"DINE_IN\" -> new CeramicMug();\n            case \"TAKEAWAY\" -> new PaperCup();\n            default -> throw new IllegalArgumentException(\"Unknown station: \" + station);\n        };\n    }\n\n    private static Cover coverFor(String station) {\n        return switch (station) {\n            case \"DINE_IN\" -> new Saucer();\n            default -> new SipLid();\n        };\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/CeramicMug.java",
+          "source": "package dailygrind.serving;\n\n/** A reusable mug for drinks enjoyed at a table. */\npublic final class CeramicMug implements Cup {\n    @Override\n    public String fill(String drink) {\n        return drink + \" in a ceramic mug\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/Cover.java",
+          "source": "package dailygrind.serving;\n\n/** What goes with the cup: under it, or on top of it. */\npublic interface Cover {\n    String fit();\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/Cup.java",
+          "source": "package dailygrind.serving;\n\n/** What a drink is served in. */\npublic interface Cup {\n    String fill(String drink);\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/Main.java",
+          "source": "package dailygrind.serving;\n\n/** Two stations, one Barista class: each station is named by a code. */\npublic class Main {\n    public static void main(String[] args) {\n        Barista counter = new Barista(\"DINE_IN\");\n        Barista window = new Barista(\"TAKEAWAY\");\n        System.out.println(counter.serve(\"Latte\"));\n        System.out.println(window.serve(\"Mocha\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/PaperCup.java",
+          "source": "package dailygrind.serving;\n\n/** A recyclable cup for drinks to go. */\npublic final class PaperCup implements Cup {\n    @Override\n    public String fill(String drink) {\n        return drink + \" in a paper cup\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/Saucer.java",
+          "source": "package dailygrind.serving;\n\n/** A saucer that sits under a mug. */\npublic final class Saucer implements Cover {\n    @Override\n    public String fit() {\n        return \"on a saucer\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/serving/SipLid.java",
+          "source": "package dailygrind.serving;\n\n/** A lid that snaps onto a paper cup. */\npublic final class SipLid implements Cover {\n    @Override\n    public String fit() {\n        return \"with a sip lid\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.serving.Main",
+      "stdout": "Latte in a ceramic mug, on a saucer\nMocha in a paper cup, with a sip lid\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

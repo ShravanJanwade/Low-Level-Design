@@ -1,0 +1,4 @@
+{
+  "mainClass": "ratelimiter.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 }
+}

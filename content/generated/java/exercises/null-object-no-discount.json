@@ -1,0 +1,107 @@
+{
+  "exercises": {
+    "null-object-no-discount": {
+      "meta": {
+        "mainClass": "dailygrind.discounts.Main"
+      },
+      "starter": [
+        {
+          "path": "dailygrind/discounts/Checkout.java",
+          "source": "package dailygrind.discounts;\n\n/** Works out what the customer pays. */\npublic final class Checkout {\n    public long totalCents(Order order) {\n        if (order.discount() == null) {\n            return order.subtotalCents();\n        }\n        return order.subtotalCents() - order.discount().savingsCents(order.subtotalCents());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/Discount.java",
+          "source": "package dailygrind.discounts;\n\n/** A discount on an order: how much it takes off, and how the receipt names it. */\npublic interface Discount {\n    long savingsCents(long subtotalCents);\n\n    String label();\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/Main.java",
+          "source": "package dailygrind.discounts;\n\nimport java.util.List;\n\n/** Places one order with a known promo code and one with a code the café does not accept. */\npublic class Main {\n    private static final long SUBTOTAL_CENTS = 500;\n\n    public static void main(String[] args) {\n        PromoCodes codes = new PromoCodes(List.of(new PercentOff(\"STUDENT\", 10)));\n        OrderDesk desk = new OrderDesk(codes);\n        Checkout checkout = new Checkout();\n        Receipt receipt = new Receipt();\n\n        for (String code : List.of(\"STUDENT\", \"FREEBIE\")) {\n            Order order = desk.place(SUBTOTAL_CENTS, code);\n            long total = checkout.totalCents(order);\n            System.out.println(code + \": \" + total + \" cents, \" + receipt.discountLine(order));\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/Order.java",
+          "source": "package dailygrind.discounts;\n\n/** An order's subtotal and the discount that applies to it. Today the discount may be null. */\npublic record Order(long subtotalCents, Discount discount) {\n    public Order {\n        if (subtotalCents < 0) {\n            throw new IllegalArgumentException(\"a subtotal cannot be negative\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/OrderDesk.java",
+          "source": "package dailygrind.discounts;\n\nimport java.util.Objects;\n\n/** Takes an order at the counter and attaches the discount for the promo code, if any. */\npublic final class OrderDesk {\n    private final PromoCodes promoCodes;\n\n    public OrderDesk(PromoCodes promoCodes) {\n        this.promoCodes = Objects.requireNonNull(promoCodes, \"promoCodes\");\n    }\n\n    public Order place(long subtotalCents, String promoCode) {\n        Discount discount = promoCodes.find(promoCode).orElse(null);\n        return new Order(subtotalCents, discount);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/PercentOff.java",
+          "source": "package dailygrind.discounts;\n\nimport java.util.Objects;\n\n/** A promo code that takes a percentage off the subtotal, rounding down. */\npublic record PercentOff(String code, int percent) implements Discount {\n    private static final int WHOLE = 100;\n\n    public PercentOff {\n        Objects.requireNonNull(code, \"code\");\n        if (percent <= 0 || percent > WHOLE) {\n            throw new IllegalArgumentException(\"percent must be between 1 and 100\");\n        }\n    }\n\n    @Override\n    public long savingsCents(long subtotalCents) {\n        return subtotalCents * percent / WHOLE;\n    }\n\n    @Override\n    public String label() {\n        return code + \" (\" + percent + \"% off)\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/PromoCodes.java",
+          "source": "package dailygrind.discounts;\n\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** The promo codes the café accepts today. A code it does not know finds nothing. */\npublic final class PromoCodes {\n    private final Map<String, Discount> byCode;\n\n    public PromoCodes(List<PercentOff> discounts) {\n        Map<String, Discount> codes = new HashMap<>();\n        for (PercentOff discount : discounts) {\n            codes.put(discount.code(), discount);\n        }\n        this.byCode = Map.copyOf(codes);\n    }\n\n    public Optional<Discount> find(String code) {\n        return Optional.ofNullable(byCode.get(code));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/Receipt.java",
+          "source": "package dailygrind.discounts;\n\n/** Prints the discount line of a receipt. */\npublic final class Receipt {\n    public String discountLine(Order order) {\n        if (order.discount() == null) {\n            return \"Discount: none\";\n        }\n        return \"Discount: \" + order.discount().label();\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/discounts/Checkout.java",
+          "source": "package dailygrind.discounts;\n\n/** Works out what the customer pays. */\npublic final class Checkout {\n    public long totalCents(Order order) {\n        return order.subtotalCents() - order.discount().savingsCents(order.subtotalCents());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/Discount.java",
+          "source": "package dailygrind.discounts;\n\n/** A discount on an order: how much it takes off, and how the receipt names it. */\npublic interface Discount {\n    long savingsCents(long subtotalCents);\n\n    String label();\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/Main.java",
+          "source": "package dailygrind.discounts;\n\nimport java.util.List;\n\n/** Places one order with a known promo code and one with a code the café does not accept. */\npublic class Main {\n    private static final long SUBTOTAL_CENTS = 500;\n\n    public static void main(String[] args) {\n        PromoCodes codes = new PromoCodes(List.of(new PercentOff(\"STUDENT\", 10)));\n        OrderDesk desk = new OrderDesk(codes);\n        Checkout checkout = new Checkout();\n        Receipt receipt = new Receipt();\n\n        for (String code : List.of(\"STUDENT\", \"FREEBIE\")) {\n            Order order = desk.place(SUBTOTAL_CENTS, code);\n            long total = checkout.totalCents(order);\n            System.out.println(code + \": \" + total + \" cents, \" + receipt.discountLine(order));\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/NoDiscount.java",
+          "source": "package dailygrind.discounts;\n\n/** Stands in for a missing discount: it takes nothing off, and the receipt calls it none. */\npublic final class NoDiscount implements Discount {\n    @Override\n    public long savingsCents(long subtotalCents) {\n        return 0;\n    }\n\n    @Override\n    public String label() {\n        return \"none\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/Order.java",
+          "source": "package dailygrind.discounts;\n\nimport java.util.Objects;\n\n/** An order's subtotal and the discount that applies to it, which is never null. */\npublic record Order(long subtotalCents, Discount discount) {\n    public Order {\n        if (subtotalCents < 0) {\n            throw new IllegalArgumentException(\"a subtotal cannot be negative\");\n        }\n        Objects.requireNonNull(discount, \"discount\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/OrderDesk.java",
+          "source": "package dailygrind.discounts;\n\nimport java.util.Objects;\n\n/** Takes an order at the counter and attaches the discount for the promo code, if any. */\npublic final class OrderDesk {\n    private final PromoCodes promoCodes;\n\n    public OrderDesk(PromoCodes promoCodes) {\n        this.promoCodes = Objects.requireNonNull(promoCodes, \"promoCodes\");\n    }\n\n    public Order place(long subtotalCents, String promoCode) {\n        Discount discount = promoCodes.find(promoCode).orElseGet(NoDiscount::new);\n        return new Order(subtotalCents, discount);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/PercentOff.java",
+          "source": "package dailygrind.discounts;\n\nimport java.util.Objects;\n\n/** A promo code that takes a percentage off the subtotal, rounding down. */\npublic record PercentOff(String code, int percent) implements Discount {\n    private static final int WHOLE = 100;\n\n    public PercentOff {\n        Objects.requireNonNull(code, \"code\");\n        if (percent <= 0 || percent > WHOLE) {\n            throw new IllegalArgumentException(\"percent must be between 1 and 100\");\n        }\n    }\n\n    @Override\n    public long savingsCents(long subtotalCents) {\n        return subtotalCents * percent / WHOLE;\n    }\n\n    @Override\n    public String label() {\n        return code + \" (\" + percent + \"% off)\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/PromoCodes.java",
+          "source": "package dailygrind.discounts;\n\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** The promo codes the café accepts today. A code it does not know finds nothing. */\npublic final class PromoCodes {\n    private final Map<String, Discount> byCode;\n\n    public PromoCodes(List<PercentOff> discounts) {\n        Map<String, Discount> codes = new HashMap<>();\n        for (PercentOff discount : discounts) {\n            codes.put(discount.code(), discount);\n        }\n        this.byCode = Map.copyOf(codes);\n    }\n\n    public Optional<Discount> find(String code) {\n        return Optional.ofNullable(byCode.get(code));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/discounts/Receipt.java",
+          "source": "package dailygrind.discounts;\n\n/** Prints the discount line of a receipt. */\npublic final class Receipt {\n    public String discountLine(Order order) {\n        return \"Discount: \" + order.discount().label();\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/discounts/NoDiscountTest.java",
+          "source": "package dailygrind.discounts;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertNotNull;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Orders without a discount\")\nclass NoDiscountTest {\n    private final OrderDesk desk = new OrderDesk(new PromoCodes(List.of(new PercentOff(\"STUDENT\", 10))));\n\n    @Test\n    @DisplayName(\"NoDiscount takes nothing off and is labelled none\")\n    void noDiscountIsNeutral() {\n        Discount none = noDiscount();\n        assertEquals(0, none.savingsCents(500));\n        assertEquals(\"none\", none.label());\n    }\n\n    @Test\n    @DisplayName(\"an unknown promo code gives the order a NoDiscount, never null\")\n    void unknownCodeGetsNoDiscount() {\n        Discount discount = desk.place(500, \"FREEBIE\").discount();\n        assertNotNull(discount, \"OrderDesk still attaches null; use a NoDiscount instead\");\n        assertEquals(\"NoDiscount\", discount.getClass().getSimpleName());\n    }\n\n    @Test\n    @DisplayName(\"an order rejects a null discount\")\n    void orderRejectsNull() {\n        assertThrows(NullPointerException.class, () -> new Order(500, null));\n    }\n\n    @Test\n    @DisplayName(\"an order without a discount is charged the full subtotal\")\n    void fullPrice() {\n        assertEquals(500, new Checkout().totalCents(desk.place(500, \"FREEBIE\")));\n    }\n\n    @Test\n    @DisplayName(\"the receipt shows Discount: none for an order without a discount\")\n    void receiptLine() {\n        assertEquals(\"Discount: none\", new Receipt().discountLine(desk.place(500, \"FREEBIE\")));\n    }\n\n    @Test\n    @DisplayName(\"a known promo code still takes its discount off\")\n    void knownCode() {\n        Order order = desk.place(500, \"STUDENT\");\n        assertEquals(450, new Checkout().totalCents(order));\n        assertEquals(\"Discount: STUDENT (10% off)\", new Receipt().discountLine(order));\n    }\n\n    /** Creates your NoDiscount by name, so these tests compile before the class exists. */\n    static Discount noDiscount() {\n        try {\n            Object created = Class.forName(\"dailygrind.discounts.NoDiscount\").getDeclaredConstructor().newInstance();\n            if (created instanceof Discount discount) {\n                return discount;\n            }\n            return fail(\"NoDiscount must implement Discount\");\n        } catch (ClassNotFoundException e) {\n            return fail(\"Create a class named NoDiscount in the dailygrind.discounts package\");\n        } catch (ReflectiveOperationException e) {\n            return fail(\"NoDiscount needs a public constructor that takes no arguments\");\n        }\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/discounts/NoDiscountHiddenTest.java",
+          "source": "package dailygrind.discounts;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Orders without a discount, more cases\")\nclass NoDiscountHiddenTest {\n    private final OrderDesk desk = new OrderDesk(new PromoCodes(List.of(new PercentOff(\"STUDENT\", 10))));\n\n    @Test\n    @DisplayName(\"an empty promo code gives a NoDiscount too\")\n    void emptyCode() {\n        assertEquals(\"NoDiscount\", desk.place(800, \"\").discount().getClass().getSimpleName());\n    }\n\n    @Test\n    @DisplayName(\"Checkout and Receipt handle a NoDiscount like any other discount\")\n    void noDiscountThroughCheckout() {\n        Order order = new Order(1_250, noDiscount());\n        assertEquals(1_250, new Checkout().totalCents(order));\n        assertEquals(\"Discount: none\", new Receipt().discountLine(order));\n    }\n\n    @Test\n    @DisplayName(\"NoDiscount takes nothing off even a zero subtotal\")\n    void zeroSubtotal() {\n        assertEquals(0, noDiscount().savingsCents(0));\n    }\n\n    private static Discount noDiscount() {\n        try {\n            Object created = Class.forName(\"dailygrind.discounts.NoDiscount\").getDeclaredConstructor().newInstance();\n            if (created instanceof Discount discount) {\n                return discount;\n            }\n            return fail(\"NoDiscount must implement Discount\");\n        } catch (ReflectiveOperationException e) {\n            return fail(\"Create a public class NoDiscount in dailygrind.discounts with a no-argument constructor\");\n        }\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/discounts/NullObjectDesignTest.java",
+          "source": "package dailygrind.discounts;\n\nimport static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport java.lang.reflect.Field;\nimport java.lang.reflect.Modifier;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass NullObjectDesignTest {\n    @Test\n    @DisplayName(\"NoDiscount implements Discount\")\n    void implementsDiscount() {\n        assertTrue(Discount.class.isAssignableFrom(noDiscountClass()), \"NoDiscount must implement Discount, so it can stand in for one\");\n    }\n\n    @Test\n    @DisplayName(\"Checkout and Receipt never mention NoDiscount, so they treat every discount the same\")\n    void noSpecialCase() {\n        JavaClasses classes = new ClassFileImporter().importPackagesOf(Checkout.class);\n        noClasses()\n                .that().haveSimpleName(\"Checkout\")\n                .or().haveSimpleName(\"Receipt\")\n                .should().dependOnClassesThat().haveSimpleName(\"NoDiscount\")\n                .because(\"checking for NoDiscount is the null check again under another name\")\n                .check(classes);\n    }\n\n    @Test\n    @DisplayName(\"NoDiscount keeps no mutable state\")\n    void noMutableState() {\n        for (Field field : noDiscountClass().getDeclaredFields()) {\n            assertTrue(Modifier.isFinal(field.getModifiers()), \"Make NoDiscount.\" + field.getName() + \" final: a null object should never change\");\n        }\n    }\n\n    private static Class<?> noDiscountClass() {\n        try {\n            return Class.forName(\"dailygrind.discounts.NoDiscount\");\n        } catch (ClassNotFoundException e) {\n            return fail(\"Create a class named NoDiscount in the dailygrind.discounts package\");\n        }\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.discounts.Main",
+      "solutionStdout": "STUDENT: 450 cents, Discount: STUDENT (10% off)\nFREEBIE: 500 cents, Discount: none\n",
+      "verified": true,
+      "starterFailures": 8,
+      "solutionTests": {
+        "total": 12,
+        "passed": 12
+      }
+    }
+  }
+}

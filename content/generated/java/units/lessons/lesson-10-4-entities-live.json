@@ -1,0 +1,42 @@
+{
+  "units": {
+    "lessons/lesson-10-4-entities-live/library": {
+      "files": [
+        {
+          "path": "library/Book.java",
+          "source": "package library;\n\nimport java.util.Objects;\n\n/** A title in the catalog. Every copy on the shelf points at one Book. */\npublic record Book(String isbn, String title, String author) {\n    public Book {\n        Objects.requireNonNull(isbn, \"isbn\");\n        Objects.requireNonNull(title, \"title\");\n        Objects.requireNonNull(author, \"author\");\n    }\n}\n"
+        },
+        {
+          "path": "library/BookCopy.java",
+          "source": "package library;\n\nimport java.util.Objects;\n\n/** One physical copy of a book, numbered by the library that owns it. */\npublic final class BookCopy {\n    private final int id;\n    private final Book book;\n\n    BookCopy(int id, Book book) {\n        this.id = id;\n        this.book = Objects.requireNonNull(book, \"book\");\n    }\n\n    public int id() {\n        return id;\n    }\n\n    public Book book() {\n        return book;\n    }\n}\n"
+        },
+        {
+          "path": "library/BorrowRefusedException.java",
+          "source": "package library;\n\n/** Thrown when a borrow breaks a rule: no free copy, or the member already has the most loans allowed. */\npublic final class BorrowRefusedException extends RuntimeException {\n    public BorrowRefusedException(String reason) {\n        super(reason);\n    }\n}\n"
+        },
+        {
+          "path": "library/Library.java",
+          "source": "package library;\n\nimport java.time.Clock;\nimport java.time.LocalDate;\nimport java.util.ArrayList;\nimport java.util.HashMap;\nimport java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Optional;\n\n/** The service a driver calls: it owns the copies and the open loans, and registers members. */\npublic final class Library {\n    private static final int LOAN_DAYS = 14;\n    private static final int MAX_LOANS = 3;\n\n    private final List<BookCopy> copies = new ArrayList<>();\n    private final Map<String, Member> members = new HashMap<>();\n    private final Map<Integer, Loan> openLoans = new LinkedHashMap<>();\n    private final Clock clock;\n\n    public Library(Clock clock) {\n        this.clock = Objects.requireNonNull(clock, \"clock\");\n    }\n\n    public BookCopy addCopy(Book book) {\n        BookCopy copy = new BookCopy(copies.size() + 1, book);\n        copies.add(copy);\n        return copy;\n    }\n\n    public void register(Member member) {\n        members.put(member.id(), member);\n    }\n\n    public Loan borrow(String memberId, String isbn) {\n        Member member = Optional.ofNullable(members.get(memberId))\n                .orElseThrow(() -> new IllegalArgumentException(\"unknown member \" + memberId));\n        if (loansOf(member) >= MAX_LOANS) {\n            throw new BorrowRefusedException(member.name() + \" already has \" + MAX_LOANS + \" loans\");\n        }\n        BookCopy copy = freeCopyOf(isbn)\n                .orElseThrow(() -> new BorrowRefusedException(\"no free copy of \" + titleOf(isbn)));\n        Loan loan = new Loan(member, copy, LocalDate.now(clock).plusDays(LOAN_DAYS));\n        openLoans.put(copy.id(), loan);\n        return loan;\n    }\n\n    public void returnCopy(int copyId) {\n        if (openLoans.remove(copyId) == null) {\n            throw new IllegalArgumentException(\"copy \" + copyId + \" is not on loan\");\n        }\n    }\n\n    private long loansOf(Member member) {\n        return openLoans.values().stream().filter(loan -> loan.member() == member).count();\n    }\n\n    private Optional<BookCopy> freeCopyOf(String isbn) {\n        return copies.stream()\n                .filter(copy -> copy.book().isbn().equals(isbn))\n                .filter(copy -> !openLoans.containsKey(copy.id()))\n                .findFirst();\n    }\n\n    private String titleOf(String isbn) {\n        return copies.stream().map(BookCopy::book).filter(book -> book.isbn().equals(isbn)).map(Book::title).findFirst().orElse(isbn);\n    }\n}\n"
+        },
+        {
+          "path": "library/Loan.java",
+          "source": "package library;\n\nimport java.time.LocalDate;\nimport java.util.Objects;\n\n/** The link between one member and one copy, with data of its own: the due date. */\npublic final class Loan {\n    private final Member member;\n    private final BookCopy copy;\n    private final LocalDate due;\n\n    Loan(Member member, BookCopy copy, LocalDate due) {\n        this.member = Objects.requireNonNull(member, \"member\");\n        this.copy = Objects.requireNonNull(copy, \"copy\");\n        this.due = Objects.requireNonNull(due, \"due\");\n    }\n\n    public Member member() {\n        return member;\n    }\n\n    public BookCopy copy() {\n        return copy;\n    }\n\n    public LocalDate due() {\n        return due;\n    }\n}\n"
+        },
+        {
+          "path": "library/Main.java",
+          "source": "package library;\n\nimport java.time.Clock;\nimport java.time.Instant;\nimport java.time.ZoneOffset;\n\n/** Part 1's core flow: add copies, register members, borrow and return. */\npublic final class Main {\n    private static final String HARBOR = \"isbn-101\";\n\n    public static void main(String[] args) {\n        Library library = new Library(Clock.fixed(Instant.parse(\"2026-03-01T10:00:00Z\"), ZoneOffset.UTC));\n        Book harbor = new Book(HARBOR, \"The Quiet Harbor\", \"L. Moreno\");\n        library.addCopy(harbor);\n        library.addCopy(harbor);\n        library.register(new Member(\"m1\", \"Ana\"));\n        library.register(new Member(\"m2\", \"Ben\"));\n        library.register(new Member(\"m3\", \"Cy\"));\n\n        borrow(library, \"m1\");\n        borrow(library, \"m2\");\n        borrow(library, \"m3\");\n        library.returnCopy(1);\n        System.out.println(\"Copy 1 is back\");\n        borrow(library, \"m3\");\n    }\n\n    private static void borrow(Library library, String memberId) {\n        try {\n            Loan loan = library.borrow(memberId, HARBOR);\n            System.out.println(loan.member().name() + \" borrowed copy \" + loan.copy().id() + \", due \" + loan.due());\n        } catch (BorrowRefusedException e) {\n            System.out.println(\"Refused: \" + e.getMessage());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "library/Member.java",
+          "source": "package library;\n\nimport java.util.Objects;\n\n/** A registered reader, known by the id the library gave them. */\npublic final class Member {\n    private final String id;\n    private final String name;\n\n    public Member(String id, String name) {\n        this.id = Objects.requireNonNull(id, \"id\");\n        this.name = Objects.requireNonNull(name, \"name\");\n    }\n\n    public String id() {\n        return id;\n    }\n\n    public String name() {\n        return name;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "library.Main",
+      "stdout": "Ana borrowed copy 1, due 2026-03-15\nBen borrowed copy 2, due 2026-03-15\nRefused: no free copy of The Quiet Harbor\nCopy 1 is back\nCy borrowed copy 1, due 2026-03-15\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

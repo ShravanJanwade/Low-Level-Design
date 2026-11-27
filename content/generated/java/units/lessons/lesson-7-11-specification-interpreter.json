@@ -1,0 +1,228 @@
+{
+  "units": {
+    "lessons/lesson-7-11-specification-interpreter/after": {
+      "files": [
+        {
+          "path": "dailygrind/shop/And.java",
+          "source": "package dailygrind.shop;\n\nimport java.util.Objects;\n\n/** Satisfied when both rules are. Stops early when the left rule already says no. */\npublic record And<T>(Specification<T> left, Specification<T> right) implements Specification<T> {\n    public And {\n        Objects.requireNonNull(left, \"left\");\n        Objects.requireNonNull(right, \"right\");\n    }\n\n    @Override\n    public boolean isSatisfiedBy(T candidate) {\n        return left.isSatisfiedBy(candidate) && right.isSatisfiedBy(candidate);\n    }\n\n    @Override\n    public String toString() {\n        return \"(\" + left + \" AND \" + right + \")\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/Bean.java",
+          "source": "package dailygrind.shop;\n\nimport java.util.Objects;\n\n/** A bag of coffee beans in the Daily Grind web shop. */\npublic record Bean(String name, String origin, long priceCents, boolean inStock, boolean decaf) {\n    public Bean {\n        Objects.requireNonNull(name, \"name\");\n        Objects.requireNonNull(origin, \"origin\");\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"a price cannot be negative\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/BeanSearch.java",
+          "source": "package dailygrind.shop;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** Finds the beans that satisfy a rule, however that rule was combined. */\npublic final class BeanSearch {\n    private final List<Bean> beans;\n\n    public BeanSearch(List<Bean> beans) {\n        this.beans = List.copyOf(beans);\n    }\n\n    public List<Bean> find(Specification<Bean> rule) {\n        Objects.requireNonNull(rule, \"rule\");\n        return beans.stream().filter(rule::isSatisfiedBy).toList();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/BeanSearchTest.java",
+          "source": "package dailygrind.shop;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"BeanSearch\")\nclass BeanSearchTest {\n    private final BeanSearch search =\n            new BeanSearch(\n                    List.of(\n                            new Bean(\"Kenya AA\", \"Kenya\", 1_800, true, false),\n                            new Bean(\"Kenya Peaberry\", \"Kenya\", 2_400, false, false),\n                            new Bean(\"Sumatra Night\", \"Indonesia\", 1_500, true, false),\n                            new Bean(\"Colombia Decaf\", \"Colombia\", 1_400, true, true)));\n\n    @Test\n    @DisplayName(\"finds Kenyan beans under $20\")\n    void kenyanUnderTwenty() {\n        Specification<Bean> rule = new OriginIs(\"Kenya\").and(new PriceBelow(2_000));\n        assertEquals(List.of(\"Kenya AA\"), names(search.find(rule)));\n    }\n\n    @Test\n    @DisplayName(\"finds beans in stock under $20\")\n    void inStockUnderTwenty() {\n        Specification<Bean> rule = new InStock().and(new PriceBelow(2_000));\n        assertEquals(List.of(\"Kenya AA\", \"Sumatra Night\", \"Colombia Decaf\"), names(search.find(rule)));\n    }\n\n    private static List<String> names(List<Bean> beans) {\n        return beans.stream().map(Bean::name).toList();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/InStock.java",
+          "source": "package dailygrind.shop;\n\n/** Satisfied by beans the shop can ship today. */\npublic record InStock() implements Specification<Bean> {\n    @Override\n    public boolean isSatisfiedBy(Bean bean) {\n        return bean.inStock();\n    }\n\n    @Override\n    public String toString() {\n        return \"in stock\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/Not.java",
+          "source": "package dailygrind.shop;\n\nimport java.util.Objects;\n\n/** Satisfied when the rule it wraps is not. */\npublic record Not<T>(Specification<T> rule) implements Specification<T> {\n    public Not {\n        Objects.requireNonNull(rule, \"rule\");\n    }\n\n    @Override\n    public boolean isSatisfiedBy(T candidate) {\n        return !rule.isSatisfiedBy(candidate);\n    }\n\n    @Override\n    public String toString() {\n        return \"NOT \" + rule;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/Or.java",
+          "source": "package dailygrind.shop;\n\nimport java.util.Objects;\n\n/** Satisfied when either rule is. Stops early when the left rule already says yes. */\npublic record Or<T>(Specification<T> left, Specification<T> right) implements Specification<T> {\n    public Or {\n        Objects.requireNonNull(left, \"left\");\n        Objects.requireNonNull(right, \"right\");\n    }\n\n    @Override\n    public boolean isSatisfiedBy(T candidate) {\n        return left.isSatisfiedBy(candidate) || right.isSatisfiedBy(candidate);\n    }\n\n    @Override\n    public String toString() {\n        return \"(\" + left + \" OR \" + right + \")\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/OriginIs.java",
+          "source": "package dailygrind.shop;\n\nimport java.util.Objects;\n\n/** Satisfied by beans grown in one country, such as Kenya. */\npublic record OriginIs(String origin) implements Specification<Bean> {\n    public OriginIs {\n        Objects.requireNonNull(origin, \"origin\");\n    }\n\n    @Override\n    public boolean isSatisfiedBy(Bean bean) {\n        return bean.origin().equalsIgnoreCase(origin);\n    }\n\n    @Override\n    public String toString() {\n        return \"origin = \\\"\" + origin + \"\\\"\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/PriceBelow.java",
+          "source": "package dailygrind.shop;\n\n/** Satisfied by beans that cost less than a limit. */\npublic record PriceBelow(long limitCents) implements Specification<Bean> {\n    private static final long CENTS_PER_DOLLAR = 100;\n\n    @Override\n    public boolean isSatisfiedBy(Bean bean) {\n        return bean.priceCents() < limitCents;\n    }\n\n    @Override\n    public String toString() {\n        long dollars = limitCents / CENTS_PER_DOLLAR;\n        return String.format(\"price < $%d.%02d\", dollars, limitCents % CENTS_PER_DOLLAR);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/Specification.java",
+          "source": "package dailygrind.shop;\n\n/** A business rule about one kind of object, which can be combined with other rules. */\npublic interface Specification<T> {\n    boolean isSatisfiedBy(T candidate);\n\n    default Specification<T> and(Specification<T> other) {\n        return new And<>(this, other);\n    }\n\n    default Specification<T> or(Specification<T> other) {\n        return new Or<>(this, other);\n    }\n\n    default Specification<T> not() {\n        return new Not<>(this);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-7-11-specification-interpreter/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/shop/And.java",
+          "source": "package dailygrind.shop;\n\nimport java.util.Objects;\n\n/** Satisfied when both rules are. Stops early when the left rule already says no. */\npublic record And<T>(Specification<T> left, Specification<T> right) implements Specification<T> {\n    public And {\n        Objects.requireNonNull(left, \"left\");\n        Objects.requireNonNull(right, \"right\");\n    }\n\n    @Override\n    public boolean isSatisfiedBy(T candidate) {\n        return left.isSatisfiedBy(candidate) && right.isSatisfiedBy(candidate);\n    }\n\n    @Override\n    public String toString() {\n        return \"(\" + left + \" AND \" + right + \")\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/Bean.java",
+          "source": "package dailygrind.shop;\n\nimport java.util.Objects;\n\n/** A bag of coffee beans in the Daily Grind web shop. */\npublic record Bean(String name, String origin, long priceCents, boolean inStock, boolean decaf) {\n    public Bean {\n        Objects.requireNonNull(name, \"name\");\n        Objects.requireNonNull(origin, \"origin\");\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"a price cannot be negative\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/BeanSearch.java",
+          "source": "package dailygrind.shop;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** Finds the beans that satisfy a rule, however that rule was combined. */\npublic final class BeanSearch {\n    private final List<Bean> beans;\n\n    public BeanSearch(List<Bean> beans) {\n        this.beans = List.copyOf(beans);\n    }\n\n    public List<Bean> find(Specification<Bean> rule) {\n        Objects.requireNonNull(rule, \"rule\");\n        return beans.stream().filter(rule::isSatisfiedBy).toList();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/BeanSearchTest.java",
+          "source": "package dailygrind.shop;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"BeanSearch\")\nclass BeanSearchTest {\n    private final BeanSearch search =\n            new BeanSearch(\n                    List.of(\n                            new Bean(\"Kenya AA\", \"Kenya\", 1_800, true, false),\n                            new Bean(\"Kenya Peaberry\", \"Kenya\", 2_400, false, false),\n                            new Bean(\"Sumatra Night\", \"Indonesia\", 1_500, true, false),\n                            new Bean(\"Colombia Decaf\", \"Colombia\", 1_400, true, true)));\n\n    @Test\n    @DisplayName(\"finds Kenyan beans under $20\")\n    void kenyanUnderTwenty() {\n        Specification<Bean> rule = new OriginIs(\"Kenya\").and(new PriceBelow(2_000));\n        assertEquals(List.of(\"Kenya AA\"), names(search.find(rule)));\n    }\n\n    @Test\n    @DisplayName(\"finds beans in stock under $20\")\n    void inStockUnderTwenty() {\n        Specification<Bean> rule = new InStock().and(new PriceBelow(2_000));\n        assertEquals(List.of(\"Kenya AA\", \"Sumatra Night\", \"Colombia Decaf\"), names(search.find(rule)));\n    }\n\n    private static List<String> names(List<Bean> beans) {\n        return beans.stream().map(Bean::name).toList();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/Decaf.java",
+          "source": "package dailygrind.shop;\n\n/** Satisfied by decaffeinated beans. */\npublic record Decaf() implements Specification<Bean> {\n    @Override\n    public boolean isSatisfiedBy(Bean bean) {\n        return bean.decaf();\n    }\n\n    @Override\n    public String toString() {\n        return \"decaf\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/InStock.java",
+          "source": "package dailygrind.shop;\n\n/** Satisfied by beans the shop can ship today. */\npublic record InStock() implements Specification<Bean> {\n    @Override\n    public boolean isSatisfiedBy(Bean bean) {\n        return bean.inStock();\n    }\n\n    @Override\n    public String toString() {\n        return \"in stock\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/Not.java",
+          "source": "package dailygrind.shop;\n\nimport java.util.Objects;\n\n/** Satisfied when the rule it wraps is not. */\npublic record Not<T>(Specification<T> rule) implements Specification<T> {\n    public Not {\n        Objects.requireNonNull(rule, \"rule\");\n    }\n\n    @Override\n    public boolean isSatisfiedBy(T candidate) {\n        return !rule.isSatisfiedBy(candidate);\n    }\n\n    @Override\n    public String toString() {\n        return \"NOT \" + rule;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/Or.java",
+          "source": "package dailygrind.shop;\n\nimport java.util.Objects;\n\n/** Satisfied when either rule is. Stops early when the left rule already says yes. */\npublic record Or<T>(Specification<T> left, Specification<T> right) implements Specification<T> {\n    public Or {\n        Objects.requireNonNull(left, \"left\");\n        Objects.requireNonNull(right, \"right\");\n    }\n\n    @Override\n    public boolean isSatisfiedBy(T candidate) {\n        return left.isSatisfiedBy(candidate) || right.isSatisfiedBy(candidate);\n    }\n\n    @Override\n    public String toString() {\n        return \"(\" + left + \" OR \" + right + \")\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/OriginIs.java",
+          "source": "package dailygrind.shop;\n\nimport java.util.Objects;\n\n/** Satisfied by beans grown in one country, such as Kenya. */\npublic record OriginIs(String origin) implements Specification<Bean> {\n    public OriginIs {\n        Objects.requireNonNull(origin, \"origin\");\n    }\n\n    @Override\n    public boolean isSatisfiedBy(Bean bean) {\n        return bean.origin().equalsIgnoreCase(origin);\n    }\n\n    @Override\n    public String toString() {\n        return \"origin = \\\"\" + origin + \"\\\"\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/PriceBelow.java",
+          "source": "package dailygrind.shop;\n\n/** Satisfied by beans that cost less than a limit. */\npublic record PriceBelow(long limitCents) implements Specification<Bean> {\n    private static final long CENTS_PER_DOLLAR = 100;\n\n    @Override\n    public boolean isSatisfiedBy(Bean bean) {\n        return bean.priceCents() < limitCents;\n    }\n\n    @Override\n    public String toString() {\n        long dollars = limitCents / CENTS_PER_DOLLAR;\n        return String.format(\"price < $%d.%02d\", dollars, limitCents % CENTS_PER_DOLLAR);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/ShelvesTest.java",
+          "source": "package dailygrind.shop;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"The two new shelves\")\nclass ShelvesTest {\n    private final BeanSearch search =\n            new BeanSearch(\n                    List.of(\n                            new Bean(\"Kenya AA\", \"Kenya\", 1_800, true, false),\n                            new Bean(\"Kenya Peaberry\", \"Kenya\", 2_400, false, false),\n                            new Bean(\"Sumatra Night\", \"Indonesia\", 1_500, true, false),\n                            new Bean(\"Colombia Decaf\", \"Colombia\", 1_400, true, true)));\n\n    @Test\n    @DisplayName(\"finds decaf beans under $15\")\n    void decafUnderFifteen() {\n        Specification<Bean> rule = new Decaf().and(new PriceBelow(1_500));\n        assertEquals(List.of(\"Colombia Decaf\"), names(search.find(rule)));\n    }\n\n    @Test\n    @DisplayName(\"finds Kenyan beans in stock, from rules that already existed\")\n    void kenyanInStock() {\n        Specification<Bean> rule = new OriginIs(\"Kenya\").and(new InStock());\n        assertEquals(List.of(\"Kenya AA\"), names(search.find(rule)));\n    }\n\n    private static List<String> names(List<Bean> beans) {\n        return beans.stream().map(Bean::name).toList();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/Specification.java",
+          "source": "package dailygrind.shop;\n\n/** A business rule about one kind of object, which can be combined with other rules. */\npublic interface Specification<T> {\n    boolean isSatisfiedBy(T candidate);\n\n    default Specification<T> and(Specification<T> other) {\n        return new And<>(this, other);\n    }\n\n    default Specification<T> or(Specification<T> other) {\n        return new Or<>(this, other);\n    }\n\n    default Specification<T> not() {\n        return new Not<>(this);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-7-11-specification-interpreter/before": {
+      "files": [
+        {
+          "path": "dailygrind/shop/Bean.java",
+          "source": "package dailygrind.shop;\n\nimport java.util.Objects;\n\n/** A bag of coffee beans in the Daily Grind web shop. */\npublic record Bean(String name, String origin, long priceCents, boolean inStock, boolean decaf) {\n    public Bean {\n        Objects.requireNonNull(name, \"name\");\n        Objects.requireNonNull(origin, \"origin\");\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"a price cannot be negative\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/BeanSearch.java",
+          "source": "package dailygrind.shop;\n\nimport java.util.List;\n\n/** Finds beans for the shop's shelves. Every new shelf adds another finder method. */\npublic final class BeanSearch {\n    private final List<Bean> beans;\n\n    public BeanSearch(List<Bean> beans) {\n        this.beans = List.copyOf(beans);\n    }\n\n    public List<Bean> fromOrigin(String origin) {\n        return beans.stream().filter(bean -> bean.origin().equals(origin)).toList();\n    }\n\n    public List<Bean> inStockUnder(long limitCents) {\n        return beans.stream().filter(bean -> bean.inStock() && bean.priceCents() < limitCents).toList();\n    }\n\n    public List<Bean> fromOriginUnder(String origin, long limitCents) {\n        return beans.stream()\n                .filter(bean -> bean.origin().equals(origin) && bean.priceCents() < limitCents)\n                .toList();\n    }\n\n    public List<Bean> inStockFromOriginUnder(String origin, long limitCents) {\n        return beans.stream()\n                .filter(bean -> bean.inStock() && bean.origin().equals(origin))\n                .filter(bean -> bean.priceCents() < limitCents)\n                .toList();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/BeanSearchTest.java",
+          "source": "package dailygrind.shop;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"BeanSearch\")\nclass BeanSearchTest {\n    private final BeanSearch search =\n            new BeanSearch(\n                    List.of(\n                            new Bean(\"Kenya AA\", \"Kenya\", 1_800, true, false),\n                            new Bean(\"Kenya Peaberry\", \"Kenya\", 2_400, false, false),\n                            new Bean(\"Sumatra Night\", \"Indonesia\", 1_500, true, false),\n                            new Bean(\"Colombia Decaf\", \"Colombia\", 1_400, true, true)));\n\n    @Test\n    @DisplayName(\"finds Kenyan beans under $20\")\n    void kenyanUnderTwenty() {\n        assertEquals(List.of(\"Kenya AA\"), names(search.fromOriginUnder(\"Kenya\", 2_000)));\n    }\n\n    @Test\n    @DisplayName(\"finds beans in stock under $20\")\n    void inStockUnderTwenty() {\n        assertEquals(List.of(\"Kenya AA\", \"Sumatra Night\", \"Colombia Decaf\"), names(search.inStockUnder(2_000)));\n    }\n\n    private static List<String> names(List<Bean> beans) {\n        return beans.stream().map(Bean::name).toList();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-7-11-specification-interpreter/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/shop/Bean.java",
+          "source": "package dailygrind.shop;\n\nimport java.util.Objects;\n\n/** A bag of coffee beans in the Daily Grind web shop. */\npublic record Bean(String name, String origin, long priceCents, boolean inStock, boolean decaf) {\n    public Bean {\n        Objects.requireNonNull(name, \"name\");\n        Objects.requireNonNull(origin, \"origin\");\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"a price cannot be negative\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/BeanSearch.java",
+          "source": "package dailygrind.shop;\n\nimport java.util.List;\n\n/** Finds beans for the shop's shelves. Every new shelf adds another finder method. */\npublic final class BeanSearch {\n    private final List<Bean> beans;\n\n    public BeanSearch(List<Bean> beans) {\n        this.beans = List.copyOf(beans);\n    }\n\n    public List<Bean> fromOrigin(String origin) {\n        return beans.stream().filter(bean -> bean.origin().equals(origin)).toList();\n    }\n\n    public List<Bean> inStockUnder(long limitCents) {\n        return beans.stream().filter(bean -> bean.inStock() && bean.priceCents() < limitCents).toList();\n    }\n\n    public List<Bean> fromOriginUnder(String origin, long limitCents) {\n        return beans.stream()\n                .filter(bean -> bean.origin().equals(origin) && bean.priceCents() < limitCents)\n                .toList();\n    }\n\n    public List<Bean> inStockFromOriginUnder(String origin, long limitCents) {\n        return beans.stream()\n                .filter(bean -> bean.inStock() && bean.origin().equals(origin))\n                .filter(bean -> bean.priceCents() < limitCents)\n                .toList();\n    }\n\n    public List<Bean> decafUnder(long limitCents) {\n        return beans.stream().filter(bean -> bean.decaf() && bean.priceCents() < limitCents).toList();\n    }\n\n    public List<Bean> inStockFromOrigin(String origin) {\n        return beans.stream().filter(bean -> bean.inStock() && bean.origin().equals(origin)).toList();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/BeanSearchTest.java",
+          "source": "package dailygrind.shop;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"BeanSearch\")\nclass BeanSearchTest {\n    private final BeanSearch search =\n            new BeanSearch(\n                    List.of(\n                            new Bean(\"Kenya AA\", \"Kenya\", 1_800, true, false),\n                            new Bean(\"Kenya Peaberry\", \"Kenya\", 2_400, false, false),\n                            new Bean(\"Sumatra Night\", \"Indonesia\", 1_500, true, false),\n                            new Bean(\"Colombia Decaf\", \"Colombia\", 1_400, true, true)));\n\n    @Test\n    @DisplayName(\"finds Kenyan beans under $20\")\n    void kenyanUnderTwenty() {\n        assertEquals(List.of(\"Kenya AA\"), names(search.fromOriginUnder(\"Kenya\", 2_000)));\n    }\n\n    @Test\n    @DisplayName(\"finds beans in stock under $20\")\n    void inStockUnderTwenty() {\n        assertEquals(List.of(\"Kenya AA\", \"Sumatra Night\", \"Colombia Decaf\"), names(search.inStockUnder(2_000)));\n    }\n\n    @Test\n    @DisplayName(\"finds decaf beans under $15\")\n    void decafUnderFifteen() {\n        assertEquals(List.of(\"Colombia Decaf\"), names(search.decafUnder(1_500)));\n    }\n\n    @Test\n    @DisplayName(\"finds Kenyan beans in stock\")\n    void kenyanInStock() {\n        assertEquals(List.of(\"Kenya AA\"), names(search.inStockFromOrigin(\"Kenya\")));\n    }\n\n    private static List<String> names(List<Bean> beans) {\n        return beans.stream().map(Bean::name).toList();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-7-11-specification-interpreter/example": {
+      "files": [
+        {
+          "path": "dailygrind/shop/And.java",
+          "source": "package dailygrind.shop;\n\nimport java.util.Objects;\n\n/** Satisfied when both rules are. Stops early when the left rule already says no. */\npublic record And<T>(Specification<T> left, Specification<T> right) implements Specification<T> {\n    public And {\n        Objects.requireNonNull(left, \"left\");\n        Objects.requireNonNull(right, \"right\");\n    }\n\n    @Override\n    public boolean isSatisfiedBy(T candidate) {\n        return left.isSatisfiedBy(candidate) && right.isSatisfiedBy(candidate);\n    }\n\n    @Override\n    public String toString() {\n        return \"(\" + left + \" AND \" + right + \")\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/Bean.java",
+          "source": "package dailygrind.shop;\n\nimport java.util.Objects;\n\n/** A bag of coffee beans in the Daily Grind web shop. */\npublic record Bean(String name, String origin, long priceCents, boolean inStock, boolean decaf) {\n    public Bean {\n        Objects.requireNonNull(name, \"name\");\n        Objects.requireNonNull(origin, \"origin\");\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"a price cannot be negative\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/InStock.java",
+          "source": "package dailygrind.shop;\n\n/** Satisfied by beans the shop can ship today. */\npublic record InStock() implements Specification<Bean> {\n    @Override\n    public boolean isSatisfiedBy(Bean bean) {\n        return bean.inStock();\n    }\n\n    @Override\n    public String toString() {\n        return \"in stock\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/Main.java",
+          "source": "package dailygrind.shop;\n\nimport java.util.List;\n\n/** Builds one rule in code and one from text, and filters the same shelf with both. */\npublic class Main {\n    public static void main(String[] args) {\n        List<Bean> shelf =\n                List.of(\n                        new Bean(\"Kenya AA\", \"Kenya\", 1_800, true, false),\n                        new Bean(\"Kenya Peaberry\", \"Kenya\", 2_400, false, false),\n                        new Bean(\"Sumatra Night\", \"Indonesia\", 1_500, true, false),\n                        new Bean(\"Colombia Decaf\", \"Colombia\", 1_600, true, true));\n\n        Specification<Bean> kenyanInStock = new OriginIs(\"Kenya\").and(new InStock());\n        print(kenyanInStock, shelf);\n\n        Specification<Bean> fromText = RuleParser.parse(\"price < 20 AND NOT origin = \\\"Kenya\\\"\");\n        print(fromText, shelf);\n    }\n\n    private static void print(Specification<Bean> rule, List<Bean> beans) {\n        List<String> names = beans.stream().filter(rule::isSatisfiedBy).map(Bean::name).toList();\n        System.out.println(rule + \" -> \" + names);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/Not.java",
+          "source": "package dailygrind.shop;\n\nimport java.util.Objects;\n\n/** Satisfied when the rule it wraps is not. */\npublic record Not<T>(Specification<T> rule) implements Specification<T> {\n    public Not {\n        Objects.requireNonNull(rule, \"rule\");\n    }\n\n    @Override\n    public boolean isSatisfiedBy(T candidate) {\n        return !rule.isSatisfiedBy(candidate);\n    }\n\n    @Override\n    public String toString() {\n        return \"NOT \" + rule;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/Or.java",
+          "source": "package dailygrind.shop;\n\nimport java.util.Objects;\n\n/** Satisfied when either rule is. Stops early when the left rule already says yes. */\npublic record Or<T>(Specification<T> left, Specification<T> right) implements Specification<T> {\n    public Or {\n        Objects.requireNonNull(left, \"left\");\n        Objects.requireNonNull(right, \"right\");\n    }\n\n    @Override\n    public boolean isSatisfiedBy(T candidate) {\n        return left.isSatisfiedBy(candidate) || right.isSatisfiedBy(candidate);\n    }\n\n    @Override\n    public String toString() {\n        return \"(\" + left + \" OR \" + right + \")\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/OriginIs.java",
+          "source": "package dailygrind.shop;\n\nimport java.util.Objects;\n\n/** Satisfied by beans grown in one country, such as Kenya. */\npublic record OriginIs(String origin) implements Specification<Bean> {\n    public OriginIs {\n        Objects.requireNonNull(origin, \"origin\");\n    }\n\n    @Override\n    public boolean isSatisfiedBy(Bean bean) {\n        return bean.origin().equalsIgnoreCase(origin);\n    }\n\n    @Override\n    public String toString() {\n        return \"origin = \\\"\" + origin + \"\\\"\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/PriceBelow.java",
+          "source": "package dailygrind.shop;\n\n/** Satisfied by beans that cost less than a limit. */\npublic record PriceBelow(long limitCents) implements Specification<Bean> {\n    private static final long CENTS_PER_DOLLAR = 100;\n\n    @Override\n    public boolean isSatisfiedBy(Bean bean) {\n        return bean.priceCents() < limitCents;\n    }\n\n    @Override\n    public String toString() {\n        long dollars = limitCents / CENTS_PER_DOLLAR;\n        return String.format(\"price < $%d.%02d\", dollars, limitCents % CENTS_PER_DOLLAR);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/RuleParser.java",
+          "source": "package dailygrind.shop;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.regex.Matcher;\nimport java.util.regex.Pattern;\n\n/** Reads a rule such as origin = \"Kenya\" AND price < 20 into a tree of specifications. */\npublic final class RuleParser {\n    private static final Pattern TOKEN = Pattern.compile(\"\\\"[^\\\"]*\\\"|[<=]|\\\\w+\");\n    private static final long CENTS_PER_DOLLAR = 100;\n\n    private final List<String> tokens;\n    private int position;\n\n    private RuleParser(List<String> tokens) {\n        this.tokens = tokens;\n    }\n\n    public static Specification<Bean> parse(String text) {\n        RuleParser parser = new RuleParser(tokenize(text));\n        Specification<Bean> rule = parser.anyOf();\n        if (parser.position < parser.tokens.size()) {\n            throw new IllegalArgumentException(\"unexpected \" + parser.tokens.get(parser.position));\n        }\n        return rule;\n    }\n\n    private static List<String> tokenize(String text) {\n        List<String> tokens = new ArrayList<>();\n        Matcher matcher = TOKEN.matcher(text);\n        while (matcher.find()) {\n            tokens.add(matcher.group());\n        }\n        return tokens;\n    }\n\n    /** anyOf := allOf ( \"OR\" allOf )* */\n    private Specification<Bean> anyOf() {\n        Specification<Bean> rule = allOf();\n        while (accept(\"OR\")) {\n            rule = rule.or(allOf());\n        }\n        return rule;\n    }\n\n    /** allOf := single ( \"AND\" single )* */\n    private Specification<Bean> allOf() {\n        Specification<Bean> rule = single();\n        while (accept(\"AND\")) {\n            rule = rule.and(single());\n        }\n        return rule;\n    }\n\n    /** single := \"NOT\" single | comparison */\n    private Specification<Bean> single() {\n        return accept(\"NOT\") ? single().not() : comparison();\n    }\n\n    /** comparison := \"origin\" \"=\" text | \"price\" \"<\" dollars */\n    private Specification<Bean> comparison() {\n        String field = next();\n        if (field.equals(\"origin\") && accept(\"=\")) {\n            String quoted = next();\n            return new OriginIs(quoted.substring(1, quoted.length() - 1));\n        }\n        if (field.equals(\"price\") && accept(\"<\")) {\n            return new PriceBelow(Long.parseLong(next()) * CENTS_PER_DOLLAR);\n        }\n        throw new IllegalArgumentException(\"cannot read a rule that starts at \" + field);\n    }\n\n    private boolean accept(String expected) {\n        if (position < tokens.size() && tokens.get(position).equals(expected)) {\n            position++;\n            return true;\n        }\n        return false;\n    }\n\n    private String next() {\n        if (position >= tokens.size()) {\n            throw new IllegalArgumentException(\"the rule ends too early\");\n        }\n        return tokens.get(position++);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/Specification.java",
+          "source": "package dailygrind.shop;\n\n/** A business rule about one kind of object, which can be combined with other rules. */\npublic interface Specification<T> {\n    boolean isSatisfiedBy(T candidate);\n\n    default Specification<T> and(Specification<T> other) {\n        return new And<>(this, other);\n    }\n\n    default Specification<T> or(Specification<T> other) {\n        return new Or<>(this, other);\n    }\n\n    default Specification<T> not() {\n        return new Not<>(this);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.shop.Main",
+      "stdout": "(origin = \"Kenya\" AND in stock) -> [Kenya AA]\n(price < $20.00 AND NOT origin = \"Kenya\") -> [Sumatra Night, Colombia Decaf]\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-7-11-specification-interpreter/pain": {
+      "files": [
+        {
+          "path": "dailygrind/shop/Bean.java",
+          "source": "package dailygrind.shop;\n\nimport java.util.Objects;\n\n/** A bag of coffee beans in the Daily Grind web shop. */\npublic record Bean(String name, String origin, long priceCents, boolean inStock, boolean decaf) {\n    public Bean {\n        Objects.requireNonNull(name, \"name\");\n        Objects.requireNonNull(origin, \"origin\");\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"a price cannot be negative\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/BeanSearch.java",
+          "source": "package dailygrind.shop;\n\nimport java.util.List;\n\n/** Finds beans for the shop's shelves. Every new shelf adds another finder method. */\npublic final class BeanSearch {\n    private final List<Bean> beans;\n\n    public BeanSearch(List<Bean> beans) {\n        this.beans = List.copyOf(beans);\n    }\n\n    public List<Bean> fromOrigin(String origin) {\n        return beans.stream().filter(bean -> bean.origin().equals(origin)).toList();\n    }\n\n    public List<Bean> inStockUnder(long limitCents) {\n        return beans.stream().filter(bean -> bean.inStock() && bean.priceCents() < limitCents).toList();\n    }\n\n    public List<Bean> fromOriginUnder(String origin, long limitCents) {\n        return beans.stream()\n                .filter(bean -> bean.origin().equals(origin) && bean.priceCents() < limitCents)\n                .toList();\n    }\n\n    public List<Bean> inStockFromOriginUnder(String origin, long limitCents) {\n        return beans.stream()\n                .filter(bean -> bean.inStock() && bean.origin().equals(origin))\n                .filter(bean -> bean.priceCents() < limitCents)\n                .toList();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shop/Main.java",
+          "source": "package dailygrind.shop;\n\nimport java.util.List;\n\n/** Fills two shelves, each with its own finder method. */\npublic class Main {\n    public static void main(String[] args) {\n        BeanSearch search =\n                new BeanSearch(\n                        List.of(\n                                new Bean(\"Kenya AA\", \"Kenya\", 1_800, true, false),\n                                new Bean(\"Kenya Peaberry\", \"Kenya\", 2_400, false, false),\n                                new Bean(\"Sumatra Night\", \"Indonesia\", 1_500, true, false)));\n\n        System.out.println(\"Kenyan under $20: \" + names(search.fromOriginUnder(\"Kenya\", 2_000)));\n        System.out.println(\"In stock under $20: \" + names(search.inStockUnder(2_000)));\n    }\n\n    private static List<String> names(List<Bean> beans) {\n        return beans.stream().map(Bean::name).toList();\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.shop.Main",
+      "stdout": "Kenyan under $20: [Kenya AA]\nIn stock under $20: [Kenya AA, Sumatra Night]\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

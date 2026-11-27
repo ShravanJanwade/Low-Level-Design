@@ -1,0 +1,12 @@
+{
+  "mainClass": "tictactoe.Main",
+  "unchangedFiles": [
+    "tictactoe/model/Mark.java",
+    "tictactoe/model/Player.java",
+    "tictactoe/model/GameStatus.java",
+    "tictactoe/model/Position.java",
+    "tictactoe/model/BoardView.java",
+    "tictactoe/command/Command.java",
+    "tictactoe/strategy/MoveStrategy.java"
+  ]
+}

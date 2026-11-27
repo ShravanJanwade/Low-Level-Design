@@ -1,0 +1,4 @@
+{
+  "mainClass": "digitalwallet.Main",
+  "unchangedFiles": ["digitalwallet/ManualClock.java"]
+}

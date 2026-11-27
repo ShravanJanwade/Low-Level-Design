@@ -1,0 +1,184 @@
+{
+  "units": {
+    "lessons/lesson-2-10-tell-dont-ask/after": {
+      "files": [
+        {
+          "path": "dailygrind/till/Customer.java",
+          "source": "package dailygrind.till;\n\nimport java.util.Objects;\n\n/** A café customer. The till asks them to pay; how they pay is their own business. */\npublic final class Customer {\n    private final String name;\n    private final Wallet wallet;\n\n    public Customer(String name, Wallet wallet) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.wallet = Objects.requireNonNull(wallet, \"wallet\");\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public void pay(long amountCents) {\n        wallet.take(amountCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Kiosk.java",
+          "source": "package dailygrind.till;\n\n/** The self-service kiosk: sells snacks by telling the customer to pay. */\npublic final class Kiosk {\n    public void sell(Customer customer, long priceCents) {\n        customer.pay(priceCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/PaymentTest.java",
+          "source": "package dailygrind.till;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Taking payment\")\nclass PaymentTest {\n    @Test\n    @DisplayName(\"the till takes the amount from the wallet\")\n    void tillCharges() {\n        Wallet wallet = new Wallet(500);\n        new Till().charge(new Customer(\"Ana\", wallet), 450);\n        assertEquals(50, wallet.balanceCents());\n    }\n\n    @Test\n    @DisplayName(\"the kiosk declines when the wallet is short\")\n    void kioskDeclines() {\n        Wallet wallet = new Wallet(100);\n        Customer ana = new Customer(\"Ana\", wallet);\n        assertThrows(IllegalStateException.class, () -> new Kiosk().sell(ana, 250));\n        assertEquals(100, wallet.balanceCents());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Till.java",
+          "source": "package dailygrind.till;\n\n/** Rings up orders. It tells the customer to pay and never touches their wallet. */\npublic final class Till {\n    public void charge(Customer customer, long amountCents) {\n        if (amountCents <= 0) {\n            throw new IllegalArgumentException(\"Charge a positive amount\");\n        }\n        customer.pay(amountCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Wallet.java",
+          "source": "package dailygrind.till;\n\n/** The money a customer carries, in cents. Money only leaves through take. */\npublic final class Wallet {\n    private long balanceCents;\n\n    public Wallet(long balanceCents) {\n        if (balanceCents < 0) {\n            throw new IllegalArgumentException(\"A wallet cannot start below zero\");\n        }\n        this.balanceCents = balanceCents;\n    }\n\n    public long balanceCents() {\n        return balanceCents;\n    }\n\n    public void take(long amountCents) {\n        if (amountCents > balanceCents) {\n            throw new IllegalStateException(\"Only \" + balanceCents + \" cents in the wallet\");\n        }\n        balanceCents -= amountCents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-2-10-tell-dont-ask/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/till/Customer.java",
+          "source": "package dailygrind.till;\n\nimport java.util.Objects;\n\n/** A café customer. The till asks them to pay; how they pay is their own business. */\npublic final class Customer {\n    private final String name;\n    private final Wallet wallet;\n    private GiftCard giftCard;\n\n    public Customer(String name, Wallet wallet) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.wallet = Objects.requireNonNull(wallet, \"wallet\");\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public void linkGiftCard(GiftCard card) {\n        this.giftCard = Objects.requireNonNull(card, \"card\");\n    }\n\n    public void pay(long amountCents) {\n        long fromCard = giftCard == null ? 0 : Math.min(giftCard.balanceCents(), amountCents);\n        if (wallet.balanceCents() < amountCents - fromCard) {\n            throw new IllegalStateException(\"Not enough money\");\n        }\n        if (giftCard != null) {\n            giftCard.take(fromCard);\n        }\n        wallet.take(amountCents - fromCard);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/GiftCard.java",
+          "source": "package dailygrind.till;\n\n/** A gift card linked to a customer. Money only leaves through take. */\npublic final class GiftCard {\n    private long balanceCents;\n\n    public GiftCard(long balanceCents) {\n        if (balanceCents < 0) {\n            throw new IllegalArgumentException(\"A gift card cannot start below zero\");\n        }\n        this.balanceCents = balanceCents;\n    }\n\n    public long balanceCents() {\n        return balanceCents;\n    }\n\n    public void take(long amountCents) {\n        if (amountCents > balanceCents) {\n            throw new IllegalStateException(\"Only \" + balanceCents + \" cents on the card\");\n        }\n        balanceCents -= amountCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Kiosk.java",
+          "source": "package dailygrind.till;\n\n/** The self-service kiosk: sells snacks by telling the customer to pay. */\npublic final class Kiosk {\n    public void sell(Customer customer, long priceCents) {\n        customer.pay(priceCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/PaymentTest.java",
+          "source": "package dailygrind.till;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Taking payment\")\nclass PaymentTest {\n    @Test\n    @DisplayName(\"the till takes the amount from the wallet\")\n    void tillCharges() {\n        Wallet wallet = new Wallet(500);\n        new Till().charge(new Customer(\"Ana\", wallet), 450);\n        assertEquals(50, wallet.balanceCents());\n    }\n\n    @Test\n    @DisplayName(\"the kiosk declines when the wallet is short\")\n    void kioskDeclines() {\n        Wallet wallet = new Wallet(100);\n        Customer ana = new Customer(\"Ana\", wallet);\n        assertThrows(IllegalStateException.class, () -> new Kiosk().sell(ana, 250));\n        assertEquals(100, wallet.balanceCents());\n    }\n\n    @Test\n    @DisplayName(\"a linked gift card pays first, and the wallet pays the rest\")\n    void giftCardPaysFirst() {\n        Wallet wallet = new Wallet(500);\n        GiftCard card = new GiftCard(300);\n        Customer ana = new Customer(\"Ana\", wallet);\n        ana.linkGiftCard(card);\n        new Till().charge(ana, 450);\n        assertEquals(0, card.balanceCents());\n        assertEquals(350, wallet.balanceCents());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Till.java",
+          "source": "package dailygrind.till;\n\n/** Rings up orders. It tells the customer to pay and never touches their wallet. */\npublic final class Till {\n    public void charge(Customer customer, long amountCents) {\n        if (amountCents <= 0) {\n            throw new IllegalArgumentException(\"Charge a positive amount\");\n        }\n        customer.pay(amountCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Wallet.java",
+          "source": "package dailygrind.till;\n\n/** The money a customer carries, in cents. Money only leaves through take. */\npublic final class Wallet {\n    private long balanceCents;\n\n    public Wallet(long balanceCents) {\n        if (balanceCents < 0) {\n            throw new IllegalArgumentException(\"A wallet cannot start below zero\");\n        }\n        this.balanceCents = balanceCents;\n    }\n\n    public long balanceCents() {\n        return balanceCents;\n    }\n\n    public void take(long amountCents) {\n        if (amountCents > balanceCents) {\n            throw new IllegalStateException(\"Only \" + balanceCents + \" cents in the wallet\");\n        }\n        balanceCents -= amountCents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-2-10-tell-dont-ask/before": {
+      "files": [
+        {
+          "path": "dailygrind/till/Customer.java",
+          "source": "package dailygrind.till;\n\n/** A café customer, who hands out their wallet to whoever asks. */\npublic class Customer {\n    private final String name;\n    private final Wallet wallet;\n\n    public Customer(String name, Wallet wallet) {\n        this.name = name;\n        this.wallet = wallet;\n    }\n\n    public String getName() {\n        return name;\n    }\n\n    public Wallet getWallet() {\n        return wallet;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Kiosk.java",
+          "source": "package dailygrind.till;\n\n/** The self-service kiosk: sells snacks by reaching into the customer's wallet. */\npublic class Kiosk {\n    public void sell(Customer customer, long priceCents) {\n        Wallet wallet = customer.getWallet();\n        if (wallet.getBalanceCents() < priceCents) {\n            throw new IllegalStateException(\"Not enough money\");\n        }\n        wallet.setBalanceCents(wallet.getBalanceCents() - priceCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/PaymentTest.java",
+          "source": "package dailygrind.till;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Taking payment\")\nclass PaymentTest {\n    @Test\n    @DisplayName(\"the till takes the amount from the wallet\")\n    void tillCharges() {\n        Customer ana = new Customer(\"Ana\", new Wallet(500));\n        new Till().charge(ana, 450);\n        assertEquals(50, ana.getWallet().getBalanceCents());\n    }\n\n    @Test\n    @DisplayName(\"the kiosk declines when the wallet is short\")\n    void kioskDeclines() {\n        Customer ana = new Customer(\"Ana\", new Wallet(100));\n        assertThrows(IllegalStateException.class, () -> new Kiosk().sell(ana, 250));\n        assertEquals(100, ana.getWallet().getBalanceCents());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Till.java",
+          "source": "package dailygrind.till;\n\n/** Takes payment by reaching into the customer's wallet. */\npublic class Till {\n    public void charge(Customer customer, long amountCents) {\n        Wallet wallet = customer.getWallet();\n        if (wallet.getBalanceCents() < amountCents) {\n            throw new IllegalStateException(\"Not enough money\");\n        }\n        wallet.setBalanceCents(wallet.getBalanceCents() - amountCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Wallet.java",
+          "source": "package dailygrind.till;\n\n/** The money a customer carries, in cents. Anyone holding it can read or reset the balance. */\npublic class Wallet {\n    private long balanceCents;\n\n    public Wallet(long balanceCents) {\n        this.balanceCents = balanceCents;\n    }\n\n    public long getBalanceCents() {\n        return balanceCents;\n    }\n\n    public void setBalanceCents(long balanceCents) {\n        this.balanceCents = balanceCents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-2-10-tell-dont-ask/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/till/Customer.java",
+          "source": "package dailygrind.till;\n\n/** A café customer, who hands out their wallet and gift card to whoever asks. */\npublic class Customer {\n    private final String name;\n    private final Wallet wallet;\n    private GiftCard giftCard;\n\n    public Customer(String name, Wallet wallet) {\n        this.name = name;\n        this.wallet = wallet;\n    }\n\n    public String getName() {\n        return name;\n    }\n\n    public Wallet getWallet() {\n        return wallet;\n    }\n\n    public GiftCard getGiftCard() {\n        return giftCard;\n    }\n\n    public void setGiftCard(GiftCard giftCard) {\n        this.giftCard = giftCard;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/GiftCard.java",
+          "source": "package dailygrind.till;\n\n/** A gift card linked to a customer. Anyone holding it can read or reset the balance. */\npublic class GiftCard {\n    private long balanceCents;\n\n    public GiftCard(long balanceCents) {\n        this.balanceCents = balanceCents;\n    }\n\n    public long getBalanceCents() {\n        return balanceCents;\n    }\n\n    public void setBalanceCents(long balanceCents) {\n        this.balanceCents = balanceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Kiosk.java",
+          "source": "package dailygrind.till;\n\n/** The self-service kiosk: sells snacks by reaching into the gift card, then the wallet. */\npublic class Kiosk {\n    public void sell(Customer customer, long priceCents) {\n        GiftCard card = customer.getGiftCard();\n        long fromCard = card == null ? 0 : Math.min(card.getBalanceCents(), priceCents);\n        Wallet wallet = customer.getWallet();\n        if (wallet.getBalanceCents() < priceCents - fromCard) {\n            throw new IllegalStateException(\"Not enough money\");\n        }\n        if (card != null) {\n            card.setBalanceCents(card.getBalanceCents() - fromCard);\n        }\n        wallet.setBalanceCents(wallet.getBalanceCents() - (priceCents - fromCard));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/PaymentTest.java",
+          "source": "package dailygrind.till;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Taking payment\")\nclass PaymentTest {\n    @Test\n    @DisplayName(\"the till takes the amount from the wallet\")\n    void tillCharges() {\n        Customer ana = new Customer(\"Ana\", new Wallet(500));\n        new Till().charge(ana, 450);\n        assertEquals(50, ana.getWallet().getBalanceCents());\n    }\n\n    @Test\n    @DisplayName(\"the kiosk declines when the wallet is short\")\n    void kioskDeclines() {\n        Customer ana = new Customer(\"Ana\", new Wallet(100));\n        assertThrows(IllegalStateException.class, () -> new Kiosk().sell(ana, 250));\n        assertEquals(100, ana.getWallet().getBalanceCents());\n    }\n\n    @Test\n    @DisplayName(\"a linked gift card pays first, and the wallet pays the rest\")\n    void giftCardPaysFirst() {\n        Customer ana = new Customer(\"Ana\", new Wallet(500));\n        GiftCard card = new GiftCard(300);\n        ana.setGiftCard(card);\n        new Till().charge(ana, 450);\n        assertEquals(0, card.getBalanceCents());\n        assertEquals(350, ana.getWallet().getBalanceCents());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Till.java",
+          "source": "package dailygrind.till;\n\n/** Takes payment by reaching into the customer's gift card, then their wallet. */\npublic class Till {\n    public void charge(Customer customer, long amountCents) {\n        GiftCard card = customer.getGiftCard();\n        long fromCard = card == null ? 0 : Math.min(card.getBalanceCents(), amountCents);\n        Wallet wallet = customer.getWallet();\n        if (wallet.getBalanceCents() < amountCents - fromCard) {\n            throw new IllegalStateException(\"Not enough money\");\n        }\n        if (card != null) {\n            card.setBalanceCents(card.getBalanceCents() - fromCard);\n        }\n        wallet.setBalanceCents(wallet.getBalanceCents() - (amountCents - fromCard));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Wallet.java",
+          "source": "package dailygrind.till;\n\n/** The money a customer carries, in cents. Anyone holding it can read or reset the balance. */\npublic class Wallet {\n    private long balanceCents;\n\n    public Wallet(long balanceCents) {\n        this.balanceCents = balanceCents;\n    }\n\n    public long getBalanceCents() {\n        return balanceCents;\n    }\n\n    public void setBalanceCents(long balanceCents) {\n        this.balanceCents = balanceCents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-2-10-tell-dont-ask/example": {
+      "files": [
+        {
+          "path": "dailygrind/till/Customer.java",
+          "source": "package dailygrind.till;\n\nimport java.util.Objects;\n\n/** A café customer. The till asks them to pay; how they pay is their own business. */\npublic final class Customer {\n    private final String name;\n    private final Wallet wallet;\n\n    public Customer(String name, Wallet wallet) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.wallet = Objects.requireNonNull(wallet, \"wallet\");\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public void pay(long amountCents) {\n        wallet.take(amountCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Main.java",
+          "source": "package dailygrind.till;\n\n/** Ana pays twice; the second time her wallet says no. */\npublic class Main {\n    public static void main(String[] args) {\n        Wallet wallet = new Wallet(500);\n        Customer ana = new Customer(\"Ana\", wallet);\n        Till till = new Till();\n\n        till.charge(ana, 450);\n        System.out.println(\"Ana has \" + wallet.balanceCents() + \" cents left\");\n\n        try {\n            till.charge(ana, 450);\n        } catch (IllegalStateException e) {\n            System.out.println(\"declined: \" + e.getMessage());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Till.java",
+          "source": "package dailygrind.till;\n\n/** Rings up orders. It tells the customer to pay and never touches their wallet. */\npublic final class Till {\n    public void charge(Customer customer, long amountCents) {\n        if (amountCents <= 0) {\n            throw new IllegalArgumentException(\"Charge a positive amount\");\n        }\n        customer.pay(amountCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Wallet.java",
+          "source": "package dailygrind.till;\n\n/** The money a customer carries, in cents. Money only leaves through take. */\npublic final class Wallet {\n    private long balanceCents;\n\n    public Wallet(long balanceCents) {\n        if (balanceCents < 0) {\n            throw new IllegalArgumentException(\"A wallet cannot start below zero\");\n        }\n        this.balanceCents = balanceCents;\n    }\n\n    public long balanceCents() {\n        return balanceCents;\n    }\n\n    public void take(long amountCents) {\n        if (amountCents > balanceCents) {\n            throw new IllegalStateException(\"Only \" + balanceCents + \" cents in the wallet\");\n        }\n        balanceCents -= amountCents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.till.Main",
+      "stdout": "Ana has 50 cents left\ndeclined: Only 50 cents in the wallet\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-2-10-tell-dont-ask/pain": {
+      "files": [
+        {
+          "path": "dailygrind/till/Customer.java",
+          "source": "package dailygrind.till;\n\n/** A café customer, who hands out their wallet to whoever asks. */\npublic class Customer {\n    private final String name;\n    private final Wallet wallet;\n\n    public Customer(String name, Wallet wallet) {\n        this.name = name;\n        this.wallet = wallet;\n    }\n\n    public String getName() {\n        return name;\n    }\n\n    public Wallet getWallet() {\n        return wallet;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Main.java",
+          "source": "package dailygrind.till;\n\n/** Ana pays for a latte, then some other code helps itself to her wallet. */\npublic class Main {\n    public static void main(String[] args) {\n        Customer ana = new Customer(\"Ana\", new Wallet(500));\n        new Till().charge(ana, 450);\n        System.out.println(\"Ana has \" + ana.getWallet().getBalanceCents() + \" cents left\");\n\n        ana.getWallet().setBalanceCents(-1000);\n        System.out.println(\"Ana has \" + ana.getWallet().getBalanceCents() + \" cents left\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Till.java",
+          "source": "package dailygrind.till;\n\n/** Takes payment by reaching into the customer's wallet. */\npublic class Till {\n    public void charge(Customer customer, long amountCents) {\n        Wallet wallet = customer.getWallet();\n        if (wallet.getBalanceCents() < amountCents) {\n            throw new IllegalStateException(\"Not enough money\");\n        }\n        wallet.setBalanceCents(wallet.getBalanceCents() - amountCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/till/Wallet.java",
+          "source": "package dailygrind.till;\n\n/** The money a customer carries, in cents. Anyone holding it can read or reset the balance. */\npublic class Wallet {\n    private long balanceCents;\n\n    public Wallet(long balanceCents) {\n        this.balanceCents = balanceCents;\n    }\n\n    public long getBalanceCents() {\n        return balanceCents;\n    }\n\n    public void setBalanceCents(long balanceCents) {\n        this.balanceCents = balanceCents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.till.Main",
+      "stdout": "Ana has 50 cents left\nAna has -1000 cents left\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

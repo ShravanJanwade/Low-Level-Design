@@ -1,0 +1,9 @@
+{
+  "mainClass": "digitalwallet.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 },
+  "unchangedFiles": [
+    "digitalwallet/ManualClock.java",
+    "digitalwallet/repository/TransactionLog.java",
+    "digitalwallet/repository/InMemoryTransactionLog.java"
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "exercises": {
+    "lambdas-streams-order-filter": {
+      "meta": {
+        "mainClass": "dailygrind.reports.Main"
+      },
+      "starter": [
+        {
+          "path": "dailygrind/reports/Main.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.List;\n\n/** Prints the manager's end-of-day reports. */\npublic class Main {\n    public static void main(String[] args) {\n        OrderReports reports = new OrderReports(List.of(\n                new Order(\"Ana\", \"latte\", 450, true),\n                new Order(\"Ben\", \"oat latte\", 2_400, false),\n                new Order(\"Chloe\", \"mocha\", 520, false),\n                new Order(\"Ben\", \"cookie\", 700, false)));\n        System.out.println(\"Biggest order: \" + reports.biggestFirst().get(0).customer());\n        System.out.println(\"Paid orders: \" + reports.paidOrders().size());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/Order.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.Objects;\n\n/** One order from today: who ordered which drink, its total in cents, and whether it is paid. */\npublic record Order(String customer, String drink, long totalCents, boolean paid) {\n    public Order {\n        Objects.requireNonNull(customer, \"customer\");\n        Objects.requireNonNull(drink, \"drink\");\n        if (totalCents < 0) {\n            throw new IllegalArgumentException(\"totalCents must not be negative\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/OrderReports.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.ArrayList;\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.function.Predicate;\n\n/** The manager's end-of-day reports, first written before Java 8. */\npublic final class OrderReports {\n    private final List<Order> orders;\n\n    public OrderReports(List<Order> orders) {\n        this.orders = List.copyOf(orders);\n    }\n\n    /** Every order, the biggest total first. Orders with equal totals keep their original order. */\n    public List<Order> biggestFirst() {\n        List<Order> sorted = new ArrayList<>(orders);\n        sorted.sort(new Comparator<Order>() {\n            @Override\n            public int compare(Order a, Order b) {\n                return Long.compare(b.totalCents(), a.totalCents());\n            }\n        });\n        return sorted;\n    }\n\n    /** The paid orders, in their original order. */\n    public List<Order> paidOrders() {\n        return select(new Predicate<Order>() {\n            @Override\n            public boolean test(Order order) {\n                return order.paid();\n            }\n        });\n    }\n\n    /** Customers with an unpaid order of at least minCents: each name once, from A to Z. */\n    public List<String> customersToChase(long minCents) {\n        throw new UnsupportedOperationException(\n                \"Stream the orders: keep the unpaid ones of at least minCents, map them to customer\"\n                        + \" names, then drop duplicates and sort\");\n    }\n\n    private List<Order> select(Predicate<Order> rule) {\n        List<Order> result = new ArrayList<>();\n        for (Order order : orders) {\n            if (rule.test(order)) {\n                result.add(order);\n            }\n        }\n        return result;\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/reports/Main.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.List;\n\n/** Prints the manager's end-of-day reports. */\npublic class Main {\n    public static void main(String[] args) {\n        OrderReports reports = new OrderReports(List.of(\n                new Order(\"Ana\", \"latte\", 450, true),\n                new Order(\"Ben\", \"oat latte\", 2_400, false),\n                new Order(\"Chloe\", \"mocha\", 520, false),\n                new Order(\"Ben\", \"cookie\", 700, false)));\n        System.out.println(\"Biggest order: \" + reports.biggestFirst().get(0).customer());\n        System.out.println(\"Paid orders: \" + reports.paidOrders().size());\n        System.out.println(\"Customers to chase: \" + reports.customersToChase(500));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/Order.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.Objects;\n\n/** One order from today: who ordered which drink, its total in cents, and whether it is paid. */\npublic record Order(String customer, String drink, long totalCents, boolean paid) {\n    public Order {\n        Objects.requireNonNull(customer, \"customer\");\n        Objects.requireNonNull(drink, \"drink\");\n        if (totalCents < 0) {\n            throw new IllegalArgumentException(\"totalCents must not be negative\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/OrderReports.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.Comparator;\nimport java.util.List;\n\n/** The manager's end-of-day reports, written with lambdas, method references and streams. */\npublic final class OrderReports {\n    private static final Comparator<Order> BIGGEST_FIRST =\n            Comparator.comparingLong(Order::totalCents).reversed();\n\n    private final List<Order> orders;\n\n    public OrderReports(List<Order> orders) {\n        this.orders = List.copyOf(orders);\n    }\n\n    /** Every order, the biggest total first. Orders with equal totals keep their original order. */\n    public List<Order> biggestFirst() {\n        return orders.stream().sorted(BIGGEST_FIRST).toList();\n    }\n\n    /** The paid orders, in their original order. */\n    public List<Order> paidOrders() {\n        return orders.stream().filter(Order::paid).toList();\n    }\n\n    /** Customers with an unpaid order of at least minCents: each name once, from A to Z. */\n    public List<String> customersToChase(long minCents) {\n        return orders.stream()\n                .filter(order -> !order.paid())\n                .filter(order -> order.totalCents() >= minCents)\n                .map(Order::customer)\n                .distinct()\n                .sorted()\n                .toList();\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/reports/OrderReportsTest.java",
+          "source": "package dailygrind.reports;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"OrderReports\")\nclass OrderReportsTest {\n    private static final Order ANA = new Order(\"Ana\", \"latte\", 450, true);\n    private static final Order BEN = new Order(\"Ben\", \"oat latte\", 2_400, false);\n    private static final Order CHLOE = new Order(\"Chloe\", \"mocha\", 520, false);\n    private static final Order BEN_AGAIN = new Order(\"Ben\", \"cookie\", 700, false);\n    private static final Order DEV = new Order(\"Dev\", \"espresso\", 300, false);\n\n    private final OrderReports reports = new OrderReports(List.of(ANA, BEN, CHLOE, BEN_AGAIN, DEV));\n\n    @Test\n    @DisplayName(\"biggestFirst sorts the orders from the biggest total to the smallest\")\n    void biggestFirst() {\n        assertEquals(List.of(BEN, BEN_AGAIN, CHLOE, ANA, DEV), reports.biggestFirst());\n    }\n\n    @Test\n    @DisplayName(\"paidOrders keeps only the paid orders\")\n    void paidOrders() {\n        assertEquals(List.of(ANA), reports.paidOrders());\n    }\n\n    @Test\n    @DisplayName(\"customersToChase lists each unpaid customer once, from A to Z\")\n    void customersToChase() {\n        assertEquals(List.of(\"Ben\", \"Chloe\", \"Dev\"), reports.customersToChase(300));\n    }\n\n    @Test\n    @DisplayName(\"customersToChase includes an order of exactly the amount and skips smaller ones\")\n    void exactAmount() {\n        assertEquals(List.of(\"Ben\", \"Chloe\"), reports.customersToChase(520));\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/reports/OrderReportsHiddenTest.java",
+          "source": "package dailygrind.reports;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"OrderReports, hidden cases\")\nclass OrderReportsHiddenTest {\n    @Test\n    @DisplayName(\"customersToChase is empty when every order is paid\")\n    void everyonePaid() {\n        OrderReports reports = new OrderReports(List.of(new Order(\"Ana\", \"latte\", 450, true)));\n        assertEquals(List.of(), reports.customersToChase(0));\n    }\n\n    @Test\n    @DisplayName(\"customersToChase ignores a big order that is already paid\")\n    void bigPaidOrder() {\n        OrderReports reports = new OrderReports(List.of(\n                new Order(\"Zoe\", \"catering box\", 9_000, true),\n                new Order(\"Ana\", \"latte\", 450, false)));\n        assertEquals(List.of(\"Ana\"), reports.customersToChase(100));\n    }\n\n    @Test\n    @DisplayName(\"customersToChase with 0 lists every customer who owes money\")\n    void zeroAmount() {\n        OrderReports reports = new OrderReports(List.of(\n                new Order(\"Eli\", \"water\", 0, false),\n                new Order(\"Ana\", \"latte\", 450, false)));\n        assertEquals(List.of(\"Ana\", \"Eli\"), reports.customersToChase(0));\n    }\n\n    @Test\n    @DisplayName(\"biggestFirst keeps the original order for equal totals\")\n    void stableSort() {\n        Order first = new Order(\"Ana\", \"latte\", 500, true);\n        Order second = new Order(\"Ben\", \"mocha\", 500, false);\n        Order small = new Order(\"Chloe\", \"espresso\", 300, true);\n        assertEquals(List.of(first, second, small), new OrderReports(List.of(small, first, second)).biggestFirst());\n    }\n\n    @Test\n    @DisplayName(\"the reports ignore later changes to the list they were given\")\n    void copiesTheList() {\n        List<Order> orders = new ArrayList<>(List.of(new Order(\"Ana\", \"latte\", 450, true)));\n        OrderReports reports = new OrderReports(orders);\n        orders.add(new Order(\"Ben\", \"mocha\", 520, true));\n        assertEquals(1, reports.paidOrders().size());\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/reports/OrderReportsDesignTest.java",
+          "source": "package dailygrind.reports;\n\nimport static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport com.tngtech.archunit.core.domain.JavaClass;\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport java.util.stream.Stream;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass OrderReportsDesignTest {\n    @Test\n    @DisplayName(\"OrderReports has no anonymous classes left\")\n    void noAnonymousClasses() {\n        JavaClasses classes = new ClassFileImporter().importPackagesOf(OrderReports.class);\n        noClasses()\n                .that().haveNameMatching(\"dailygrind\\\\.reports\\\\.OrderReports\\\\$.*\")\n                .should().beAnonymousClasses()\n                .because(\"a lambda or a method reference says the same thing in one line\")\n                .allowEmptyShould(true)\n                .check(classes);\n    }\n\n    @Test\n    @DisplayName(\"customersToChase filters with a stream, not a hand-written loop\")\n    void customersToChaseUsesAStream() {\n        JavaClass reports = new ClassFileImporter().importClasses(OrderReports.class).get(OrderReports.class);\n        boolean filtersAStream = reports.getMethod(\"customersToChase\", long.class).getMethodCallsFromSelf().stream()\n                .anyMatch(call -> call.getTarget().getOwner().isEquivalentTo(Stream.class)\n                        && call.getTarget().getName().equals(\"filter\"));\n        assertTrue(filtersAStream, \"Build customersToChase as one pipeline: orders.stream().filter(...)...\");\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.reports.Main",
+      "solutionStdout": "Biggest order: Ben\nPaid orders: 1\nCustomers to chase: [Ben, Chloe]\n",
+      "verified": true,
+      "starterFailures": 7,
+      "solutionTests": {
+        "total": 11,
+        "passed": 11
+      }
+    }
+  }
+}

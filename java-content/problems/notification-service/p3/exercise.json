@@ -1,0 +1,11 @@
+{
+  "mainClass": "notification.Main",
+  "unchangedFiles": [
+    "notification/ManualClock.java",
+    "notification/channel/Channel.java",
+    "notification/channel/Sleeper.java",
+    "notification/provider/EmailProvider.java",
+    "notification/provider/SmsProvider.java",
+    "notification/provider/PushProvider.java"
+  ]
+}

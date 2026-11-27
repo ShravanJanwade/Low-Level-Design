@@ -1,0 +1,8 @@
+{
+  "mainClass": "digitalwallet.Main",
+  "unchangedFiles": [
+    "digitalwallet/ManualClock.java",
+    "digitalwallet/repository/TransactionLog.java",
+    "digitalwallet/repository/InMemoryTransactionLog.java"
+  ]
+}

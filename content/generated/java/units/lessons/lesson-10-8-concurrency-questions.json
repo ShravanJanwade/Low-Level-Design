@@ -1,0 +1,36 @@
+{
+  "units": {
+    "lessons/lesson-10-8-concurrency-questions/safe-booking": {
+      "files": [
+        {
+          "path": "movietickets/Main.java",
+          "source": "package movietickets;\n\nimport java.util.List;\nimport java.util.Set;\nimport java.util.concurrent.CountDownLatch;\nimport java.util.concurrent.ExecutionException;\nimport java.util.concurrent.ExecutorService;\nimport java.util.concurrent.Executors;\nimport java.util.concurrent.Future;\n\n/** Two users book seat A7 at the same moment, a thousand times over; each time, exactly one of them wins. */\npublic final class Main {\n    private static final int ROUNDS = 1_000;\n\n    public static void main(String[] args) throws InterruptedException, ExecutionException {\n        ExecutorService users = Executors.newFixedThreadPool(2);\n        int doubleBookings = 0;\n        try {\n            for (int round = 0; round < ROUNDS; round++) {\n                if (winners(new Show(\"Dune\", Set.of(\"A7\")), users) != 1) {\n                    doubleBookings++;\n                }\n            }\n        } finally {\n            users.shutdown();\n        }\n        System.out.println(ROUNDS + \" rounds of two users booking seat A7 at once\");\n        System.out.println(\"rounds with exactly one booking: \" + (ROUNDS - doubleBookings));\n        System.out.println(\"double bookings: \" + doubleBookings);\n    }\n\n    /** Releases both users together and counts how many bookings succeeded. */\n    private static int winners(Show show, ExecutorService users) throws InterruptedException, ExecutionException {\n        CountDownLatch start = new CountDownLatch(1);\n        List<Future<Boolean>> results = List.of(\n                users.submit(() -> bookAfter(start, show, \"ana\")),\n                users.submit(() -> bookAfter(start, show, \"bo\")));\n        start.countDown();\n        int wins = 0;\n        for (Future<Boolean> result : results) {\n            if (result.get()) {\n                wins++;\n            }\n        }\n        return wins;\n    }\n\n    private static boolean bookAfter(CountDownLatch start, Show show, String user) throws InterruptedException {\n        start.await();\n        return show.book(\"A7\", user);\n    }\n}\n"
+        },
+        {
+          "path": "movietickets/Show.java",
+          "source": "package movietickets;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.Set;\n\n/** One show's seats. Booking checks and records a seat in one step, under this show's lock. */\npublic final class Show {\n    private final String title;\n    private final Set<String> seats;\n    private final Map<String, String> bookedBy = new HashMap<>(); // guarded by this\n\n    public Show(String title, Set<String> seats) {\n        this.title = Objects.requireNonNull(title, \"title\");\n        this.seats = Set.copyOf(seats);\n    }\n\n    /** Books the seat for the user; false if someone already has it. */\n    public synchronized boolean book(String seat, String user) {\n        if (!seats.contains(seat)) {\n            throw new IllegalArgumentException(\"No seat \" + seat + \" in \" + title);\n        }\n        if (bookedBy.containsKey(seat)) {\n            return false;\n        }\n        bookedBy.put(seat, user);\n        return true;\n    }\n\n    /** Who has the seat, if anyone. */\n    public synchronized Optional<String> holderOf(String seat) {\n        return Optional.ofNullable(bookedBy.get(seat));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "movietickets.Main",
+      "stdout": "1000 rounds of two users booking seat A7 at once\nrounds with exactly one booking: 1000\ndouble bookings: 0\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-10-8-concurrency-questions/unsafe-booking": {
+      "files": [
+        {
+          "path": "movietickets/Show.java",
+          "source": "package movietickets;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.Set;\n\n/** One show's seats, written for one thread: two users can both book the same seat. */\npublic final class Show {\n    private final String title;\n    private final Set<String> seats;\n    private final Map<String, String> bookedBy = new HashMap<>();\n\n    public Show(String title, Set<String> seats) {\n        this.title = Objects.requireNonNull(title, \"title\");\n        this.seats = Set.copyOf(seats);\n    }\n\n    /** Books the seat for the user; false if someone already has it. */\n    public boolean book(String seat, String user) {\n        if (!seats.contains(seat)) {\n            throw new IllegalArgumentException(\"No seat \" + seat + \" in \" + title);\n        }\n        if (bookedBy.containsKey(seat)) {\n            return false;\n        }\n        bookedBy.put(seat, user);\n        return true;\n    }\n\n    /** Who has the seat, if anyone. */\n    public Optional<String> holderOf(String seat) {\n        return Optional.ofNullable(bookedBy.get(seat));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

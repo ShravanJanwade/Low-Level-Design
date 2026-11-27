@@ -1,0 +1,160 @@
+{
+  "units": {
+    "lessons/lesson-9-15-testing-concurrency/after": {
+      "files": [
+        {
+          "path": "dailygrind/orders/OrderNumbers.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.concurrent.atomic.AtomicInteger;\n\n/** Hands out order numbers to every till at once. Thread-safe: one atomic counter, no lock. */\npublic final class OrderNumbers {\n    private final AtomicInteger last = new AtomicInteger();\n\n    /** The next order number: 1, 2, 3 and so on, never the same twice. */\n    public int next() {\n        return last.incrementAndGet();\n    }\n\n    /** How many numbers have been handed out so far. */\n    public int issued() {\n        return last.get();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderNumbersTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.Set;\nimport java.util.concurrent.ConcurrentHashMap;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Order numbers\")\nclass OrderNumbersTest {\n    @Test\n    @DisplayName(\"eight tills taking orders at once never share a number\")\n    void noSharedNumbers() throws InterruptedException {\n        OrderNumbers numbers = new OrderNumbers();\n        Set<Integer> seen = ConcurrentHashMap.newKeySet();\n\n        StartingGate.race(\n                8,\n                () -> {\n                    for (int order = 0; order < 1_000; order++) {\n                        seen.add(numbers.next());\n                    }\n                });\n\n        assertEquals(8_000, seen.size());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/StartingGate.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.concurrent.CountDownLatch;\n\n/** Test support: runs one task on several threads that all start at the same moment. */\nfinal class StartingGate {\n    private StartingGate() {}\n\n    static void race(int threads, Runnable task) throws InterruptedException {\n        CountDownLatch gate = new CountDownLatch(1);\n        List<Thread> runners = new ArrayList<>();\n        for (int i = 0; i < threads; i++) {\n            Thread runner =\n                    new Thread(\n                            () -> {\n                                try {\n                                    gate.await();\n                                } catch (InterruptedException e) {\n                                    return;\n                                }\n                                task.run();\n                            });\n            runner.start();\n            runners.add(runner);\n        }\n        gate.countDown();\n        for (Thread runner : runners) {\n            runner.join();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/TipJar.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.concurrent.atomic.LongAdder;\n\n/** The tip jar every till drops tips into. Thread-safe: a LongAdder keeps the total. */\npublic final class TipJar {\n    private final LongAdder cents = new LongAdder();\n\n    public void add(long tipCents) {\n        if (tipCents <= 0) {\n            throw new IllegalArgumentException(\"A tip must be positive: \" + tipCents);\n        }\n        cents.add(tipCents);\n    }\n\n    public long totalCents() {\n        return cents.sum();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/TipJarTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Tip jar\")\nclass TipJarTest {\n    @Test\n    @DisplayName(\"tips from four tills at once all land in the jar\")\n    void everyTipCounts() throws InterruptedException {\n        TipJar jar = new TipJar();\n\n        StartingGate.race(\n                4,\n                () -> {\n                    for (int tip = 0; tip < 1_000; tip++) {\n                        jar.add(25);\n                    }\n                });\n\n        assertEquals(100_000, jar.totalCents());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-15-testing-concurrency/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/orders/OrderNumbers.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.concurrent.atomic.AtomicInteger;\n\n/** Hands out order numbers to every till at once. Thread-safe: one atomic counter, no lock. */\npublic final class OrderNumbers {\n    private final AtomicInteger last = new AtomicInteger();\n\n    /** The next order number: 1, 2, 3 and so on, never the same twice. */\n    public int next() {\n        return last.incrementAndGet();\n    }\n\n    /** How many numbers have been handed out so far. */\n    public int issued() {\n        return last.get();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderNumbersTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.Set;\nimport java.util.concurrent.ConcurrentHashMap;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Order numbers\")\nclass OrderNumbersTest {\n    @Test\n    @DisplayName(\"eight tills taking orders at once never share a number\")\n    void noSharedNumbers() throws InterruptedException {\n        OrderNumbers numbers = new OrderNumbers();\n        Set<Integer> seen = ConcurrentHashMap.newKeySet();\n\n        StartingGate.race(\n                8,\n                () -> {\n                    for (int order = 0; order < 1_000; order++) {\n                        seen.add(numbers.next());\n                    }\n                });\n\n        assertEquals(8_000, seen.size());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/StartingGate.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Queue;\nimport java.util.concurrent.ConcurrentLinkedQueue;\nimport java.util.concurrent.CountDownLatch;\nimport java.util.concurrent.TimeUnit;\n\n/** Test support: runs one task on threads that start together; fails on errors and deadlines. */\nfinal class StartingGate {\n    private static final long DEADLINE_MILLIS = 5_000;\n\n    private StartingGate() {}\n\n    static void race(int threads, Runnable task) throws InterruptedException {\n        CountDownLatch gate = new CountDownLatch(1);\n        Queue<Throwable> failures = new ConcurrentLinkedQueue<>();\n        List<Thread> runners = new ArrayList<>();\n        for (int i = 0; i < threads; i++) {\n            Thread runner =\n                    new Thread(\n                            () -> {\n                                try {\n                                    gate.await();\n                                    task.run();\n                                } catch (Throwable failure) {\n                                    failures.add(failure);\n                                }\n                            });\n            runner.setDaemon(true);\n            runner.start();\n            runners.add(runner);\n        }\n        gate.countDown();\n        awaitAll(runners);\n        if (!failures.isEmpty()) {\n            throw new AssertionError(\"a thread failed: \" + failures.peek(), failures.peek());\n        }\n    }\n\n    private static void awaitAll(List<Thread> runners) throws InterruptedException {\n        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(DEADLINE_MILLIS);\n        for (Thread runner : runners) {\n            long left = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime());\n            runner.join(Math.max(1, left));\n            if (runner.isAlive()) {\n                throw new AssertionError(\"a thread was still running after the deadline\");\n            }\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/TipJar.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.concurrent.atomic.LongAdder;\n\n/** The tip jar every till drops tips into. Thread-safe: a LongAdder keeps the total. */\npublic final class TipJar {\n    private final LongAdder cents = new LongAdder();\n\n    public void add(long tipCents) {\n        if (tipCents <= 0) {\n            throw new IllegalArgumentException(\"A tip must be positive: \" + tipCents);\n        }\n        cents.add(tipCents);\n    }\n\n    public long totalCents() {\n        return cents.sum();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/TipJarTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Tip jar\")\nclass TipJarTest {\n    @Test\n    @DisplayName(\"tips from four tills at once all land in the jar\")\n    void everyTipCounts() throws InterruptedException {\n        TipJar jar = new TipJar();\n\n        StartingGate.race(\n                4,\n                () -> {\n                    for (int tip = 0; tip < 1_000; tip++) {\n                        jar.add(25);\n                    }\n                });\n\n        assertEquals(100_000, jar.totalCents());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-15-testing-concurrency/before": {
+      "files": [
+        {
+          "path": "dailygrind/orders/OrderNumbers.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.concurrent.atomic.AtomicInteger;\n\n/** Hands out order numbers to every till at once. Thread-safe: one atomic counter, no lock. */\npublic final class OrderNumbers {\n    private final AtomicInteger last = new AtomicInteger();\n\n    /** The next order number: 1, 2, 3 and so on, never the same twice. */\n    public int next() {\n        return last.incrementAndGet();\n    }\n\n    /** How many numbers have been handed out so far. */\n    public int issued() {\n        return last.get();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderNumbersTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Set;\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.concurrent.CountDownLatch;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Order numbers\")\nclass OrderNumbersTest {\n    @Test\n    @DisplayName(\"eight tills taking orders at once never share a number\")\n    void noSharedNumbers() throws InterruptedException {\n        OrderNumbers numbers = new OrderNumbers();\n        Set<Integer> seen = ConcurrentHashMap.newKeySet();\n        CountDownLatch start = new CountDownLatch(1);\n        List<Thread> tills = new ArrayList<>();\n        for (int i = 0; i < 8; i++) {\n            Thread till =\n                    new Thread(\n                            () -> {\n                                awaitQuietly(start);\n                                for (int order = 0; order < 1_000; order++) {\n                                    seen.add(numbers.next());\n                                }\n                            });\n            till.start();\n            tills.add(till);\n        }\n        start.countDown();\n        for (Thread till : tills) {\n            till.join();\n        }\n\n        assertEquals(8_000, seen.size());\n    }\n\n    private static void awaitQuietly(CountDownLatch latch) {\n        try {\n            latch.await();\n        } catch (InterruptedException e) {\n            Thread.currentThread().interrupt();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/TipJar.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.concurrent.atomic.LongAdder;\n\n/** The tip jar every till drops tips into. Thread-safe: a LongAdder keeps the total. */\npublic final class TipJar {\n    private final LongAdder cents = new LongAdder();\n\n    public void add(long tipCents) {\n        if (tipCents <= 0) {\n            throw new IllegalArgumentException(\"A tip must be positive: \" + tipCents);\n        }\n        cents.add(tipCents);\n    }\n\n    public long totalCents() {\n        return cents.sum();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/TipJarTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.concurrent.CountDownLatch;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Tip jar\")\nclass TipJarTest {\n    @Test\n    @DisplayName(\"tips from four tills at once all land in the jar\")\n    void everyTipCounts() throws InterruptedException {\n        TipJar jar = new TipJar();\n        CountDownLatch start = new CountDownLatch(1);\n        List<Thread> tills = new ArrayList<>();\n        for (int i = 0; i < 4; i++) {\n            Thread till =\n                    new Thread(\n                            () -> {\n                                awaitQuietly(start);\n                                for (int tip = 0; tip < 1_000; tip++) {\n                                    jar.add(25);\n                                }\n                            });\n            till.start();\n            tills.add(till);\n        }\n        start.countDown();\n        for (Thread till : tills) {\n            till.join();\n        }\n\n        assertEquals(100_000, jar.totalCents());\n    }\n\n    private static void awaitQuietly(CountDownLatch latch) {\n        try {\n            latch.await();\n        } catch (InterruptedException e) {\n            Thread.currentThread().interrupt();\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-15-testing-concurrency/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/orders/OrderNumbers.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.concurrent.atomic.AtomicInteger;\n\n/** Hands out order numbers to every till at once. Thread-safe: one atomic counter, no lock. */\npublic final class OrderNumbers {\n    private final AtomicInteger last = new AtomicInteger();\n\n    /** The next order number: 1, 2, 3 and so on, never the same twice. */\n    public int next() {\n        return last.incrementAndGet();\n    }\n\n    /** How many numbers have been handed out so far. */\n    public int issued() {\n        return last.get();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderNumbersTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Queue;\nimport java.util.Set;\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.concurrent.ConcurrentLinkedQueue;\nimport java.util.concurrent.CountDownLatch;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Order numbers\")\nclass OrderNumbersTest {\n    @Test\n    @DisplayName(\"eight tills taking orders at once never share a number\")\n    void noSharedNumbers() throws InterruptedException {\n        OrderNumbers numbers = new OrderNumbers();\n        Set<Integer> seen = ConcurrentHashMap.newKeySet();\n        Queue<Throwable> failures = new ConcurrentLinkedQueue<>();\n        CountDownLatch start = new CountDownLatch(1);\n        List<Thread> tills = new ArrayList<>();\n        for (int i = 0; i < 8; i++) {\n            Thread till =\n                    new Thread(\n                            () -> {\n                                try {\n                                    start.await();\n                                    for (int order = 0; order < 1_000; order++) {\n                                        seen.add(numbers.next());\n                                    }\n                                } catch (Throwable failure) {\n                                    failures.add(failure);\n                                }\n                            });\n            till.setDaemon(true);\n            till.start();\n            tills.add(till);\n        }\n        start.countDown();\n        for (Thread till : tills) {\n            till.join(5_000);\n            assertFalse(till.isAlive(), \"a till was still running after 5 seconds\");\n        }\n\n        assertEquals(List.of(), List.copyOf(failures));\n        assertEquals(8_000, seen.size());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/TipJar.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.concurrent.atomic.LongAdder;\n\n/** The tip jar every till drops tips into. Thread-safe: a LongAdder keeps the total. */\npublic final class TipJar {\n    private final LongAdder cents = new LongAdder();\n\n    public void add(long tipCents) {\n        if (tipCents <= 0) {\n            throw new IllegalArgumentException(\"A tip must be positive: \" + tipCents);\n        }\n        cents.add(tipCents);\n    }\n\n    public long totalCents() {\n        return cents.sum();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/TipJarTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Queue;\nimport java.util.concurrent.ConcurrentLinkedQueue;\nimport java.util.concurrent.CountDownLatch;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Tip jar\")\nclass TipJarTest {\n    @Test\n    @DisplayName(\"tips from four tills at once all land in the jar\")\n    void everyTipCounts() throws InterruptedException {\n        TipJar jar = new TipJar();\n        Queue<Throwable> failures = new ConcurrentLinkedQueue<>();\n        CountDownLatch start = new CountDownLatch(1);\n        List<Thread> tills = new ArrayList<>();\n        for (int i = 0; i < 4; i++) {\n            Thread till =\n                    new Thread(\n                            () -> {\n                                try {\n                                    start.await();\n                                    for (int tip = 0; tip < 1_000; tip++) {\n                                        jar.add(25);\n                                    }\n                                } catch (Throwable failure) {\n                                    failures.add(failure);\n                                }\n                            });\n            till.setDaemon(true);\n            till.start();\n            tills.add(till);\n        }\n        start.countDown();\n        for (Thread till : tills) {\n            till.join(5_000);\n            assertFalse(till.isAlive(), \"a till was still running after 5 seconds\");\n        }\n\n        assertEquals(List.of(), List.copyOf(failures));\n        assertEquals(100_000, jar.totalCents());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-15-testing-concurrency/example": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\nimport java.util.Set;\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.concurrent.CountDownLatch;\n\n/** Four tills take 250 orders each, all starting at once; every order gets its own number. */\npublic class Main {\n    public static void main(String[] args) throws InterruptedException {\n        OrderNumbers numbers = new OrderNumbers();\n        Set<Integer> seen = ConcurrentHashMap.newKeySet();\n        CountDownLatch start = new CountDownLatch(1);\n        List<Thread> tills = new ArrayList<>();\n        for (int till = 0; till < 4; till++) {\n            Thread thread = new Thread(() -> takeOrders(numbers, seen, start));\n            thread.start();\n            tills.add(thread);\n        }\n\n        start.countDown();\n        for (Thread till : tills) {\n            till.join();\n        }\n\n        System.out.println(\"Orders taken: \" + numbers.issued());\n        System.out.println(\"Different numbers: \" + seen.size());\n        System.out.println(\"Highest number: \" + Collections.max(seen));\n    }\n\n    private static void takeOrders(OrderNumbers numbers, Set<Integer> seen, CountDownLatch start) {\n        try {\n            start.await();\n            for (int order = 0; order < 250; order++) {\n                seen.add(numbers.next());\n            }\n        } catch (InterruptedException e) {\n            Thread.currentThread().interrupt();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderNumbers.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.concurrent.atomic.AtomicInteger;\n\n/** Hands out order numbers to every till at once. Thread-safe: one atomic counter, no lock. */\npublic final class OrderNumbers {\n    private final AtomicInteger last = new AtomicInteger();\n\n    /** The next order number: 1, 2, 3 and so on, never the same twice. */\n    public int next() {\n        return last.incrementAndGet();\n    }\n\n    /** How many numbers have been handed out so far. */\n    public int issued() {\n        return last.get();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderNumbersStressTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.util.List;\nimport java.util.Queue;\nimport java.util.Set;\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.concurrent.ConcurrentLinkedQueue;\nimport java.util.concurrent.CountDownLatch;\nimport java.util.concurrent.TimeUnit;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.RepeatedTest;\n\n@DisplayName(\"Order numbers under load\")\nclass OrderNumbersStressTest {\n    private static final int TILLS = 8;\n    private static final int ORDERS_PER_TILL = 1_000;\n\n    @RepeatedTest(20)\n    @DisplayName(\"eight tills taking orders at the same moment never share a number\")\n    void noTwoOrdersShareANumber() throws InterruptedException {\n        OrderNumbers numbers = new OrderNumbers();\n        Set<Integer> seen = ConcurrentHashMap.newKeySet();\n        Queue<Throwable> failures = new ConcurrentLinkedQueue<>();\n        CountDownLatch ready = new CountDownLatch(TILLS);\n        CountDownLatch start = new CountDownLatch(1);\n        CountDownLatch finished = new CountDownLatch(TILLS);\n        for (int till = 0; till < TILLS; till++) {\n            Thread thread =\n                    new Thread(\n                            () -> {\n                                ready.countDown();\n                                try {\n                                    start.await();\n                                    for (int order = 0; order < ORDERS_PER_TILL; order++) {\n                                        seen.add(numbers.next());\n                                    }\n                                } catch (Throwable failure) {\n                                    failures.add(failure);\n                                } finally {\n                                    finished.countDown();\n                                }\n                            });\n            thread.setDaemon(true);\n            thread.start();\n        }\n\n        assertTrue(ready.await(2, TimeUnit.SECONDS), \"the tills never got ready\");\n        start.countDown();\n        assertTrue(finished.await(2, TimeUnit.SECONDS), \"the tills did not finish: is one stuck?\");\n\n        assertEquals(List.of(), List.copyOf(failures));\n        assertEquals(TILLS * ORDERS_PER_TILL, seen.size(), \"some numbers were handed out twice\");\n        assertEquals(TILLS * ORDERS_PER_TILL, numbers.issued());\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "Orders taken: 1000\nDifferent numbers: 1000\nHighest number: 1000\n",
+      "tests": {
+        "total": 20,
+        "passed": 20
+      }
+    },
+    "lessons/lesson-9-15-testing-concurrency/pain": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\n/** One till takes three orders. Every number is different, so all looks well. */\npublic class Main {\n    public static void main(String[] args) {\n        OrderNumbers numbers = new OrderNumbers();\n\n        for (int order = 1; order <= 3; order++) {\n            System.out.println(\"Order for table \" + order + \" gets number \" + numbers.next());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderNumbers.java",
+          "source": "package dailygrind.orders;\n\n/** Hands out order numbers to the tills: 1, 2, 3 and so on. */\npublic final class OrderNumbers {\n    private int last;\n\n    public int next() {\n        last++;\n        return last;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderNumbersTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Order numbers\")\nclass OrderNumbersTest {\n    @Test\n    @DisplayName(\"the first order gets number 1\")\n    void firstNumber() {\n        assertEquals(1, new OrderNumbers().next());\n    }\n\n    @Test\n    @DisplayName(\"each order gets the next number\")\n    void numbersGoUp() {\n        OrderNumbers numbers = new OrderNumbers();\n        numbers.next();\n        numbers.next();\n\n        assertEquals(3, numbers.next());\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "Order for table 1 gets number 1\nOrder for table 2 gets number 2\nOrder for table 3 gets number 3\n",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    }
+  }
+}

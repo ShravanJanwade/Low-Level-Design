@@ -1,0 +1,256 @@
+{
+  "units": {
+    "lessons/lesson-4-6-testing-design/after": {
+      "files": [
+        {
+          "path": "dailygrind/checkout/CafeApp.java",
+          "source": "package dailygrind.checkout;\n\n/** Wires the café together: the one place that names the real payment provider. */\npublic final class CafeApp {\n    private final PaymentGateway gateway = new CardTerminalGateway();\n\n    public Checkout checkout() {\n        return new Checkout(gateway);\n    }\n\n    public RefundDesk refundDesk() {\n        return new RefundDesk(gateway);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/CardTerminal.java",
+          "source": "package dailygrind.checkout;\n\n/** The card terminal by the till. In the café, every charge takes real money from a real card. */\npublic class CardTerminal {\n    private static final long LIMIT_CENTS = 50_000;\n    private int nextReference = 1001;\n\n    public String charge(long cents) {\n        System.out.println(\"  terminal: charging \" + cents + \" cents to the card\");\n        if (cents > LIMIT_CENTS) {\n            throw new PaymentDeclinedException(\"Over the terminal limit\");\n        }\n        return \"T-\" + nextReference++;\n    }\n\n    public void refund(String reference, long cents) {\n        if (!reference.startsWith(\"T-\")) {\n            throw new IllegalArgumentException(\"Not a terminal payment: \" + reference);\n        }\n        System.out.println(\"  terminal: refunding \" + cents + \" cents for \" + reference);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/CardTerminalGateway.java",
+          "source": "package dailygrind.checkout;\n\n/** Connects PaymentGateway to the card terminal by the till. */\npublic class CardTerminalGateway implements PaymentGateway {\n    private final CardTerminal terminal = new CardTerminal();\n\n    @Override\n    public String charge(long cents) {\n        return terminal.charge(cents);\n    }\n\n    @Override\n    public void refund(String reference, long cents) {\n        terminal.refund(reference, cents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/Checkout.java",
+          "source": "package dailygrind.checkout;\n\nimport java.util.Objects;\n\n/** Takes payment for an order, through whatever PaymentGateway it is given. */\npublic class Checkout {\n    private final PaymentGateway gateway;\n\n    public Checkout(PaymentGateway gateway) {\n        this.gateway = Objects.requireNonNull(gateway, \"gateway\");\n    }\n\n    public String pay(long totalCents) {\n        if (totalCents <= 0) {\n            throw new IllegalArgumentException(\"Nothing to pay: \" + totalCents);\n        }\n        try {\n            return \"PAID \" + totalCents + \" (\" + gateway.charge(totalCents) + \")\";\n        } catch (PaymentDeclinedException e) {\n            return \"DECLINED: ask for another card\";\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/CheckoutTest.java",
+          "source": "package dailygrind.checkout;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Taking payment\")\nclass CheckoutTest {\n    private final FakeGateway gateway = new FakeGateway();\n    private final Checkout checkout = new Checkout(gateway);\n\n    @Test\n    @DisplayName(\"a paid order charges the total once and shows the reference\")\n    void paid() {\n        String receipt = checkout.pay(450);\n\n        assertEquals(\"PAID 450 (FAKE-1)\", receipt);\n        assertEquals(List.of(450L), gateway.charges());\n    }\n\n    @Test\n    @DisplayName(\"a declined card asks for another card\")\n    void declined() {\n        gateway.declineNextCharge();\n\n        String receipt = checkout.pay(450);\n\n        assertEquals(\"DECLINED: ask for another card\", receipt);\n    }\n\n    @Test\n    @DisplayName(\"an empty order is rejected before the card is touched\")\n    void emptyOrder() {\n        assertThrows(IllegalArgumentException.class, () -> checkout.pay(0));\n        assertEquals(List.of(), gateway.charges());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/FakeGateway.java",
+          "source": "package dailygrind.checkout;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** A fake PaymentGateway for tests: no card and no network, and it declines when told to. */\npublic class FakeGateway implements PaymentGateway {\n    private final List<Long> charges = new ArrayList<>();\n    private final List<String> refunds = new ArrayList<>();\n    private boolean declineNext;\n\n    public void declineNextCharge() {\n        declineNext = true;\n    }\n\n    @Override\n    public String charge(long cents) {\n        if (declineNext) {\n            declineNext = false;\n            throw new PaymentDeclinedException(\"Declined by the test\");\n        }\n        charges.add(cents);\n        return \"FAKE-\" + charges.size();\n    }\n\n    @Override\n    public void refund(String reference, long cents) {\n        refunds.add(reference);\n    }\n\n    public List<Long> charges() {\n        return List.copyOf(charges);\n    }\n\n    public List<String> refunds() {\n        return List.copyOf(refunds);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/PaymentDeclinedException.java",
+          "source": "package dailygrind.checkout;\n\n/** Thrown when a card payment is refused. */\npublic class PaymentDeclinedException extends RuntimeException {\n    public PaymentDeclinedException(String message) {\n        super(message);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/PaymentGateway.java",
+          "source": "package dailygrind.checkout;\n\n/** Takes card payments. Checkout and refunds depend on this, never on a provider. */\npublic interface PaymentGateway {\n    /** Charges the card and returns the payment's reference; throws PaymentDeclinedException. */\n    String charge(long cents);\n\n    /** Gives money back for an earlier payment. */\n    void refund(String reference, long cents);\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/RefundDesk.java",
+          "source": "package dailygrind.checkout;\n\nimport java.util.Objects;\n\n/** Gives money back for a returned order, through whatever PaymentGateway it is given. */\npublic class RefundDesk {\n    private final PaymentGateway gateway;\n\n    public RefundDesk(PaymentGateway gateway) {\n        this.gateway = Objects.requireNonNull(gateway, \"gateway\");\n    }\n\n    public String refund(String reference, long cents) {\n        gateway.refund(reference, cents);\n        return \"REFUNDED \" + cents + \" (\" + reference + \")\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/RefundDeskTest.java",
+          "source": "package dailygrind.checkout;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Refunds\")\nclass RefundDeskTest {\n    private final FakeGateway gateway = new FakeGateway();\n\n    @Test\n    @DisplayName(\"a refund goes back through the gateway\")\n    void refund() {\n        RefundDesk desk = new RefundDesk(gateway);\n\n        String receipt = desk.refund(\"FAKE-1\", 450);\n\n        assertEquals(\"REFUNDED 450 (FAKE-1)\", receipt);\n        assertEquals(List.of(\"FAKE-1\"), gateway.refunds());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-4-6-testing-design/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/checkout/CafeApp.java",
+          "source": "package dailygrind.checkout;\n\n/** Wires the café together: the one place that names the real payment provider. */\npublic final class CafeApp {\n    private final PaymentGateway gateway = new PayFastGateway();\n\n    public Checkout checkout() {\n        return new Checkout(gateway);\n    }\n\n    public RefundDesk refundDesk() {\n        return new RefundDesk(gateway);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/CardTerminal.java",
+          "source": "package dailygrind.checkout;\n\n/** The card terminal by the till. In the café, every charge takes real money from a real card. */\npublic class CardTerminal {\n    private static final long LIMIT_CENTS = 50_000;\n    private int nextReference = 1001;\n\n    public String charge(long cents) {\n        System.out.println(\"  terminal: charging \" + cents + \" cents to the card\");\n        if (cents > LIMIT_CENTS) {\n            throw new PaymentDeclinedException(\"Over the terminal limit\");\n        }\n        return \"T-\" + nextReference++;\n    }\n\n    public void refund(String reference, long cents) {\n        if (!reference.startsWith(\"T-\")) {\n            throw new IllegalArgumentException(\"Not a terminal payment: \" + reference);\n        }\n        System.out.println(\"  terminal: refunding \" + cents + \" cents for \" + reference);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/CardTerminalGateway.java",
+          "source": "package dailygrind.checkout;\n\n/** Connects PaymentGateway to the card terminal by the till. */\npublic class CardTerminalGateway implements PaymentGateway {\n    private final CardTerminal terminal = new CardTerminal();\n\n    @Override\n    public String charge(long cents) {\n        return terminal.charge(cents);\n    }\n\n    @Override\n    public void refund(String reference, long cents) {\n        terminal.refund(reference, cents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/Checkout.java",
+          "source": "package dailygrind.checkout;\n\nimport java.util.Objects;\n\n/** Takes payment for an order, through whatever PaymentGateway it is given. */\npublic class Checkout {\n    private final PaymentGateway gateway;\n\n    public Checkout(PaymentGateway gateway) {\n        this.gateway = Objects.requireNonNull(gateway, \"gateway\");\n    }\n\n    public String pay(long totalCents) {\n        if (totalCents <= 0) {\n            throw new IllegalArgumentException(\"Nothing to pay: \" + totalCents);\n        }\n        try {\n            return \"PAID \" + totalCents + \" (\" + gateway.charge(totalCents) + \")\";\n        } catch (PaymentDeclinedException e) {\n            return \"DECLINED: ask for another card\";\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/CheckoutTest.java",
+          "source": "package dailygrind.checkout;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Taking payment\")\nclass CheckoutTest {\n    private final FakeGateway gateway = new FakeGateway();\n    private final Checkout checkout = new Checkout(gateway);\n\n    @Test\n    @DisplayName(\"a paid order charges the total once and shows the reference\")\n    void paid() {\n        String receipt = checkout.pay(450);\n\n        assertEquals(\"PAID 450 (FAKE-1)\", receipt);\n        assertEquals(List.of(450L), gateway.charges());\n    }\n\n    @Test\n    @DisplayName(\"a declined card asks for another card\")\n    void declined() {\n        gateway.declineNextCharge();\n\n        String receipt = checkout.pay(450);\n\n        assertEquals(\"DECLINED: ask for another card\", receipt);\n    }\n\n    @Test\n    @DisplayName(\"an empty order is rejected before the card is touched\")\n    void emptyOrder() {\n        assertThrows(IllegalArgumentException.class, () -> checkout.pay(0));\n        assertEquals(List.of(), gateway.charges());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/FakeGateway.java",
+          "source": "package dailygrind.checkout;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** A fake PaymentGateway for tests: no card and no network, and it declines when told to. */\npublic class FakeGateway implements PaymentGateway {\n    private final List<Long> charges = new ArrayList<>();\n    private final List<String> refunds = new ArrayList<>();\n    private boolean declineNext;\n\n    public void declineNextCharge() {\n        declineNext = true;\n    }\n\n    @Override\n    public String charge(long cents) {\n        if (declineNext) {\n            declineNext = false;\n            throw new PaymentDeclinedException(\"Declined by the test\");\n        }\n        charges.add(cents);\n        return \"FAKE-\" + charges.size();\n    }\n\n    @Override\n    public void refund(String reference, long cents) {\n        refunds.add(reference);\n    }\n\n    public List<Long> charges() {\n        return List.copyOf(charges);\n    }\n\n    public List<String> refunds() {\n        return List.copyOf(refunds);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/PayFastClient.java",
+          "source": "package dailygrind.checkout;\n\n/** The client library for PayFast, the café's new card provider. */\npublic class PayFastClient {\n    private static final long LIMIT_CENTS = 100_000;\n    private int nextReference = 1;\n\n    public String pay(long cents) {\n        if (cents > LIMIT_CENTS) {\n            throw new IllegalStateException(\"PayFast declined the card\");\n        }\n        return \"PF-\" + nextReference++;\n    }\n\n    public void giveBack(String reference, long cents) {\n        if (!reference.startsWith(\"PF-\")) {\n            throw new IllegalArgumentException(\"Not a PayFast payment: \" + reference);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/PayFastGateway.java",
+          "source": "package dailygrind.checkout;\n\n/** Connects PaymentGateway to PayFast, turning its declines into ours. */\npublic class PayFastGateway implements PaymentGateway {\n    private final PayFastClient client = new PayFastClient();\n\n    @Override\n    public String charge(long cents) {\n        try {\n            return client.pay(cents);\n        } catch (IllegalStateException e) {\n            throw new PaymentDeclinedException(e.getMessage());\n        }\n    }\n\n    @Override\n    public void refund(String reference, long cents) {\n        client.giveBack(reference, cents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/PayFastGatewayTest.java",
+          "source": "package dailygrind.checkout;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"The PayFast gateway\")\nclass PayFastGatewayTest {\n    @Test\n    @DisplayName(\"a charge returns a PayFast reference\")\n    void charge() {\n        assertEquals(\"PF-1\", new PayFastGateway().charge(450));\n    }\n\n    @Test\n    @DisplayName(\"a PayFast decline becomes a PaymentDeclinedException\")\n    void decline() {\n        assertThrows(PaymentDeclinedException.class, () -> new PayFastGateway().charge(100_001));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/PaymentDeclinedException.java",
+          "source": "package dailygrind.checkout;\n\n/** Thrown when a card payment is refused. */\npublic class PaymentDeclinedException extends RuntimeException {\n    public PaymentDeclinedException(String message) {\n        super(message);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/PaymentGateway.java",
+          "source": "package dailygrind.checkout;\n\n/** Takes card payments. Checkout and refunds depend on this, never on a provider. */\npublic interface PaymentGateway {\n    /** Charges the card and returns the payment's reference; throws PaymentDeclinedException. */\n    String charge(long cents);\n\n    /** Gives money back for an earlier payment. */\n    void refund(String reference, long cents);\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/RefundDesk.java",
+          "source": "package dailygrind.checkout;\n\nimport java.util.Objects;\n\n/** Gives money back for a returned order, through whatever PaymentGateway it is given. */\npublic class RefundDesk {\n    private final PaymentGateway gateway;\n\n    public RefundDesk(PaymentGateway gateway) {\n        this.gateway = Objects.requireNonNull(gateway, \"gateway\");\n    }\n\n    public String refund(String reference, long cents) {\n        gateway.refund(reference, cents);\n        return \"REFUNDED \" + cents + \" (\" + reference + \")\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/RefundDeskTest.java",
+          "source": "package dailygrind.checkout;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Refunds\")\nclass RefundDeskTest {\n    private final FakeGateway gateway = new FakeGateway();\n\n    @Test\n    @DisplayName(\"a refund goes back through the gateway\")\n    void refund() {\n        RefundDesk desk = new RefundDesk(gateway);\n\n        String receipt = desk.refund(\"FAKE-1\", 450);\n\n        assertEquals(\"REFUNDED 450 (FAKE-1)\", receipt);\n        assertEquals(List.of(\"FAKE-1\"), gateway.refunds());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 6,
+        "passed": 6
+      }
+    },
+    "lessons/lesson-4-6-testing-design/before": {
+      "files": [
+        {
+          "path": "dailygrind/checkout/CardTerminal.java",
+          "source": "package dailygrind.checkout;\n\n/** The card terminal by the till. In the café, every charge takes real money from a real card. */\npublic class CardTerminal {\n    private static final long LIMIT_CENTS = 50_000;\n    private int nextReference = 1001;\n\n    public String charge(long cents) {\n        System.out.println(\"  terminal: charging \" + cents + \" cents to the card\");\n        if (cents > LIMIT_CENTS) {\n            throw new PaymentDeclinedException(\"Over the terminal limit\");\n        }\n        return \"T-\" + nextReference++;\n    }\n\n    public void refund(String reference, long cents) {\n        if (!reference.startsWith(\"T-\")) {\n            throw new IllegalArgumentException(\"Not a terminal payment: \" + reference);\n        }\n        System.out.println(\"  terminal: refunding \" + cents + \" cents for \" + reference);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/Checkout.java",
+          "source": "package dailygrind.checkout;\n\n/** Takes payment for an order, through a card terminal it creates for itself. */\npublic class Checkout {\n    private final CardTerminal terminal = new CardTerminal();\n\n    public String pay(long totalCents) {\n        if (totalCents <= 0) {\n            throw new IllegalArgumentException(\"Nothing to pay: \" + totalCents);\n        }\n        try {\n            return \"PAID \" + totalCents + \" (\" + terminal.charge(totalCents) + \")\";\n        } catch (PaymentDeclinedException e) {\n            return \"DECLINED: ask for another card\";\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/CheckoutTest.java",
+          "source": "package dailygrind.checkout;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Taking payment\")\nclass CheckoutTest {\n    @Test\n    @DisplayName(\"a paid order shows the terminal's reference\")\n    void paid() {\n        assertEquals(\"PAID 450 (T-1001)\", new Checkout().pay(450));\n    }\n\n    @Test\n    @DisplayName(\"a declined card asks for another card\")\n    void declined() {\n        // The only way to make the real terminal decline is to go over its limit.\n        assertEquals(\"DECLINED: ask for another card\", new Checkout().pay(50_001));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/PaymentDeclinedException.java",
+          "source": "package dailygrind.checkout;\n\n/** Thrown when a card payment is refused. */\npublic class PaymentDeclinedException extends RuntimeException {\n    public PaymentDeclinedException(String message) {\n        super(message);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/RefundDesk.java",
+          "source": "package dailygrind.checkout;\n\n/** Gives money back for a returned order, through a card terminal it creates for itself. */\npublic class RefundDesk {\n    private final CardTerminal terminal = new CardTerminal();\n\n    public String refund(String reference, long cents) {\n        terminal.refund(reference, cents);\n        return \"REFUNDED \" + cents + \" (\" + reference + \")\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/RefundDeskTest.java",
+          "source": "package dailygrind.checkout;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Refunds\")\nclass RefundDeskTest {\n    @Test\n    @DisplayName(\"a refund goes back through the terminal\")\n    void refund() {\n        assertEquals(\"REFUNDED 450 (T-1001)\", new RefundDesk().refund(\"T-1001\", 450));\n    }\n\n    @Test\n    @DisplayName(\"the terminal rejects a reference it did not issue\")\n    void foreignReference() {\n        assertThrows(IllegalArgumentException.class, () -> new RefundDesk().refund(\"X-9\", 450));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-4-6-testing-design/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/checkout/CardTerminal.java",
+          "source": "package dailygrind.checkout;\n\n/** The card terminal by the till. In the café, every charge takes real money from a real card. */\npublic class CardTerminal {\n    private static final long LIMIT_CENTS = 50_000;\n    private int nextReference = 1001;\n\n    public String charge(long cents) {\n        System.out.println(\"  terminal: charging \" + cents + \" cents to the card\");\n        if (cents > LIMIT_CENTS) {\n            throw new PaymentDeclinedException(\"Over the terminal limit\");\n        }\n        return \"T-\" + nextReference++;\n    }\n\n    public void refund(String reference, long cents) {\n        if (!reference.startsWith(\"T-\")) {\n            throw new IllegalArgumentException(\"Not a terminal payment: \" + reference);\n        }\n        System.out.println(\"  terminal: refunding \" + cents + \" cents for \" + reference);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/Checkout.java",
+          "source": "package dailygrind.checkout;\n\n/** Takes payment for an order, through a PayFast client it creates for itself. */\npublic class Checkout {\n    private final PayFastClient payFast = new PayFastClient();\n\n    public String pay(long totalCents) {\n        if (totalCents <= 0) {\n            throw new IllegalArgumentException(\"Nothing to pay: \" + totalCents);\n        }\n        try {\n            return \"PAID \" + totalCents + \" (\" + payFast.pay(totalCents) + \")\";\n        } catch (IllegalStateException e) {\n            return \"DECLINED: ask for another card\";\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/CheckoutTest.java",
+          "source": "package dailygrind.checkout;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Taking payment\")\nclass CheckoutTest {\n    @Test\n    @DisplayName(\"a paid order shows the provider's reference\")\n    void paid() {\n        assertEquals(\"PAID 450 (PF-1)\", new Checkout().pay(450));\n    }\n\n    @Test\n    @DisplayName(\"a declined card asks for another card\")\n    void declined() {\n        // PayFast declines at a different limit, so this test had to change too.\n        assertEquals(\"DECLINED: ask for another card\", new Checkout().pay(100_001));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/PayFastClient.java",
+          "source": "package dailygrind.checkout;\n\n/** The client library for PayFast, the café's new card provider. */\npublic class PayFastClient {\n    private static final long LIMIT_CENTS = 100_000;\n    private int nextReference = 1;\n\n    public String pay(long cents) {\n        if (cents > LIMIT_CENTS) {\n            throw new IllegalStateException(\"PayFast declined the card\");\n        }\n        return \"PF-\" + nextReference++;\n    }\n\n    public void giveBack(String reference, long cents) {\n        if (!reference.startsWith(\"PF-\")) {\n            throw new IllegalArgumentException(\"Not a PayFast payment: \" + reference);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/PaymentDeclinedException.java",
+          "source": "package dailygrind.checkout;\n\n/** Thrown when a card payment is refused. */\npublic class PaymentDeclinedException extends RuntimeException {\n    public PaymentDeclinedException(String message) {\n        super(message);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/RefundDesk.java",
+          "source": "package dailygrind.checkout;\n\n/** Gives money back for a returned order, through a PayFast client it creates for itself. */\npublic class RefundDesk {\n    private final PayFastClient payFast = new PayFastClient();\n\n    public String refund(String reference, long cents) {\n        payFast.giveBack(reference, cents);\n        return \"REFUNDED \" + cents + \" (\" + reference + \")\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/RefundDeskTest.java",
+          "source": "package dailygrind.checkout;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Refunds\")\nclass RefundDeskTest {\n    @Test\n    @DisplayName(\"a refund goes back through PayFast\")\n    void refund() {\n        assertEquals(\"REFUNDED 450 (PF-1)\", new RefundDesk().refund(\"PF-1\", 450));\n    }\n\n    @Test\n    @DisplayName(\"PayFast rejects a reference it did not issue\")\n    void foreignReference() {\n        assertThrows(IllegalArgumentException.class, () -> new RefundDesk().refund(\"T-1001\", 450));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-4-6-testing-design/example": {
+      "files": [
+        {
+          "path": "dailygrind/checkout/CardTerminal.java",
+          "source": "package dailygrind.checkout;\n\n/** The card terminal by the till. In the café, every charge takes real money from a real card. */\npublic class CardTerminal {\n    private static final long LIMIT_CENTS = 50_000;\n    private int nextReference = 1001;\n\n    public String charge(long cents) {\n        System.out.println(\"  terminal: charging \" + cents + \" cents to the card\");\n        if (cents > LIMIT_CENTS) {\n            throw new PaymentDeclinedException(\"Over the terminal limit\");\n        }\n        return \"T-\" + nextReference++;\n    }\n\n    public void refund(String reference, long cents) {\n        if (!reference.startsWith(\"T-\")) {\n            throw new IllegalArgumentException(\"Not a terminal payment: \" + reference);\n        }\n        System.out.println(\"  terminal: refunding \" + cents + \" cents for \" + reference);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/CardTerminalGateway.java",
+          "source": "package dailygrind.checkout;\n\n/** Connects PaymentGateway to the card terminal by the till. */\npublic class CardTerminalGateway implements PaymentGateway {\n    private final CardTerminal terminal = new CardTerminal();\n\n    @Override\n    public String charge(long cents) {\n        return terminal.charge(cents);\n    }\n\n    @Override\n    public void refund(String reference, long cents) {\n        terminal.refund(reference, cents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/Checkout.java",
+          "source": "package dailygrind.checkout;\n\nimport java.util.Objects;\n\n/** Takes payment for an order, through whatever PaymentGateway it is given. */\npublic class Checkout {\n    private final PaymentGateway gateway;\n\n    public Checkout(PaymentGateway gateway) {\n        this.gateway = Objects.requireNonNull(gateway, \"gateway\");\n    }\n\n    public String pay(long totalCents) {\n        if (totalCents <= 0) {\n            throw new IllegalArgumentException(\"Nothing to pay: \" + totalCents);\n        }\n        try {\n            return \"PAID \" + totalCents + \" (\" + gateway.charge(totalCents) + \")\";\n        } catch (PaymentDeclinedException e) {\n            return \"DECLINED: ask for another card\";\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/CheckoutTest.java",
+          "source": "package dailygrind.checkout;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Taking payment\")\nclass CheckoutTest {\n    private final FakeGateway gateway = new FakeGateway();\n    private final Checkout checkout = new Checkout(gateway);\n\n    @Test\n    @DisplayName(\"a paid order charges the total once and shows the reference\")\n    void paid() {\n        String receipt = checkout.pay(450);\n\n        assertEquals(\"PAID 450 (FAKE-1)\", receipt);\n        assertEquals(List.of(450L), gateway.charges());\n    }\n\n    @Test\n    @DisplayName(\"a declined card asks for another card\")\n    void declined() {\n        gateway.declineNextCharge();\n\n        String receipt = checkout.pay(450);\n\n        assertEquals(\"DECLINED: ask for another card\", receipt);\n    }\n\n    @Test\n    @DisplayName(\"an empty order is rejected before the card is touched\")\n    void emptyOrder() {\n        assertThrows(IllegalArgumentException.class, () -> checkout.pay(0));\n        assertEquals(List.of(), gateway.charges());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/FakeGateway.java",
+          "source": "package dailygrind.checkout;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** A fake PaymentGateway for tests: no card and no network, and it declines when told to. */\npublic class FakeGateway implements PaymentGateway {\n    private final List<Long> charges = new ArrayList<>();\n    private final List<String> refunds = new ArrayList<>();\n    private boolean declineNext;\n\n    public void declineNextCharge() {\n        declineNext = true;\n    }\n\n    @Override\n    public String charge(long cents) {\n        if (declineNext) {\n            declineNext = false;\n            throw new PaymentDeclinedException(\"Declined by the test\");\n        }\n        charges.add(cents);\n        return \"FAKE-\" + charges.size();\n    }\n\n    @Override\n    public void refund(String reference, long cents) {\n        refunds.add(reference);\n    }\n\n    public List<Long> charges() {\n        return List.copyOf(charges);\n    }\n\n    public List<String> refunds() {\n        return List.copyOf(refunds);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/Main.java",
+          "source": "package dailygrind.checkout;\n\n/** The till uses the real terminal, a rehearsal uses the fake, and Checkout cannot tell. */\npublic class Main {\n    public static void main(String[] args) {\n        Checkout till = new Checkout(new CardTerminalGateway());\n        System.out.println(till.pay(450));\n\n        FakeGateway fake = new FakeGateway();\n        fake.declineNextCharge();\n        Checkout rehearsal = new Checkout(fake);\n        System.out.println(rehearsal.pay(450));\n        System.out.println(\"charges the fake recorded: \" + fake.charges());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/PaymentDeclinedException.java",
+          "source": "package dailygrind.checkout;\n\n/** Thrown when a card payment is refused. */\npublic class PaymentDeclinedException extends RuntimeException {\n    public PaymentDeclinedException(String message) {\n        super(message);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/PaymentGateway.java",
+          "source": "package dailygrind.checkout;\n\n/** Takes card payments. Checkout and refunds depend on this, never on a provider. */\npublic interface PaymentGateway {\n    /** Charges the card and returns the payment's reference; throws PaymentDeclinedException. */\n    String charge(long cents);\n\n    /** Gives money back for an earlier payment. */\n    void refund(String reference, long cents);\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.checkout.Main",
+      "stdout": "  terminal: charging 450 cents to the card\nPAID 450 (T-1001)\nDECLINED: ask for another card\ncharges the fake recorded: []\n",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-4-6-testing-design/pain": {
+      "files": [
+        {
+          "path": "dailygrind/checkout/CardTerminal.java",
+          "source": "package dailygrind.checkout;\n\n/** The card terminal by the till. In the café, every charge takes real money from a real card. */\npublic class CardTerminal {\n    private static final long LIMIT_CENTS = 50_000;\n    private int nextReference = 1001;\n\n    public String charge(long cents) {\n        System.out.println(\"  terminal: charging \" + cents + \" cents to the card\");\n        if (cents > LIMIT_CENTS) {\n            throw new PaymentDeclinedException(\"Over the terminal limit\");\n        }\n        return \"T-\" + nextReference++;\n    }\n\n    public void refund(String reference, long cents) {\n        if (!reference.startsWith(\"T-\")) {\n            throw new IllegalArgumentException(\"Not a terminal payment: \" + reference);\n        }\n        System.out.println(\"  terminal: refunding \" + cents + \" cents for \" + reference);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/Checkout.java",
+          "source": "package dailygrind.checkout;\n\n/** Takes payment for an order, through a card terminal it creates for itself. */\npublic class Checkout {\n    private final CardTerminal terminal = new CardTerminal();\n\n    public String pay(long totalCents) {\n        if (totalCents <= 0) {\n            throw new IllegalArgumentException(\"Nothing to pay: \" + totalCents);\n        }\n        try {\n            return \"PAID \" + totalCents + \" (\" + terminal.charge(totalCents) + \")\";\n        } catch (PaymentDeclinedException e) {\n            return \"DECLINED: ask for another card\";\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/Main.java",
+          "source": "package dailygrind.checkout;\n\n/** Two payments at the till. Any test of Checkout has to run exactly this, terminal and all. */\npublic class Main {\n    public static void main(String[] args) {\n        Checkout checkout = new Checkout();\n        System.out.println(checkout.pay(450));\n        System.out.println(checkout.pay(60_000));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/PaymentDeclinedException.java",
+          "source": "package dailygrind.checkout;\n\n/** Thrown when a card payment is refused. */\npublic class PaymentDeclinedException extends RuntimeException {\n    public PaymentDeclinedException(String message) {\n        super(message);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.checkout.Main",
+      "stdout": "  terminal: charging 450 cents to the card\nPAID 450 (T-1001)\n  terminal: charging 60000 cents to the card\nDECLINED: ask for another card\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

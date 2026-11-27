@@ -1,0 +1,176 @@
+{
+  "units": {
+    "lessons/lesson-9-11-coordination-tools/after": {
+      "files": [
+        {
+          "path": "dailygrind/shift/Main.java",
+          "source": "package dailygrind.shift;\n\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\n\n/** Opens the café once the espresso machine, the tills and the menu board are ready. */\npublic class Main {\n    public static void main(String[] args) throws InterruptedException {\n        List<String> ready = Collections.synchronizedList(new ArrayList<>());\n        List<OpeningJob> jobs =\n                List.of(\n                        new OpeningJob(\"espresso\", () -> ready.add(\"espresso machine warm\")),\n                        new OpeningJob(\"tills\", () -> ready.add(\"tills synced\")),\n                        new OpeningJob(\"menu\", () -> ready.add(\"menu board loaded\")));\n\n        new MorningOpening().open(jobs);\n\n        List<String> sorted = new ArrayList<>(ready);\n        Collections.sort(sorted);\n        System.out.println(\"Ready before the doors open: \" + sorted);\n        System.out.println(\"Doors open\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shift/MorningOpening.java",
+          "source": "package dailygrind.shift;\n\nimport java.util.List;\nimport java.util.concurrent.CountDownLatch;\n\n/** Runs the opening jobs, each on its own thread, and returns once every one is done. */\npublic final class MorningOpening {\n    /** Starts every job and waits until all of them have finished. */\n    public void open(List<OpeningJob> jobs) throws InterruptedException {\n        CountDownLatch jobsLeft = new CountDownLatch(jobs.size());\n        for (OpeningJob job : jobs) {\n            Thread worker = new Thread(() -> runAndCountDown(job, jobsLeft));\n            worker.setDaemon(true);\n            worker.start();\n        }\n        jobsLeft.await();\n    }\n\n    private static void runAndCountDown(OpeningJob job, CountDownLatch jobsLeft) {\n        try {\n            job.work().run();\n        } finally {\n            jobsLeft.countDown();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shift/OpeningJob.java",
+          "source": "package dailygrind.shift;\n\nimport java.util.Objects;\n\n/** One job on the café's opening checklist: a name and the work to do. */\npublic record OpeningJob(String name, Runnable work) {\n    public OpeningJob {\n        Objects.requireNonNull(name, \"name\");\n        Objects.requireNonNull(work, \"work\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shift/OpeningTest.java",
+          "source": "package dailygrind.shift;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;\n\nimport java.time.Duration;\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\nimport java.util.Set;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Morning opening\")\nclass OpeningTest {\n    @Test\n    @DisplayName(\"the doors open only after every job is done\")\n    void waitsForEveryJob() throws InterruptedException {\n        List<String> ready = Collections.synchronizedList(new ArrayList<>());\n        List<OpeningJob> jobs =\n                List.of(\n                        new OpeningJob(\"espresso\", () -> ready.add(\"espresso\")),\n                        new OpeningJob(\"tills\", () -> ready.add(\"tills\")),\n                        new OpeningJob(\"menu\", () -> ready.add(\"menu\")));\n\n        new MorningOpening().open(jobs);\n\n        assertEquals(Set.of(\"espresso\", \"tills\", \"menu\"), Set.copyOf(ready));\n    }\n\n    @Test\n    @DisplayName(\"a job that throws still counts as done, so the doors still open\")\n    void failingJobStillCounts() {\n        List<OpeningJob> jobs =\n                List.of(\n                        new OpeningJob(\n                                \"menu\",\n                                () -> {\n                                    throw new IllegalStateException(\"menu board offline\");\n                                }),\n                        new OpeningJob(\"tills\", () -> {}));\n\n        assertTimeoutPreemptively(Duration.ofSeconds(5), () -> new MorningOpening().open(jobs));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.shift.Main",
+      "stdout": "Ready before the doors open: [espresso machine warm, menu board loaded, tills synced]\nDoors open\n",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-11-coordination-tools/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/shift/Main.java",
+          "source": "package dailygrind.shift;\n\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\n\n/** Opens the café once the espresso machine, the tills and the menu board are ready. */\npublic class Main {\n    public static void main(String[] args) throws InterruptedException {\n        List<String> ready = Collections.synchronizedList(new ArrayList<>());\n        List<OpeningJob> jobs =\n                List.of(\n                        new OpeningJob(\"espresso\", () -> ready.add(\"espresso machine warm\")),\n                        new OpeningJob(\"tills\", () -> ready.add(\"tills synced\")),\n                        new OpeningJob(\"menu\", () -> ready.add(\"menu board loaded\")));\n\n        new MorningOpening().open(jobs);\n\n        List<String> sorted = new ArrayList<>(ready);\n        Collections.sort(sorted);\n        System.out.println(\"Ready before the doors open: \" + sorted);\n        System.out.println(\"Doors open\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shift/MorningOpening.java",
+          "source": "package dailygrind.shift;\n\nimport java.time.Duration;\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.concurrent.CountDownLatch;\nimport java.util.concurrent.TimeUnit;\n\n/** Runs the opening jobs, each on its own thread, and opens once they are done or time is up. */\npublic final class MorningOpening {\n    private static final Duration DEFAULT_LIMIT = Duration.ofMinutes(2);\n\n    private final Duration limit;\n\n    public MorningOpening() {\n        this(DEFAULT_LIMIT);\n    }\n\n    public MorningOpening(Duration limit) {\n        this.limit = Objects.requireNonNull(limit, \"limit\");\n    }\n\n    /** Starts every job; true once all of them are done, false if the limit passes first. */\n    public boolean open(List<OpeningJob> jobs) throws InterruptedException {\n        CountDownLatch jobsLeft = new CountDownLatch(jobs.size());\n        for (OpeningJob job : jobs) {\n            Thread worker = new Thread(() -> runAndCountDown(job, jobsLeft));\n            worker.setDaemon(true);\n            worker.start();\n        }\n        return jobsLeft.await(limit.toNanos(), TimeUnit.NANOSECONDS);\n    }\n\n    private static void runAndCountDown(OpeningJob job, CountDownLatch jobsLeft) {\n        try {\n            job.work().run();\n        } finally {\n            jobsLeft.countDown();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shift/OpeningJob.java",
+          "source": "package dailygrind.shift;\n\nimport java.util.Objects;\n\n/** One job on the café's opening checklist: a name and the work to do. */\npublic record OpeningJob(String name, Runnable work) {\n    public OpeningJob {\n        Objects.requireNonNull(name, \"name\");\n        Objects.requireNonNull(work, \"work\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shift/OpeningLimitTest.java",
+          "source": "package dailygrind.shift;\n\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.time.Duration;\nimport java.util.List;\nimport java.util.concurrent.CountDownLatch;\nimport java.util.concurrent.TimeUnit;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"The opening time limit\")\nclass OpeningLimitTest {\n    @Test\n    @DisplayName(\"the doors open anyway when a job is still running at the limit\")\n    void opensAtTheLimit() throws InterruptedException {\n        CountDownLatch stuck = new CountDownLatch(1);\n        List<OpeningJob> jobs =\n                List.of(new OpeningJob(\"menu\", () -> awaitQuietly(stuck)), new OpeningJob(\"tills\", () -> {}));\n        boolean allDone;\n        try {\n            allDone = new MorningOpening(Duration.ofMillis(50)).open(jobs);\n        } finally {\n            stuck.countDown();\n        }\n\n        assertFalse(allDone);\n    }\n\n    @Test\n    @DisplayName(\"open reports true when every job finishes in time\")\n    void reportsAllDone() throws InterruptedException {\n        List<OpeningJob> jobs = List.of(new OpeningJob(\"tills\", () -> {}));\n\n        assertTrue(new MorningOpening(Duration.ofSeconds(5)).open(jobs));\n    }\n\n    private static void awaitQuietly(CountDownLatch latch) {\n        try {\n            latch.await(5, TimeUnit.SECONDS);\n        } catch (InterruptedException e) {\n            Thread.currentThread().interrupt();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shift/OpeningTest.java",
+          "source": "package dailygrind.shift;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;\n\nimport java.time.Duration;\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\nimport java.util.Set;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Morning opening\")\nclass OpeningTest {\n    @Test\n    @DisplayName(\"the doors open only after every job is done\")\n    void waitsForEveryJob() throws InterruptedException {\n        List<String> ready = Collections.synchronizedList(new ArrayList<>());\n        List<OpeningJob> jobs =\n                List.of(\n                        new OpeningJob(\"espresso\", () -> ready.add(\"espresso\")),\n                        new OpeningJob(\"tills\", () -> ready.add(\"tills\")),\n                        new OpeningJob(\"menu\", () -> ready.add(\"menu\")));\n\n        new MorningOpening().open(jobs);\n\n        assertEquals(Set.of(\"espresso\", \"tills\", \"menu\"), Set.copyOf(ready));\n    }\n\n    @Test\n    @DisplayName(\"a job that throws still counts as done, so the doors still open\")\n    void failingJobStillCounts() {\n        List<OpeningJob> jobs =\n                List.of(\n                        new OpeningJob(\n                                \"menu\",\n                                () -> {\n                                    throw new IllegalStateException(\"menu board offline\");\n                                }),\n                        new OpeningJob(\"tills\", () -> {}));\n\n        assertTimeoutPreemptively(Duration.ofSeconds(5), () -> new MorningOpening().open(jobs));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.shift.Main",
+      "stdout": "Ready before the doors open: [espresso machine warm, menu board loaded, tills synced]\nDoors open\n",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-9-11-coordination-tools/before": {
+      "files": [
+        {
+          "path": "dailygrind/shift/Main.java",
+          "source": "package dailygrind.shift;\n\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\n\n/** Opens the café once the espresso machine, the tills and the menu board are ready. */\npublic class Main {\n    public static void main(String[] args) throws InterruptedException {\n        List<String> ready = Collections.synchronizedList(new ArrayList<>());\n        List<OpeningJob> jobs =\n                List.of(\n                        new OpeningJob(\"espresso\", () -> ready.add(\"espresso machine warm\")),\n                        new OpeningJob(\"tills\", () -> ready.add(\"tills synced\")),\n                        new OpeningJob(\"menu\", () -> ready.add(\"menu board loaded\")));\n\n        new MorningOpening().open(jobs);\n\n        List<String> sorted = new ArrayList<>(ready);\n        Collections.sort(sorted);\n        System.out.println(\"Ready before the doors open: \" + sorted);\n        System.out.println(\"Doors open\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shift/MorningOpening.java",
+          "source": "package dailygrind.shift;\n\nimport java.util.List;\n\n/** Runs the opening jobs, each on its own thread, and returns once every one is done. */\npublic final class MorningOpening {\n    /** Starts every job and waits until all of them have finished. */\n    public void open(List<OpeningJob> jobs) throws InterruptedException {\n        OpeningBoard board = new OpeningBoard(jobs.size());\n        for (OpeningJob job : jobs) {\n            Thread worker = new Thread(() -> runAndReport(job, board));\n            worker.setDaemon(true);\n            worker.start();\n        }\n        board.awaitAllDone();\n    }\n\n    private static void runAndReport(OpeningJob job, OpeningBoard board) {\n        try {\n            job.work().run();\n        } finally {\n            board.jobDone();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shift/OpeningBoard.java",
+          "source": "package dailygrind.shift;\n\n/** Counts the opening jobs still running, so the café opens only when every one is done. */\npublic final class OpeningBoard {\n    private int jobsLeft; // guarded by this\n\n    public OpeningBoard(int jobs) {\n        if (jobs < 0) {\n            throw new IllegalArgumentException(\"jobs must not be negative\");\n        }\n        this.jobsLeft = jobs;\n    }\n\n    /** A job calls this once, when it has finished. */\n    public synchronized void jobDone() {\n        jobsLeft--;\n        if (jobsLeft == 0) {\n            notifyAll();\n        }\n    }\n\n    /** Waits until every job has called jobDone(). */\n    public synchronized void awaitAllDone() throws InterruptedException {\n        while (jobsLeft > 0) {\n            wait();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shift/OpeningJob.java",
+          "source": "package dailygrind.shift;\n\nimport java.util.Objects;\n\n/** One job on the café's opening checklist: a name and the work to do. */\npublic record OpeningJob(String name, Runnable work) {\n    public OpeningJob {\n        Objects.requireNonNull(name, \"name\");\n        Objects.requireNonNull(work, \"work\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shift/OpeningTest.java",
+          "source": "package dailygrind.shift;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;\n\nimport java.time.Duration;\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\nimport java.util.Set;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Morning opening\")\nclass OpeningTest {\n    @Test\n    @DisplayName(\"the doors open only after every job is done\")\n    void waitsForEveryJob() throws InterruptedException {\n        List<String> ready = Collections.synchronizedList(new ArrayList<>());\n        List<OpeningJob> jobs =\n                List.of(\n                        new OpeningJob(\"espresso\", () -> ready.add(\"espresso\")),\n                        new OpeningJob(\"tills\", () -> ready.add(\"tills\")),\n                        new OpeningJob(\"menu\", () -> ready.add(\"menu\")));\n\n        new MorningOpening().open(jobs);\n\n        assertEquals(Set.of(\"espresso\", \"tills\", \"menu\"), Set.copyOf(ready));\n    }\n\n    @Test\n    @DisplayName(\"a job that throws still counts as done, so the doors still open\")\n    void failingJobStillCounts() {\n        List<OpeningJob> jobs =\n                List.of(\n                        new OpeningJob(\n                                \"menu\",\n                                () -> {\n                                    throw new IllegalStateException(\"menu board offline\");\n                                }),\n                        new OpeningJob(\"tills\", () -> {}));\n\n        assertTimeoutPreemptively(Duration.ofSeconds(5), () -> new MorningOpening().open(jobs));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.shift.Main",
+      "stdout": "Ready before the doors open: [espresso machine warm, menu board loaded, tills synced]\nDoors open\n",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-11-coordination-tools/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/shift/Main.java",
+          "source": "package dailygrind.shift;\n\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\n\n/** Opens the café once the espresso machine, the tills and the menu board are ready. */\npublic class Main {\n    public static void main(String[] args) throws InterruptedException {\n        List<String> ready = Collections.synchronizedList(new ArrayList<>());\n        List<OpeningJob> jobs =\n                List.of(\n                        new OpeningJob(\"espresso\", () -> ready.add(\"espresso machine warm\")),\n                        new OpeningJob(\"tills\", () -> ready.add(\"tills synced\")),\n                        new OpeningJob(\"menu\", () -> ready.add(\"menu board loaded\")));\n\n        new MorningOpening().open(jobs);\n\n        List<String> sorted = new ArrayList<>(ready);\n        Collections.sort(sorted);\n        System.out.println(\"Ready before the doors open: \" + sorted);\n        System.out.println(\"Doors open\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shift/MorningOpening.java",
+          "source": "package dailygrind.shift;\n\nimport java.time.Duration;\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.concurrent.TimeUnit;\n\n/** Runs the opening jobs, each on its own thread, and opens once they are done or time is up. */\npublic final class MorningOpening {\n    private static final Duration DEFAULT_LIMIT = Duration.ofMinutes(2);\n\n    private final Duration limit;\n\n    public MorningOpening() {\n        this(DEFAULT_LIMIT);\n    }\n\n    public MorningOpening(Duration limit) {\n        this.limit = Objects.requireNonNull(limit, \"limit\");\n    }\n\n    /** Starts every job; true once all of them are done, false if the limit passes first. */\n    public boolean open(List<OpeningJob> jobs) throws InterruptedException {\n        OpeningBoard board = new OpeningBoard(jobs.size());\n        for (OpeningJob job : jobs) {\n            Thread worker = new Thread(() -> runAndReport(job, board));\n            worker.setDaemon(true);\n            worker.start();\n        }\n        return board.awaitAllDone(limit.toNanos(), TimeUnit.NANOSECONDS);\n    }\n\n    private static void runAndReport(OpeningJob job, OpeningBoard board) {\n        try {\n            job.work().run();\n        } finally {\n            board.jobDone();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shift/OpeningBoard.java",
+          "source": "package dailygrind.shift;\n\nimport java.util.concurrent.TimeUnit;\n\n/** Counts the opening jobs still running, so the café opens only when every one is done. */\npublic final class OpeningBoard {\n    private int jobsLeft; // guarded by this\n\n    public OpeningBoard(int jobs) {\n        if (jobs < 0) {\n            throw new IllegalArgumentException(\"jobs must not be negative\");\n        }\n        this.jobsLeft = jobs;\n    }\n\n    /** A job calls this once, when it has finished. */\n    public synchronized void jobDone() {\n        jobsLeft--;\n        if (jobsLeft == 0) {\n            notifyAll();\n        }\n    }\n\n    /** Waits until every job has called jobDone(). */\n    public synchronized void awaitAllDone() throws InterruptedException {\n        while (jobsLeft > 0) {\n            wait();\n        }\n    }\n\n    /** Waits until every job is done or the timeout passes; true if every job was done. */\n    public synchronized boolean awaitAllDone(long timeout, TimeUnit unit)\n            throws InterruptedException {\n        long deadline = System.nanoTime() + unit.toNanos(timeout);\n        while (jobsLeft > 0) {\n            long left = deadline - System.nanoTime();\n            if (left <= 0) {\n                return false;\n            }\n            TimeUnit.NANOSECONDS.timedWait(this, left);\n        }\n        return true;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shift/OpeningJob.java",
+          "source": "package dailygrind.shift;\n\nimport java.util.Objects;\n\n/** One job on the café's opening checklist: a name and the work to do. */\npublic record OpeningJob(String name, Runnable work) {\n    public OpeningJob {\n        Objects.requireNonNull(name, \"name\");\n        Objects.requireNonNull(work, \"work\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shift/OpeningLimitTest.java",
+          "source": "package dailygrind.shift;\n\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.time.Duration;\nimport java.util.List;\nimport java.util.concurrent.CountDownLatch;\nimport java.util.concurrent.TimeUnit;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"The opening time limit\")\nclass OpeningLimitTest {\n    @Test\n    @DisplayName(\"the doors open anyway when a job is still running at the limit\")\n    void opensAtTheLimit() throws InterruptedException {\n        CountDownLatch stuck = new CountDownLatch(1);\n        List<OpeningJob> jobs =\n                List.of(new OpeningJob(\"menu\", () -> awaitQuietly(stuck)), new OpeningJob(\"tills\", () -> {}));\n        boolean allDone;\n        try {\n            allDone = new MorningOpening(Duration.ofMillis(50)).open(jobs);\n        } finally {\n            stuck.countDown();\n        }\n\n        assertFalse(allDone);\n    }\n\n    @Test\n    @DisplayName(\"open reports true when every job finishes in time\")\n    void reportsAllDone() throws InterruptedException {\n        List<OpeningJob> jobs = List.of(new OpeningJob(\"tills\", () -> {}));\n\n        assertTrue(new MorningOpening(Duration.ofSeconds(5)).open(jobs));\n    }\n\n    private static void awaitQuietly(CountDownLatch latch) {\n        try {\n            latch.await(5, TimeUnit.SECONDS);\n        } catch (InterruptedException e) {\n            Thread.currentThread().interrupt();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shift/OpeningTest.java",
+          "source": "package dailygrind.shift;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;\n\nimport java.time.Duration;\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\nimport java.util.Set;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Morning opening\")\nclass OpeningTest {\n    @Test\n    @DisplayName(\"the doors open only after every job is done\")\n    void waitsForEveryJob() throws InterruptedException {\n        List<String> ready = Collections.synchronizedList(new ArrayList<>());\n        List<OpeningJob> jobs =\n                List.of(\n                        new OpeningJob(\"espresso\", () -> ready.add(\"espresso\")),\n                        new OpeningJob(\"tills\", () -> ready.add(\"tills\")),\n                        new OpeningJob(\"menu\", () -> ready.add(\"menu\")));\n\n        new MorningOpening().open(jobs);\n\n        assertEquals(Set.of(\"espresso\", \"tills\", \"menu\"), Set.copyOf(ready));\n    }\n\n    @Test\n    @DisplayName(\"a job that throws still counts as done, so the doors still open\")\n    void failingJobStillCounts() {\n        List<OpeningJob> jobs =\n                List.of(\n                        new OpeningJob(\n                                \"menu\",\n                                () -> {\n                                    throw new IllegalStateException(\"menu board offline\");\n                                }),\n                        new OpeningJob(\"tills\", () -> {}));\n\n        assertTimeoutPreemptively(Duration.ofSeconds(5), () -> new MorningOpening().open(jobs));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.shift.Main",
+      "stdout": "Ready before the doors open: [espresso machine warm, menu board loaded, tills synced]\nDoors open\n",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-9-11-coordination-tools/example": {
+      "files": [
+        {
+          "path": "dailygrind/shift/ClosingCount.java",
+          "source": "package dailygrind.shift;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.concurrent.BrokenBarrierException;\nimport java.util.concurrent.CyclicBarrier;\n\n/** Each till counts its own cash at closing; once all have counted, the evening is added up. */\npublic final class ClosingCount {\n    private final long[] counted; // each till writes only its own slot, before the barrier\n    private final List<Long> eveningTotals = new ArrayList<>(); // written only by the barrier action\n    private final CyclicBarrier tillsCounted;\n\n    public ClosingCount(int tills) {\n        this.counted = new long[tills];\n        this.tillsCounted = new CyclicBarrier(tills, this::addUpTheEvening);\n    }\n\n    /** Records one till's count, then waits until every till has counted this evening. */\n    public void tillCounted(int till, long cents) throws InterruptedException, BrokenBarrierException {\n        counted[till] = cents;\n        tillsCounted.await();\n    }\n\n    /** Each evening's takings in cents; read it after the till threads have finished. */\n    public List<Long> eveningTotals() {\n        return List.copyOf(eveningTotals);\n    }\n\n    private void addUpTheEvening() {\n        long total = 0;\n        for (long cents : counted) {\n            total += cents;\n        }\n        eveningTotals.add(total);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shift/Main.java",
+          "source": "package dailygrind.shift;\n\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\nimport java.util.concurrent.BrokenBarrierException;\n\n/** Opens the café once its jobs are done, then closes it two evenings running with three tills. */\npublic class Main {\n    /** Each till's takings in cents: one row per till, one column per evening. */\n    private static final long[][] TAKINGS = {{31_250, 28_900}, {27_500, 30_150}, {22_500, 25_000}};\n\n    public static void main(String[] args) throws InterruptedException {\n        List<String> ready = Collections.synchronizedList(new ArrayList<>());\n        List<OpeningJob> jobs =\n                List.of(\n                        new OpeningJob(\"espresso\", () -> ready.add(\"espresso machine warm\")),\n                        new OpeningJob(\"tills\", () -> ready.add(\"tills synced\")),\n                        new OpeningJob(\"menu\", () -> ready.add(\"menu board loaded\")));\n        boolean onTime = new MorningOpening().open(jobs);\n        List<String> sorted = new ArrayList<>(ready);\n        Collections.sort(sorted);\n        System.out.println(\"All opening jobs done in time: \" + onTime + \" \" + sorted);\n\n        ClosingCount closing = new ClosingCount(TAKINGS.length);\n        List<Thread> tills = new ArrayList<>();\n        for (int till = 0; till < TAKINGS.length; till++) {\n            int number = till;\n            tills.add(new Thread(() -> countEveryEvening(closing, number)));\n        }\n        tills.forEach(Thread::start);\n        for (Thread till : tills) {\n            till.join();\n        }\n        System.out.println(\"Takings per evening: \" + closing.eveningTotals().stream().map(Main::dollars).toList());\n    }\n\n    private static void countEveryEvening(ClosingCount closing, int till) {\n        try {\n            for (long cents : TAKINGS[till]) {\n                closing.tillCounted(till, cents);\n            }\n        } catch (InterruptedException | BrokenBarrierException e) {\n            Thread.currentThread().interrupt();\n        }\n    }\n\n    private static String dollars(long cents) {\n        return String.format(\"$%d.%02d\", cents / 100, cents % 100);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shift/MorningOpening.java",
+          "source": "package dailygrind.shift;\n\nimport java.time.Duration;\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.concurrent.CountDownLatch;\nimport java.util.concurrent.TimeUnit;\n\n/** Runs the opening jobs, each on its own thread, and opens once they are done or time is up. */\npublic final class MorningOpening {\n    private static final Duration DEFAULT_LIMIT = Duration.ofMinutes(2);\n\n    private final Duration limit;\n\n    public MorningOpening() {\n        this(DEFAULT_LIMIT);\n    }\n\n    public MorningOpening(Duration limit) {\n        this.limit = Objects.requireNonNull(limit, \"limit\");\n    }\n\n    /** Starts every job; true once all of them are done, false if the limit passes first. */\n    public boolean open(List<OpeningJob> jobs) throws InterruptedException {\n        CountDownLatch jobsLeft = new CountDownLatch(jobs.size());\n        for (OpeningJob job : jobs) {\n            Thread worker = new Thread(() -> runAndCountDown(job, jobsLeft));\n            worker.setDaemon(true);\n            worker.start();\n        }\n        return jobsLeft.await(limit.toNanos(), TimeUnit.NANOSECONDS);\n    }\n\n    private static void runAndCountDown(OpeningJob job, CountDownLatch jobsLeft) {\n        try {\n            job.work().run();\n        } finally {\n            jobsLeft.countDown();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shift/OpeningJob.java",
+          "source": "package dailygrind.shift;\n\nimport java.util.Objects;\n\n/** One job on the café's opening checklist: a name and the work to do. */\npublic record OpeningJob(String name, Runnable work) {\n    public OpeningJob {\n        Objects.requireNonNull(name, \"name\");\n        Objects.requireNonNull(work, \"work\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.shift.Main",
+      "stdout": "All opening jobs done in time: true [espresso machine warm, menu board loaded, tills synced]\nTakings per evening: [$812.50, $840.50]\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-9-11-coordination-tools/pain": {
+      "files": [
+        {
+          "path": "dailygrind/shift/Main.java",
+          "source": "package dailygrind.shift;\n\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\n\n/** Opens the café once the espresso machine, the tills and the menu board are ready. */\npublic class Main {\n    public static void main(String[] args) throws InterruptedException {\n        List<String> ready = Collections.synchronizedList(new ArrayList<>());\n        List<OpeningJob> jobs =\n                List.of(\n                        new OpeningJob(\"espresso\", () -> ready.add(\"espresso machine warm\")),\n                        new OpeningJob(\"tills\", () -> ready.add(\"tills synced\")),\n                        new OpeningJob(\"menu\", () -> ready.add(\"menu board loaded\")));\n\n        new MorningOpening().open(jobs);\n\n        List<String> sorted = new ArrayList<>(ready);\n        Collections.sort(sorted);\n        System.out.println(\"Ready before the doors open: \" + sorted);\n        System.out.println(\"Doors open\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shift/MorningOpening.java",
+          "source": "package dailygrind.shift;\n\nimport java.util.List;\n\n/** Runs the opening jobs, each on its own thread, and returns once every one is done. */\npublic final class MorningOpening {\n    /** Starts every job and waits until all of them have finished. */\n    public void open(List<OpeningJob> jobs) throws InterruptedException {\n        OpeningBoard board = new OpeningBoard(jobs.size());\n        for (OpeningJob job : jobs) {\n            Thread worker = new Thread(() -> runAndReport(job, board));\n            worker.setDaemon(true);\n            worker.start();\n        }\n        board.awaitAllDone();\n    }\n\n    private static void runAndReport(OpeningJob job, OpeningBoard board) {\n        try {\n            job.work().run();\n        } finally {\n            board.jobDone();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shift/OpeningBoard.java",
+          "source": "package dailygrind.shift;\n\n/** Counts the opening jobs still running, so the café opens only when every one is done. */\npublic final class OpeningBoard {\n    private int jobsLeft; // guarded by this\n\n    public OpeningBoard(int jobs) {\n        if (jobs < 0) {\n            throw new IllegalArgumentException(\"jobs must not be negative\");\n        }\n        this.jobsLeft = jobs;\n    }\n\n    /** A job calls this once, when it has finished. */\n    public synchronized void jobDone() {\n        jobsLeft--;\n        if (jobsLeft == 0) {\n            notifyAll();\n        }\n    }\n\n    /** Waits until every job has called jobDone(). */\n    public synchronized void awaitAllDone() throws InterruptedException {\n        while (jobsLeft > 0) {\n            wait();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/shift/OpeningJob.java",
+          "source": "package dailygrind.shift;\n\nimport java.util.Objects;\n\n/** One job on the café's opening checklist: a name and the work to do. */\npublic record OpeningJob(String name, Runnable work) {\n    public OpeningJob {\n        Objects.requireNonNull(name, \"name\");\n        Objects.requireNonNull(work, \"work\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.shift.Main",
+      "stdout": "Ready before the doors open: [espresso machine warm, menu board loaded, tills synced]\nDoors open\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

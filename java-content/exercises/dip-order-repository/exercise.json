@@ -1,0 +1,4 @@
+{
+  "mainClass": "dailygrind.checkout.Main",
+  "unchangedFiles": ["dailygrind/checkout/Order.java", "dailygrind/checkout/OrderRepository.java"]
+}

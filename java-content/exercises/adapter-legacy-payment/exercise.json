@@ -1,0 +1,8 @@
+{
+  "mainClass": "dailygrind.checkout.Main",
+  "unchangedFiles": [
+    "dailygrind/checkout/Checkout.java",
+    "dailygrind/checkout/PaymentProcessor.java",
+    "dailygrind/checkout/LegacyPaymentGateway.java"
+  ]
+}

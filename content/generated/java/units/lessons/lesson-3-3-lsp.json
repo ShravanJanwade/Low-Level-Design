@@ -1,0 +1,232 @@
+{
+  "units": {
+    "lessons/lesson-3-3-lsp/after": {
+      "files": [
+        {
+          "path": "dailygrind/machines/CoffeeMachine.java",
+          "source": "package dailygrind.machines;\n\nimport java.util.Locale;\nimport java.util.Set;\n\n/** An espresso machine. Its promise, kept by every machine: brew works for any size in sizes(). */\npublic abstract class CoffeeMachine {\n    /** The cup sizes this machine can make. */\n    public abstract Set<Size> sizes();\n\n    /** Final, so no subclass can add conditions of its own. */\n    public final String brew(Size size) {\n        if (!sizes().contains(size)) {\n            throw new IllegalArgumentException(size + \" is not one of this machine's sizes\");\n        }\n        return size.name().toLowerCase(Locale.ROOT) + \" coffee\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/CompactMachine.java",
+          "source": "package dailygrind.machines;\n\nimport java.util.EnumSet;\nimport java.util.Set;\n\n/** The pop-up stand's compact machine. It says up front that a large cup does not fit. */\npublic class CompactMachine extends CoffeeMachine {\n    @Override\n    public Set<Size> sizes() {\n        return EnumSet.of(Size.SMALL, Size.MEDIUM);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/MachineTest.java",
+          "source": "package dailygrind.machines;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Coffee machines at the counters\")\nclass MachineTest {\n    @Test\n    @DisplayName(\"the shop machine brews every size\")\n    void shopBrewsEverySize() {\n        assertEquals(\"large coffee\", new ShopMachine().brew(Size.LARGE));\n        assertEquals(List.of(Size.SMALL, Size.MEDIUM, Size.LARGE), new MenuBoard(new ShopMachine()).sizes());\n    }\n\n    @Test\n    @DisplayName(\"the pop-up menu leaves out large\")\n    void popUpMenu() {\n        assertEquals(List.of(Size.SMALL, Size.MEDIUM), new MenuBoard(new CompactMachine()).sizes());\n    }\n\n    @Test\n    @DisplayName(\"the pop-up station turns away a large order\")\n    void popUpTurnsAwayLarge() {\n        assertEquals(\"sorry, no large cups here\", new OrderStation(new CompactMachine()).serve(Size.LARGE));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/MenuBoard.java",
+          "source": "package dailygrind.machines;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** Shows the sizes a customer can order at this counter: whatever the machine says it can make. */\npublic class MenuBoard {\n    private final CoffeeMachine machine;\n\n    public MenuBoard(CoffeeMachine machine) {\n        this.machine = Objects.requireNonNull(machine, \"machine\");\n    }\n\n    public List<Size> sizes() {\n        return List.copyOf(machine.sizes());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/OrderStation.java",
+          "source": "package dailygrind.machines;\n\nimport java.util.Locale;\nimport java.util.Objects;\n\n/** Makes each order on the machine it was given. It asks the machine, never which class it is. */\npublic class OrderStation {\n    private final CoffeeMachine machine;\n\n    public OrderStation(CoffeeMachine machine) {\n        this.machine = Objects.requireNonNull(machine, \"machine\");\n    }\n\n    public String serve(Size size) {\n        if (!machine.sizes().contains(size)) {\n            return \"sorry, no \" + size.name().toLowerCase(Locale.ROOT) + \" cups here\";\n        }\n        return machine.brew(size);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/ShopMachine.java",
+          "source": "package dailygrind.machines;\n\nimport java.util.EnumSet;\nimport java.util.Set;\n\n/** The shop's full-size machine: every cup on the menu fits. */\npublic class ShopMachine extends CoffeeMachine {\n    @Override\n    public Set<Size> sizes() {\n        return EnumSet.allOf(Size.class);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/Size.java",
+          "source": "package dailygrind.machines;\n\n/** The cup sizes on the Daily Grind menu. */\npublic enum Size {\n    SMALL,\n    MEDIUM,\n    LARGE\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-3-3-lsp/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/machines/CoffeeMachine.java",
+          "source": "package dailygrind.machines;\n\nimport java.util.Locale;\nimport java.util.Set;\n\n/** An espresso machine. Its promise, kept by every machine: brew works for any size in sizes(). */\npublic abstract class CoffeeMachine {\n    /** The cup sizes this machine can make. */\n    public abstract Set<Size> sizes();\n\n    /** Final, so no subclass can add conditions of its own. */\n    public final String brew(Size size) {\n        if (!sizes().contains(size)) {\n            throw new IllegalArgumentException(size + \" is not one of this machine's sizes\");\n        }\n        return size.name().toLowerCase(Locale.ROOT) + \" coffee\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/CompactMachine.java",
+          "source": "package dailygrind.machines;\n\nimport java.util.EnumSet;\nimport java.util.Set;\n\n/** The pop-up stand's compact machine. It says up front that a large cup does not fit. */\npublic class CompactMachine extends CoffeeMachine {\n    @Override\n    public Set<Size> sizes() {\n        return EnumSet.of(Size.SMALL, Size.MEDIUM);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/MachineTest.java",
+          "source": "package dailygrind.machines;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Coffee machines at the counters\")\nclass MachineTest {\n    @Test\n    @DisplayName(\"the shop machine brews every size\")\n    void shopBrewsEverySize() {\n        assertEquals(\"large coffee\", new ShopMachine().brew(Size.LARGE));\n        assertEquals(List.of(Size.SMALL, Size.MEDIUM, Size.LARGE), new MenuBoard(new ShopMachine()).sizes());\n    }\n\n    @Test\n    @DisplayName(\"the pop-up menu leaves out large\")\n    void popUpMenu() {\n        assertEquals(List.of(Size.SMALL, Size.MEDIUM), new MenuBoard(new CompactMachine()).sizes());\n    }\n\n    @Test\n    @DisplayName(\"the pop-up station turns away a large order\")\n    void popUpTurnsAwayLarge() {\n        assertEquals(\"sorry, no large cups here\", new OrderStation(new CompactMachine()).serve(Size.LARGE));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/MenuBoard.java",
+          "source": "package dailygrind.machines;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** Shows the sizes a customer can order at this counter: whatever the machine says it can make. */\npublic class MenuBoard {\n    private final CoffeeMachine machine;\n\n    public MenuBoard(CoffeeMachine machine) {\n        this.machine = Objects.requireNonNull(machine, \"machine\");\n    }\n\n    public List<Size> sizes() {\n        return List.copyOf(machine.sizes());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/OrderStation.java",
+          "source": "package dailygrind.machines;\n\nimport java.util.Locale;\nimport java.util.Objects;\n\n/** Makes each order on the machine it was given. It asks the machine, never which class it is. */\npublic class OrderStation {\n    private final CoffeeMachine machine;\n\n    public OrderStation(CoffeeMachine machine) {\n        this.machine = Objects.requireNonNull(machine, \"machine\");\n    }\n\n    public String serve(Size size) {\n        if (!machine.sizes().contains(size)) {\n            return \"sorry, no \" + size.name().toLowerCase(Locale.ROOT) + \" cups here\";\n        }\n        return machine.brew(size);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/ShopMachine.java",
+          "source": "package dailygrind.machines;\n\nimport java.util.EnumSet;\nimport java.util.Set;\n\n/** The shop's full-size machine: every cup on the menu fits. */\npublic class ShopMachine extends CoffeeMachine {\n    @Override\n    public Set<Size> sizes() {\n        return EnumSet.allOf(Size.class);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/Size.java",
+          "source": "package dailygrind.machines;\n\n/** The cup sizes on the Daily Grind menu. */\npublic enum Size {\n    SMALL,\n    MEDIUM,\n    LARGE\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/TravelMachine.java",
+          "source": "package dailygrind.machines;\n\nimport java.util.EnumSet;\nimport java.util.Set;\n\n/** The bike cart's travel machine. It says up front that only a small cup fits. */\npublic class TravelMachine extends CoffeeMachine {\n    @Override\n    public Set<Size> sizes() {\n        return EnumSet.of(Size.SMALL);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/TravelMachineTest.java",
+          "source": "package dailygrind.machines;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"The bike cart's travel machine\")\nclass TravelMachineTest {\n    @Test\n    @DisplayName(\"the bike cart menu offers small only\")\n    void cartMenu() {\n        assertEquals(List.of(Size.SMALL), new MenuBoard(new TravelMachine()).sizes());\n    }\n\n    @Test\n    @DisplayName(\"the bike cart station turns away a medium order\")\n    void cartTurnsAwayMedium() {\n        assertEquals(\"sorry, no medium cups here\", new OrderStation(new TravelMachine()).serve(Size.MEDIUM));\n    }\n\n    @Test\n    @DisplayName(\"the travel machine brews a small coffee\")\n    void brewsSmall() {\n        assertEquals(\"small coffee\", new TravelMachine().brew(Size.SMALL));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 6,
+        "passed": 6
+      }
+    },
+    "lessons/lesson-3-3-lsp/before": {
+      "files": [
+        {
+          "path": "dailygrind/machines/CoffeeMachine.java",
+          "source": "package dailygrind.machines;\n\nimport java.util.Locale;\n\n/** An espresso machine. Its promise: brew works for every size on the menu. */\npublic class CoffeeMachine {\n    public String brew(Size size) {\n        return size.name().toLowerCase(Locale.ROOT) + \" coffee\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/CompactMachine.java",
+          "source": "package dailygrind.machines;\n\n/** The pop-up stand's compact machine. A large cup does not fit under its spout. */\npublic class CompactMachine extends CoffeeMachine {\n    @Override\n    public String brew(Size size) {\n        if (size == Size.LARGE) {\n            throw new IllegalArgumentException(\"A large cup does not fit\");\n        }\n        return super.brew(size);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/MachineTest.java",
+          "source": "package dailygrind.machines;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Coffee machines at the counters\")\nclass MachineTest {\n    @Test\n    @DisplayName(\"the shop machine brews every size\")\n    void shopBrewsEverySize() {\n        assertEquals(\"large coffee\", new CoffeeMachine().brew(Size.LARGE));\n        assertEquals(List.of(Size.SMALL, Size.MEDIUM, Size.LARGE), new MenuBoard(new CoffeeMachine()).sizes());\n    }\n\n    @Test\n    @DisplayName(\"the pop-up menu leaves out large\")\n    void popUpMenu() {\n        assertEquals(List.of(Size.SMALL, Size.MEDIUM), new MenuBoard(new CompactMachine()).sizes());\n    }\n\n    @Test\n    @DisplayName(\"the pop-up station turns away a large order\")\n    void popUpTurnsAwayLarge() {\n        assertEquals(\"sorry, no large cups here\", new OrderStation(new CompactMachine()).serve(Size.LARGE));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/MenuBoard.java",
+          "source": "package dailygrind.machines;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** Shows the sizes a customer can order at this counter, after checking which machine it has. */\npublic class MenuBoard {\n    private final CoffeeMachine machine;\n\n    public MenuBoard(CoffeeMachine machine) {\n        this.machine = Objects.requireNonNull(machine, \"machine\");\n    }\n\n    public List<Size> sizes() {\n        if (machine instanceof CompactMachine) {\n            return List.of(Size.SMALL, Size.MEDIUM);\n        }\n        return List.of(Size.values());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/OrderStation.java",
+          "source": "package dailygrind.machines;\n\nimport java.util.Locale;\nimport java.util.Objects;\n\n/** Makes each order on the machine it was given, after checking which machine that is. */\npublic class OrderStation {\n    private final CoffeeMachine machine;\n\n    public OrderStation(CoffeeMachine machine) {\n        this.machine = Objects.requireNonNull(machine, \"machine\");\n    }\n\n    public String serve(Size size) {\n        if (machine instanceof CompactMachine && size == Size.LARGE) {\n            return \"sorry, no \" + size.name().toLowerCase(Locale.ROOT) + \" cups here\";\n        }\n        return machine.brew(size);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/Size.java",
+          "source": "package dailygrind.machines;\n\n/** The cup sizes on the Daily Grind menu. */\npublic enum Size {\n    SMALL,\n    MEDIUM,\n    LARGE\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-3-3-lsp/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/machines/CoffeeMachine.java",
+          "source": "package dailygrind.machines;\n\nimport java.util.Locale;\n\n/** An espresso machine. Its promise: brew works for every size on the menu. */\npublic class CoffeeMachine {\n    public String brew(Size size) {\n        return size.name().toLowerCase(Locale.ROOT) + \" coffee\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/CompactMachine.java",
+          "source": "package dailygrind.machines;\n\n/** The pop-up stand's compact machine. A large cup does not fit under its spout. */\npublic class CompactMachine extends CoffeeMachine {\n    @Override\n    public String brew(Size size) {\n        if (size == Size.LARGE) {\n            throw new IllegalArgumentException(\"A large cup does not fit\");\n        }\n        return super.brew(size);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/MachineTest.java",
+          "source": "package dailygrind.machines;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Coffee machines at the counters\")\nclass MachineTest {\n    @Test\n    @DisplayName(\"the shop machine brews every size\")\n    void shopBrewsEverySize() {\n        assertEquals(\"large coffee\", new CoffeeMachine().brew(Size.LARGE));\n        assertEquals(List.of(Size.SMALL, Size.MEDIUM, Size.LARGE), new MenuBoard(new CoffeeMachine()).sizes());\n    }\n\n    @Test\n    @DisplayName(\"the pop-up menu leaves out large\")\n    void popUpMenu() {\n        assertEquals(List.of(Size.SMALL, Size.MEDIUM), new MenuBoard(new CompactMachine()).sizes());\n    }\n\n    @Test\n    @DisplayName(\"the pop-up station turns away a large order\")\n    void popUpTurnsAwayLarge() {\n        assertEquals(\"sorry, no large cups here\", new OrderStation(new CompactMachine()).serve(Size.LARGE));\n    }\n\n    @Test\n    @DisplayName(\"the bike cart menu offers small only\")\n    void cartMenu() {\n        assertEquals(List.of(Size.SMALL), new MenuBoard(new TravelMachine()).sizes());\n    }\n\n    @Test\n    @DisplayName(\"the bike cart station turns away a medium order\")\n    void cartTurnsAwayMedium() {\n        assertEquals(\"sorry, no medium cups here\", new OrderStation(new TravelMachine()).serve(Size.MEDIUM));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/MenuBoard.java",
+          "source": "package dailygrind.machines;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** Shows the sizes a customer can order at this counter, after checking which machine it has. */\npublic class MenuBoard {\n    private final CoffeeMachine machine;\n\n    public MenuBoard(CoffeeMachine machine) {\n        this.machine = Objects.requireNonNull(machine, \"machine\");\n    }\n\n    public List<Size> sizes() {\n        if (machine instanceof CompactMachine) {\n            return List.of(Size.SMALL, Size.MEDIUM);\n        }\n        if (machine instanceof TravelMachine) {\n            return List.of(Size.SMALL);\n        }\n        return List.of(Size.values());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/OrderStation.java",
+          "source": "package dailygrind.machines;\n\nimport java.util.Locale;\nimport java.util.Objects;\n\n/** Makes each order on the machine it was given, after checking which machine that is. */\npublic class OrderStation {\n    private final CoffeeMachine machine;\n\n    public OrderStation(CoffeeMachine machine) {\n        this.machine = Objects.requireNonNull(machine, \"machine\");\n    }\n\n    public String serve(Size size) {\n        if ((machine instanceof CompactMachine && size == Size.LARGE)\n                || (machine instanceof TravelMachine && size != Size.SMALL)) {\n            return \"sorry, no \" + size.name().toLowerCase(Locale.ROOT) + \" cups here\";\n        }\n        return machine.brew(size);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/Size.java",
+          "source": "package dailygrind.machines;\n\n/** The cup sizes on the Daily Grind menu. */\npublic enum Size {\n    SMALL,\n    MEDIUM,\n    LARGE\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/TravelMachine.java",
+          "source": "package dailygrind.machines;\n\n/** The bike cart's travel machine. Only a small cup fits. */\npublic class TravelMachine extends CoffeeMachine {\n    @Override\n    public String brew(Size size) {\n        if (size != Size.SMALL) {\n            throw new IllegalArgumentException(\"Only a small cup fits\");\n        }\n        return super.brew(size);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-3-3-lsp/example": {
+      "files": [
+        {
+          "path": "dailygrind/machines/CoffeeMachine.java",
+          "source": "package dailygrind.machines;\n\nimport java.util.Locale;\nimport java.util.Set;\n\n/** An espresso machine. Its promise, kept by every machine: brew works for any size in sizes(). */\npublic abstract class CoffeeMachine {\n    /** The cup sizes this machine can make. */\n    public abstract Set<Size> sizes();\n\n    /** Final, so no subclass can add conditions of its own. */\n    public final String brew(Size size) {\n        if (!sizes().contains(size)) {\n            throw new IllegalArgumentException(size + \" is not one of this machine's sizes\");\n        }\n        return size.name().toLowerCase(Locale.ROOT) + \" coffee\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/CompactMachine.java",
+          "source": "package dailygrind.machines;\n\nimport java.util.EnumSet;\nimport java.util.Set;\n\n/** The pop-up stand's compact machine. It says up front that a large cup does not fit. */\npublic class CompactMachine extends CoffeeMachine {\n    @Override\n    public Set<Size> sizes() {\n        return EnumSet.of(Size.SMALL, Size.MEDIUM);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/Main.java",
+          "source": "package dailygrind.machines;\n\nimport java.util.List;\n\n/** The shop and the pop-up stand, served by the same code: no caller asks which machine it holds. */\npublic class Main {\n    public static void main(String[] args) {\n        List<CoffeeMachine> machines = List.of(new ShopMachine(), new CompactMachine());\n\n        for (CoffeeMachine machine : machines) {\n            System.out.println(\"menu: \" + new MenuBoard(machine).sizes());\n            System.out.println(new OrderStation(machine).serve(Size.LARGE));\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/MenuBoard.java",
+          "source": "package dailygrind.machines;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** Shows the sizes a customer can order at this counter: whatever the machine says it can make. */\npublic class MenuBoard {\n    private final CoffeeMachine machine;\n\n    public MenuBoard(CoffeeMachine machine) {\n        this.machine = Objects.requireNonNull(machine, \"machine\");\n    }\n\n    public List<Size> sizes() {\n        return List.copyOf(machine.sizes());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/OrderStation.java",
+          "source": "package dailygrind.machines;\n\nimport java.util.Locale;\nimport java.util.Objects;\n\n/** Makes each order on the machine it was given. It asks the machine, never which class it is. */\npublic class OrderStation {\n    private final CoffeeMachine machine;\n\n    public OrderStation(CoffeeMachine machine) {\n        this.machine = Objects.requireNonNull(machine, \"machine\");\n    }\n\n    public String serve(Size size) {\n        if (!machine.sizes().contains(size)) {\n            return \"sorry, no \" + size.name().toLowerCase(Locale.ROOT) + \" cups here\";\n        }\n        return machine.brew(size);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/ShopMachine.java",
+          "source": "package dailygrind.machines;\n\nimport java.util.EnumSet;\nimport java.util.Set;\n\n/** The shop's full-size machine: every cup on the menu fits. */\npublic class ShopMachine extends CoffeeMachine {\n    @Override\n    public Set<Size> sizes() {\n        return EnumSet.allOf(Size.class);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/Size.java",
+          "source": "package dailygrind.machines;\n\n/** The cup sizes on the Daily Grind menu. */\npublic enum Size {\n    SMALL,\n    MEDIUM,\n    LARGE\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.machines.Main",
+      "stdout": "menu: [SMALL, MEDIUM, LARGE]\nlarge coffee\nmenu: [SMALL, MEDIUM]\nsorry, no large cups here\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-3-3-lsp/pain": {
+      "files": [
+        {
+          "path": "dailygrind/machines/CoffeeMachine.java",
+          "source": "package dailygrind.machines;\n\nimport java.util.Locale;\n\n/** An espresso machine. Its promise: brew works for every size on the menu. */\npublic class CoffeeMachine {\n    public String brew(Size size) {\n        return size.name().toLowerCase(Locale.ROOT) + \" coffee\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/CompactMachine.java",
+          "source": "package dailygrind.machines;\n\n/** The pop-up stand's compact machine. A large cup does not fit under its spout. */\npublic class CompactMachine extends CoffeeMachine {\n    @Override\n    public String brew(Size size) {\n        if (size == Size.LARGE) {\n            throw new IllegalArgumentException(\"A large cup does not fit\");\n        }\n        return super.brew(size);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/Main.java",
+          "source": "package dailygrind.machines;\n\n/** The shop and the pop-up stand. It works because every caller checks which machine it holds. */\npublic class Main {\n    public static void main(String[] args) {\n        CoffeeMachine shop = new CoffeeMachine();\n        CoffeeMachine popUp = new CompactMachine();\n\n        System.out.println(\"shop menu: \" + new MenuBoard(shop).sizes());\n        System.out.println(\"pop-up menu: \" + new MenuBoard(popUp).sizes());\n        System.out.println(new OrderStation(popUp).serve(Size.LARGE));\n\n        try {\n            popUp.brew(Size.LARGE); // any code that trusts CoffeeMachine's promise\n        } catch (IllegalArgumentException e) {\n            System.out.println(\"a caller without the check: \" + e.getMessage());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/MenuBoard.java",
+          "source": "package dailygrind.machines;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** Shows the sizes a customer can order at this counter, after checking which machine it has. */\npublic class MenuBoard {\n    private final CoffeeMachine machine;\n\n    public MenuBoard(CoffeeMachine machine) {\n        this.machine = Objects.requireNonNull(machine, \"machine\");\n    }\n\n    public List<Size> sizes() {\n        if (machine instanceof CompactMachine) {\n            return List.of(Size.SMALL, Size.MEDIUM);\n        }\n        return List.of(Size.values());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/OrderStation.java",
+          "source": "package dailygrind.machines;\n\nimport java.util.Locale;\nimport java.util.Objects;\n\n/** Makes each order on the machine it was given, after checking which machine that is. */\npublic class OrderStation {\n    private final CoffeeMachine machine;\n\n    public OrderStation(CoffeeMachine machine) {\n        this.machine = Objects.requireNonNull(machine, \"machine\");\n    }\n\n    public String serve(Size size) {\n        if (machine instanceof CompactMachine && size == Size.LARGE) {\n            return \"sorry, no \" + size.name().toLowerCase(Locale.ROOT) + \" cups here\";\n        }\n        return machine.brew(size);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machines/Size.java",
+          "source": "package dailygrind.machines;\n\n/** The cup sizes on the Daily Grind menu. */\npublic enum Size {\n    SMALL,\n    MEDIUM,\n    LARGE\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.machines.Main",
+      "stdout": "shop menu: [SMALL, MEDIUM, LARGE]\npop-up menu: [SMALL, MEDIUM]\nsorry, no large cups here\na caller without the check: A large cup does not fit\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

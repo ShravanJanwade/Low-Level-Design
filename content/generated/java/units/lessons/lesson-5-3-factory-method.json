@@ -1,0 +1,254 @@
+{
+  "units": {
+    "lessons/lesson-5-3-factory-method/after": {
+      "files": [
+        {
+          "path": "dailygrind/receipts/AppCheckout.java",
+          "source": "package dailygrind.receipts;\n\nimport java.util.Objects;\n\n/** App orders get their receipt by email, at the address the customer signed up with. */\npublic final class AppCheckout extends Checkout {\n    private final String email;\n\n    public AppCheckout(String email) {\n        this.email = Objects.requireNonNull(email, \"email\");\n    }\n\n    @Override\n    protected Receipt createReceipt(long totalCents) {\n        return new EmailReceipt(email, totalCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/Checkout.java",
+          "source": "package dailygrind.receipts;\n\n/** Finishes an order: adds tax, then hands over the receipt that each kind of checkout makes. */\npublic abstract class Checkout {\n    private static final long TAX_PERCENT = 8;\n\n    public final String finish(long subtotalCents) {\n        if (subtotalCents < 0) {\n            throw new IllegalArgumentException(\"Subtotal cannot be negative: \" + subtotalCents);\n        }\n        long totalCents = subtotalCents + subtotalCents * TAX_PERCENT / 100;\n        return createReceipt(totalCents).deliver();\n    }\n\n    /** The factory method: each kind of checkout decides which receipt to make. */\n    protected abstract Receipt createReceipt(long totalCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/CheckoutTest.java",
+          "source": "package dailygrind.receipts;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\nclass CheckoutTest {\n    @Test\n    @DisplayName(\"prints a receipt at the counter, with 8% tax added\")\n    void counterPrintsReceipt() {\n        assertEquals(\"Printed receipt: 486 cents\", new CounterCheckout().finish(450));\n    }\n\n    @Test\n    @DisplayName(\"emails the receipt for an app order\")\n    void appEmailsReceipt() {\n        assertEquals(\"Emailed ana@example.com: 486 cents\", new AppCheckout(\"ana@example.com\").finish(450));\n    }\n\n    @Test\n    @DisplayName(\"rejects a negative subtotal before making any receipt\")\n    void rejectsNegativeSubtotal() {\n        assertThrows(IllegalArgumentException.class, () -> new CounterCheckout().finish(-1));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/CounterCheckout.java",
+          "source": "package dailygrind.receipts;\n\n/** The counter prints a paper receipt. */\npublic final class CounterCheckout extends Checkout {\n    @Override\n    protected Receipt createReceipt(long totalCents) {\n        return new PrintedReceipt(totalCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/EmailReceipt.java",
+          "source": "package dailygrind.receipts;\n\nimport java.util.Objects;\n\n/** A receipt sent to the customer's email address. */\npublic record EmailReceipt(String address, long totalCents) implements Receipt {\n    public EmailReceipt {\n        Objects.requireNonNull(address, \"address\");\n    }\n\n    @Override\n    public String deliver() {\n        return \"Emailed \" + address + \": \" + totalCents + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/PrintedReceipt.java",
+          "source": "package dailygrind.receipts;\n\n/** A paper receipt from the counter printer. */\npublic record PrintedReceipt(long totalCents) implements Receipt {\n    @Override\n    public String deliver() {\n        return \"Printed receipt: \" + totalCents + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/Receipt.java",
+          "source": "package dailygrind.receipts;\n\n/** What the customer gets at the end of an order. */\npublic interface Receipt {\n    String deliver();\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-5-3-factory-method/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/receipts/AppCheckout.java",
+          "source": "package dailygrind.receipts;\n\nimport java.util.Objects;\n\n/** App orders get their receipt by email, at the address the customer signed up with. */\npublic final class AppCheckout extends Checkout {\n    private final String email;\n\n    public AppCheckout(String email) {\n        this.email = Objects.requireNonNull(email, \"email\");\n    }\n\n    @Override\n    protected Receipt createReceipt(long totalCents) {\n        return new EmailReceipt(email, totalCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/Checkout.java",
+          "source": "package dailygrind.receipts;\n\n/** Finishes an order: adds tax, then hands over the receipt that each kind of checkout makes. */\npublic abstract class Checkout {\n    private static final long TAX_PERCENT = 8;\n\n    public final String finish(long subtotalCents) {\n        if (subtotalCents < 0) {\n            throw new IllegalArgumentException(\"Subtotal cannot be negative: \" + subtotalCents);\n        }\n        long totalCents = subtotalCents + subtotalCents * TAX_PERCENT / 100;\n        return createReceipt(totalCents).deliver();\n    }\n\n    /** The factory method: each kind of checkout decides which receipt to make. */\n    protected abstract Receipt createReceipt(long totalCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/CheckoutTest.java",
+          "source": "package dailygrind.receipts;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\nclass CheckoutTest {\n    @Test\n    @DisplayName(\"prints a receipt at the counter, with 8% tax added\")\n    void counterPrintsReceipt() {\n        assertEquals(\"Printed receipt: 486 cents\", new CounterCheckout().finish(450));\n    }\n\n    @Test\n    @DisplayName(\"emails the receipt for an app order\")\n    void appEmailsReceipt() {\n        assertEquals(\"Emailed ana@example.com: 486 cents\", new AppCheckout(\"ana@example.com\").finish(450));\n    }\n\n    @Test\n    @DisplayName(\"rejects a negative subtotal before making any receipt\")\n    void rejectsNegativeSubtotal() {\n        assertThrows(IllegalArgumentException.class, () -> new CounterCheckout().finish(-1));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/CounterCheckout.java",
+          "source": "package dailygrind.receipts;\n\n/** The counter prints a paper receipt. */\npublic final class CounterCheckout extends Checkout {\n    @Override\n    protected Receipt createReceipt(long totalCents) {\n        return new PrintedReceipt(totalCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/EmailReceipt.java",
+          "source": "package dailygrind.receipts;\n\nimport java.util.Objects;\n\n/** A receipt sent to the customer's email address. */\npublic record EmailReceipt(String address, long totalCents) implements Receipt {\n    public EmailReceipt {\n        Objects.requireNonNull(address, \"address\");\n    }\n\n    @Override\n    public String deliver() {\n        return \"Emailed \" + address + \": \" + totalCents + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/KioskCheckout.java",
+          "source": "package dailygrind.receipts;\n\n/** The self-order kiosk shows a QR code instead of printing a receipt. */\npublic final class KioskCheckout extends Checkout {\n    @Override\n    protected Receipt createReceipt(long totalCents) {\n        return new QrReceipt(totalCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/KioskCheckoutTest.java",
+          "source": "package dailygrind.receipts;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\nclass KioskCheckoutTest {\n    @Test\n    @DisplayName(\"shows a QR code at the kiosk, with 8% tax added\")\n    void kioskShowsQrCode() {\n        assertEquals(\"QR code on screen: 486 cents\", new KioskCheckout().finish(450));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/PrintedReceipt.java",
+          "source": "package dailygrind.receipts;\n\n/** A paper receipt from the counter printer. */\npublic record PrintedReceipt(long totalCents) implements Receipt {\n    @Override\n    public String deliver() {\n        return \"Printed receipt: \" + totalCents + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/QrReceipt.java",
+          "source": "package dailygrind.receipts;\n\n/** A QR code on the kiosk screen that the customer scans to keep the receipt. */\npublic record QrReceipt(long totalCents) implements Receipt {\n    @Override\n    public String deliver() {\n        return \"QR code on screen: \" + totalCents + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/Receipt.java",
+          "source": "package dailygrind.receipts;\n\n/** What the customer gets at the end of an order. */\npublic interface Receipt {\n    String deliver();\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-5-3-factory-method/before": {
+      "files": [
+        {
+          "path": "dailygrind/receipts/Checkout.java",
+          "source": "package dailygrind.receipts;\n\n/** Finishes an order: adds tax, then builds and hands over the right receipt. */\npublic final class Checkout {\n    private static final long TAX_PERCENT = 8;\n\n    public String finish(long subtotalCents, String channel, String email) {\n        if (subtotalCents < 0) {\n            throw new IllegalArgumentException(\"Subtotal cannot be negative: \" + subtotalCents);\n        }\n        long totalCents = subtotalCents + subtotalCents * TAX_PERCENT / 100;\n        Receipt receipt;\n        if (channel.equals(\"COUNTER\")) {\n            receipt = new PrintedReceipt(totalCents);\n        } else if (channel.equals(\"APP\")) {\n            receipt = new EmailReceipt(email, totalCents);\n        } else {\n            throw new IllegalArgumentException(\"Unknown channel: \" + channel);\n        }\n        return receipt.deliver();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/CheckoutTest.java",
+          "source": "package dailygrind.receipts;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\nclass CheckoutTest {\n    private final Checkout checkout = new Checkout();\n\n    @Test\n    @DisplayName(\"prints a receipt at the counter, with 8% tax added\")\n    void counterPrintsReceipt() {\n        assertEquals(\"Printed receipt: 486 cents\", checkout.finish(450, \"COUNTER\", null));\n    }\n\n    @Test\n    @DisplayName(\"emails the receipt for an app order\")\n    void appEmailsReceipt() {\n        assertEquals(\"Emailed ana@example.com: 486 cents\", checkout.finish(450, \"APP\", \"ana@example.com\"));\n    }\n\n    @Test\n    @DisplayName(\"rejects a channel it does not know\")\n    void rejectsUnknownChannel() {\n        assertThrows(IllegalArgumentException.class, () -> checkout.finish(450, \"FAX\", null));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/EmailReceipt.java",
+          "source": "package dailygrind.receipts;\n\nimport java.util.Objects;\n\n/** A receipt sent to the customer's email address. */\npublic record EmailReceipt(String address, long totalCents) implements Receipt {\n    public EmailReceipt {\n        Objects.requireNonNull(address, \"address\");\n    }\n\n    @Override\n    public String deliver() {\n        return \"Emailed \" + address + \": \" + totalCents + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/PrintedReceipt.java",
+          "source": "package dailygrind.receipts;\n\n/** A paper receipt from the counter printer. */\npublic record PrintedReceipt(long totalCents) implements Receipt {\n    @Override\n    public String deliver() {\n        return \"Printed receipt: \" + totalCents + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/Receipt.java",
+          "source": "package dailygrind.receipts;\n\n/** What the customer gets at the end of an order. */\npublic interface Receipt {\n    String deliver();\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-5-3-factory-method/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/receipts/Checkout.java",
+          "source": "package dailygrind.receipts;\n\n/** Finishes an order: adds tax, then builds and hands over the right receipt. */\npublic final class Checkout {\n    private static final long TAX_PERCENT = 8;\n\n    public String finish(long subtotalCents, String channel, String email) {\n        if (subtotalCents < 0) {\n            throw new IllegalArgumentException(\"Subtotal cannot be negative: \" + subtotalCents);\n        }\n        long totalCents = subtotalCents + subtotalCents * TAX_PERCENT / 100;\n        Receipt receipt;\n        if (channel.equals(\"COUNTER\")) {\n            receipt = new PrintedReceipt(totalCents);\n        } else if (channel.equals(\"APP\")) {\n            receipt = new EmailReceipt(email, totalCents);\n        } else if (channel.equals(\"KIOSK\")) {\n            receipt = new QrReceipt(totalCents);\n        } else {\n            throw new IllegalArgumentException(\"Unknown channel: \" + channel);\n        }\n        return receipt.deliver();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/CheckoutTest.java",
+          "source": "package dailygrind.receipts;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\nclass CheckoutTest {\n    private final Checkout checkout = new Checkout();\n\n    @Test\n    @DisplayName(\"prints a receipt at the counter, with 8% tax added\")\n    void counterPrintsReceipt() {\n        assertEquals(\"Printed receipt: 486 cents\", checkout.finish(450, \"COUNTER\", null));\n    }\n\n    @Test\n    @DisplayName(\"emails the receipt for an app order\")\n    void appEmailsReceipt() {\n        assertEquals(\"Emailed ana@example.com: 486 cents\", checkout.finish(450, \"APP\", \"ana@example.com\"));\n    }\n\n    @Test\n    @DisplayName(\"shows a QR code at the kiosk\")\n    void kioskShowsQrCode() {\n        assertEquals(\"QR code on screen: 486 cents\", checkout.finish(450, \"KIOSK\", null));\n    }\n\n    @Test\n    @DisplayName(\"rejects a channel it does not know\")\n    void rejectsUnknownChannel() {\n        assertThrows(IllegalArgumentException.class, () -> checkout.finish(450, \"FAX\", null));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/EmailReceipt.java",
+          "source": "package dailygrind.receipts;\n\nimport java.util.Objects;\n\n/** A receipt sent to the customer's email address. */\npublic record EmailReceipt(String address, long totalCents) implements Receipt {\n    public EmailReceipt {\n        Objects.requireNonNull(address, \"address\");\n    }\n\n    @Override\n    public String deliver() {\n        return \"Emailed \" + address + \": \" + totalCents + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/PrintedReceipt.java",
+          "source": "package dailygrind.receipts;\n\n/** A paper receipt from the counter printer. */\npublic record PrintedReceipt(long totalCents) implements Receipt {\n    @Override\n    public String deliver() {\n        return \"Printed receipt: \" + totalCents + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/QrReceipt.java",
+          "source": "package dailygrind.receipts;\n\n/** A QR code on the kiosk screen that the customer scans to keep the receipt. */\npublic record QrReceipt(long totalCents) implements Receipt {\n    @Override\n    public String deliver() {\n        return \"QR code on screen: \" + totalCents + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/Receipt.java",
+          "source": "package dailygrind.receipts;\n\n/** What the customer gets at the end of an order. */\npublic interface Receipt {\n    String deliver();\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-5-3-factory-method/deeper-function": {
+      "files": [
+        {
+          "path": "dailygrind/receipts/Checkout.java",
+          "source": "package dailygrind.receipts;\n\nimport java.util.Objects;\nimport java.util.function.LongFunction;\n\n/** Finishes an order with the receipt maker it was given: a factory object instead of a subclass. */\npublic final class Checkout {\n    private static final long TAX_PERCENT = 8;\n\n    private final LongFunction<Receipt> receipts;\n\n    public Checkout(LongFunction<Receipt> receipts) {\n        this.receipts = Objects.requireNonNull(receipts, \"receipts\");\n    }\n\n    public String finish(long subtotalCents) {\n        if (subtotalCents < 0) {\n            throw new IllegalArgumentException(\"Subtotal cannot be negative: \" + subtotalCents);\n        }\n        long totalCents = subtotalCents + subtotalCents * TAX_PERCENT / 100;\n        return receipts.apply(totalCents).deliver();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/EmailReceipt.java",
+          "source": "package dailygrind.receipts;\n\nimport java.util.Objects;\n\n/** A receipt sent to the customer's email address. */\npublic record EmailReceipt(String address, long totalCents) implements Receipt {\n    public EmailReceipt {\n        Objects.requireNonNull(address, \"address\");\n    }\n\n    @Override\n    public String deliver() {\n        return \"Emailed \" + address + \": \" + totalCents + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/Main.java",
+          "source": "package dailygrind.receipts;\n\n/** The same two checkouts, each given its receipt maker instead of subclassing Checkout. */\npublic class Main {\n    public static void main(String[] args) {\n        Checkout counter = new Checkout(PrintedReceipt::new);\n        Checkout app = new Checkout(total -> new EmailReceipt(\"ana@example.com\", total));\n        System.out.println(counter.finish(450));\n        System.out.println(app.finish(450));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/PrintedReceipt.java",
+          "source": "package dailygrind.receipts;\n\n/** A paper receipt from the counter printer. */\npublic record PrintedReceipt(long totalCents) implements Receipt {\n    @Override\n    public String deliver() {\n        return \"Printed receipt: \" + totalCents + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/Receipt.java",
+          "source": "package dailygrind.receipts;\n\n/** What the customer gets at the end of an order. */\npublic interface Receipt {\n    String deliver();\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.receipts.Main",
+      "stdout": "Printed receipt: 486 cents\nEmailed ana@example.com: 486 cents\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-5-3-factory-method/example": {
+      "files": [
+        {
+          "path": "dailygrind/receipts/AppCheckout.java",
+          "source": "package dailygrind.receipts;\n\nimport java.util.Objects;\n\n/** App orders get their receipt by email, at the address the customer signed up with. */\npublic final class AppCheckout extends Checkout {\n    private final String email;\n\n    public AppCheckout(String email) {\n        this.email = Objects.requireNonNull(email, \"email\");\n    }\n\n    @Override\n    protected Receipt createReceipt(long totalCents) {\n        return new EmailReceipt(email, totalCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/Checkout.java",
+          "source": "package dailygrind.receipts;\n\n/** Finishes an order: adds tax, then hands over the receipt that each kind of checkout makes. */\npublic abstract class Checkout {\n    private static final long TAX_PERCENT = 8;\n\n    public final String finish(long subtotalCents) {\n        if (subtotalCents < 0) {\n            throw new IllegalArgumentException(\"Subtotal cannot be negative: \" + subtotalCents);\n        }\n        long totalCents = subtotalCents + subtotalCents * TAX_PERCENT / 100;\n        return createReceipt(totalCents).deliver();\n    }\n\n    /** The factory method: each kind of checkout decides which receipt to make. */\n    protected abstract Receipt createReceipt(long totalCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/CounterCheckout.java",
+          "source": "package dailygrind.receipts;\n\n/** The counter prints a paper receipt. */\npublic final class CounterCheckout extends Checkout {\n    @Override\n    protected Receipt createReceipt(long totalCents) {\n        return new PrintedReceipt(totalCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/EmailReceipt.java",
+          "source": "package dailygrind.receipts;\n\nimport java.util.Objects;\n\n/** A receipt sent to the customer's email address. */\npublic record EmailReceipt(String address, long totalCents) implements Receipt {\n    public EmailReceipt {\n        Objects.requireNonNull(address, \"address\");\n    }\n\n    @Override\n    public String deliver() {\n        return \"Emailed \" + address + \": \" + totalCents + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/Main.java",
+          "source": "package dailygrind.receipts;\n\nimport java.util.List;\n\n/** Finishes the same 450-cent order at the counter and in the app. */\npublic class Main {\n    private static final long LATTE_CENTS = 450;\n\n    public static void main(String[] args) {\n        List<Checkout> checkouts = List.of(new CounterCheckout(), new AppCheckout(\"ana@example.com\"));\n        for (Checkout checkout : checkouts) {\n            System.out.println(checkout.finish(LATTE_CENTS));\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/PrintedReceipt.java",
+          "source": "package dailygrind.receipts;\n\n/** A paper receipt from the counter printer. */\npublic record PrintedReceipt(long totalCents) implements Receipt {\n    @Override\n    public String deliver() {\n        return \"Printed receipt: \" + totalCents + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/Receipt.java",
+          "source": "package dailygrind.receipts;\n\n/** What the customer gets at the end of an order. */\npublic interface Receipt {\n    String deliver();\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.receipts.Main",
+      "stdout": "Printed receipt: 486 cents\nEmailed ana@example.com: 486 cents\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-5-3-factory-method/pain": {
+      "files": [
+        {
+          "path": "dailygrind/receipts/Checkout.java",
+          "source": "package dailygrind.receipts;\n\n/** Finishes an order: adds tax, then builds and hands over the right receipt. */\npublic final class Checkout {\n    private static final long TAX_PERCENT = 8;\n\n    public String finish(long subtotalCents, String channel, String email) {\n        if (subtotalCents < 0) {\n            throw new IllegalArgumentException(\"Subtotal cannot be negative: \" + subtotalCents);\n        }\n        long totalCents = subtotalCents + subtotalCents * TAX_PERCENT / 100;\n        Receipt receipt;\n        if (channel.equals(\"COUNTER\")) {\n            receipt = new PrintedReceipt(totalCents);\n        } else if (channel.equals(\"APP\")) {\n            receipt = new EmailReceipt(email, totalCents);\n        } else {\n            throw new IllegalArgumentException(\"Unknown channel: \" + channel);\n        }\n        return receipt.deliver();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/EmailReceipt.java",
+          "source": "package dailygrind.receipts;\n\nimport java.util.Objects;\n\n/** A receipt sent to the customer's email address. */\npublic record EmailReceipt(String address, long totalCents) implements Receipt {\n    public EmailReceipt {\n        Objects.requireNonNull(address, \"address\");\n    }\n\n    @Override\n    public String deliver() {\n        return \"Emailed \" + address + \": \" + totalCents + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/Main.java",
+          "source": "package dailygrind.receipts;\n\n/** Finishes the same 450-cent order at the counter and in the app. */\npublic class Main {\n    public static void main(String[] args) {\n        Checkout checkout = new Checkout();\n        System.out.println(checkout.finish(450, \"COUNTER\", null));\n        System.out.println(checkout.finish(450, \"APP\", \"ana@example.com\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/PrintedReceipt.java",
+          "source": "package dailygrind.receipts;\n\n/** A paper receipt from the counter printer. */\npublic record PrintedReceipt(long totalCents) implements Receipt {\n    @Override\n    public String deliver() {\n        return \"Printed receipt: \" + totalCents + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipts/Receipt.java",
+          "source": "package dailygrind.receipts;\n\n/** What the customer gets at the end of an order. */\npublic interface Receipt {\n    String deliver();\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.receipts.Main",
+      "stdout": "Printed receipt: 486 cents\nEmailed ana@example.com: 486 cents\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

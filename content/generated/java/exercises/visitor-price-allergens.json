@@ -1,0 +1,117 @@
+{
+  "exercises": {
+    "visitor-price-allergens": {
+      "meta": {
+        "mainClass": "dailygrind.menu.Main",
+        "unchangedFiles": [
+          "dailygrind/menu/MenuComponent.java",
+          "dailygrind/menu/MenuItem.java",
+          "dailygrind/menu/MenuSection.java",
+          "dailygrind/menu/MenuVisitor.java"
+        ]
+      },
+      "starter": [
+        {
+          "path": "dailygrind/menu/Allergen.java",
+          "source": "package dailygrind.menu;\n\n/** The allergens Daily Grind labels on its menu. */\npublic enum Allergen {\n    DAIRY,\n    GLUTEN,\n    NUTS,\n    SOY\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/AllergenReport.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Set;\n\n/** Collects every allergen found in any part of the menu, each listed once. */\npublic final class AllergenReport implements MenuVisitor<Set<Allergen>> {\n    @Override\n    public Set<Allergen> visit(MenuItem item) {\n        throw new UnsupportedOperationException(\"Return a new set holding the item's allergens\");\n    }\n\n    @Override\n    public Set<Allergen> visit(MenuSection section) {\n        throw new UnsupportedOperationException(\"Merge the allergen sets of all the section's children\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/ItemCounter.java",
+          "source": "package dailygrind.menu;\n\n/** Counts the items in any part of the menu. A finished visitor to model yours on. */\npublic final class ItemCounter implements MenuVisitor<Integer> {\n    @Override\n    public Integer visit(MenuItem item) {\n        return 1;\n    }\n\n    @Override\n    public Integer visit(MenuSection section) {\n        int count = 0;\n        for (MenuComponent child : section.children()) {\n            count += child.accept(this);\n        }\n        return count;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Main.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.List;\nimport java.util.Set;\n\n/** Runs three visitors over the same menu: a count, a price total and an allergen report. */\npublic class Main {\n    public static void main(String[] args) {\n        MenuItem latte = new MenuItem(\"Latte\", 450, Set.of(Allergen.DAIRY));\n        MenuItem tea = new MenuItem(\"Tea\", 300, Set.of());\n        MenuItem muffin = new MenuItem(\"Muffin\", 350, Set.of(Allergen.GLUTEN, Allergen.DAIRY));\n        MenuSection drinks = new MenuSection(\"Drinks\", List.of(latte, tea));\n        MenuComponent menu = new MenuSection(\"Menu\", List.of(drinks, muffin));\n\n        System.out.println(\"items: \" + menu.accept(new ItemCounter()));\n        System.out.println(\"total cents: \" + menu.accept(new PriceTotal()));\n        System.out.println(\"allergens: \" + menu.accept(new AllergenReport()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuComponent.java",
+          "source": "package dailygrind.menu;\n\n/** A part of the menu tree: a single item or a section of items. */\npublic interface MenuComponent {\n    <R> R accept(MenuVisitor<R> visitor);\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuItem.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Objects;\nimport java.util.Set;\n\n/** One thing a customer can order, with its price and the allergens it contains. */\npublic record MenuItem(String name, long priceCents, Set<Allergen> allergens)\n        implements MenuComponent {\n    public MenuItem {\n        Objects.requireNonNull(name, \"name\");\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"a price cannot be negative\");\n        }\n        allergens = Set.copyOf(allergens);\n    }\n\n    @Override\n    public <R> R accept(MenuVisitor<R> visitor) {\n        return visitor.visit(this);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuSection.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** A named group of menu components, such as Drinks, which may hold smaller sections. */\npublic record MenuSection(String name, List<MenuComponent> children) implements MenuComponent {\n    public MenuSection {\n        Objects.requireNonNull(name, \"name\");\n        children = List.copyOf(children);\n    }\n\n    @Override\n    public <R> R accept(MenuVisitor<R> visitor) {\n        return visitor.visit(this);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuVisitor.java",
+          "source": "package dailygrind.menu;\n\n/** One operation over the menu tree, with a visit method for each kind of component. */\npublic interface MenuVisitor<R> {\n    R visit(MenuItem item);\n\n    R visit(MenuSection section);\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/PriceTotal.java",
+          "source": "package dailygrind.menu;\n\n/** Adds up the price, in cents, of every item in any part of the menu. */\npublic final class PriceTotal implements MenuVisitor<Long> {\n    @Override\n    public Long visit(MenuItem item) {\n        throw new UnsupportedOperationException(\"Return the item's price in cents\");\n    }\n\n    @Override\n    public Long visit(MenuSection section) {\n        throw new UnsupportedOperationException(\"Add up child.accept(this) for every child of the section\");\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/menu/Allergen.java",
+          "source": "package dailygrind.menu;\n\n/** The allergens Daily Grind labels on its menu. */\npublic enum Allergen {\n    DAIRY,\n    GLUTEN,\n    NUTS,\n    SOY\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/AllergenReport.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.EnumSet;\nimport java.util.Set;\n\n/** Collects every allergen found in any part of the menu, each listed once. */\npublic final class AllergenReport implements MenuVisitor<Set<Allergen>> {\n    @Override\n    public Set<Allergen> visit(MenuItem item) {\n        Set<Allergen> found = EnumSet.noneOf(Allergen.class);\n        found.addAll(item.allergens());\n        return found;\n    }\n\n    @Override\n    public Set<Allergen> visit(MenuSection section) {\n        Set<Allergen> found = EnumSet.noneOf(Allergen.class);\n        for (MenuComponent child : section.children()) {\n            found.addAll(child.accept(this));\n        }\n        return found;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/ItemCounter.java",
+          "source": "package dailygrind.menu;\n\n/** Counts the items in any part of the menu. A finished visitor to model yours on. */\npublic final class ItemCounter implements MenuVisitor<Integer> {\n    @Override\n    public Integer visit(MenuItem item) {\n        return 1;\n    }\n\n    @Override\n    public Integer visit(MenuSection section) {\n        int count = 0;\n        for (MenuComponent child : section.children()) {\n            count += child.accept(this);\n        }\n        return count;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Main.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.List;\nimport java.util.Set;\n\n/** Runs three visitors over the same menu: a count, a price total and an allergen report. */\npublic class Main {\n    public static void main(String[] args) {\n        MenuItem latte = new MenuItem(\"Latte\", 450, Set.of(Allergen.DAIRY));\n        MenuItem tea = new MenuItem(\"Tea\", 300, Set.of());\n        MenuItem muffin = new MenuItem(\"Muffin\", 350, Set.of(Allergen.GLUTEN, Allergen.DAIRY));\n        MenuSection drinks = new MenuSection(\"Drinks\", List.of(latte, tea));\n        MenuComponent menu = new MenuSection(\"Menu\", List.of(drinks, muffin));\n\n        System.out.println(\"items: \" + menu.accept(new ItemCounter()));\n        System.out.println(\"total cents: \" + menu.accept(new PriceTotal()));\n        System.out.println(\"allergens: \" + menu.accept(new AllergenReport()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuComponent.java",
+          "source": "package dailygrind.menu;\n\n/** A part of the menu tree: a single item or a section of items. */\npublic interface MenuComponent {\n    <R> R accept(MenuVisitor<R> visitor);\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuItem.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Objects;\nimport java.util.Set;\n\n/** One thing a customer can order, with its price and the allergens it contains. */\npublic record MenuItem(String name, long priceCents, Set<Allergen> allergens)\n        implements MenuComponent {\n    public MenuItem {\n        Objects.requireNonNull(name, \"name\");\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"a price cannot be negative\");\n        }\n        allergens = Set.copyOf(allergens);\n    }\n\n    @Override\n    public <R> R accept(MenuVisitor<R> visitor) {\n        return visitor.visit(this);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuSection.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** A named group of menu components, such as Drinks, which may hold smaller sections. */\npublic record MenuSection(String name, List<MenuComponent> children) implements MenuComponent {\n    public MenuSection {\n        Objects.requireNonNull(name, \"name\");\n        children = List.copyOf(children);\n    }\n\n    @Override\n    public <R> R accept(MenuVisitor<R> visitor) {\n        return visitor.visit(this);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuVisitor.java",
+          "source": "package dailygrind.menu;\n\n/** One operation over the menu tree, with a visit method for each kind of component. */\npublic interface MenuVisitor<R> {\n    R visit(MenuItem item);\n\n    R visit(MenuSection section);\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/PriceTotal.java",
+          "source": "package dailygrind.menu;\n\n/** Adds up the price, in cents, of every item in any part of the menu. */\npublic final class PriceTotal implements MenuVisitor<Long> {\n    @Override\n    public Long visit(MenuItem item) {\n        return item.priceCents();\n    }\n\n    @Override\n    public Long visit(MenuSection section) {\n        long total = 0;\n        for (MenuComponent child : section.children()) {\n            total += child.accept(this);\n        }\n        return total;\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/menu/MenuVisitorsTest.java",
+          "source": "package dailygrind.menu;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.EnumSet;\nimport java.util.List;\nimport java.util.Set;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"PriceTotal and AllergenReport\")\nclass MenuVisitorsTest {\n    private static final MenuItem LATTE = new MenuItem(\"Latte\", 450, Set.of(Allergen.DAIRY));\n    private static final MenuItem TEA = new MenuItem(\"Tea\", 300, Set.of());\n    private static final MenuItem COOKIE = new MenuItem(\"Cookie\", 250, Set.of(Allergen.NUTS, Allergen.GLUTEN));\n\n    private static MenuComponent nestedMenu() {\n        MenuSection drinks = new MenuSection(\"Drinks\", List.of(LATTE, TEA));\n        MenuSection baked = new MenuSection(\"Baked\", List.of(COOKIE));\n        MenuSection food = new MenuSection(\"Food\", List.of(baked));\n        return new MenuSection(\"Menu\", List.of(drinks, food));\n    }\n\n    @Test\n    @DisplayName(\"a single item totals its own price\")\n    void singleItemPrice() {\n        assertEquals(450L, LATTE.accept(new PriceTotal()));\n    }\n\n    @Test\n    @DisplayName(\"a nested menu totals the items at every level\")\n    void nestedPrice() {\n        assertEquals(1_000L, nestedMenu().accept(new PriceTotal()));\n    }\n\n    @Test\n    @DisplayName(\"an empty section totals 0 cents\")\n    void emptySectionPrice() {\n        assertEquals(0L, new MenuSection(\"Specials\", List.of()).accept(new PriceTotal()));\n    }\n\n    @Test\n    @DisplayName(\"the allergen report collects allergens from every level, each once\")\n    void nestedAllergens() {\n        assertEquals(EnumSet.of(Allergen.DAIRY, Allergen.GLUTEN, Allergen.NUTS), nestedMenu().accept(new AllergenReport()));\n    }\n\n    @Test\n    @DisplayName(\"an item with no allergens reports none\")\n    void noAllergens() {\n        assertEquals(Set.of(), TEA.accept(new AllergenReport()));\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/menu/MenuVisitorsHiddenTest.java",
+          "source": "package dailygrind.menu;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Set;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"PriceTotal and AllergenReport, more cases\")\nclass MenuVisitorsHiddenTest {\n    @Test\n    @DisplayName(\"allergens come out in the order the Allergen enum declares them\")\n    void allergensInEnumOrder() {\n        MenuItem bar = new MenuItem(\"Nut bar\", 300, Set.of(Allergen.SOY, Allergen.NUTS, Allergen.DAIRY));\n        List<Allergen> report = new ArrayList<>(bar.accept(new AllergenReport()));\n        assertEquals(List.of(Allergen.DAIRY, Allergen.NUTS, Allergen.SOY), report);\n    }\n\n    @Test\n    @DisplayName(\"sections nested four deep still total every item\")\n    void deepNesting() {\n        MenuComponent menu = new MenuItem(\"Espresso\", 275, Set.of());\n        for (int level = 0; level < 4; level++) {\n            menu = new MenuSection(\"Level \" + level, List.of(menu, new MenuItem(\"Tea\", 300, Set.of())));\n        }\n        assertEquals(1_475L, menu.accept(new PriceTotal()));\n    }\n\n    @Test\n    @DisplayName(\"one visitor object can visit two menus in a row with the same answers\")\n    void visitorsAreReusable() {\n        PriceTotal total = new PriceTotal();\n        MenuComponent menu = new MenuSection(\"Menu\", List.of(new MenuItem(\"Latte\", 450, Set.of())));\n        assertEquals(450L, menu.accept(total));\n        assertEquals(450L, menu.accept(total));\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/menu/VisitorDesignTest.java",
+          "source": "package dailygrind.menu;\n\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport com.tngtech.archunit.core.domain.JavaClass;\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.domain.JavaCodeUnit;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport java.lang.reflect.Field;\nimport java.lang.reflect.Modifier;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass VisitorDesignTest {\n    private static final List<Class<?>> VISITORS = List.of(PriceTotal.class, AllergenReport.class);\n\n    @Test\n    @DisplayName(\"PriceTotal and AllergenReport are MenuVisitors\")\n    void implementsTheVisitorInterface() {\n        for (Class<?> visitor : VISITORS) {\n            assertTrue(\n                    MenuVisitor.class.isAssignableFrom(visitor),\n                    visitor.getSimpleName() + \" must implement MenuVisitor, so menu components can accept it\");\n        }\n    }\n\n    @Test\n    @DisplayName(\"the visitors never check a component's type with instanceof\")\n    void noTypeChecks() {\n        JavaClasses classes = new ClassFileImporter().importPackagesOf(MenuVisitor.class);\n        for (Class<?> visitor : VISITORS) {\n            JavaClass javaClass = classes.get(visitor);\n            for (JavaCodeUnit unit : javaClass.getCodeUnits()) {\n                assertTrue(\n                        unit.getInstanceofChecks().isEmpty(),\n                        visitor.getSimpleName() + \".\" + unit.getName() + \" uses instanceof; let accept() pick the right visit method\");\n            }\n        }\n    }\n\n    @Test\n    @DisplayName(\"the visitors keep no mutable state\")\n    void noMutableState() {\n        for (Class<?> visitor : VISITORS) {\n            for (Field field : visitor.getDeclaredFields()) {\n                assertTrue(\n                        Modifier.isFinal(field.getModifiers()),\n                        \"Make \" + visitor.getSimpleName() + \".\" + field.getName() + \" final, or return the result instead of storing it\");\n            }\n        }\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.menu.Main",
+      "solutionStdout": "items: 3\ntotal cents: 1100\nallergens: [DAIRY, GLUTEN]\n",
+      "verified": true,
+      "starterFailures": 8,
+      "solutionTests": {
+        "total": 11,
+        "passed": 11
+      }
+    }
+  }
+}

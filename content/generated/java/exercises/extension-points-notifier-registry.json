@@ -1,0 +1,113 @@
+{
+  "exercises": {
+    "extension-points-notifier-registry": {
+      "meta": {
+        "mainClass": "dailygrind.alerts.Main",
+        "unchangedFiles": [
+          "dailygrind/alerts/Notifier.java",
+          "dailygrind/alerts/SmsNotifier.java",
+          "dailygrind/alerts/EmailNotifier.java",
+          "dailygrind/alerts/PushNotifier.java"
+        ]
+      },
+      "starter": [
+        {
+          "path": "dailygrind/alerts/Channels.java",
+          "source": "package dailygrind.alerts;\n\n/** The composition root for alerts: the channels Daily Grind offers. */\npublic final class Channels {\n    private Channels() {}\n\n    /** A registry that holds every standard channel. */\n    public static NotifierRegistry standard() {\n        NotifierRegistry registry = new NotifierRegistry();\n        // Register the sms, email and push notifiers here.\n        return registry;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/alerts/EmailNotifier.java",
+          "source": "package dailygrind.alerts;\n\n/** Emails to the customer's address. Here it only formats the message. */\npublic final class EmailNotifier implements Notifier {\n    @Override\n    public String send(String customer, String text) {\n        return \"Email to \" + customer + \": \" + text;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/alerts/Main.java",
+          "source": "package dailygrind.alerts;\n\nimport java.util.Map;\n\n/** Sends three ready alerts, then lists the channels the café offers. */\npublic class Main {\n    public static void main(String[] args) {\n        NotifierRegistry notifiers = Channels.standard();\n        ReadyAlerts alerts = new ReadyAlerts(notifiers, Map.of(\"Maya\", \"email\", \"Sam\", \"push\"));\n\n        System.out.println(alerts.drinkReady(\"Maya\", \"latte\"));\n        System.out.println(alerts.drinkReady(\"Sam\", \"mocha\"));\n        System.out.println(alerts.drinkReady(\"Ada\", \"tea\"));\n        System.out.println(\"Channels: \" + notifiers.channels());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/alerts/Notifier.java",
+          "source": "package dailygrind.alerts;\n\n/** Sends one message to one customer on one channel, and returns the message as delivered. */\npublic interface Notifier {\n    String send(String customer, String text);\n}\n"
+        },
+        {
+          "path": "dailygrind/alerts/NotifierFactory.java",
+          "source": "package dailygrind.alerts;\n\n/** Picks a notifier for a channel name. Every channel is one more case in this switch. */\npublic final class NotifierFactory {\n    private NotifierFactory() {}\n\n    public static Notifier create(String channel) {\n        return switch (channel) {\n            case \"sms\" -> new SmsNotifier();\n            case \"email\" -> new EmailNotifier();\n            case \"push\" -> new PushNotifier();\n            default -> throw new IllegalArgumentException(\"Unknown channel: \" + channel);\n        };\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/alerts/NotifierRegistry.java",
+          "source": "package dailygrind.alerts;\n\nimport java.util.Set;\n\n/** Notifiers by channel name, filled in at startup. Build it around a map. */\npublic final class NotifierRegistry {\n    /** Adds a channel. Rejects a blank name, or a name that is already registered. */\n    public void register(String channel, Notifier notifier) {\n        throw new UnsupportedOperationException(\"Store the notifier under its channel name\");\n    }\n\n    /** The notifier for a channel, or IllegalArgumentException naming the known channels. */\n    public Notifier notifierFor(String channel) {\n        throw new UnsupportedOperationException(\"Look the channel up, and reject one you do not know\");\n    }\n\n    /** The registered channel names, in alphabetical order. */\n    public Set<String> channels() {\n        throw new UnsupportedOperationException(\"Return the channel names in alphabetical order\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/alerts/PushNotifier.java",
+          "source": "package dailygrind.alerts;\n\n/** Push notifications in the Daily Grind app. Here it only formats the message. */\npublic final class PushNotifier implements Notifier {\n    @Override\n    public String send(String customer, String text) {\n        return \"Push to \" + customer + \": \" + text;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/alerts/ReadyAlerts.java",
+          "source": "package dailygrind.alerts;\n\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Tells customers their drink is ready, on the channel each one chose. */\npublic final class ReadyAlerts {\n    private static final String DEFAULT_CHANNEL = \"sms\";\n\n    private final NotifierRegistry notifiers;\n    private final Map<String, String> channelByCustomer;\n\n    public ReadyAlerts(NotifierRegistry notifiers, Map<String, String> channelByCustomer) {\n        this.notifiers = Objects.requireNonNull(notifiers, \"notifiers\");\n        this.channelByCustomer = Map.copyOf(channelByCustomer);\n    }\n\n    /** Sends \"Your drink is ready\" and returns the message as delivered. */\n    public String drinkReady(String customer, String drink) {\n        String channel = channelByCustomer.getOrDefault(customer, DEFAULT_CHANNEL);\n        Notifier notifier = NotifierFactory.create(channel);\n        return notifier.send(customer, \"Your \" + drink + \" is ready\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/alerts/SmsNotifier.java",
+          "source": "package dailygrind.alerts;\n\n/** Text messages to the customer's phone. Here it only formats the message. */\npublic final class SmsNotifier implements Notifier {\n    @Override\n    public String send(String customer, String text) {\n        return \"SMS to \" + customer + \": \" + text;\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/alerts/Channels.java",
+          "source": "package dailygrind.alerts;\n\n/** The composition root for alerts: the channels Daily Grind offers. */\npublic final class Channels {\n    private Channels() {}\n\n    /** A registry that holds every standard channel. */\n    public static NotifierRegistry standard() {\n        NotifierRegistry registry = new NotifierRegistry();\n        registry.register(\"sms\", new SmsNotifier());\n        registry.register(\"email\", new EmailNotifier());\n        registry.register(\"push\", new PushNotifier());\n        return registry;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/alerts/EmailNotifier.java",
+          "source": "package dailygrind.alerts;\n\n/** Emails to the customer's address. Here it only formats the message. */\npublic final class EmailNotifier implements Notifier {\n    @Override\n    public String send(String customer, String text) {\n        return \"Email to \" + customer + \": \" + text;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/alerts/Main.java",
+          "source": "package dailygrind.alerts;\n\nimport java.util.Map;\n\n/** Sends three ready alerts, then lists the channels the café offers. */\npublic class Main {\n    public static void main(String[] args) {\n        NotifierRegistry notifiers = Channels.standard();\n        ReadyAlerts alerts = new ReadyAlerts(notifiers, Map.of(\"Maya\", \"email\", \"Sam\", \"push\"));\n\n        System.out.println(alerts.drinkReady(\"Maya\", \"latte\"));\n        System.out.println(alerts.drinkReady(\"Sam\", \"mocha\"));\n        System.out.println(alerts.drinkReady(\"Ada\", \"tea\"));\n        System.out.println(\"Channels: \" + notifiers.channels());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/alerts/Notifier.java",
+          "source": "package dailygrind.alerts;\n\n/** Sends one message to one customer on one channel, and returns the message as delivered. */\npublic interface Notifier {\n    String send(String customer, String text);\n}\n"
+        },
+        {
+          "path": "dailygrind/alerts/NotifierRegistry.java",
+          "source": "package dailygrind.alerts;\n\nimport java.util.Collections;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Set;\nimport java.util.TreeMap;\n\n/** Notifiers by channel name, filled in at startup. It never names a concrete notifier. */\npublic final class NotifierRegistry {\n    private final Map<String, Notifier> notifiers = new TreeMap<>();\n\n    /** Adds a channel. Rejects a blank name, or a name that is already registered. */\n    public void register(String channel, Notifier notifier) {\n        Objects.requireNonNull(notifier, \"notifier\");\n        if (channel == null || channel.isBlank()) {\n            throw new IllegalArgumentException(\"A channel needs a name\");\n        }\n        if (notifiers.putIfAbsent(channel, notifier) != null) {\n            throw new IllegalArgumentException(\"Channel \" + channel + \" is already registered\");\n        }\n    }\n\n    /** The notifier for a channel, or IllegalArgumentException naming the known channels. */\n    public Notifier notifierFor(String channel) {\n        Notifier notifier = notifiers.get(Objects.requireNonNull(channel, \"channel\"));\n        if (notifier == null) {\n            throw new IllegalArgumentException(\n                    \"Unknown channel: \" + channel + \". Known channels: \" + channels());\n        }\n        return notifier;\n    }\n\n    /** The registered channel names, in alphabetical order. */\n    public Set<String> channels() {\n        return Collections.unmodifiableSet(notifiers.keySet());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/alerts/PushNotifier.java",
+          "source": "package dailygrind.alerts;\n\n/** Push notifications in the Daily Grind app. Here it only formats the message. */\npublic final class PushNotifier implements Notifier {\n    @Override\n    public String send(String customer, String text) {\n        return \"Push to \" + customer + \": \" + text;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/alerts/ReadyAlerts.java",
+          "source": "package dailygrind.alerts;\n\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Tells customers their drink is ready, on the channel each one chose. */\npublic final class ReadyAlerts {\n    private static final String DEFAULT_CHANNEL = \"sms\";\n\n    private final NotifierRegistry notifiers;\n    private final Map<String, String> channelByCustomer;\n\n    public ReadyAlerts(NotifierRegistry notifiers, Map<String, String> channelByCustomer) {\n        this.notifiers = Objects.requireNonNull(notifiers, \"notifiers\");\n        this.channelByCustomer = Map.copyOf(channelByCustomer);\n    }\n\n    /** Sends \"Your drink is ready\" and returns the message as delivered. */\n    public String drinkReady(String customer, String drink) {\n        String channel = channelByCustomer.getOrDefault(customer, DEFAULT_CHANNEL);\n        Notifier notifier = notifiers.notifierFor(channel);\n        return notifier.send(customer, \"Your \" + drink + \" is ready\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/alerts/SmsNotifier.java",
+          "source": "package dailygrind.alerts;\n\n/** Text messages to the customer's phone. Here it only formats the message. */\npublic final class SmsNotifier implements Notifier {\n    @Override\n    public String send(String customer, String text) {\n        return \"SMS to \" + customer + \": \" + text;\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/alerts/NotifierRegistryTest.java",
+          "source": "package dailygrind.alerts;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.util.Map;\nimport java.util.Set;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"NotifierRegistry\")\nclass NotifierRegistryTest {\n    @Test\n    @DisplayName(\"the standard registry knows email, push and sms\")\n    void standardChannels() {\n        NotifierRegistry registry = Channels.standard();\n\n        assertEquals(Set.of(\"email\", \"push\", \"sms\"), Set.copyOf(registry.channels()));\n    }\n\n    @Test\n    @DisplayName(\"an alert goes out on the channel the customer chose\")\n    void chosenChannel() {\n        ReadyAlerts alerts = new ReadyAlerts(Channels.standard(), Map.of(\"Maya\", \"email\"));\n\n        assertEquals(\"Email to Maya: Your latte is ready\", alerts.drinkReady(\"Maya\", \"latte\"));\n    }\n\n    @Test\n    @DisplayName(\"an unknown channel is rejected, and the message names the known channels\")\n    void unknownChannel() {\n        NotifierRegistry registry = Channels.standard();\n\n        IllegalArgumentException e =\n                assertThrows(IllegalArgumentException.class, () -> registry.notifierFor(\"fax\"));\n\n        assertTrue(\n                e.getMessage().contains(\"[email, push, sms]\"),\n                \"Name the known channels in the message: \" + e.getMessage());\n    }\n\n    @Test\n    @DisplayName(\"a new channel plugs in with one register call, and ReadyAlerts uses it\")\n    void newChannel() {\n        NotifierRegistry registry = Channels.standard();\n        registry.register(\"pigeon\", (customer, text) -> \"Pigeon to \" + customer + \": \" + text);\n        ReadyAlerts alerts = new ReadyAlerts(registry, Map.of(\"Maya\", \"pigeon\"));\n\n        String sent = alerts.drinkReady(\"Maya\", \"latte\");\n\n        assertEquals(\"Pigeon to Maya: Your latte is ready\", sent);\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/alerts/NotifierRegistryHiddenTest.java",
+          "source": "package dailygrind.alerts;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport java.util.Map;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"NotifierRegistry, hidden cases\")\nclass NotifierRegistryHiddenTest {\n    @Test\n    @DisplayName(\"registering the same channel twice is rejected\")\n    void duplicateChannel() {\n        NotifierRegistry registry = new NotifierRegistry();\n        registry.register(\"sms\", new SmsNotifier());\n\n        assertThrows(\n                IllegalArgumentException.class, () -> registry.register(\"sms\", new EmailNotifier()));\n    }\n\n    @Test\n    @DisplayName(\"a blank channel name is rejected\")\n    void blankName() {\n        NotifierRegistry registry = new NotifierRegistry();\n\n        assertThrows(IllegalArgumentException.class, () -> registry.register(\" \", new SmsNotifier()));\n    }\n\n    @Test\n    @DisplayName(\"channels() lists the names in alphabetical order\")\n    void alphabetical() {\n        NotifierRegistry registry = new NotifierRegistry();\n        registry.register(\"sms\", new SmsNotifier());\n        registry.register(\"email\", new EmailNotifier());\n        registry.register(\"push\", new PushNotifier());\n\n        assertEquals(List.of(\"email\", \"push\", \"sms\"), List.copyOf(registry.channels()));\n    }\n\n    @Test\n    @DisplayName(\"a customer who chose no channel gets an SMS\")\n    void defaultChannel() {\n        ReadyAlerts alerts = new ReadyAlerts(Channels.standard(), Map.of());\n\n        assertEquals(\"SMS to Ada: Your tea is ready\", alerts.drinkReady(\"Ada\", \"tea\"));\n    }\n\n    @Test\n    @DisplayName(\"the standard push channel formats its own message\")\n    void pushFormat() {\n        Notifier push = Channels.standard().notifierFor(\"push\");\n\n        assertEquals(\"Push to Sam: Your mocha is ready\", push.send(\"Sam\", \"Your mocha is ready\"));\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/alerts/RegistryDesignTest.java",
+          "source": "package dailygrind.alerts;\n\nimport static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass RegistryDesignTest {\n    private final JavaClasses classes =\n            new ClassFileImporter().importPackagesOf(NotifierRegistry.class);\n\n    @Test\n    @DisplayName(\"NotifierRegistry depends on no concrete notifier class\")\n    void registryNamesNoNotifier() {\n        noClasses()\n                .that().haveSimpleName(\"NotifierRegistry\")\n                .should().dependOnClassesThat().haveSimpleName(\"SmsNotifier\")\n                .orShould().dependOnClassesThat().haveSimpleName(\"EmailNotifier\")\n                .orShould().dependOnClassesThat().haveSimpleName(\"PushNotifier\")\n                .because(\"channels are registered from outside, in Channels.standard()\")\n                .check(classes);\n    }\n\n    @Test\n    @DisplayName(\"ReadyAlerts gets its notifiers from the registry, not from NotifierFactory\")\n    void alertsUseTheRegistry() {\n        noClasses()\n                .that().haveSimpleName(\"ReadyAlerts\")\n                .should().dependOnClassesThat().haveSimpleName(\"NotifierFactory\")\n                .because(\"a new channel should need no edit to ReadyAlerts\")\n                .check(classes);\n    }\n\n    @Test\n    @DisplayName(\"the switch-based NotifierFactory has been deleted\")\n    void factoryIsGone() {\n        assertThrows(\n                ClassNotFoundException.class,\n                () -> Class.forName(\"dailygrind.alerts.NotifierFactory\"),\n                \"Delete NotifierFactory.java once nothing uses it\");\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.alerts.Main",
+      "solutionStdout": "Email to Maya: Your latte is ready\nPush to Sam: Your mocha is ready\nSMS to Ada: Your tea is ready\nChannels: [email, push, sms]\n",
+      "verified": true,
+      "starterFailures": 9,
+      "solutionTests": {
+        "total": 12,
+        "passed": 12
+      }
+    }
+  }
+}

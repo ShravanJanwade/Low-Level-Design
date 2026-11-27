@@ -1,0 +1,7 @@
+{
+  "mainClass": "spreadsheet.Main",
+  "unchangedFiles": [
+    "spreadsheet/formula/Expression.java",
+    "spreadsheet/sheet/RecalcListener.java"
+  ]
+}

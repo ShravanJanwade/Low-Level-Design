@@ -1,0 +1,192 @@
+{
+  "units": {
+    "lessons/lesson-9-14-completable-future/after": {
+      "files": [
+        {
+          "path": "dailygrind/restock/Quote.java",
+          "source": "package dailygrind.restock;\n\nimport java.util.Objects;\n\n/** A roaster's price for some kilos of one bean. */\npublic record Quote(String bean, int kilos, long priceCents) {\n    public Quote {\n        Objects.requireNonNull(bean, \"bean\");\n        if (kilos <= 0) {\n            throw new IllegalArgumentException(\"Order at least one kilo: \" + kilos);\n        }\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"A price cannot be negative: \" + priceCents);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/restock/QuoteService.java",
+          "source": "package dailygrind.restock;\n\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.concurrent.CompletableFuture;\n\n/** Asks the roaster for quotes without blocking. A quote that fails becomes an empty Optional. */\npublic final class QuoteService {\n    private final Roaster roaster;\n\n    public QuoteService(Roaster roaster) {\n        this.roaster = Objects.requireNonNull(roaster, \"roaster\");\n    }\n\n    public CompletableFuture<Optional<Quote>> quote(String bean, int kilos) {\n        return roaster.quote(bean, kilos)\n                .thenApply(Optional::of)\n                .exceptionally(failed -> Optional.empty());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/restock/QuoteTest.java",
+          "source": "package dailygrind.restock;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport java.util.concurrent.CompletableFuture;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Quotes\")\nclass QuoteTest {\n    private final QuoteService quotes = new QuoteService(QuoteTest::answer);\n\n    /** Answers at once: a price for Ethiopian beans, a failure for anything else. */\n    private static CompletableFuture<Quote> answer(String bean, int kilos) {\n        if (bean.equals(\"ethiopia\")) {\n            return CompletableFuture.completedFuture(new Quote(bean, kilos, 2_400L * kilos));\n        }\n        return CompletableFuture.failedFuture(new IllegalArgumentException(\"no \" + bean));\n    }\n\n    @Test\n    @DisplayName(\"the morning plan lists each bean's quote, or says there is none\")\n    void morningPlan() {\n        List<String> plan = new RestockJob(quotes).plan(List.of(\"ethiopia\", \"decaf\")).join();\n\n        assertEquals(List.of(\"ethiopia: 12000 cents\", \"decaf: no quote\"), plan);\n    }\n\n    @Test\n    @DisplayName(\"the stock screen shows the price per kilo\")\n    void screenShowsPrice() {\n        String line = new StockScreen(quotes).priceLine(\"ethiopia\").join();\n\n        assertEquals(\"ethiopia: 2400 cents a kilo\", line);\n    }\n\n    @Test\n    @DisplayName(\"the stock screen says when there is no quote\")\n    void screenShowsMissingQuote() {\n        String line = new StockScreen(quotes).priceLine(\"decaf\").join();\n\n        assertEquals(\"decaf: no quote\", line);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/restock/RestockJob.java",
+          "source": "package dailygrind.restock;\n\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.concurrent.CompletableFuture;\n\n/** Plans the morning order: asks for every bean's quote at once and waits for none of them. */\npublic final class RestockJob {\n    private static final int KILOS = 5;\n\n    private final QuoteService quotes;\n\n    public RestockJob(QuoteService quotes) {\n        this.quotes = Objects.requireNonNull(quotes, \"quotes\");\n    }\n\n    public CompletableFuture<List<String>> plan(List<String> beans) {\n        List<CompletableFuture<String>> lines = beans.stream().map(this::line).toList();\n        return CompletableFuture.allOf(lines.toArray(new CompletableFuture<?>[0]))\n                .thenApply(allDone -> lines.stream().map(CompletableFuture::join).toList());\n    }\n\n    private CompletableFuture<String> line(String bean) {\n        return quotes.quote(bean, KILOS).thenApply(quote -> describe(bean, quote));\n    }\n\n    private static String describe(String bean, Optional<Quote> quote) {\n        return quote.map(found -> bean + \": \" + found.priceCents() + \" cents\")\n                .orElse(bean + \": no quote\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/restock/Roaster.java",
+          "source": "package dailygrind.restock;\n\nimport java.util.concurrent.CompletableFuture;\n\n/** A roaster's price list. Each quote arrives later, through a CompletableFuture. */\npublic interface Roaster {\n    CompletableFuture<Quote> quote(String bean, int kilos);\n}\n"
+        },
+        {
+          "path": "dailygrind/restock/StockScreen.java",
+          "source": "package dailygrind.restock;\n\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.concurrent.CompletableFuture;\n\n/** The manager's screen: today's price per kilo for one bean. */\npublic final class StockScreen {\n    private final QuoteService quotes;\n\n    public StockScreen(QuoteService quotes) {\n        this.quotes = Objects.requireNonNull(quotes, \"quotes\");\n    }\n\n    public CompletableFuture<String> priceLine(String bean) {\n        return quotes.quote(bean, 1).thenApply(quote -> line(bean, quote));\n    }\n\n    private static String line(String bean, Optional<Quote> quote) {\n        return quote.map(found -> bean + \": \" + found.priceCents() + \" cents a kilo\")\n                .orElse(bean + \": no quote\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-9-14-completable-future/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/restock/Quote.java",
+          "source": "package dailygrind.restock;\n\nimport java.util.Objects;\n\n/** A roaster's price for some kilos of one bean. */\npublic record Quote(String bean, int kilos, long priceCents) {\n    public Quote {\n        Objects.requireNonNull(bean, \"bean\");\n        if (kilos <= 0) {\n            throw new IllegalArgumentException(\"Order at least one kilo: \" + kilos);\n        }\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"A price cannot be negative: \" + priceCents);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/restock/QuoteService.java",
+          "source": "package dailygrind.restock;\n\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.concurrent.CompletableFuture;\nimport java.util.concurrent.TimeUnit;\n\n/** Asks the roaster for quotes without blocking. A failed or late quote becomes empty. */\npublic final class QuoteService {\n    private static final long LIMIT_MILLIS = 2_000;\n\n    private final Roaster roaster;\n\n    public QuoteService(Roaster roaster) {\n        this.roaster = Objects.requireNonNull(roaster, \"roaster\");\n    }\n\n    public CompletableFuture<Optional<Quote>> quote(String bean, int kilos) {\n        return roaster.quote(bean, kilos)\n                .thenApply(Optional::of)\n                .exceptionally(failed -> Optional.empty())\n                .completeOnTimeout(Optional.empty(), LIMIT_MILLIS, TimeUnit.MILLISECONDS);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/restock/QuoteTest.java",
+          "source": "package dailygrind.restock;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport java.util.concurrent.CompletableFuture;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Quotes\")\nclass QuoteTest {\n    private final QuoteService quotes = new QuoteService(QuoteTest::answer);\n\n    /** Answers at once: a price for Ethiopian beans, a failure for anything else. */\n    private static CompletableFuture<Quote> answer(String bean, int kilos) {\n        if (bean.equals(\"ethiopia\")) {\n            return CompletableFuture.completedFuture(new Quote(bean, kilos, 2_400L * kilos));\n        }\n        return CompletableFuture.failedFuture(new IllegalArgumentException(\"no \" + bean));\n    }\n\n    @Test\n    @DisplayName(\"the morning plan lists each bean's quote, or says there is none\")\n    void morningPlan() {\n        List<String> plan = new RestockJob(quotes).plan(List.of(\"ethiopia\", \"decaf\")).join();\n\n        assertEquals(List.of(\"ethiopia: 12000 cents\", \"decaf: no quote\"), plan);\n    }\n\n    @Test\n    @DisplayName(\"the stock screen shows the price per kilo\")\n    void screenShowsPrice() {\n        String line = new StockScreen(quotes).priceLine(\"ethiopia\").join();\n\n        assertEquals(\"ethiopia: 2400 cents a kilo\", line);\n    }\n\n    @Test\n    @DisplayName(\"the stock screen says when there is no quote\")\n    void screenShowsMissingQuote() {\n        String line = new StockScreen(quotes).priceLine(\"decaf\").join();\n\n        assertEquals(\"decaf: no quote\", line);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/restock/RestockJob.java",
+          "source": "package dailygrind.restock;\n\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.concurrent.CompletableFuture;\n\n/** Plans the morning order: asks for every bean's quote at once and waits for none of them. */\npublic final class RestockJob {\n    private static final int KILOS = 5;\n\n    private final QuoteService quotes;\n\n    public RestockJob(QuoteService quotes) {\n        this.quotes = Objects.requireNonNull(quotes, \"quotes\");\n    }\n\n    public CompletableFuture<List<String>> plan(List<String> beans) {\n        List<CompletableFuture<String>> lines = beans.stream().map(this::line).toList();\n        return CompletableFuture.allOf(lines.toArray(new CompletableFuture<?>[0]))\n                .thenApply(allDone -> lines.stream().map(CompletableFuture::join).toList());\n    }\n\n    private CompletableFuture<String> line(String bean) {\n        return quotes.quote(bean, KILOS).thenApply(quote -> describe(bean, quote));\n    }\n\n    private static String describe(String bean, Optional<Quote> quote) {\n        return quote.map(found -> bean + \": \" + found.priceCents() + \" cents\")\n                .orElse(bean + \": no quote\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/restock/Roaster.java",
+          "source": "package dailygrind.restock;\n\nimport java.util.concurrent.CompletableFuture;\n\n/** A roaster's price list. Each quote arrives later, through a CompletableFuture. */\npublic interface Roaster {\n    CompletableFuture<Quote> quote(String bean, int kilos);\n}\n"
+        },
+        {
+          "path": "dailygrind/restock/StockScreen.java",
+          "source": "package dailygrind.restock;\n\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.concurrent.CompletableFuture;\n\n/** The manager's screen: today's price per kilo for one bean. */\npublic final class StockScreen {\n    private final QuoteService quotes;\n\n    public StockScreen(QuoteService quotes) {\n        this.quotes = Objects.requireNonNull(quotes, \"quotes\");\n    }\n\n    public CompletableFuture<String> priceLine(String bean) {\n        return quotes.quote(bean, 1).thenApply(quote -> line(bean, quote));\n    }\n\n    private static String line(String bean, Optional<Quote> quote) {\n        return quote.map(found -> bean + \": \" + found.priceCents() + \" cents a kilo\")\n                .orElse(bean + \": no quote\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-9-14-completable-future/before": {
+      "files": [
+        {
+          "path": "dailygrind/restock/Quote.java",
+          "source": "package dailygrind.restock;\n\nimport java.util.Objects;\n\n/** A roaster's price for some kilos of one bean. */\npublic record Quote(String bean, int kilos, long priceCents) {\n    public Quote {\n        Objects.requireNonNull(bean, \"bean\");\n        if (kilos <= 0) {\n            throw new IllegalArgumentException(\"Order at least one kilo: \" + kilos);\n        }\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"A price cannot be negative: \" + priceCents);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/restock/QuoteTest.java",
+          "source": "package dailygrind.restock;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport java.util.concurrent.CompletableFuture;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Quotes\")\nclass QuoteTest {\n    private static final Roaster ROASTER = QuoteTest::answer;\n\n    /** Answers at once: a price for Ethiopian beans, a failure for anything else. */\n    private static CompletableFuture<Quote> answer(String bean, int kilos) {\n        if (bean.equals(\"ethiopia\")) {\n            return CompletableFuture.completedFuture(new Quote(bean, kilos, 2_400L * kilos));\n        }\n        return CompletableFuture.failedFuture(new IllegalArgumentException(\"no \" + bean));\n    }\n\n    @Test\n    @DisplayName(\"the morning plan lists each bean's quote, or says there is none\")\n    void morningPlan() throws InterruptedException {\n        List<String> plan = new RestockJob(ROASTER).plan(List.of(\"ethiopia\", \"decaf\"));\n\n        assertEquals(List.of(\"ethiopia: 12000 cents\", \"decaf: no quote\"), plan);\n    }\n\n    @Test\n    @DisplayName(\"the stock screen shows the price per kilo\")\n    void screenShowsPrice() throws InterruptedException {\n        String line = new StockScreen(ROASTER).priceLine(\"ethiopia\");\n\n        assertEquals(\"ethiopia: 2400 cents a kilo\", line);\n    }\n\n    @Test\n    @DisplayName(\"the stock screen says when there is no quote\")\n    void screenShowsMissingQuote() throws InterruptedException {\n        String line = new StockScreen(ROASTER).priceLine(\"decaf\");\n\n        assertEquals(\"decaf: no quote\", line);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/restock/RestockJob.java",
+          "source": "package dailygrind.restock;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.concurrent.ExecutionException;\n\n/** Plans the morning order: one quote per bean, each waited for in turn. */\npublic final class RestockJob {\n    private static final int KILOS = 5;\n\n    private final Roaster roaster;\n\n    public RestockJob(Roaster roaster) {\n        this.roaster = Objects.requireNonNull(roaster, \"roaster\");\n    }\n\n    public List<String> plan(List<String> beans) throws InterruptedException {\n        List<String> plan = new ArrayList<>();\n        for (String bean : beans) {\n            plan.add(line(bean));\n        }\n        return plan;\n    }\n\n    private String line(String bean) throws InterruptedException {\n        try {\n            Quote quote = roaster.quote(bean, KILOS).get();\n            return bean + \": \" + quote.priceCents() + \" cents\";\n        } catch (ExecutionException failed) {\n            return bean + \": no quote\";\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/restock/Roaster.java",
+          "source": "package dailygrind.restock;\n\nimport java.util.concurrent.Future;\n\n/** A roaster's price list. Each quote arrives later, through a Future. */\npublic interface Roaster {\n    Future<Quote> quote(String bean, int kilos);\n}\n"
+        },
+        {
+          "path": "dailygrind/restock/StockScreen.java",
+          "source": "package dailygrind.restock;\n\nimport java.util.Objects;\nimport java.util.concurrent.ExecutionException;\n\n/** The manager's screen: today's price per kilo for one bean. */\npublic final class StockScreen {\n    private final Roaster roaster;\n\n    public StockScreen(Roaster roaster) {\n        this.roaster = Objects.requireNonNull(roaster, \"roaster\");\n    }\n\n    public String priceLine(String bean) throws InterruptedException {\n        try {\n            Quote quote = roaster.quote(bean, 1).get();\n            return bean + \": \" + quote.priceCents() + \" cents a kilo\";\n        } catch (ExecutionException failed) {\n            return bean + \": no quote\";\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-9-14-completable-future/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/restock/Quote.java",
+          "source": "package dailygrind.restock;\n\nimport java.util.Objects;\n\n/** A roaster's price for some kilos of one bean. */\npublic record Quote(String bean, int kilos, long priceCents) {\n    public Quote {\n        Objects.requireNonNull(bean, \"bean\");\n        if (kilos <= 0) {\n            throw new IllegalArgumentException(\"Order at least one kilo: \" + kilos);\n        }\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"A price cannot be negative: \" + priceCents);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/restock/QuoteTest.java",
+          "source": "package dailygrind.restock;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport java.util.concurrent.CompletableFuture;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Quotes\")\nclass QuoteTest {\n    private static final Roaster ROASTER = QuoteTest::answer;\n\n    /** Answers at once: a price for Ethiopian beans, a failure for anything else. */\n    private static CompletableFuture<Quote> answer(String bean, int kilos) {\n        if (bean.equals(\"ethiopia\")) {\n            return CompletableFuture.completedFuture(new Quote(bean, kilos, 2_400L * kilos));\n        }\n        return CompletableFuture.failedFuture(new IllegalArgumentException(\"no \" + bean));\n    }\n\n    @Test\n    @DisplayName(\"the morning plan lists each bean's quote, or says there is none\")\n    void morningPlan() throws InterruptedException {\n        List<String> plan = new RestockJob(ROASTER).plan(List.of(\"ethiopia\", \"decaf\"));\n\n        assertEquals(List.of(\"ethiopia: 12000 cents\", \"decaf: no quote\"), plan);\n    }\n\n    @Test\n    @DisplayName(\"the stock screen shows the price per kilo\")\n    void screenShowsPrice() throws InterruptedException {\n        String line = new StockScreen(ROASTER).priceLine(\"ethiopia\");\n\n        assertEquals(\"ethiopia: 2400 cents a kilo\", line);\n    }\n\n    @Test\n    @DisplayName(\"the stock screen says when there is no quote\")\n    void screenShowsMissingQuote() throws InterruptedException {\n        String line = new StockScreen(ROASTER).priceLine(\"decaf\");\n\n        assertEquals(\"decaf: no quote\", line);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/restock/RestockJob.java",
+          "source": "package dailygrind.restock;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.concurrent.ExecutionException;\nimport java.util.concurrent.TimeUnit;\nimport java.util.concurrent.TimeoutException;\n\n/** Plans the morning order: one quote per bean, each waited for in turn. */\npublic final class RestockJob {\n    private static final int KILOS = 5;\n    private static final long LIMIT_SECONDS = 2;\n\n    private final Roaster roaster;\n\n    public RestockJob(Roaster roaster) {\n        this.roaster = Objects.requireNonNull(roaster, \"roaster\");\n    }\n\n    public List<String> plan(List<String> beans) throws InterruptedException {\n        List<String> plan = new ArrayList<>();\n        for (String bean : beans) {\n            plan.add(line(bean));\n        }\n        return plan;\n    }\n\n    private String line(String bean) throws InterruptedException {\n        try {\n            Quote quote = roaster.quote(bean, KILOS).get(LIMIT_SECONDS, TimeUnit.SECONDS);\n            return bean + \": \" + quote.priceCents() + \" cents\";\n        } catch (ExecutionException | TimeoutException failed) {\n            return bean + \": no quote\";\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/restock/Roaster.java",
+          "source": "package dailygrind.restock;\n\nimport java.util.concurrent.Future;\n\n/** A roaster's price list. Each quote arrives later, through a Future. */\npublic interface Roaster {\n    Future<Quote> quote(String bean, int kilos);\n}\n"
+        },
+        {
+          "path": "dailygrind/restock/StockScreen.java",
+          "source": "package dailygrind.restock;\n\nimport java.util.Objects;\nimport java.util.concurrent.ExecutionException;\nimport java.util.concurrent.TimeUnit;\nimport java.util.concurrent.TimeoutException;\n\n/** The manager's screen: today's price per kilo for one bean. */\npublic final class StockScreen {\n    private static final long LIMIT_SECONDS = 2;\n\n    private final Roaster roaster;\n\n    public StockScreen(Roaster roaster) {\n        this.roaster = Objects.requireNonNull(roaster, \"roaster\");\n    }\n\n    public String priceLine(String bean) throws InterruptedException {\n        try {\n            Quote quote = roaster.quote(bean, 1).get(LIMIT_SECONDS, TimeUnit.SECONDS);\n            return bean + \": \" + quote.priceCents() + \" cents a kilo\";\n        } catch (ExecutionException | TimeoutException failed) {\n            return bean + \": no quote\";\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-9-14-completable-future/example": {
+      "files": [
+        {
+          "path": "dailygrind/restock/FakeRoaster.java",
+          "source": "package dailygrind.restock;\n\nimport java.util.Locale;\nimport java.util.Map;\nimport java.util.concurrent.CompletableFuture;\n\n/** A pretend roaster that answers on another thread, except for Kenya, which never answers. */\npublic final class FakeRoaster implements Roaster {\n    private static final Map<String, Long> CENTS_PER_KILO =\n            Map.of(\"ethiopia\", 2_400L, \"colombia\", 2_100L);\n\n    @Override\n    public CompletableFuture<Quote> quote(String bean, int kilos) {\n        if (bean.equals(\"kenya\")) {\n            return new CompletableFuture<>(); // the Kenya roaster is having a slow morning\n        }\n        return CompletableFuture.supplyAsync(() -> priceFor(bean, kilos));\n    }\n\n    @Override\n    public CompletableFuture<String> order(Quote quote) {\n        String id = quote.bean().substring(0, 3).toUpperCase(Locale.ROOT) + \"-\" + quote.kilos();\n        String line = \"order \" + id + \" for \" + quote.priceCents() + \" cents\";\n        return CompletableFuture.supplyAsync(() -> line);\n    }\n\n    private static Quote priceFor(String bean, int kilos) {\n        Long perKilo = CENTS_PER_KILO.get(bean);\n        if (perKilo == null) {\n            throw new IllegalArgumentException(\"no \" + bean + \" today\");\n        }\n        return new Quote(bean, kilos, perKilo * kilos);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/restock/Main.java",
+          "source": "package dailygrind.restock;\n\nimport java.time.Duration;\nimport java.util.List;\nimport java.util.concurrent.CompletableFuture;\n\n/** Restocks four beans at once: two are ordered, one fails, and one roaster never answers. */\npublic class Main {\n    public static void main(String[] args) {\n        RestockService service = new RestockService(new FakeRoaster(), Duration.ofMillis(200));\n\n        CompletableFuture<List<String>> report =\n                service.restockAll(List.of(\"ethiopia\", \"decaf\", \"colombia\", \"kenya\"));\n        System.out.println(\"Restock started; Main is free while the roasters answer\");\n\n        report.join().forEach(System.out::println);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/restock/Quote.java",
+          "source": "package dailygrind.restock;\n\nimport java.util.Objects;\n\n/** A roaster's price for some kilos of one bean. */\npublic record Quote(String bean, int kilos, long priceCents) {\n    public Quote {\n        Objects.requireNonNull(bean, \"bean\");\n        if (kilos <= 0) {\n            throw new IllegalArgumentException(\"Order at least one kilo: \" + kilos);\n        }\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"A price cannot be negative: \" + priceCents);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/restock/RestockService.java",
+          "source": "package dailygrind.restock;\n\nimport java.time.Duration;\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.concurrent.CompletableFuture;\nimport java.util.concurrent.CompletionException;\nimport java.util.concurrent.TimeUnit;\nimport java.util.concurrent.TimeoutException;\n\n/** Restocks beans without blocking: each bean is a pipeline, and every bean runs at once. */\npublic final class RestockService {\n    private static final int KILOS = 5;\n\n    private final Roaster roaster;\n    private final Duration timeout;\n\n    public RestockService(Roaster roaster, Duration timeout) {\n        this.roaster = Objects.requireNonNull(roaster, \"roaster\");\n        this.timeout = Objects.requireNonNull(timeout, \"timeout\");\n    }\n\n    /** Quote, then order, then a report line. A failure or a slow roaster becomes a line too. */\n    public CompletableFuture<String> restock(String bean) {\n        return roaster.quote(bean, KILOS)\n                .thenCompose(roaster::order)\n                .thenApply(orderId -> bean + \": \" + orderId)\n                .orTimeout(timeout.toMillis(), TimeUnit.MILLISECONDS)\n                .exceptionally(failure -> bean + \": not ordered, \" + reason(failure));\n    }\n\n    /** Starts every bean's pipeline, then completes once the last of them is done. */\n    public CompletableFuture<List<String>> restockAll(List<String> beans) {\n        List<CompletableFuture<String>> lines = beans.stream().map(this::restock).toList();\n        return CompletableFuture.allOf(lines.toArray(new CompletableFuture<?>[0]))\n                .thenApply(allDone -> lines.stream().map(CompletableFuture::join).toList());\n    }\n\n    private String reason(Throwable failure) {\n        Throwable cause = failure;\n        if (cause instanceof CompletionException && cause.getCause() != null) {\n            cause = cause.getCause();\n        }\n        if (cause instanceof TimeoutException) {\n            return \"no answer within \" + timeout.toMillis() + \" ms\";\n        }\n        return cause.getMessage();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/restock/Roaster.java",
+          "source": "package dailygrind.restock;\n\nimport java.util.concurrent.CompletableFuture;\n\n/** A roaster's ordering service. Every call returns at once; its future completes later. */\npublic interface Roaster {\n    CompletableFuture<Quote> quote(String bean, int kilos);\n\n    CompletableFuture<String> order(Quote quote);\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.restock.Main",
+      "stdout": "Restock started; Main is free while the roasters answer\nethiopia: order ETH-5 for 12000 cents\ndecaf: not ordered, no decaf today\ncolombia: order COL-5 for 10500 cents\nkenya: not ordered, no answer within 200 ms\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-9-14-completable-future/pain": {
+      "files": [
+        {
+          "path": "dailygrind/restock/FakeRoaster.java",
+          "source": "package dailygrind.restock;\n\nimport java.util.Map;\nimport java.util.concurrent.CompletableFuture;\nimport java.util.concurrent.Future;\n\n/** A pretend roaster that answers at once, so the demo prints the same lines on every run. */\npublic final class FakeRoaster implements Roaster {\n    private static final Map<String, Long> CENTS_PER_KILO =\n            Map.of(\"ethiopia\", 2_400L, \"colombia\", 2_100L);\n\n    private int ordersPlaced; // only the demo's main thread calls this roaster\n\n    @Override\n    public Future<Quote> quote(String bean, int kilos) {\n        Long perKilo = CENTS_PER_KILO.get(bean);\n        if (perKilo == null) {\n            return CompletableFuture.failedFuture(new IllegalArgumentException(\"no \" + bean));\n        }\n        return CompletableFuture.completedFuture(new Quote(bean, kilos, perKilo * kilos));\n    }\n\n    @Override\n    public Future<String> order(Quote quote) {\n        ordersPlaced++;\n        return CompletableFuture.completedFuture(\"order #\" + ordersPlaced);\n    }\n\n    public int ordersPlaced() {\n        return ordersPlaced;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/restock/Main.java",
+          "source": "package dailygrind.restock;\n\nimport java.util.List;\nimport java.util.concurrent.ExecutionException;\n\n/** Restocks three beans one after another; the second has no quote today. */\npublic class Main {\n    public static void main(String[] args) throws InterruptedException {\n        FakeRoaster roaster = new FakeRoaster();\n        RestockJob job = new RestockJob(roaster);\n\n        try {\n            job.restock(List.of(\"ethiopia\", \"decaf\", \"colombia\")).forEach(System.out::println);\n        } catch (ExecutionException failed) {\n            System.out.println(\"The job stopped: \" + failed.getCause().getMessage());\n        }\n        System.out.println(\"Orders placed: \" + roaster.ordersPlaced() + \" of 3\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/restock/Quote.java",
+          "source": "package dailygrind.restock;\n\nimport java.util.Objects;\n\n/** A roaster's price for some kilos of one bean. */\npublic record Quote(String bean, int kilos, long priceCents) {\n    public Quote {\n        Objects.requireNonNull(bean, \"bean\");\n        if (kilos <= 0) {\n            throw new IllegalArgumentException(\"Order at least one kilo: \" + kilos);\n        }\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"A price cannot be negative: \" + priceCents);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/restock/RestockJob.java",
+          "source": "package dailygrind.restock;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.concurrent.ExecutionException;\n\n/** The morning restock: for each bean, ask for a quote, wait, place the order, wait. */\npublic final class RestockJob {\n    private static final int KILOS = 5;\n\n    private final Roaster roaster;\n\n    public RestockJob(Roaster roaster) {\n        this.roaster = Objects.requireNonNull(roaster, \"roaster\");\n    }\n\n    public List<String> restock(List<String> beans)\n            throws InterruptedException, ExecutionException {\n        List<String> lines = new ArrayList<>();\n        for (String bean : beans) {\n            Quote quote = roaster.quote(bean, KILOS).get();\n            String orderId = roaster.order(quote).get();\n            lines.add(bean + \": \" + orderId);\n        }\n        return lines;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/restock/Roaster.java",
+          "source": "package dailygrind.restock;\n\nimport java.util.concurrent.Future;\n\n/** A roaster's ordering service. Each call returns a Future whose answer arrives later. */\npublic interface Roaster {\n    Future<Quote> quote(String bean, int kilos);\n\n    Future<String> order(Quote quote);\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.restock.Main",
+      "stdout": "The job stopped: no decaf\nOrders placed: 1 of 3\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

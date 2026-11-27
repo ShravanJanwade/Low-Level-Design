@@ -1,0 +1,11 @@
+{
+  "mainClass": "snakegame.Main",
+  "unchangedFiles": [
+    "snakegame/model/FoodType.java",
+    "snakegame/model/GameStatus.java",
+    "snakegame/model/Meal.java",
+    "snakegame/strategy/FoodSource.java",
+    "snakegame/strategy/EdgeRule.java",
+    "snakegame/strategy/ScoringRule.java"
+  ]
+}

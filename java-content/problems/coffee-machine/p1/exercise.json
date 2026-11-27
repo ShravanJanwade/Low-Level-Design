@@ -1,0 +1,9 @@
+{
+  "mainClass": "coffeemachine.Main",
+  "unchangedFiles": [
+    "coffeemachine/model/Ingredient.java",
+    "coffeemachine/model/Cup.java",
+    "coffeemachine/exception/UnknownRecipeException.java",
+    "coffeemachine/exception/NotEnoughIngredientsException.java"
+  ]
+}

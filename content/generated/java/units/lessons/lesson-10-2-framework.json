@@ -1,0 +1,38 @@
+{
+  "units": {
+    "lessons/lesson-10-2-framework/logger": {
+      "files": [
+        {
+          "path": "logger/ConsoleSink.java",
+          "source": "package logger;\n\n/** Writes each message to standard output as \"[LEVEL] message\". */\npublic final class ConsoleSink implements Sink {\n    @Override\n    public void write(LogLevel level, String message) {\n        System.out.println(\"[\" + level + \"] \" + message);\n    }\n}\n"
+        },
+        {
+          "path": "logger/Logger.java",
+          "source": "package logger;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** Sends every message at or above a minimum level to each of its sinks. */\npublic final class Logger {\n    private final LogLevel minimum;\n    private final List<Sink> sinks;\n\n    public Logger(LogLevel minimum, List<Sink> sinks) {\n        this.minimum = Objects.requireNonNull(minimum, \"minimum\");\n        this.sinks = List.copyOf(Objects.requireNonNull(sinks, \"sinks\"));\n        if (this.sinks.isEmpty()) {\n            throw new IllegalArgumentException(\"a logger needs at least one sink\");\n        }\n    }\n\n    public void log(LogLevel level, String message) {\n        Objects.requireNonNull(level, \"level\");\n        Objects.requireNonNull(message, \"message\");\n        if (!level.isAtLeast(minimum)) {\n            return;\n        }\n        for (Sink sink : sinks) {\n            sink.write(level, message);\n        }\n    }\n\n    public void info(String message) {\n        log(LogLevel.INFO, message);\n    }\n\n    public void warn(String message) {\n        log(LogLevel.WARN, message);\n    }\n\n    public void error(String message) {\n        log(LogLevel.ERROR, message);\n    }\n}\n"
+        },
+        {
+          "path": "logger/LoggerTest.java",
+          "source": "package logger;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n/** The tests phase: one rule per test, with a sink that remembers what it was given. */\nclass LoggerTest {\n    private final List<String> lines = new ArrayList<>();\n    private final Sink memory = (level, message) -> lines.add(level + \" \" + message);\n\n    @Test\n    @DisplayName(\"drops messages below the minimum level\")\n    void dropsMessagesBelowTheMinimum() {\n        Logger logger = new Logger(LogLevel.WARN, List.of(memory));\n\n        logger.info(\"server started\");\n\n        assertEquals(List.of(), lines);\n    }\n\n    @Test\n    @DisplayName(\"sends a message at the minimum level to every sink\")\n    void sendsToEverySink() {\n        List<String> second = new ArrayList<>();\n        Logger logger = new Logger(LogLevel.WARN, List.of(memory, (level, message) -> second.add(message)));\n\n        logger.warn(\"disk 91% full\");\n\n        assertEquals(List.of(\"WARN disk 91% full\"), lines);\n        assertEquals(List.of(\"disk 91% full\"), second);\n    }\n\n    @Test\n    @DisplayName(\"refuses to build a logger with no sinks\")\n    void refusesNoSinks() {\n        assertThrows(IllegalArgumentException.class, () -> new Logger(LogLevel.INFO, List.of()));\n    }\n}\n"
+        },
+        {
+          "path": "logger/LogLevel.java",
+          "source": "package logger;\n\n/** How serious a log message is, from least to most severe. */\npublic enum LogLevel {\n    DEBUG,\n    INFO,\n    WARN,\n    ERROR;\n\n    /** True when this level is at least as severe as the minimum. */\n    public boolean isAtLeast(LogLevel minimum) {\n        return compareTo(minimum) >= 0;\n    }\n}\n"
+        },
+        {
+          "path": "logger/Main.java",
+          "source": "package logger;\n\nimport java.util.List;\n\n/** The core flow: a logger set to INFO drops the debug line and prints the rest. */\npublic final class Main {\n    public static void main(String[] args) {\n        Logger logger = new Logger(LogLevel.INFO, List.of(new ConsoleSink()));\n        logger.log(LogLevel.DEBUG, \"cache warmed in 12 ms\");\n        logger.info(\"server started on port 8080\");\n        logger.warn(\"disk 91% full\");\n        logger.error(\"payment provider timed out\");\n    }\n}\n"
+        },
+        {
+          "path": "logger/Sink.java",
+          "source": "package logger;\n\n/** Where log lines go: the console, a file, or a list in a test. Each destination is one implementation. */\npublic interface Sink {\n    void write(LogLevel level, String message);\n}\n"
+        }
+      ],
+      "mainClass": "logger.Main",
+      "stdout": "[INFO] server started on port 8080\n[WARN] disk 91% full\n[ERROR] payment provider timed out\n",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    }
+  }
+}

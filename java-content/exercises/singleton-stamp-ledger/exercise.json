@@ -1,0 +1,4 @@
+{
+  "mainClass": "dailygrind.loyalty.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 }
+}

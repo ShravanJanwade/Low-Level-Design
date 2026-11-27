@@ -1,0 +1,30 @@
+{
+  "units": {
+    "lessons/lesson-10-5-designing-api/splitwise": {
+      "files": [
+        {
+          "path": "splitwise/Expense.java",
+          "source": "package splitwise;\n\nimport java.util.Collections;\nimport java.util.LinkedHashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** One expense: who paid, how much, and each participant's share, all in cents. Immutable. */\npublic record Expense(String id, String paidBy, long amountCents, Map<String, Long> shares) {\n    public Expense {\n        Objects.requireNonNull(id, \"id\");\n        Objects.requireNonNull(paidBy, \"paidBy\");\n        shares = Collections.unmodifiableMap(new LinkedHashMap<>(shares));\n    }\n}\n"
+        },
+        {
+          "path": "splitwise/ExpenseService.java",
+          "source": "package splitwise;\n\nimport java.util.ArrayList;\nimport java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.Set;\n\n/** The service a driver calls: commands add expenses, and queries read them without changing anything. */\npublic final class ExpenseService {\n    private final Set<String> users;\n    private final List<Expense> expenses = new ArrayList<>();\n\n    public ExpenseService(Set<String> users) {\n        this.users = Set.copyOf(users);\n    }\n\n    /** Command: splits the amount evenly, leftover cents going to the first participants. Returns the new id. */\n    public String addEqualExpense(String paidBy, long amountCents, List<String> participants) {\n        requireUser(paidBy);\n        if (amountCents <= 0) {\n            throw new IllegalArgumentException(\"amount must be positive: \" + amountCents);\n        }\n        if (participants.isEmpty()) {\n            throw new IllegalArgumentException(\"an expense needs at least one participant\");\n        }\n        participants.forEach(this::requireUser);\n        String id = \"e\" + (expenses.size() + 1);\n        expenses.add(new Expense(id, paidBy, amountCents, splitEvenly(amountCents, participants)));\n        return id;\n    }\n\n    /** Query: what the user is owed (positive) or owes (negative), in cents. */\n    public long netBalanceCents(String user) {\n        requireUser(user);\n        long net = 0;\n        for (Expense expense : expenses) {\n            if (expense.paidBy().equals(user)) {\n                net += expense.amountCents();\n            }\n            net -= expense.shares().getOrDefault(user, 0L);\n        }\n        return net;\n    }\n\n    /** Query: the expense with this id, if there is one. */\n    public Optional<Expense> findExpense(String id) {\n        return expenses.stream().filter(expense -> expense.id().equals(id)).findFirst();\n    }\n\n    private void requireUser(String user) {\n        if (!users.contains(Objects.requireNonNull(user, \"user\"))) {\n            throw new UnknownUserException(user);\n        }\n    }\n\n    private static Map<String, Long> splitEvenly(long amountCents, List<String> participants) {\n        Map<String, Long> shares = new LinkedHashMap<>();\n        long base = amountCents / participants.size();\n        long leftover = amountCents % participants.size();\n        for (int i = 0; i < participants.size(); i++) {\n            shares.merge(participants.get(i), base + (i < leftover ? 1 : 0), Long::sum);\n        }\n        return shares;\n    }\n}\n"
+        },
+        {
+          "path": "splitwise/Main.java",
+          "source": "package splitwise;\n\nimport java.util.List;\nimport java.util.Set;\n\n/** Drives the service the way a caller would: three commands, some queries, then a broken rule. */\npublic final class Main {\n    private static final List<String> USERS = List.of(\"ana\", \"ben\", \"cy\");\n\n    public static void main(String[] args) {\n        ExpenseService service = new ExpenseService(Set.copyOf(USERS));\n        String dinner = service.addEqualExpense(\"ana\", 9_000, USERS);\n        String taxi = service.addEqualExpense(\"ben\", 1_000, List.of(\"ben\", \"cy\"));\n        String coffee = service.addEqualExpense(\"cy\", 1_000, USERS);\n\n        for (String id : List.of(dinner, taxi, coffee)) {\n            service.findExpense(id).ifPresent(e -> System.out.println(id + \": \" + e.paidBy() + \" paid \" + e.amountCents() + \", shares \" + e.shares()));\n        }\n        for (String user : USERS) {\n            System.out.println(user + \" net \" + service.netBalanceCents(user));\n        }\n        System.out.println(\"e9 found: \" + service.findExpense(\"e9\").isPresent());\n\n        try {\n            service.addEqualExpense(\"dan\", 500, List.of(\"dan\"));\n        } catch (UnknownUserException e) {\n            System.out.println(\"Rejected: \" + e.getMessage());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "splitwise/UnknownUserException.java",
+          "source": "package splitwise;\n\n/** Thrown when a command or query names a user the service does not know. */\npublic final class UnknownUserException extends RuntimeException {\n    public UnknownUserException(String user) {\n        super(\"unknown user \" + user);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "splitwise.Main",
+      "stdout": "e1: ana paid 9000, shares {ana=3000, ben=3000, cy=3000}\ne2: ben paid 1000, shares {ben=500, cy=500}\ne3: cy paid 1000, shares {ana=334, ben=333, cy=333}\nana net 5666\nben net -2833\ncy net -2833\ne9 found: false\nRejected: unknown user dan\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

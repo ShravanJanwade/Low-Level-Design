@@ -1,0 +1,236 @@
+{
+  "units": {
+    "lessons/lesson-1-11-exceptions/after": {
+      "files": [
+        {
+          "path": "dailygrind/rewards/MobileApp.java",
+          "source": "package dailygrind.rewards;\n\n/** The mobile app catches the same family of exceptions and shows the same messages. */\npublic class MobileApp {\n    public String redeem(StampCard card) {\n        try {\n            card.redeemFreeDrink();\n            return \"Show this screen at the counter\";\n        } catch (RewardsException e) {\n            return e.getMessage();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/NotEnoughStampsException.java",
+          "source": "package dailygrind.rewards;\n\n/** Thrown when a card is redeemed before it has enough stamps. */\npublic class NotEnoughStampsException extends RewardsException {\n    public NotEnoughStampsException(String cardId, int stamps, int needed) {\n        super(\"Card \" + cardId + \" has \" + stamps + \" of \" + needed + \" stamps\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/RewardsException.java",
+          "source": "package dailygrind.rewards;\n\n/** Base type for every loyalty rule a customer can break. Its message is written for the customer. */\npublic class RewardsException extends RuntimeException {\n    public RewardsException(String message) {\n        super(message);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/RewardsTest.java",
+          "source": "package dailygrind.rewards;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Loyalty rewards\")\nclass RewardsTest {\n    @Test\n    @DisplayName(\"ten stamps earn a free drink at the till\")\n    void redeemsAtTheTill() {\n        assertEquals(\"Free drink for C-43\", new Till().redeem(new StampCard(\"C-43\", 12)));\n    }\n\n    @Test\n    @DisplayName(\"the till turns down a card with too few stamps\")\n    void tillRefuses() {\n        assertEquals(\"Card C-42 has 7 of 10 stamps\", new Till().redeem(new StampCard(\"C-42\", 7)));\n    }\n\n    @Test\n    @DisplayName(\"the app turns down a card with too few stamps\")\n    void appRefuses() {\n        assertEquals(\"Card C-42 has 7 of 10 stamps\", new MobileApp().redeem(new StampCard(\"C-42\", 7)));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/StampCard.java",
+          "source": "package dailygrind.rewards;\n\n/** A loyalty card: ten stamps earn a free drink. */\npublic class StampCard {\n    static final int STAMPS_PER_DRINK = 10;\n\n    private final String id;\n    private int stamps;\n\n    public StampCard(String id, int stamps) {\n        this.id = id;\n        this.stamps = stamps;\n    }\n\n    public String id() {\n        return id;\n    }\n\n    public void redeemFreeDrink() {\n        if (stamps < STAMPS_PER_DRINK) {\n            throw new NotEnoughStampsException(id, stamps, STAMPS_PER_DRINK);\n        }\n        stamps -= STAMPS_PER_DRINK;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/Till.java",
+          "source": "package dailygrind.rewards;\n\n/** The till catches every loyalty rule violation and shows its message. */\npublic class Till {\n    public String redeem(StampCard card) {\n        try {\n            card.redeemFreeDrink();\n            return \"Free drink for \" + card.id();\n        } catch (RewardsException e) {\n            return e.getMessage();\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-1-11-exceptions/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/rewards/CardFrozenException.java",
+          "source": "package dailygrind.rewards;\n\n/** Thrown when a card reported lost is used. */\npublic class CardFrozenException extends RewardsException {\n    public CardFrozenException(String cardId) {\n        super(\"Card \" + cardId + \" is frozen. Ask a barista for help.\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/MobileApp.java",
+          "source": "package dailygrind.rewards;\n\n/** The mobile app catches the same family of exceptions and shows the same messages. */\npublic class MobileApp {\n    public String redeem(StampCard card) {\n        try {\n            card.redeemFreeDrink();\n            return \"Show this screen at the counter\";\n        } catch (RewardsException e) {\n            return e.getMessage();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/NotEnoughStampsException.java",
+          "source": "package dailygrind.rewards;\n\n/** Thrown when a card is redeemed before it has enough stamps. */\npublic class NotEnoughStampsException extends RewardsException {\n    public NotEnoughStampsException(String cardId, int stamps, int needed) {\n        super(\"Card \" + cardId + \" has \" + stamps + \" of \" + needed + \" stamps\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/RewardsException.java",
+          "source": "package dailygrind.rewards;\n\n/** Base type for every loyalty rule a customer can break. Its message is written for the customer. */\npublic class RewardsException extends RuntimeException {\n    public RewardsException(String message) {\n        super(message);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/RewardsTest.java",
+          "source": "package dailygrind.rewards;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Loyalty rewards\")\nclass RewardsTest {\n    @Test\n    @DisplayName(\"ten stamps earn a free drink at the till\")\n    void redeemsAtTheTill() {\n        assertEquals(\"Free drink for C-43\", new Till().redeem(new StampCard(\"C-43\", 12)));\n    }\n\n    @Test\n    @DisplayName(\"the till turns down a card with too few stamps\")\n    void tillRefuses() {\n        assertEquals(\"Card C-42 has 7 of 10 stamps\", new Till().redeem(new StampCard(\"C-42\", 7)));\n    }\n\n    @Test\n    @DisplayName(\"the app turns down a card with too few stamps\")\n    void appRefuses() {\n        assertEquals(\"Card C-42 has 7 of 10 stamps\", new MobileApp().redeem(new StampCard(\"C-42\", 7)));\n    }\n\n    @Test\n    @DisplayName(\"a frozen card cannot be redeemed, and the till says why\")\n    void frozenCard() {\n        StampCard card = new StampCard(\"C-45\", 15);\n        card.freeze();\n        assertEquals(\"Card C-45 is frozen. Ask a barista for help.\", new Till().redeem(card));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/StampCard.java",
+          "source": "package dailygrind.rewards;\n\n/** A loyalty card: ten stamps earn a free drink. */\npublic class StampCard {\n    static final int STAMPS_PER_DRINK = 10;\n\n    private final String id;\n    private int stamps;\n    private boolean frozen;\n\n    public StampCard(String id, int stamps) {\n        this.id = id;\n        this.stamps = stamps;\n    }\n\n    public String id() {\n        return id;\n    }\n\n    public void freeze() {\n        frozen = true;\n    }\n\n    public void redeemFreeDrink() {\n        if (frozen) {\n            throw new CardFrozenException(id);\n        }\n        if (stamps < STAMPS_PER_DRINK) {\n            throw new NotEnoughStampsException(id, stamps, STAMPS_PER_DRINK);\n        }\n        stamps -= STAMPS_PER_DRINK;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/Till.java",
+          "source": "package dailygrind.rewards;\n\n/** The till catches every loyalty rule violation and shows its message. */\npublic class Till {\n    public String redeem(StampCard card) {\n        try {\n            card.redeemFreeDrink();\n            return \"Free drink for \" + card.id();\n        } catch (RewardsException e) {\n            return e.getMessage();\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-1-11-exceptions/before": {
+      "files": [
+        {
+          "path": "dailygrind/rewards/MobileApp.java",
+          "source": "package dailygrind.rewards;\n\n/** The mobile app checks the same boolean and words it its own way. */\npublic class MobileApp {\n    public String redeem(StampCard card) {\n        return card.redeemFreeDrink() ? \"Show this screen at the counter\" : \"Keep collecting stamps\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/RewardsTest.java",
+          "source": "package dailygrind.rewards;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Loyalty rewards\")\nclass RewardsTest {\n    @Test\n    @DisplayName(\"ten stamps earn a free drink at the till\")\n    void redeemsAtTheTill() {\n        assertEquals(\"Free drink for C-43\", new Till().redeem(new StampCard(\"C-43\", 12)));\n    }\n\n    @Test\n    @DisplayName(\"the till turns down a card with too few stamps\")\n    void tillRefuses() {\n        assertEquals(\"Not enough stamps yet\", new Till().redeem(new StampCard(\"C-42\", 7)));\n    }\n\n    @Test\n    @DisplayName(\"the app turns down a card with too few stamps\")\n    void appRefuses() {\n        assertEquals(\"Keep collecting stamps\", new MobileApp().redeem(new StampCard(\"C-42\", 7)));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/StampCard.java",
+          "source": "package dailygrind.rewards;\n\n/** A loyalty card: ten stamps earn a free drink. */\npublic class StampCard {\n    static final int STAMPS_PER_DRINK = 10;\n\n    private final String id;\n    private int stamps;\n\n    public StampCard(String id, int stamps) {\n        this.id = id;\n        this.stamps = stamps;\n    }\n\n    public String id() {\n        return id;\n    }\n\n    /** Returns false, and changes nothing, when the card has too few stamps. */\n    public boolean redeemFreeDrink() {\n        if (stamps < STAMPS_PER_DRINK) {\n            return false;\n        }\n        stamps -= STAMPS_PER_DRINK;\n        return true;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/Till.java",
+          "source": "package dailygrind.rewards;\n\n/** The till checks the boolean and picks a message. */\npublic class Till {\n    public String redeem(StampCard card) {\n        if (!card.redeemFreeDrink()) {\n            return \"Not enough stamps yet\";\n        }\n        return \"Free drink for \" + card.id();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-1-11-exceptions/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/rewards/MobileApp.java",
+          "source": "package dailygrind.rewards;\n\n/** The mobile app checks the same result code and words it its own way. */\npublic class MobileApp {\n    public String redeem(StampCard card) {\n        return switch (card.redeemFreeDrink()) {\n            case REDEEMED -> \"Show this screen at the counter\";\n            case NOT_ENOUGH_STAMPS -> \"Keep collecting stamps\";\n            case FROZEN -> \"This card is frozen\";\n        };\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/RedeemResult.java",
+          "source": "package dailygrind.rewards;\n\n/** Every way a redemption can end, as codes that each caller must check. */\npublic enum RedeemResult {\n    REDEEMED,\n    NOT_ENOUGH_STAMPS,\n    FROZEN\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/RewardsTest.java",
+          "source": "package dailygrind.rewards;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Loyalty rewards\")\nclass RewardsTest {\n    @Test\n    @DisplayName(\"ten stamps earn a free drink at the till\")\n    void redeemsAtTheTill() {\n        assertEquals(\"Free drink for C-43\", new Till().redeem(new StampCard(\"C-43\", 12)));\n    }\n\n    @Test\n    @DisplayName(\"the till turns down a card with too few stamps\")\n    void tillRefuses() {\n        assertEquals(\"Not enough stamps yet\", new Till().redeem(new StampCard(\"C-42\", 7)));\n    }\n\n    @Test\n    @DisplayName(\"the app turns down a card with too few stamps\")\n    void appRefuses() {\n        assertEquals(\"Keep collecting stamps\", new MobileApp().redeem(new StampCard(\"C-42\", 7)));\n    }\n\n    @Test\n    @DisplayName(\"a frozen card cannot be redeemed, and the till says why\")\n    void frozenCard() {\n        StampCard card = new StampCard(\"C-45\", 15);\n        card.freeze();\n        assertEquals(\"This card is frozen\", new Till().redeem(card));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/StampCard.java",
+          "source": "package dailygrind.rewards;\n\n/** A loyalty card: ten stamps earn a free drink. */\npublic class StampCard {\n    static final int STAMPS_PER_DRINK = 10;\n\n    private final String id;\n    private int stamps;\n    private boolean frozen;\n\n    public StampCard(String id, int stamps) {\n        this.id = id;\n        this.stamps = stamps;\n    }\n\n    public String id() {\n        return id;\n    }\n\n    public void freeze() {\n        frozen = true;\n    }\n\n    /** Says what happened, because a boolean could no longer tell the callers why. */\n    public RedeemResult redeemFreeDrink() {\n        if (frozen) {\n            return RedeemResult.FROZEN;\n        }\n        if (stamps < STAMPS_PER_DRINK) {\n            return RedeemResult.NOT_ENOUGH_STAMPS;\n        }\n        stamps -= STAMPS_PER_DRINK;\n        return RedeemResult.REDEEMED;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/Till.java",
+          "source": "package dailygrind.rewards;\n\n/** The till checks the result code and picks a message. */\npublic class Till {\n    public String redeem(StampCard card) {\n        return switch (card.redeemFreeDrink()) {\n            case REDEEMED -> \"Free drink for \" + card.id();\n            case NOT_ENOUGH_STAMPS -> \"Not enough stamps yet\";\n            case FROZEN -> \"This card is frozen\";\n        };\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-1-11-exceptions/deeper-checked": {
+      "files": [
+        {
+          "path": "dailygrind/rewards/CardFile.java",
+          "source": "package dailygrind.rewards;\n\nimport java.io.BufferedReader;\nimport java.io.IOException;\nimport java.io.Reader;\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Reads lines such as \"C-42,7\" into cards. A failed read throws the checked IOException. */\npublic final class CardFile {\n    private CardFile() {}\n\n    public static List<StampCard> read(Reader source) throws IOException {\n        List<StampCard> cards = new ArrayList<>();\n        try (BufferedReader reader = new BufferedReader(source)) {\n            String line;\n            while ((line = reader.readLine()) != null) {\n                String[] parts = line.split(\",\");\n                cards.add(new StampCard(parts[0], Integer.parseInt(parts[1])));\n            }\n        }\n        return cards;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/Main.java",
+          "source": "package dailygrind.rewards;\n\nimport java.io.IOException;\nimport java.io.StringReader;\nimport java.io.UncheckedIOException;\nimport java.util.List;\n\n/** The checked IOException is handled at the edge and wrapped, keeping the original as the cause. */\npublic class Main {\n    public static void main(String[] args) {\n        List<StampCard> cards = load(\"C-42,7\\nC-43,12\");\n        System.out.println(cards.size() + \" cards loaded\");\n        try {\n            load(\"C-44,lots\");\n        } catch (NumberFormatException e) {\n            System.out.println(\"Bad line: \" + e.getMessage());\n        }\n    }\n\n    static List<StampCard> load(String text) {\n        try {\n            return CardFile.read(new StringReader(text));\n        } catch (IOException e) {\n            throw new UncheckedIOException(\"Could not read the card file\", e);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/NotEnoughStampsException.java",
+          "source": "package dailygrind.rewards;\n\n/** Thrown when a card is redeemed before it has enough stamps. Unchecked: callers can check first. */\npublic class NotEnoughStampsException extends RuntimeException {\n    private final int missing;\n\n    public NotEnoughStampsException(String cardId, int stamps, int needed) {\n        super(\"Card \" + cardId + \" has \" + stamps + \" of \" + needed + \" stamps\");\n        this.missing = needed - stamps;\n    }\n\n    public int missing() {\n        return missing;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/StampCard.java",
+          "source": "package dailygrind.rewards;\n\nimport java.util.Objects;\n\n/** A loyalty card: ten stamps earn a free drink. */\npublic final class StampCard {\n    static final int STAMPS_PER_DRINK = 10;\n\n    private final String id;\n    private int stamps;\n\n    public StampCard(String id, int stamps) {\n        this.id = Objects.requireNonNull(id, \"id\");\n        if (stamps < 0) {\n            throw new IllegalArgumentException(\"stamps must not be negative: \" + stamps);\n        }\n        this.stamps = stamps;\n    }\n\n    public String id() {\n        return id;\n    }\n\n    public int stamps() {\n        return stamps;\n    }\n\n    public void redeemFreeDrink() {\n        if (stamps < STAMPS_PER_DRINK) {\n            throw new NotEnoughStampsException(id, stamps, STAMPS_PER_DRINK);\n        }\n        stamps -= STAMPS_PER_DRINK;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.rewards.Main",
+      "stdout": "2 cards loaded\nBad line: For input string: \"lots\"\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-11-exceptions/deeper-resources": {
+      "files": [
+        {
+          "path": "dailygrind/rewards/Main.java",
+          "source": "package dailygrind.rewards;\n\n/** try-with-resources closes the printer before the catch block runs; below it, the classic form. */\npublic class Main {\n    public static void main(String[] args) {\n        StampCard card = new StampCard(\"C-42\", 7);\n        try (ReceiptPrinter printer = new ReceiptPrinter()) {\n            printer.print(\"free drink for C-42\");\n            card.redeemFreeDrink();\n        } catch (NotEnoughStampsException e) {\n            System.out.println(\"till: \" + e.getMessage());\n        }\n\n        ReceiptPrinter classic = new ReceiptPrinter(); // before Java 7\n        try {\n            classic.print(\"receipt for C-43\");\n        } finally {\n            classic.close();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/NotEnoughStampsException.java",
+          "source": "package dailygrind.rewards;\n\n/** Thrown when a card is redeemed before it has enough stamps. Unchecked: callers can check first. */\npublic class NotEnoughStampsException extends RuntimeException {\n    private final int missing;\n\n    public NotEnoughStampsException(String cardId, int stamps, int needed) {\n        super(\"Card \" + cardId + \" has \" + stamps + \" of \" + needed + \" stamps\");\n        this.missing = needed - stamps;\n    }\n\n    public int missing() {\n        return missing;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/ReceiptPrinter.java",
+          "source": "package dailygrind.rewards;\n\n/** A receipt printer that must be released after every use, success or failure. */\npublic final class ReceiptPrinter implements AutoCloseable {\n    public ReceiptPrinter() {\n        System.out.println(\"printer: open\");\n    }\n\n    public void print(String line) {\n        System.out.println(\"printer: \" + line);\n    }\n\n    @Override\n    public void close() {\n        System.out.println(\"printer: closed\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/StampCard.java",
+          "source": "package dailygrind.rewards;\n\nimport java.util.Objects;\n\n/** A loyalty card: ten stamps earn a free drink. */\npublic final class StampCard {\n    static final int STAMPS_PER_DRINK = 10;\n\n    private final String id;\n    private int stamps;\n\n    public StampCard(String id, int stamps) {\n        this.id = Objects.requireNonNull(id, \"id\");\n        if (stamps < 0) {\n            throw new IllegalArgumentException(\"stamps must not be negative: \" + stamps);\n        }\n        this.stamps = stamps;\n    }\n\n    public String id() {\n        return id;\n    }\n\n    public int stamps() {\n        return stamps;\n    }\n\n    public void redeemFreeDrink() {\n        if (stamps < STAMPS_PER_DRINK) {\n            throw new NotEnoughStampsException(id, stamps, STAMPS_PER_DRINK);\n        }\n        stamps -= STAMPS_PER_DRINK;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.rewards.Main",
+      "stdout": "printer: open\nprinter: free drink for C-42\nprinter: closed\ntill: Card C-42 has 7 of 10 stamps\nprinter: open\nprinter: receipt for C-43\nprinter: closed\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-11-exceptions/example": {
+      "files": [
+        {
+          "path": "dailygrind/rewards/Main.java",
+          "source": "package dailygrind.rewards;\n\n/** Three customers at the till, then a card created with bad data. */\npublic class Main {\n    public static void main(String[] args) {\n        RewardsService rewards = new RewardsService();\n        rewards.register(new StampCard(\"C-42\", 7));\n        rewards.register(new StampCard(\"C-43\", 12));\n        Till till = new Till(rewards);\n\n        System.out.println(till.redeem(\"C-43\"));\n        System.out.println(till.redeem(\"C-42\"));\n        System.out.println(till.redeem(\"C-99\"));\n\n        try {\n            new StampCard(\"C-44\", -3);\n        } catch (IllegalArgumentException e) {\n            System.out.println(\"Rejected at once: \" + e.getMessage());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/NotEnoughStampsException.java",
+          "source": "package dailygrind.rewards;\n\n/** Thrown when a card is redeemed before it has enough stamps. Unchecked: callers can check first. */\npublic class NotEnoughStampsException extends RuntimeException {\n    private final int missing;\n\n    public NotEnoughStampsException(String cardId, int stamps, int needed) {\n        super(\"Card \" + cardId + \" has \" + stamps + \" of \" + needed + \" stamps\");\n        this.missing = needed - stamps;\n    }\n\n    public int missing() {\n        return missing;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/RewardsService.java",
+          "source": "package dailygrind.rewards;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** Finds cards and redeems rewards. Rule violations pass through to whoever can explain them. */\npublic final class RewardsService {\n    private final Map<String, StampCard> cards = new HashMap<>();\n\n    public void register(StampCard card) {\n        cards.put(card.id(), card);\n    }\n\n    public Optional<StampCard> findCard(String id) {\n        return Optional.ofNullable(cards.get(id));\n    }\n\n    public void redeem(String cardId) {\n        StampCard card =\n                findCard(cardId).orElseThrow(() -> new IllegalArgumentException(\"Unknown card \" + cardId));\n        card.redeemFreeDrink();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/StampCard.java",
+          "source": "package dailygrind.rewards;\n\nimport java.util.Objects;\n\n/** A loyalty card: ten stamps earn a free drink. */\npublic final class StampCard {\n    static final int STAMPS_PER_DRINK = 10;\n\n    private final String id;\n    private int stamps;\n\n    public StampCard(String id, int stamps) {\n        this.id = Objects.requireNonNull(id, \"id\");\n        if (stamps < 0) {\n            throw new IllegalArgumentException(\"stamps must not be negative: \" + stamps);\n        }\n        this.stamps = stamps;\n    }\n\n    public String id() {\n        return id;\n    }\n\n    public int stamps() {\n        return stamps;\n    }\n\n    public void redeemFreeDrink() {\n        if (stamps < STAMPS_PER_DRINK) {\n            throw new NotEnoughStampsException(id, stamps, STAMPS_PER_DRINK);\n        }\n        stamps -= STAMPS_PER_DRINK;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/Till.java",
+          "source": "package dailygrind.rewards;\n\nimport java.util.Objects;\n\n/** The till: the one layer that talks to customers, so it is the one that catches. */\npublic final class Till {\n    private final RewardsService rewards;\n\n    public Till(RewardsService rewards) {\n        this.rewards = Objects.requireNonNull(rewards, \"rewards\");\n    }\n\n    public String redeem(String cardId) {\n        if (rewards.findCard(cardId).isEmpty()) {\n            return \"No card \" + cardId + \". Check the number?\";\n        }\n        try {\n            rewards.redeem(cardId);\n            return \"Free drink for \" + cardId;\n        } catch (NotEnoughStampsException e) {\n            return \"Not yet: \" + e.missing() + \" more stamps for a free drink\";\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.rewards.Main",
+      "stdout": "Free drink for C-43\nNot yet: 3 more stamps for a free drink\nNo card C-99. Check the number?\nRejected at once: stamps must not be negative: -3\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-11-exceptions/pain": {
+      "files": [
+        {
+          "path": "dailygrind/rewards/Main.java",
+          "source": "package dailygrind.rewards;\n\n/** A customer with seven stamps asks for a free latte. */\npublic class Main {\n    public static void main(String[] args) {\n        StampCard card = new StampCard(\"C-42\", 7);\n        System.out.println(new Till().redeem(card, \"latte\"));\n        System.out.println(\"Stamps left: \" + card.stamps());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/StampCard.java",
+          "source": "package dailygrind.rewards;\n\n/** A loyalty card: ten stamps earn a free drink. */\npublic class StampCard {\n    static final int STAMPS_PER_DRINK = 10;\n\n    private final String id;\n    private int stamps;\n\n    public StampCard(String id, int stamps) {\n        this.id = id;\n        this.stamps = stamps;\n    }\n\n    public String id() {\n        return id;\n    }\n\n    public int stamps() {\n        return stamps;\n    }\n\n    /** Returns false, and changes nothing, when the card has too few stamps. */\n    public boolean redeemFreeDrink() {\n        if (stamps < STAMPS_PER_DRINK) {\n            return false;\n        }\n        stamps -= STAMPS_PER_DRINK;\n        return true;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/rewards/Till.java",
+          "source": "package dailygrind.rewards;\n\n/** The till. It redeems the free drink and hands it over. */\npublic class Till {\n    public String redeem(StampCard card, String drink) {\n        card.redeemFreeDrink(); // the boolean is ignored\n        return \"Free \" + drink + \" for \" + card.id();\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.rewards.Main",
+      "stdout": "Free latte for C-42\nStamps left: 7\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

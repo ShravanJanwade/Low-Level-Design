@@ -1,0 +1,4 @@
+{
+  "mainClass": "chess.Main",
+  "unchangedFiles": ["chess/service/GameStatus.java"]
+}

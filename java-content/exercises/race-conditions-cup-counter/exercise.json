@@ -1,0 +1,8 @@
+{
+  "mainClass": "dailygrind.sales.Main",
+  "unchangedFiles": [
+    "dailygrind/sales/Counters.java",
+    "dailygrind/sales/CupCounter.java"
+  ],
+  "repeat": { "tag": "concurrency", "runs": 50 }
+}

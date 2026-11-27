@@ -1,0 +1,26 @@
+{
+  "units": {
+    "lessons/lesson-0-3-java-workspace/receipt": {
+      "files": [
+        {
+          "path": "dailygrind/receipt/Main.java",
+          "source": "package dailygrind.receipt;\n\n/** Prints two lines of a receipt. */\npublic class Main {\n    public static void main(String[] args) {\n        Receipt receipt = new Receipt();\n        System.out.println(receipt.line(\"Latte\", 450));\n        System.out.println(receipt.line(\"Croissant\", 325));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipt/Receipt.java",
+          "source": "package dailygrind.receipt;\n\n/** Formats prices in cents as dollars for Daily Grind's printed receipts. */\npublic final class Receipt {\n    private static final long CENTS_PER_DOLLAR = 100;\n\n    public String line(String item, long cents) {\n        if (cents < 0) {\n            throw new IllegalArgumentException(\"cents must not be negative\");\n        }\n        return item + \" \" + dollars(cents);\n    }\n\n    private static String dollars(long cents) {\n        return String.format(\"$%d.%02d\", cents / CENTS_PER_DOLLAR, cents % CENTS_PER_DOLLAR);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/receipt/ReceiptTest.java",
+          "source": "package dailygrind.receipt;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Receipt\")\nclass ReceiptTest {\n    @Test\n    @DisplayName(\"prints a latte at 4 dollars 50\")\n    void printsDollarsAndCents() {\n        Receipt receipt = new Receipt();\n\n        String line = receipt.line(\"Latte\", 450);\n\n        assertEquals(\"Latte $4.50\", line);\n    }\n\n    @Test\n    @DisplayName(\"keeps two digits for the cents\")\n    void keepsTwoDigits() {\n        assertEquals(\"Water $1.05\", new Receipt().line(\"Water\", 105));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.receipt.Main",
+      "stdout": "Latte $4.50\nCroissant $3.25\n",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    }
+  }
+}

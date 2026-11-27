@@ -1,0 +1,4 @@
+{
+  "mainClass": "vendingmachine.Main",
+  "unchangedFiles": ["vendingmachine/strategy/PaymentMethod.java"]
+}

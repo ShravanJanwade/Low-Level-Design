@@ -1,0 +1,176 @@
+{
+  "units": {
+    "lessons/lesson-4-2-small-methods/after": {
+      "files": [
+        {
+          "path": "dailygrind/orders/CheckoutScreen.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** The app's checkout screen: it asks the desk what is wrong before the customer taps the button. */\npublic class CheckoutScreen {\n    private final OrderDesk desk;\n\n    public CheckoutScreen(OrderDesk desk) {\n        this.desk = Objects.requireNonNull(desk, \"desk\");\n    }\n\n    public String orderButton(Order order) {\n        return desk.problemWith(order).map(problem -> \"Can't order: \" + problem).orElse(\"Place order\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** A customer's order from the app: the drinks, what they cost, and how much was paid. */\npublic record Order(String customer, List<String> drinks, long totalCents, long paidCents) {\n    public Order {\n        Objects.requireNonNull(customer, \"customer\");\n        drinks = List.copyOf(drinks);\n    }\n\n    public boolean isPaidInFull() {\n        return paidCents >= totalCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderDesk.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\nimport java.util.Optional;\n\n/** Takes orders from the app: checks each one against the shop's rules, then queues it. */\npublic class OrderDesk {\n    private static final int MAX_DRINKS_PER_ORDER = 12;\n\n    private final Shop shop;\n\n    public OrderDesk(Shop shop) {\n        this.shop = Objects.requireNonNull(shop, \"shop\");\n    }\n\n    public String place(Order order) {\n        Optional<String> problem = problemWith(order);\n        if (problem.isPresent()) {\n            return \"Rejected: \" + problem.get();\n        }\n        int ticket = shop.queue(order);\n        return \"Accepted: ticket \" + ticket + \" for \" + order.customer();\n    }\n\n    /** Says what stops the order from being placed, or nothing when it can be. */\n    public Optional<String> problemWith(Order order) {\n        if (!shop.isOpen()) {\n            return Optional.of(\"the shop is closed\");\n        }\n        if (order.drinks().isEmpty()) {\n            return Optional.of(\"the order has no drinks\");\n        }\n        if (order.drinks().size() > MAX_DRINKS_PER_ORDER) {\n            return Optional.of(\"at most \" + MAX_DRINKS_PER_ORDER + \" drinks per order\");\n        }\n        if (!order.isPaidInFull()) {\n            return Optional.of(\"the order is not paid in full\");\n        }\n        return Optional.empty();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Taking orders\")\nclass OrderTest {\n    @Test\n    @DisplayName(\"a paid order is accepted with a ticket\")\n    void paidOrderIsAccepted() {\n        OrderDesk desk = new OrderDesk(new Shop(true));\n        assertEquals(\"Accepted: ticket 1 for Ana\", desk.place(new Order(\"Ana\", List.of(\"latte\"), 450, 450)));\n    }\n\n    @Test\n    @DisplayName(\"an unpaid order is rejected, and the checkout screen says why\")\n    void unpaidOrderIsRejected() {\n        OrderDesk desk = new OrderDesk(new Shop(true));\n        Order order = new Order(\"Ben\", List.of(\"mocha\"), 500, 200);\n        assertEquals(\"Rejected: the order is not paid in full\", desk.place(order));\n        assertEquals(\"Can't order: the order is not paid in full\", new CheckoutScreen(desk).orderButton(order));\n    }\n\n    @Test\n    @DisplayName(\"nothing can be ordered while the shop is closed\")\n    void closedShopTakesNoOrders() {\n        OrderDesk desk = new OrderDesk(new Shop(false));\n        Order order = new Order(\"Ana\", List.of(\"latte\"), 450, 450);\n        assertEquals(\"Rejected: the shop is closed\", desk.place(order));\n        assertEquals(\"Can't order: the shop is closed\", new CheckoutScreen(desk).orderButton(order));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Shop.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.HashSet;\nimport java.util.List;\nimport java.util.Set;\n\n/** The counter: whether it is open, which drinks are sold out, and the queue of orders to make. */\npublic class Shop {\n    private final List<Order> queue = new ArrayList<>();\n    private final Set<String> soldOut = new HashSet<>();\n    private boolean open;\n\n    public Shop(boolean open) {\n        this.open = open;\n    }\n\n    public boolean isOpen() {\n        return open;\n    }\n\n    public void close() {\n        open = false;\n    }\n\n    public void markSoldOut(String drink) {\n        soldOut.add(drink);\n    }\n\n    public boolean isSoldOut(String drink) {\n        return soldOut.contains(drink);\n    }\n\n    /** Adds the order to the queue and returns its ticket number. */\n    public int queue(Order order) {\n        queue.add(order);\n        return queue.size();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-4-2-small-methods/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/orders/CheckoutScreen.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** The app's checkout screen: it asks the desk what is wrong before the customer taps the button. */\npublic class CheckoutScreen {\n    private final OrderDesk desk;\n\n    public CheckoutScreen(OrderDesk desk) {\n        this.desk = Objects.requireNonNull(desk, \"desk\");\n    }\n\n    public String orderButton(Order order) {\n        return desk.problemWith(order).map(problem -> \"Can't order: \" + problem).orElse(\"Place order\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** A customer's order from the app: the drinks, what they cost, and how much was paid. */\npublic record Order(String customer, List<String> drinks, long totalCents, long paidCents) {\n    public Order {\n        Objects.requireNonNull(customer, \"customer\");\n        drinks = List.copyOf(drinks);\n    }\n\n    public boolean isPaidInFull() {\n        return paidCents >= totalCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderDesk.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\nimport java.util.Optional;\n\n/** Takes orders from the app: checks each one against the shop's rules, then queues it. */\npublic class OrderDesk {\n    private static final int MAX_DRINKS_PER_ORDER = 12;\n\n    private final Shop shop;\n\n    public OrderDesk(Shop shop) {\n        this.shop = Objects.requireNonNull(shop, \"shop\");\n    }\n\n    public String place(Order order) {\n        Optional<String> problem = problemWith(order);\n        if (problem.isPresent()) {\n            return \"Rejected: \" + problem.get();\n        }\n        int ticket = shop.queue(order);\n        return \"Accepted: ticket \" + ticket + \" for \" + order.customer();\n    }\n\n    /** Says what stops the order from being placed, or nothing when it can be. */\n    public Optional<String> problemWith(Order order) {\n        if (!shop.isOpen()) {\n            return Optional.of(\"the shop is closed\");\n        }\n        if (order.drinks().isEmpty()) {\n            return Optional.of(\"the order has no drinks\");\n        }\n        if (order.drinks().size() > MAX_DRINKS_PER_ORDER) {\n            return Optional.of(\"at most \" + MAX_DRINKS_PER_ORDER + \" drinks per order\");\n        }\n        if (!order.isPaidInFull()) {\n            return Optional.of(\"the order is not paid in full\");\n        }\n        return firstSoldOut(order).map(drink -> drink + \" is sold out\");\n    }\n\n    private Optional<String> firstSoldOut(Order order) {\n        return order.drinks().stream().filter(shop::isSoldOut).findFirst();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Taking orders\")\nclass OrderTest {\n    @Test\n    @DisplayName(\"a paid order is accepted with a ticket\")\n    void paidOrderIsAccepted() {\n        OrderDesk desk = new OrderDesk(new Shop(true));\n        assertEquals(\"Accepted: ticket 1 for Ana\", desk.place(new Order(\"Ana\", List.of(\"latte\"), 450, 450)));\n    }\n\n    @Test\n    @DisplayName(\"an unpaid order is rejected, and the checkout screen says why\")\n    void unpaidOrderIsRejected() {\n        OrderDesk desk = new OrderDesk(new Shop(true));\n        Order order = new Order(\"Ben\", List.of(\"mocha\"), 500, 200);\n        assertEquals(\"Rejected: the order is not paid in full\", desk.place(order));\n        assertEquals(\"Can't order: the order is not paid in full\", new CheckoutScreen(desk).orderButton(order));\n    }\n\n    @Test\n    @DisplayName(\"nothing can be ordered while the shop is closed\")\n    void closedShopTakesNoOrders() {\n        OrderDesk desk = new OrderDesk(new Shop(false));\n        Order order = new Order(\"Ana\", List.of(\"latte\"), 450, 450);\n        assertEquals(\"Rejected: the shop is closed\", desk.place(order));\n        assertEquals(\"Can't order: the shop is closed\", new CheckoutScreen(desk).orderButton(order));\n    }\n\n    @Test\n    @DisplayName(\"an order with a sold-out drink is rejected, and the checkout screen says why\")\n    void soldOutDrinkIsRejected() {\n        Shop shop = new Shop(true);\n        shop.markSoldOut(\"oat latte\");\n        OrderDesk desk = new OrderDesk(shop);\n        Order order = new Order(\"Ana\", List.of(\"scone\", \"oat latte\"), 900, 900);\n        assertEquals(\"Rejected: oat latte is sold out\", desk.place(order));\n        assertEquals(\"Can't order: oat latte is sold out\", new CheckoutScreen(desk).orderButton(order));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Shop.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.HashSet;\nimport java.util.List;\nimport java.util.Set;\n\n/** The counter: whether it is open, which drinks are sold out, and the queue of orders to make. */\npublic class Shop {\n    private final List<Order> queue = new ArrayList<>();\n    private final Set<String> soldOut = new HashSet<>();\n    private boolean open;\n\n    public Shop(boolean open) {\n        this.open = open;\n    }\n\n    public boolean isOpen() {\n        return open;\n    }\n\n    public void close() {\n        open = false;\n    }\n\n    public void markSoldOut(String drink) {\n        soldOut.add(drink);\n    }\n\n    public boolean isSoldOut(String drink) {\n        return soldOut.contains(drink);\n    }\n\n    /** Adds the order to the queue and returns its ticket number. */\n    public int queue(Order order) {\n        queue.add(order);\n        return queue.size();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-4-2-small-methods/before": {
+      "files": [
+        {
+          "path": "dailygrind/orders/CheckoutScreen.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** The app's checkout screen: its checks are a copy of OrderDesk.place, which cannot be asked. */\npublic class CheckoutScreen {\n    private static final int MAX_DRINKS_PER_ORDER = 12;\n\n    private final Shop shop;\n\n    public CheckoutScreen(Shop shop) {\n        this.shop = Objects.requireNonNull(shop, \"shop\");\n    }\n\n    public String orderButton(Order order) {\n        String label;\n        if (shop.isOpen()) {\n            if (!order.drinks().isEmpty()) {\n                if (order.drinks().size() <= MAX_DRINKS_PER_ORDER) {\n                    if (order.paidCents() >= order.totalCents()) {\n                        label = \"Place order\";\n                    } else {\n                        label = \"Can't order: the order is not paid in full\";\n                    }\n                } else {\n                    label = \"Can't order: at most \" + MAX_DRINKS_PER_ORDER + \" drinks per order\";\n                }\n            } else {\n                label = \"Can't order: the order has no drinks\";\n            }\n        } else {\n            label = \"Can't order: the shop is closed\";\n        }\n        return label;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** A customer's order from the app: the drinks, what they cost, and how much was paid. */\npublic record Order(String customer, List<String> drinks, long totalCents, long paidCents) {\n    public Order {\n        Objects.requireNonNull(customer, \"customer\");\n        drinks = List.copyOf(drinks);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderDesk.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** Takes orders from the app. */\npublic class OrderDesk {\n    private static final int MAX_DRINKS_PER_ORDER = 12;\n\n    private final Shop shop;\n\n    public OrderDesk(Shop shop) {\n        this.shop = Objects.requireNonNull(shop, \"shop\");\n    }\n\n    public String place(Order order) {\n        String result;\n        if (shop.isOpen()) {\n            if (!order.drinks().isEmpty()) {\n                if (order.drinks().size() <= MAX_DRINKS_PER_ORDER) {\n                    if (order.paidCents() >= order.totalCents()) {\n                        int ticket = shop.queue(order);\n                        result = \"Accepted: ticket \" + ticket + \" for \" + order.customer();\n                    } else {\n                        result = \"Rejected: the order is not paid in full\";\n                    }\n                } else {\n                    result = \"Rejected: at most \" + MAX_DRINKS_PER_ORDER + \" drinks per order\";\n                }\n            } else {\n                result = \"Rejected: the order has no drinks\";\n            }\n        } else {\n            result = \"Rejected: the shop is closed\";\n        }\n        return result;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Taking orders\")\nclass OrderTest {\n    @Test\n    @DisplayName(\"a paid order is accepted with a ticket\")\n    void paidOrderIsAccepted() {\n        OrderDesk desk = new OrderDesk(new Shop(true));\n        assertEquals(\"Accepted: ticket 1 for Ana\", desk.place(new Order(\"Ana\", List.of(\"latte\"), 450, 450)));\n    }\n\n    @Test\n    @DisplayName(\"an unpaid order is rejected, and the checkout screen says why\")\n    void unpaidOrderIsRejected() {\n        Shop shop = new Shop(true);\n        Order order = new Order(\"Ben\", List.of(\"mocha\"), 500, 200);\n        assertEquals(\"Rejected: the order is not paid in full\", new OrderDesk(shop).place(order));\n        assertEquals(\"Can't order: the order is not paid in full\", new CheckoutScreen(shop).orderButton(order));\n    }\n\n    @Test\n    @DisplayName(\"nothing can be ordered while the shop is closed\")\n    void closedShopTakesNoOrders() {\n        Shop shop = new Shop(false);\n        Order order = new Order(\"Ana\", List.of(\"latte\"), 450, 450);\n        assertEquals(\"Rejected: the shop is closed\", new OrderDesk(shop).place(order));\n        assertEquals(\"Can't order: the shop is closed\", new CheckoutScreen(shop).orderButton(order));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Shop.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.HashSet;\nimport java.util.List;\nimport java.util.Set;\n\n/** The counter: whether it is open, which drinks are sold out, and the queue of orders to make. */\npublic class Shop {\n    private final List<Order> queue = new ArrayList<>();\n    private final Set<String> soldOut = new HashSet<>();\n    private boolean open;\n\n    public Shop(boolean open) {\n        this.open = open;\n    }\n\n    public boolean isOpen() {\n        return open;\n    }\n\n    public void close() {\n        open = false;\n    }\n\n    public void markSoldOut(String drink) {\n        soldOut.add(drink);\n    }\n\n    public boolean isSoldOut(String drink) {\n        return soldOut.contains(drink);\n    }\n\n    /** Adds the order to the queue and returns its ticket number. */\n    public int queue(Order order) {\n        queue.add(order);\n        return queue.size();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-4-2-small-methods/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/orders/CheckoutScreen.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\nimport java.util.Optional;\n\n/** The app's checkout screen: its checks are a copy of OrderDesk.place, which cannot be asked. */\npublic class CheckoutScreen {\n    private static final int MAX_DRINKS_PER_ORDER = 12;\n\n    private final Shop shop;\n\n    public CheckoutScreen(Shop shop) {\n        this.shop = Objects.requireNonNull(shop, \"shop\");\n    }\n\n    public String orderButton(Order order) {\n        String label;\n        if (shop.isOpen()) {\n            if (!order.drinks().isEmpty()) {\n                if (order.drinks().size() <= MAX_DRINKS_PER_ORDER) {\n                    if (order.paidCents() >= order.totalCents()) {\n                        Optional<String> soldOut = order.drinks().stream().filter(shop::isSoldOut).findFirst();\n                        if (soldOut.isEmpty()) {\n                            label = \"Place order\";\n                        } else {\n                            label = \"Can't order: \" + soldOut.get() + \" is sold out\";\n                        }\n                    } else {\n                        label = \"Can't order: the order is not paid in full\";\n                    }\n                } else {\n                    label = \"Can't order: at most \" + MAX_DRINKS_PER_ORDER + \" drinks per order\";\n                }\n            } else {\n                label = \"Can't order: the order has no drinks\";\n            }\n        } else {\n            label = \"Can't order: the shop is closed\";\n        }\n        return label;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** A customer's order from the app: the drinks, what they cost, and how much was paid. */\npublic record Order(String customer, List<String> drinks, long totalCents, long paidCents) {\n    public Order {\n        Objects.requireNonNull(customer, \"customer\");\n        drinks = List.copyOf(drinks);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderDesk.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\nimport java.util.Optional;\n\n/** Takes orders from the app. */\npublic class OrderDesk {\n    private static final int MAX_DRINKS_PER_ORDER = 12;\n\n    private final Shop shop;\n\n    public OrderDesk(Shop shop) {\n        this.shop = Objects.requireNonNull(shop, \"shop\");\n    }\n\n    public String place(Order order) {\n        String result;\n        if (shop.isOpen()) {\n            if (!order.drinks().isEmpty()) {\n                if (order.drinks().size() <= MAX_DRINKS_PER_ORDER) {\n                    if (order.paidCents() >= order.totalCents()) {\n                        Optional<String> soldOut = order.drinks().stream().filter(shop::isSoldOut).findFirst();\n                        if (soldOut.isEmpty()) {\n                            int ticket = shop.queue(order);\n                            result = \"Accepted: ticket \" + ticket + \" for \" + order.customer();\n                        } else {\n                            result = \"Rejected: \" + soldOut.get() + \" is sold out\";\n                        }\n                    } else {\n                        result = \"Rejected: the order is not paid in full\";\n                    }\n                } else {\n                    result = \"Rejected: at most \" + MAX_DRINKS_PER_ORDER + \" drinks per order\";\n                }\n            } else {\n                result = \"Rejected: the order has no drinks\";\n            }\n        } else {\n            result = \"Rejected: the shop is closed\";\n        }\n        return result;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Taking orders\")\nclass OrderTest {\n    @Test\n    @DisplayName(\"a paid order is accepted with a ticket\")\n    void paidOrderIsAccepted() {\n        OrderDesk desk = new OrderDesk(new Shop(true));\n        assertEquals(\"Accepted: ticket 1 for Ana\", desk.place(new Order(\"Ana\", List.of(\"latte\"), 450, 450)));\n    }\n\n    @Test\n    @DisplayName(\"an unpaid order is rejected, and the checkout screen says why\")\n    void unpaidOrderIsRejected() {\n        Shop shop = new Shop(true);\n        Order order = new Order(\"Ben\", List.of(\"mocha\"), 500, 200);\n        assertEquals(\"Rejected: the order is not paid in full\", new OrderDesk(shop).place(order));\n        assertEquals(\"Can't order: the order is not paid in full\", new CheckoutScreen(shop).orderButton(order));\n    }\n\n    @Test\n    @DisplayName(\"nothing can be ordered while the shop is closed\")\n    void closedShopTakesNoOrders() {\n        Shop shop = new Shop(false);\n        Order order = new Order(\"Ana\", List.of(\"latte\"), 450, 450);\n        assertEquals(\"Rejected: the shop is closed\", new OrderDesk(shop).place(order));\n        assertEquals(\"Can't order: the shop is closed\", new CheckoutScreen(shop).orderButton(order));\n    }\n\n    @Test\n    @DisplayName(\"an order with a sold-out drink is rejected, and the checkout screen says why\")\n    void soldOutDrinkIsRejected() {\n        Shop shop = new Shop(true);\n        shop.markSoldOut(\"oat latte\");\n        Order order = new Order(\"Ana\", List.of(\"scone\", \"oat latte\"), 900, 900);\n        assertEquals(\"Rejected: oat latte is sold out\", new OrderDesk(shop).place(order));\n        assertEquals(\"Can't order: oat latte is sold out\", new CheckoutScreen(shop).orderButton(order));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Shop.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.HashSet;\nimport java.util.List;\nimport java.util.Set;\n\n/** The counter: whether it is open, which drinks are sold out, and the queue of orders to make. */\npublic class Shop {\n    private final List<Order> queue = new ArrayList<>();\n    private final Set<String> soldOut = new HashSet<>();\n    private boolean open;\n\n    public Shop(boolean open) {\n        this.open = open;\n    }\n\n    public boolean isOpen() {\n        return open;\n    }\n\n    public void close() {\n        open = false;\n    }\n\n    public void markSoldOut(String drink) {\n        soldOut.add(drink);\n    }\n\n    public boolean isSoldOut(String drink) {\n        return soldOut.contains(drink);\n    }\n\n    /** Adds the order to the queue and returns its ticket number. */\n    public int queue(Order order) {\n        queue.add(order);\n        return queue.size();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-4-2-small-methods/example": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Collections;\nimport java.util.List;\n\n/** Four orders reach the desk: one good, one unpaid, one far too big, and one after closing. */\npublic class Main {\n    public static void main(String[] args) {\n        Shop shop = new Shop(true);\n        OrderDesk desk = new OrderDesk(shop);\n        System.out.println(desk.place(new Order(\"Ana\", List.of(\"latte\", \"scone\"), 900, 900)));\n        System.out.println(desk.place(new Order(\"Ben\", List.of(\"mocha\"), 500, 200)));\n        System.out.println(desk.place(new Order(\"Cy\", Collections.nCopies(20, \"espresso\"), 6_000, 6_000)));\n        shop.close();\n        System.out.println(desk.place(new Order(\"Dee\", List.of(\"tea\"), 300, 300)));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** A customer's order from the app: the drinks, what they cost, and how much was paid. */\npublic record Order(String customer, List<String> drinks, long totalCents, long paidCents) {\n    public Order {\n        Objects.requireNonNull(customer, \"customer\");\n        drinks = List.copyOf(drinks);\n    }\n\n    public boolean isPaidInFull() {\n        return paidCents >= totalCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderDesk.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\nimport java.util.Optional;\n\n/** Takes orders from the app: checks each one against the shop's rules, then queues it. */\npublic class OrderDesk {\n    private static final int MAX_DRINKS_PER_ORDER = 12;\n\n    private final Shop shop;\n\n    public OrderDesk(Shop shop) {\n        this.shop = Objects.requireNonNull(shop, \"shop\");\n    }\n\n    public String place(Order order) {\n        Optional<String> problem = problemWith(order);\n        if (problem.isPresent()) {\n            return \"Rejected: \" + problem.get();\n        }\n        int ticket = shop.queue(order);\n        return \"Accepted: ticket \" + ticket + \" for \" + order.customer();\n    }\n\n    /** Says what stops the order from being placed, or nothing when it can be. */\n    public Optional<String> problemWith(Order order) {\n        if (!shop.isOpen()) {\n            return Optional.of(\"the shop is closed\");\n        }\n        if (order.drinks().isEmpty()) {\n            return Optional.of(\"the order has no drinks\");\n        }\n        if (order.drinks().size() > MAX_DRINKS_PER_ORDER) {\n            return Optional.of(\"at most \" + MAX_DRINKS_PER_ORDER + \" drinks per order\");\n        }\n        if (!order.isPaidInFull()) {\n            return Optional.of(\"the order is not paid in full\");\n        }\n        return Optional.empty();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Shop.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.HashSet;\nimport java.util.List;\nimport java.util.Set;\n\n/** The counter: whether it is open, which drinks are sold out, and the queue of orders to make. */\npublic class Shop {\n    private final List<Order> queue = new ArrayList<>();\n    private final Set<String> soldOut = new HashSet<>();\n    private boolean open;\n\n    public Shop(boolean open) {\n        this.open = open;\n    }\n\n    public boolean isOpen() {\n        return open;\n    }\n\n    public void close() {\n        open = false;\n    }\n\n    public void markSoldOut(String drink) {\n        soldOut.add(drink);\n    }\n\n    public boolean isSoldOut(String drink) {\n        return soldOut.contains(drink);\n    }\n\n    /** Adds the order to the queue and returns its ticket number. */\n    public int queue(Order order) {\n        queue.add(order);\n        return queue.size();\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "Accepted: ticket 1 for Ana\nRejected: the order is not paid in full\nRejected: at most 12 drinks per order\nRejected: the shop is closed\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-4-2-small-methods/pain": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Collections;\nimport java.util.List;\n\n/** Four orders reach the desk: one good, one unpaid, one far too big, and one after closing. */\npublic class Main {\n    public static void main(String[] args) {\n        Shop shop = new Shop(true);\n        OrderDesk desk = new OrderDesk(shop);\n        System.out.println(desk.place(new Order(\"Ana\", List.of(\"latte\", \"scone\"), 900, 900)));\n        System.out.println(desk.place(new Order(\"Ben\", List.of(\"mocha\"), 500, 200)));\n        System.out.println(desk.place(new Order(\"Cy\", Collections.nCopies(20, \"espresso\"), 6_000, 6_000)));\n        shop.close();\n        System.out.println(desk.place(new Order(\"Dee\", List.of(\"tea\"), 300, 300)));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.List;\nimport java.util.Objects;\n\n/** A customer's order from the app: the drinks, what they cost, and how much was paid. */\npublic record Order(String customer, List<String> drinks, long totalCents, long paidCents) {\n    public Order {\n        Objects.requireNonNull(customer, \"customer\");\n        drinks = List.copyOf(drinks);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderDesk.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** Takes orders from the app. */\npublic class OrderDesk {\n    private static final int MAX_DRINKS_PER_ORDER = 12;\n\n    private final Shop shop;\n\n    public OrderDesk(Shop shop) {\n        this.shop = Objects.requireNonNull(shop, \"shop\");\n    }\n\n    public String place(Order order) {\n        String result;\n        if (shop.isOpen()) {\n            if (!order.drinks().isEmpty()) {\n                if (order.drinks().size() <= MAX_DRINKS_PER_ORDER) {\n                    if (order.paidCents() >= order.totalCents()) {\n                        int ticket = shop.queue(order);\n                        result = \"Accepted: ticket \" + ticket + \" for \" + order.customer();\n                    } else {\n                        result = \"Rejected: the order is not paid in full\";\n                    }\n                } else {\n                    result = \"Rejected: at most \" + MAX_DRINKS_PER_ORDER + \" drinks per order\";\n                }\n            } else {\n                result = \"Rejected: the order has no drinks\";\n            }\n        } else {\n            result = \"Rejected: the shop is closed\";\n        }\n        return result;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Shop.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.HashSet;\nimport java.util.List;\nimport java.util.Set;\n\n/** The counter: whether it is open, which drinks are sold out, and the queue of orders to make. */\npublic class Shop {\n    private final List<Order> queue = new ArrayList<>();\n    private final Set<String> soldOut = new HashSet<>();\n    private boolean open;\n\n    public Shop(boolean open) {\n        this.open = open;\n    }\n\n    public boolean isOpen() {\n        return open;\n    }\n\n    public void close() {\n        open = false;\n    }\n\n    public void markSoldOut(String drink) {\n        soldOut.add(drink);\n    }\n\n    public boolean isSoldOut(String drink) {\n        return soldOut.contains(drink);\n    }\n\n    /** Adds the order to the queue and returns its ticket number. */\n    public int queue(Order order) {\n        queue.add(order);\n        return queue.size();\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "Accepted: ticket 1 for Ana\nRejected: the order is not paid in full\nRejected: at most 12 drinks per order\nRejected: the shop is closed\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

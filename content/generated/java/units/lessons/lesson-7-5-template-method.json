@@ -1,0 +1,190 @@
+{
+  "units": {
+    "lessons/lesson-7-5-template-method/after": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/Americano.java",
+          "source": "package dailygrind.drinks;\n\n/** Espresso and hot water. It fills in brew and keeps both hooks' defaults. */\npublic final class Americano extends DrinkRecipe {\n    @Override\n    protected String brew() {\n        return \"pull a shot, add hot water\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/DrinkRecipe.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Optional;\n\n/** The one way Daily Grind makes every drink. Subclasses fill in the steps that differ. */\npublic abstract class DrinkRecipe {\n    /** The template method: the same steps, in the same order, for every drink. */\n    public final List<String> make(String customer) {\n        List<String> steps = new ArrayList<>();\n        steps.add(\"grind beans\");\n        steps.add(brew());\n        if (wantsMilk()) {\n            steps.add(\"steam milk\");\n        }\n        steps.add(\"pour into a cup\");\n        topping().ifPresent(topping -> steps.add(\"top with \" + topping));\n        steps.add(\"call \" + customer);\n        return List.copyOf(steps);\n    }\n\n    /** The step every drink must fill in: how the coffee itself is made. */\n    protected abstract String brew();\n\n    /** Hook: drinks with milk override this. */\n    protected boolean wantsMilk() {\n        return false;\n    }\n\n    /** Hook: a topping, for the drinks that have one. */\n    protected Optional<String> topping() {\n        return Optional.empty();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/DrinkTest.java",
+          "source": "package dailygrind.drinks;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Drinks\")\nclass DrinkTest {\n    @Test\n    @DisplayName(\"an americano is pulled with hot water, poured, then called\")\n    void americano() {\n        assertEquals(\n                List.of(\"grind beans\", \"pull a shot, add hot water\", \"pour into a cup\", \"call Ben\"),\n                new Americano().make(\"Ben\"));\n    }\n\n    @Test\n    @DisplayName(\"a latte gets steamed milk before it is poured\")\n    void latte() {\n        assertEquals(\n                List.of(\"grind beans\", \"pull a double shot\", \"steam milk\", \"pour into a cup\", \"call Ana\"),\n                new Latte().make(\"Ana\"));\n    }\n\n    @Test\n    @DisplayName(\"a mocha is topped with whipped cream after it is poured\")\n    void mocha() {\n        assertEquals(\n                List.of(\n                        \"grind beans\",\n                        \"pull a double shot with chocolate\",\n                        \"steam milk\",\n                        \"pour into a cup\",\n                        \"top with whipped cream\",\n                        \"call Cai\"),\n                new Mocha().make(\"Cai\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Latte.java",
+          "source": "package dailygrind.drinks;\n\n/** A double shot with steamed milk. */\npublic final class Latte extends DrinkRecipe {\n    @Override\n    protected String brew() {\n        return \"pull a double shot\";\n    }\n\n    @Override\n    protected boolean wantsMilk() {\n        return true;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Mocha.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.Optional;\n\n/** A latte with chocolate, topped with whipped cream. */\npublic final class Mocha extends DrinkRecipe {\n    @Override\n    protected String brew() {\n        return \"pull a double shot with chocolate\";\n    }\n\n    @Override\n    protected boolean wantsMilk() {\n        return true;\n    }\n\n    @Override\n    protected Optional<String> topping() {\n        return Optional.of(\"whipped cream\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-7-5-template-method/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/Americano.java",
+          "source": "package dailygrind.drinks;\n\n/** Espresso and hot water. It fills in brew and keeps both hooks' defaults. */\npublic final class Americano extends DrinkRecipe {\n    @Override\n    protected String brew() {\n        return \"pull a shot, add hot water\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/DrinkRecipe.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Optional;\n\n/** The one way Daily Grind makes every drink. Subclasses fill in the steps that differ. */\npublic abstract class DrinkRecipe {\n    /** The template method: the same steps, in the same order, for every drink. */\n    public final List<String> make(String customer) {\n        List<String> steps = new ArrayList<>();\n        steps.add(\"grind beans\");\n        steps.add(brew());\n        if (wantsMilk()) {\n            steps.add(\"steam milk\");\n        }\n        steps.add(\"pour into a cup\");\n        steps.add(\"label the cup for \" + customer);\n        topping().ifPresent(topping -> steps.add(\"top with \" + topping));\n        steps.add(\"call \" + customer);\n        return List.copyOf(steps);\n    }\n\n    /** The step every drink must fill in: how the coffee itself is made. */\n    protected abstract String brew();\n\n    /** Hook: drinks with milk override this. */\n    protected boolean wantsMilk() {\n        return false;\n    }\n\n    /** Hook: a topping, for the drinks that have one. */\n    protected Optional<String> topping() {\n        return Optional.empty();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/DrinkTest.java",
+          "source": "package dailygrind.drinks;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Drinks\")\nclass DrinkTest {\n    @Test\n    @DisplayName(\"an americano is pulled with hot water, poured, labeled, then called\")\n    void americano() {\n        assertEquals(\n                List.of(\n                        \"grind beans\",\n                        \"pull a shot, add hot water\",\n                        \"pour into a cup\",\n                        \"label the cup for Ben\",\n                        \"call Ben\"),\n                new Americano().make(\"Ben\"));\n    }\n\n    @Test\n    @DisplayName(\"a latte gets steamed milk before it is poured and labeled\")\n    void latte() {\n        assertEquals(\n                List.of(\n                        \"grind beans\",\n                        \"pull a double shot\",\n                        \"steam milk\",\n                        \"pour into a cup\",\n                        \"label the cup for Ana\",\n                        \"call Ana\"),\n                new Latte().make(\"Ana\"));\n    }\n\n    @Test\n    @DisplayName(\"a mocha is labeled before it is topped with whipped cream\")\n    void mocha() {\n        assertEquals(\n                List.of(\n                        \"grind beans\",\n                        \"pull a double shot with chocolate\",\n                        \"steam milk\",\n                        \"pour into a cup\",\n                        \"label the cup for Cai\",\n                        \"top with whipped cream\",\n                        \"call Cai\"),\n                new Mocha().make(\"Cai\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Latte.java",
+          "source": "package dailygrind.drinks;\n\n/** A double shot with steamed milk. */\npublic final class Latte extends DrinkRecipe {\n    @Override\n    protected String brew() {\n        return \"pull a double shot\";\n    }\n\n    @Override\n    protected boolean wantsMilk() {\n        return true;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Mocha.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.Optional;\n\n/** A latte with chocolate, topped with whipped cream. */\npublic final class Mocha extends DrinkRecipe {\n    @Override\n    protected String brew() {\n        return \"pull a double shot with chocolate\";\n    }\n\n    @Override\n    protected boolean wantsMilk() {\n        return true;\n    }\n\n    @Override\n    protected Optional<String> topping() {\n        return Optional.of(\"whipped cream\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-7-5-template-method/before": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/Americano.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Makes an americano. Its steps were copied from the latte and edited by hand. */\npublic final class Americano {\n    public List<String> make(String customer) {\n        List<String> steps = new ArrayList<>();\n        steps.add(\"grind beans\");\n        steps.add(\"pull a shot, add hot water\");\n        steps.add(\"pour into a cup\");\n        steps.add(\"call \" + customer);\n        return steps;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/DrinkTest.java",
+          "source": "package dailygrind.drinks;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Drinks\")\nclass DrinkTest {\n    @Test\n    @DisplayName(\"an americano is pulled with hot water, poured, then called\")\n    void americano() {\n        assertEquals(\n                List.of(\"grind beans\", \"pull a shot, add hot water\", \"pour into a cup\", \"call Ben\"),\n                new Americano().make(\"Ben\"));\n    }\n\n    @Test\n    @DisplayName(\"a latte gets steamed milk before it is poured\")\n    void latte() {\n        assertEquals(\n                List.of(\"grind beans\", \"pull a double shot\", \"steam milk\", \"pour into a cup\", \"call Ana\"),\n                new Latte().make(\"Ana\"));\n    }\n\n    @Test\n    @DisplayName(\"a mocha is topped with whipped cream after it is poured\")\n    void mocha() {\n        assertEquals(\n                List.of(\n                        \"grind beans\",\n                        \"pull a double shot with chocolate\",\n                        \"steam milk\",\n                        \"pour into a cup\",\n                        \"top with whipped cream\",\n                        \"call Cai\"),\n                new Mocha().make(\"Cai\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Latte.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Makes a latte. Its steps were copied from the other drinks, with milk added. */\npublic final class Latte {\n    public List<String> make(String customer) {\n        List<String> steps = new ArrayList<>();\n        steps.add(\"grind beans\");\n        steps.add(\"pull a double shot\");\n        steps.add(\"steam milk\");\n        steps.add(\"pour into a cup\");\n        steps.add(\"call \" + customer);\n        return steps;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Mocha.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Makes a mocha. Its steps were copied from the latte, with chocolate and cream added. */\npublic final class Mocha {\n    public List<String> make(String customer) {\n        List<String> steps = new ArrayList<>();\n        steps.add(\"grind beans\");\n        steps.add(\"pull a double shot with chocolate\");\n        steps.add(\"steam milk\");\n        steps.add(\"pour into a cup\");\n        steps.add(\"top with whipped cream\");\n        steps.add(\"call \" + customer);\n        return steps;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-7-5-template-method/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/Americano.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Makes an americano. Its steps were copied from the latte and edited by hand. */\npublic final class Americano {\n    public List<String> make(String customer) {\n        List<String> steps = new ArrayList<>();\n        steps.add(\"grind beans\");\n        steps.add(\"pull a shot, add hot water\");\n        steps.add(\"pour into a cup\");\n        steps.add(\"label the cup for \" + customer);\n        steps.add(\"call \" + customer);\n        return steps;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/DrinkTest.java",
+          "source": "package dailygrind.drinks;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Drinks\")\nclass DrinkTest {\n    @Test\n    @DisplayName(\"an americano is pulled with hot water, poured, labeled, then called\")\n    void americano() {\n        assertEquals(\n                List.of(\n                        \"grind beans\",\n                        \"pull a shot, add hot water\",\n                        \"pour into a cup\",\n                        \"label the cup for Ben\",\n                        \"call Ben\"),\n                new Americano().make(\"Ben\"));\n    }\n\n    @Test\n    @DisplayName(\"a latte gets steamed milk before it is poured and labeled\")\n    void latte() {\n        assertEquals(\n                List.of(\n                        \"grind beans\",\n                        \"pull a double shot\",\n                        \"steam milk\",\n                        \"pour into a cup\",\n                        \"label the cup for Ana\",\n                        \"call Ana\"),\n                new Latte().make(\"Ana\"));\n    }\n\n    @Test\n    @DisplayName(\"a mocha is labeled before it is topped with whipped cream\")\n    void mocha() {\n        assertEquals(\n                List.of(\n                        \"grind beans\",\n                        \"pull a double shot with chocolate\",\n                        \"steam milk\",\n                        \"pour into a cup\",\n                        \"label the cup for Cai\",\n                        \"top with whipped cream\",\n                        \"call Cai\"),\n                new Mocha().make(\"Cai\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Latte.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Makes a latte. Its steps were copied from the other drinks, with milk added. */\npublic final class Latte {\n    public List<String> make(String customer) {\n        List<String> steps = new ArrayList<>();\n        steps.add(\"grind beans\");\n        steps.add(\"pull a double shot\");\n        steps.add(\"steam milk\");\n        steps.add(\"pour into a cup\");\n        steps.add(\"label the cup for \" + customer);\n        steps.add(\"call \" + customer);\n        return steps;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Mocha.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Makes a mocha. Its steps were copied from the latte, with chocolate and cream added. */\npublic final class Mocha {\n    public List<String> make(String customer) {\n        List<String> steps = new ArrayList<>();\n        steps.add(\"grind beans\");\n        steps.add(\"pull a double shot with chocolate\");\n        steps.add(\"steam milk\");\n        steps.add(\"pour into a cup\");\n        steps.add(\"label the cup for \" + customer);\n        steps.add(\"top with whipped cream\");\n        steps.add(\"call \" + customer);\n        return steps;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-7-5-template-method/deeper-lambdas": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/Main.java",
+          "source": "package dailygrind.drinks;\n\n/** Two drinks from one final class, each built from a lambda and a flag. */\npublic class Main {\n    public static void main(String[] args) {\n        Recipe latte = new Recipe(() -> \"pull a double shot\", true);\n        Recipe americano = new Recipe(() -> \"pull a shot, add hot water\", false);\n        System.out.println(String.join(\" > \", latte.make(\"Ana\")));\n        System.out.println(String.join(\" > \", americano.make(\"Ben\")));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Recipe.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.function.Supplier;\n\n/** The same fixed steps with no subclasses: the step that varies is passed in as a lambda. */\npublic final class Recipe {\n    private final Supplier<String> brew;\n    private final boolean milk;\n\n    public Recipe(Supplier<String> brew, boolean milk) {\n        this.brew = Objects.requireNonNull(brew, \"brew\");\n        this.milk = milk;\n    }\n\n    public List<String> make(String customer) {\n        List<String> steps = new ArrayList<>();\n        steps.add(\"grind beans\");\n        steps.add(brew.get());\n        if (milk) {\n            steps.add(\"steam milk\");\n        }\n        steps.add(\"pour into a cup\");\n        steps.add(\"call \" + customer);\n        return List.copyOf(steps);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.drinks.Main",
+      "stdout": "grind beans > pull a double shot > steam milk > pour into a cup > call Ana\ngrind beans > pull a shot, add hot water > pour into a cup > call Ben\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-7-5-template-method/example": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/Americano.java",
+          "source": "package dailygrind.drinks;\n\n/** Espresso and hot water. It fills in brew and keeps both hooks' defaults. */\npublic final class Americano extends DrinkRecipe {\n    @Override\n    protected String brew() {\n        return \"pull a shot, add hot water\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/DrinkRecipe.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Optional;\n\n/** The one way Daily Grind makes every drink. Subclasses fill in the steps that differ. */\npublic abstract class DrinkRecipe {\n    /** The template method: the same steps, in the same order, for every drink. */\n    public final List<String> make(String customer) {\n        List<String> steps = new ArrayList<>();\n        steps.add(\"grind beans\");\n        steps.add(brew());\n        if (wantsMilk()) {\n            steps.add(\"steam milk\");\n        }\n        steps.add(\"pour into a cup\");\n        topping().ifPresent(topping -> steps.add(\"top with \" + topping));\n        steps.add(\"call \" + customer);\n        return List.copyOf(steps);\n    }\n\n    /** The step every drink must fill in: how the coffee itself is made. */\n    protected abstract String brew();\n\n    /** Hook: drinks with milk override this. */\n    protected boolean wantsMilk() {\n        return false;\n    }\n\n    /** Hook: a topping, for the drinks that have one. */\n    protected Optional<String> topping() {\n        return Optional.empty();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Latte.java",
+          "source": "package dailygrind.drinks;\n\n/** A double shot with steamed milk. */\npublic final class Latte extends DrinkRecipe {\n    @Override\n    protected String brew() {\n        return \"pull a double shot\";\n    }\n\n    @Override\n    protected boolean wantsMilk() {\n        return true;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Main.java",
+          "source": "package dailygrind.drinks;\n\n/** Makes one of each drink with the same template method. */\npublic class Main {\n    public static void main(String[] args) {\n        print(\"Americano\", new Americano(), \"Ben\");\n        print(\"Latte\", new Latte(), \"Ana\");\n        print(\"Mocha\", new Mocha(), \"Cai\");\n    }\n\n    private static void print(String name, DrinkRecipe recipe, String customer) {\n        System.out.println(name + \": \" + String.join(\" > \", recipe.make(customer)));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Mocha.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.Optional;\n\n/** A latte with chocolate, topped with whipped cream. */\npublic final class Mocha extends DrinkRecipe {\n    @Override\n    protected String brew() {\n        return \"pull a double shot with chocolate\";\n    }\n\n    @Override\n    protected boolean wantsMilk() {\n        return true;\n    }\n\n    @Override\n    protected Optional<String> topping() {\n        return Optional.of(\"whipped cream\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.drinks.Main",
+      "stdout": "Americano: grind beans > pull a shot, add hot water > pour into a cup > call Ben\nLatte: grind beans > pull a double shot > steam milk > pour into a cup > call Ana\nMocha: grind beans > pull a double shot with chocolate > steam milk > pour into a cup > top with whipped cream > call Cai\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-7-5-template-method/pain": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/Americano.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Makes an americano. Its steps were copied from the latte and edited by hand. */\npublic final class Americano {\n    public List<String> make(String customer) {\n        List<String> steps = new ArrayList<>();\n        steps.add(\"grind beans\");\n        steps.add(\"pull a shot, add hot water\");\n        steps.add(\"call \" + customer);\n        steps.add(\"pour into a cup\");\n        return steps;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Latte.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Makes a latte. Its steps were copied from the other drinks, with milk added. */\npublic final class Latte {\n    public List<String> make(String customer) {\n        List<String> steps = new ArrayList<>();\n        steps.add(\"grind beans\");\n        steps.add(\"pull a double shot\");\n        steps.add(\"steam milk\");\n        steps.add(\"pour into a cup\");\n        steps.add(\"call \" + customer);\n        return steps;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Main.java",
+          "source": "package dailygrind.drinks;\n\n/** Makes one of each drink and prints its steps. */\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Latte: \" + String.join(\" > \", new Latte().make(\"Ana\")));\n        System.out.println(\"Mocha: \" + String.join(\" > \", new Mocha().make(\"Cai\")));\n        System.out.println(\"Americano: \" + String.join(\" > \", new Americano().make(\"Ben\")));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Mocha.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Makes a mocha. Its steps were copied from the latte, with chocolate and cream added. */\npublic final class Mocha {\n    public List<String> make(String customer) {\n        List<String> steps = new ArrayList<>();\n        steps.add(\"grind beans\");\n        steps.add(\"pull a double shot with chocolate\");\n        steps.add(\"steam milk\");\n        steps.add(\"pour into a cup\");\n        steps.add(\"top with whipped cream\");\n        steps.add(\"call \" + customer);\n        return steps;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.drinks.Main",
+      "stdout": "Latte: grind beans > pull a double shot > steam milk > pour into a cup > call Ana\nMocha: grind beans > pull a double shot with chocolate > steam milk > pour into a cup > top with whipped cream > call Cai\nAmericano: grind beans > pull a shot, add hot water > call Ben > pour into a cup\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

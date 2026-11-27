@@ -1,0 +1,8 @@
+{
+  "mainClass": "dailygrind.orders.Main",
+  "unchangedFiles": [
+    "dailygrind/orders/DomainEvent.java",
+    "dailygrind/orders/EventBus.java",
+    "dailygrind/orders/OrderPlaced.java"
+  ]
+}

@@ -1,0 +1,139 @@
+{
+  "exercises": {
+    "abstract-factory-payment-provider": {
+      "meta": {
+        "mainClass": "dailygrind.payments.Main",
+        "unchangedFiles": [
+          "dailygrind/payments/PaymentDesk.java",
+          "dailygrind/payments/PaymentProvider.java"
+        ]
+      },
+      "starter": [
+        {
+          "path": "dailygrind/payments/CardClient.java",
+          "source": "package dailygrind.payments;\n\n/** Charges a card through the card network. Transaction ids start with CARD-. */\npublic final class CardClient implements PaymentClient {\n    private static final int LAST_DIGITS = 4;\n\n    @Override\n    public String charge(String accountId, long amountCents) {\n        if (amountCents <= 0) {\n            throw new IllegalArgumentException(\"A charge must be at least 1 cent: \" + amountCents);\n        }\n        String lastDigits = accountId.substring(accountId.length() - LAST_DIGITS);\n        return \"CARD-\" + lastDigits + \"-\" + amountCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/CardProvider.java",
+          "source": "package dailygrind.payments;\n\n/** The card family: a client, a validator and a refunder that all speak to the card network. */\npublic final class CardProvider implements PaymentProvider {\n    @Override\n    public PaymentClient client() {\n        return new CardClient();\n    }\n\n    @Override\n    public PaymentValidator validator() {\n        return new CardValidator();\n    }\n\n    @Override\n    public Refunder refunder() {\n        return new CardRefunder();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/CardRefunder.java",
+          "source": "package dailygrind.payments;\n\n/** Refunds card charges, and only card charges. */\npublic final class CardRefunder implements Refunder {\n    private static final String PREFIX = \"CARD-\";\n\n    @Override\n    public String refund(String transactionId, long amountCents) {\n        if (!transactionId.startsWith(PREFIX)) {\n            throw new IllegalArgumentException(\"Not a card transaction: \" + transactionId);\n        }\n        return \"Refunded \" + amountCents + \" cents to card for \" + transactionId;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/CardValidator.java",
+          "source": "package dailygrind.payments;\n\n/** A card number is exactly 16 digits. */\npublic final class CardValidator implements PaymentValidator {\n    @Override\n    public boolean isValid(String accountId) {\n        return accountId != null && accountId.matches(\"\\\\d{16}\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Main.java",
+          "source": "package dailygrind.payments;\n\n/** Takes a card payment at the counter, then refunds it. */\npublic class Main {\n    public static void main(String[] args) {\n        PaymentDesk cards = new PaymentDesk(new CardProvider());\n        String charge = cards.pay(\"4000123412341234\", 450);\n        System.out.println(charge);\n        System.out.println(cards.refund(charge, 450));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/PaymentClient.java",
+          "source": "package dailygrind.payments;\n\n/** Charges an account and returns the provider's transaction id. */\npublic interface PaymentClient {\n    String charge(String accountId, long amountCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/PaymentDesk.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.Objects;\n\n/** Takes payments and refunds through whichever provider the shop has signed up with. */\npublic final class PaymentDesk {\n    private final PaymentProvider provider;\n\n    public PaymentDesk(PaymentProvider provider) {\n        this.provider = Objects.requireNonNull(provider, \"provider\");\n    }\n\n    public String pay(String accountId, long amountCents) {\n        if (!provider.validator().isValid(accountId)) {\n            throw new IllegalArgumentException(\"Not a valid account for this provider: \" + accountId);\n        }\n        return provider.client().charge(accountId, amountCents);\n    }\n\n    public String refund(String transactionId, long amountCents) {\n        return provider.refunder().refund(transactionId, amountCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/PaymentProvider.java",
+          "source": "package dailygrind.payments;\n\n/** A payment provider's matching parts: a client, a validator and a refunder that work together. */\npublic interface PaymentProvider {\n    PaymentClient client();\n\n    PaymentValidator validator();\n\n    Refunder refunder();\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/PaymentValidator.java",
+          "source": "package dailygrind.payments;\n\n/** Says whether an account id has the shape this provider expects. */\npublic interface PaymentValidator {\n    boolean isValid(String accountId);\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Refunder.java",
+          "source": "package dailygrind.payments;\n\n/** Gives money back for a transaction this provider made. */\npublic interface Refunder {\n    String refund(String transactionId, long amountCents);\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/payments/CardClient.java",
+          "source": "package dailygrind.payments;\n\n/** Charges a card through the card network. Transaction ids start with CARD-. */\npublic final class CardClient implements PaymentClient {\n    private static final int LAST_DIGITS = 4;\n\n    @Override\n    public String charge(String accountId, long amountCents) {\n        if (amountCents <= 0) {\n            throw new IllegalArgumentException(\"A charge must be at least 1 cent: \" + amountCents);\n        }\n        String lastDigits = accountId.substring(accountId.length() - LAST_DIGITS);\n        return \"CARD-\" + lastDigits + \"-\" + amountCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/CardProvider.java",
+          "source": "package dailygrind.payments;\n\n/** The card family: a client, a validator and a refunder that all speak to the card network. */\npublic final class CardProvider implements PaymentProvider {\n    @Override\n    public PaymentClient client() {\n        return new CardClient();\n    }\n\n    @Override\n    public PaymentValidator validator() {\n        return new CardValidator();\n    }\n\n    @Override\n    public Refunder refunder() {\n        return new CardRefunder();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/CardRefunder.java",
+          "source": "package dailygrind.payments;\n\n/** Refunds card charges, and only card charges. */\npublic final class CardRefunder implements Refunder {\n    private static final String PREFIX = \"CARD-\";\n\n    @Override\n    public String refund(String transactionId, long amountCents) {\n        if (!transactionId.startsWith(PREFIX)) {\n            throw new IllegalArgumentException(\"Not a card transaction: \" + transactionId);\n        }\n        return \"Refunded \" + amountCents + \" cents to card for \" + transactionId;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/CardValidator.java",
+          "source": "package dailygrind.payments;\n\n/** A card number is exactly 16 digits. */\npublic final class CardValidator implements PaymentValidator {\n    @Override\n    public boolean isValid(String accountId) {\n        return accountId != null && accountId.matches(\"\\\\d{16}\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Main.java",
+          "source": "package dailygrind.payments;\n\n/** Takes a card payment and a wallet payment, then refunds each one. */\npublic class Main {\n    public static void main(String[] args) {\n        PaymentDesk cards = new PaymentDesk(new CardProvider());\n        String cardCharge = cards.pay(\"4000123412341234\", 450);\n        System.out.println(cardCharge);\n        System.out.println(cards.refund(cardCharge, 450));\n\n        PaymentDesk wallets = new PaymentDesk(new WalletProvider());\n        String walletCharge = wallets.pay(\"W12345678\", 450);\n        System.out.println(walletCharge);\n        System.out.println(wallets.refund(walletCharge, 450));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/PaymentClient.java",
+          "source": "package dailygrind.payments;\n\n/** Charges an account and returns the provider's transaction id. */\npublic interface PaymentClient {\n    String charge(String accountId, long amountCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/PaymentDesk.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.Objects;\n\n/** Takes payments and refunds through whichever provider the shop has signed up with. */\npublic final class PaymentDesk {\n    private final PaymentProvider provider;\n\n    public PaymentDesk(PaymentProvider provider) {\n        this.provider = Objects.requireNonNull(provider, \"provider\");\n    }\n\n    public String pay(String accountId, long amountCents) {\n        if (!provider.validator().isValid(accountId)) {\n            throw new IllegalArgumentException(\"Not a valid account for this provider: \" + accountId);\n        }\n        return provider.client().charge(accountId, amountCents);\n    }\n\n    public String refund(String transactionId, long amountCents) {\n        return provider.refunder().refund(transactionId, amountCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/PaymentProvider.java",
+          "source": "package dailygrind.payments;\n\n/** A payment provider's matching parts: a client, a validator and a refunder that work together. */\npublic interface PaymentProvider {\n    PaymentClient client();\n\n    PaymentValidator validator();\n\n    Refunder refunder();\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/PaymentValidator.java",
+          "source": "package dailygrind.payments;\n\n/** Says whether an account id has the shape this provider expects. */\npublic interface PaymentValidator {\n    boolean isValid(String accountId);\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Refunder.java",
+          "source": "package dailygrind.payments;\n\n/** Gives money back for a transaction this provider made. */\npublic interface Refunder {\n    String refund(String transactionId, long amountCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/WalletClient.java",
+          "source": "package dailygrind.payments;\n\n/** Charges a mobile wallet. Transaction ids start with WAL-. */\npublic final class WalletClient implements PaymentClient {\n    @Override\n    public String charge(String accountId, long amountCents) {\n        if (amountCents <= 0) {\n            throw new IllegalArgumentException(\"A charge must be at least 1 cent: \" + amountCents);\n        }\n        return \"WAL-\" + accountId + \"-\" + amountCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/WalletProvider.java",
+          "source": "package dailygrind.payments;\n\n/** The wallet family: a client, a validator and a refunder that all speak to the wallet service. */\npublic final class WalletProvider implements PaymentProvider {\n    @Override\n    public PaymentClient client() {\n        return new WalletClient();\n    }\n\n    @Override\n    public PaymentValidator validator() {\n        return new WalletValidator();\n    }\n\n    @Override\n    public Refunder refunder() {\n        return new WalletRefunder();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/WalletRefunder.java",
+          "source": "package dailygrind.payments;\n\n/** Refunds wallet charges, and only wallet charges. */\npublic final class WalletRefunder implements Refunder {\n    private static final String PREFIX = \"WAL-\";\n\n    @Override\n    public String refund(String transactionId, long amountCents) {\n        if (!transactionId.startsWith(PREFIX)) {\n            throw new IllegalArgumentException(\"Not a wallet transaction: \" + transactionId);\n        }\n        return \"Refunded \" + amountCents + \" cents to wallet for \" + transactionId;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/WalletValidator.java",
+          "source": "package dailygrind.payments;\n\n/** A wallet id is the letter W followed by eight digits. */\npublic final class WalletValidator implements PaymentValidator {\n    @Override\n    public boolean isValid(String accountId) {\n        return accountId != null && accountId.matches(\"W\\\\d{8}\");\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/payments/WalletProviderTest.java",
+          "source": "package dailygrind.payments;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"WalletProvider\")\nclass WalletProviderTest {\n    @Test\n    @DisplayName(\"accepts a wallet id: the letter W and eight digits\")\n    void acceptsWalletId() {\n        assertTrue(provider().validator().isValid(\"W12345678\"));\n    }\n\n    @Test\n    @DisplayName(\"rejects a card number as a wallet id\")\n    void rejectsCardNumber() {\n        assertFalse(provider().validator().isValid(\"4000123412341234\"));\n    }\n\n    @Test\n    @DisplayName(\"charges a wallet and returns a WAL- transaction id\")\n    void chargesWallet() {\n        assertEquals(\"WAL-W12345678-450\", provider().client().charge(\"W12345678\", 450));\n    }\n\n    @Test\n    @DisplayName(\"refunds a wallet charge\")\n    void refundsWalletCharge() {\n        assertEquals(\n                \"Refunded 450 cents to wallet for WAL-W12345678-450\",\n                provider().refunder().refund(\"WAL-W12345678-450\", 450));\n    }\n\n    @Test\n    @DisplayName(\"lets PaymentDesk take a wallet payment with no change to the desk\")\n    void deskTakesWalletPayment() {\n        assertEquals(\"WAL-W12345678-450\", new PaymentDesk(provider()).pay(\"W12345678\", 450));\n    }\n\n    /** Creates your WalletProvider by name, so these tests compile before the class exists. */\n    private static PaymentProvider provider() {\n        try {\n            Object provider = Class.forName(\"dailygrind.payments.WalletProvider\")\n                    .getDeclaredConstructor()\n                    .newInstance();\n            if (provider instanceof PaymentProvider wallet) {\n                return wallet;\n            }\n            return fail(\"WalletProvider must implement PaymentProvider\");\n        } catch (ClassNotFoundException e) {\n            return fail(\"Create a class named WalletProvider in the dailygrind.payments package\");\n        } catch (ReflectiveOperationException e) {\n            return fail(\"WalletProvider needs a public constructor that takes no arguments\");\n        }\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/payments/WalletProviderHiddenTest.java",
+          "source": "package dailygrind.payments;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"WalletProvider, more cases\")\nclass WalletProviderHiddenTest {\n    @Test\n    @DisplayName(\"rejects a wallet id that is too short\")\n    void rejectsShortId() {\n        assertFalse(provider().validator().isValid(\"W123\"));\n    }\n\n    @Test\n    @DisplayName(\"refuses to refund a card transaction\")\n    void refusesCardRefund() {\n        assertThrows(IllegalArgumentException.class, () -> provider().refunder().refund(\"CARD-1234-450\", 450));\n    }\n\n    @Test\n    @DisplayName(\"rejects a charge of zero cents\")\n    void rejectsZeroCharge() {\n        assertThrows(IllegalArgumentException.class, () -> provider().client().charge(\"W12345678\", 0));\n    }\n\n    @Test\n    @DisplayName(\"lets the desk turn away a card number when it works with wallet parts\")\n    void deskRejectsCardNumber() {\n        PaymentDesk desk = new PaymentDesk(provider());\n        assertThrows(IllegalArgumentException.class, () -> desk.pay(\"4000123412341234\", 450));\n    }\n\n    @Test\n    @DisplayName(\"lets the desk refund a wallet payment it took\")\n    void deskRefundsWalletPayment() {\n        PaymentDesk desk = new PaymentDesk(provider());\n        String charge = desk.pay(\"W98765432\", 450);\n        assertEquals(\"Refunded 450 cents to wallet for WAL-W98765432-450\", desk.refund(charge, 450));\n    }\n\n    @Test\n    @DisplayName(\"keeps card payments working\")\n    void cardsStillWork() {\n        assertEquals(\"CARD-1234-450\", new PaymentDesk(new CardProvider()).pay(\"4000123412341234\", 450));\n    }\n\n    /** Creates your WalletProvider by name, so these tests compile before the class exists. */\n    private static PaymentProvider provider() {\n        try {\n            Object provider = Class.forName(\"dailygrind.payments.WalletProvider\")\n                    .getDeclaredConstructor()\n                    .newInstance();\n            if (provider instanceof PaymentProvider wallet) {\n                return wallet;\n            }\n            return fail(\"WalletProvider must implement PaymentProvider\");\n        } catch (ClassNotFoundException e) {\n            return fail(\"Create a class named WalletProvider in the dailygrind.payments package\");\n        } catch (ReflectiveOperationException e) {\n            return fail(\"WalletProvider needs a public constructor that takes no arguments\");\n        }\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/payments/WalletProviderDesignTest.java",
+          "source": "package dailygrind.payments;\n\nimport static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass WalletProviderDesignTest {\n    @Test\n    @DisplayName(\"WalletProvider implements PaymentProvider\")\n    void implementsTheFactory() {\n        assertTrue(\n                PaymentProvider.class.isAssignableFrom(walletProviderClass()),\n                \"WalletProvider must implement PaymentProvider, so PaymentDesk can use it without knowing it exists\");\n    }\n\n    @Test\n    @DisplayName(\"WalletProvider hands out the wallet parts: WalletClient, WalletValidator and WalletRefunder\")\n    void handsOutWalletParts() {\n        PaymentProvider provider = walletProvider();\n        assertEquals(\"WalletClient\", provider.client().getClass().getSimpleName(), \"client() should return a WalletClient\");\n        assertEquals(\"WalletValidator\", provider.validator().getClass().getSimpleName(), \"validator() should return a WalletValidator\");\n        assertEquals(\"WalletRefunder\", provider.refunder().getClass().getSimpleName(), \"refunder() should return a WalletRefunder\");\n    }\n\n    @Test\n    @DisplayName(\"No wallet class depends on a card class, so the two families never mix\")\n    void familiesStayApart() {\n        JavaClasses classes = new ClassFileImporter().importPackagesOf(PaymentDesk.class);\n        noClasses()\n                .that().haveSimpleNameStartingWith(\"Wallet\")\n                .and().haveSimpleNameNotEndingWith(\"Test\")\n                .should().dependOnClassesThat().haveSimpleNameStartingWith(\"Card\")\n                .because(\"each provider's parts should only work with each other\")\n                .check(classes);\n    }\n\n    private static Class<?> walletProviderClass() {\n        try {\n            return Class.forName(\"dailygrind.payments.WalletProvider\");\n        } catch (ClassNotFoundException e) {\n            return fail(\"Create a class named WalletProvider in the dailygrind.payments package\");\n        }\n    }\n\n    private static PaymentProvider walletProvider() {\n        try {\n            Object provider = walletProviderClass().getDeclaredConstructor().newInstance();\n            if (provider instanceof PaymentProvider wallet) {\n                return wallet;\n            }\n            return fail(\"WalletProvider must implement PaymentProvider\");\n        } catch (ReflectiveOperationException e) {\n            return fail(\"WalletProvider needs a public constructor that takes no arguments\");\n        }\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.payments.Main",
+      "solutionStdout": "CARD-1234-450\nRefunded 450 cents to card for CARD-1234-450\nWAL-W12345678-450\nRefunded 450 cents to wallet for WAL-W12345678-450\n",
+      "verified": true,
+      "starterFailures": 13,
+      "solutionTests": {
+        "total": 14,
+        "passed": 14
+      }
+    }
+  }
+}

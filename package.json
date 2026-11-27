@@ -1,0 +1,21 @@
+{
+  "name": "blueprint-lld",
+  "private": true,
+  "description": "Blueprint LLD: a low-level design learning app in Java",
+  "workspaces": [
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w apps/web",
+    "build": "npm run build -w apps/web",
+    "test": "npm run test -w apps/web",
+    "typecheck": "npm run typecheck -w apps/web",
+    "content": "node tools/extract-content/extract.mjs && node tools/content-meta.mjs",
+    "content:check": "node tools/extract-content/extract.mjs --check && node tools/content-meta.mjs --check",
+    "verify:java": "node tools/gradlew.mjs -p java-content verifyContent",
+    "runner": "node tools/gradlew.mjs -p apps/runner run"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,172 @@
+{
+  "units": {
+    "lessons/lesson-1-3-references-aliasing/after": {
+      "files": [
+        {
+          "path": "dailygrind/menu/Recipe.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** A drink recipe that owns its ingredient list: it copies on the way in and on the way out. */\npublic final class Recipe {\n    private final String name;\n    private final List<String> ingredients;\n\n    public Recipe(String name, List<String> ingredients) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.ingredients = new ArrayList<>(ingredients);\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public List<String> ingredients() {\n        return List.copyOf(ingredients);\n    }\n\n    public void addIngredient(String ingredient) {\n        ingredients.add(Objects.requireNonNull(ingredient, \"ingredient\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/RecipeEditor.java",
+          "source": "package dailygrind.menu;\n\n/** Lets the manager add an ingredient to a recipe on the menu. */\npublic class RecipeEditor {\n    public void addIngredient(Recipe recipe, String ingredient) {\n        recipe.addIngredient(ingredient);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/RecipeTest.java",
+          "source": "package dailygrind.menu;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Recipes\")\nclass RecipeTest {\n    @Test\n    @DisplayName(\"a seasonal special adds its extra ingredient\")\n    void specialAddsExtra() {\n        Recipe latte = new Recipe(\"Latte\", new ArrayList<>(List.of(\"espresso\", \"steamed milk\")));\n        Recipe pumpkin = new SeasonalMenu().special(\"Pumpkin latte\", latte, \"pumpkin syrup\");\n        assertEquals(List.of(\"espresso\", \"steamed milk\", \"pumpkin syrup\"), pumpkin.ingredients());\n    }\n\n    @Test\n    @DisplayName(\"a seasonal special leaves its base recipe unchanged\")\n    void specialLeavesBaseAlone() {\n        Recipe latte = new Recipe(\"Latte\", new ArrayList<>(List.of(\"espresso\", \"steamed milk\")));\n        new SeasonalMenu().special(\"Pumpkin latte\", latte, \"pumpkin syrup\");\n        assertEquals(List.of(\"espresso\", \"steamed milk\"), latte.ingredients());\n    }\n\n    @Test\n    @DisplayName(\"the editor adds an ingredient to a recipe\")\n    void editorAddsIngredient() {\n        Recipe mocha = new Recipe(\"Mocha\", new ArrayList<>(List.of(\"espresso\", \"chocolate\")));\n        new RecipeEditor().addIngredient(mocha, \"whipped cream\");\n        assertEquals(List.of(\"espresso\", \"chocolate\", \"whipped cream\"), mocha.ingredients());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/SeasonalMenu.java",
+          "source": "package dailygrind.menu;\n\n/** Builds a seasonal special from a base recipe plus one extra ingredient. */\npublic class SeasonalMenu {\n    public Recipe special(String name, Recipe base, String extra) {\n        Recipe special = new Recipe(name, base.ingredients());\n        special.addIngredient(extra);\n        return special;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-1-3-references-aliasing/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/menu/Recipe.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** A drink recipe that owns its ingredient list: it copies on the way in and on the way out. */\npublic final class Recipe {\n    public static final int MAX_INGREDIENTS = 6;\n\n    private final String name;\n    private final List<String> ingredients;\n\n    public Recipe(String name, List<String> ingredients) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.ingredients = new ArrayList<>(ingredients);\n        if (this.ingredients.size() > MAX_INGREDIENTS) {\n            throw new IllegalArgumentException(\"a recipe card fits \" + MAX_INGREDIENTS + \" ingredients\");\n        }\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public List<String> ingredients() {\n        return List.copyOf(ingredients);\n    }\n\n    public void addIngredient(String ingredient) {\n        Objects.requireNonNull(ingredient, \"ingredient\");\n        if (ingredients.size() >= MAX_INGREDIENTS) {\n            throw new IllegalStateException(\"a recipe card fits \" + MAX_INGREDIENTS + \" ingredients\");\n        }\n        ingredients.add(ingredient);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/RecipeEditor.java",
+          "source": "package dailygrind.menu;\n\n/** Lets the manager add an ingredient to a recipe on the menu. */\npublic class RecipeEditor {\n    public void addIngredient(Recipe recipe, String ingredient) {\n        recipe.addIngredient(ingredient);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/RecipeTest.java",
+          "source": "package dailygrind.menu;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Recipes\")\nclass RecipeTest {\n    private static final List<String> SIX_INGREDIENTS =\n            List.of(\"espresso\", \"chocolate\", \"steamed milk\", \"whipped cream\", \"cocoa\", \"cinnamon\");\n\n    @Test\n    @DisplayName(\"a seasonal special adds its extra ingredient\")\n    void specialAddsExtra() {\n        Recipe latte = new Recipe(\"Latte\", new ArrayList<>(List.of(\"espresso\", \"steamed milk\")));\n        Recipe pumpkin = new SeasonalMenu().special(\"Pumpkin latte\", latte, \"pumpkin syrup\");\n        assertEquals(List.of(\"espresso\", \"steamed milk\", \"pumpkin syrup\"), pumpkin.ingredients());\n    }\n\n    @Test\n    @DisplayName(\"a seasonal special leaves its base recipe unchanged\")\n    void specialLeavesBaseAlone() {\n        Recipe latte = new Recipe(\"Latte\", new ArrayList<>(List.of(\"espresso\", \"steamed milk\")));\n        new SeasonalMenu().special(\"Pumpkin latte\", latte, \"pumpkin syrup\");\n        assertEquals(List.of(\"espresso\", \"steamed milk\"), latte.ingredients());\n    }\n\n    @Test\n    @DisplayName(\"the editor adds an ingredient to a recipe\")\n    void editorAddsIngredient() {\n        Recipe mocha = new Recipe(\"Mocha\", new ArrayList<>(List.of(\"espresso\", \"chocolate\")));\n        new RecipeEditor().addIngredient(mocha, \"whipped cream\");\n        assertEquals(List.of(\"espresso\", \"chocolate\", \"whipped cream\"), mocha.ingredients());\n    }\n\n    @Test\n    @DisplayName(\"the editor refuses a seventh ingredient\")\n    void editorRefusesSeventh() {\n        Recipe full = new Recipe(\"Loaded mocha\", new ArrayList<>(SIX_INGREDIENTS));\n        assertThrows(IllegalStateException.class, () -> new RecipeEditor().addIngredient(full, \"nutmeg\"));\n    }\n\n    @Test\n    @DisplayName(\"a special cannot start from a recipe that is already full\")\n    void specialRefusesFullBase() {\n        Recipe full = new Recipe(\"Loaded mocha\", new ArrayList<>(SIX_INGREDIENTS));\n        assertThrows(\n                IllegalStateException.class,\n                () -> new SeasonalMenu().special(\"Spiced mocha\", full, \"nutmeg\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/SeasonalMenu.java",
+          "source": "package dailygrind.menu;\n\n/** Builds a seasonal special from a base recipe plus one extra ingredient. */\npublic class SeasonalMenu {\n    public Recipe special(String name, Recipe base, String extra) {\n        Recipe special = new Recipe(name, base.ingredients());\n        special.addIngredient(extra);\n        return special;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-1-3-references-aliasing/before": {
+      "files": [
+        {
+          "path": "dailygrind/menu/Recipe.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.List;\n\n/** A drink recipe. Callers read and change its ingredient list directly. */\npublic class Recipe {\n    private final String name;\n    private final List<String> ingredients;\n\n    public Recipe(String name, List<String> ingredients) {\n        this.name = name;\n        this.ingredients = ingredients;\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public List<String> ingredients() {\n        return ingredients;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/RecipeEditor.java",
+          "source": "package dailygrind.menu;\n\n/** Lets the manager add an ingredient to a recipe on the menu. */\npublic class RecipeEditor {\n    public void addIngredient(Recipe recipe, String ingredient) {\n        recipe.ingredients().add(ingredient);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/RecipeTest.java",
+          "source": "package dailygrind.menu;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Recipes\")\nclass RecipeTest {\n    @Test\n    @DisplayName(\"a seasonal special adds its extra ingredient\")\n    void specialAddsExtra() {\n        Recipe latte = new Recipe(\"Latte\", new ArrayList<>(List.of(\"espresso\", \"steamed milk\")));\n        Recipe pumpkin = new SeasonalMenu().special(\"Pumpkin latte\", latte, \"pumpkin syrup\");\n        assertEquals(List.of(\"espresso\", \"steamed milk\", \"pumpkin syrup\"), pumpkin.ingredients());\n    }\n\n    @Test\n    @DisplayName(\"a seasonal special leaves its base recipe unchanged\")\n    void specialLeavesBaseAlone() {\n        Recipe latte = new Recipe(\"Latte\", new ArrayList<>(List.of(\"espresso\", \"steamed milk\")));\n        new SeasonalMenu().special(\"Pumpkin latte\", latte, \"pumpkin syrup\");\n        assertEquals(List.of(\"espresso\", \"steamed milk\"), latte.ingredients());\n    }\n\n    @Test\n    @DisplayName(\"the editor adds an ingredient to a recipe\")\n    void editorAddsIngredient() {\n        Recipe mocha = new Recipe(\"Mocha\", new ArrayList<>(List.of(\"espresso\", \"chocolate\")));\n        new RecipeEditor().addIngredient(mocha, \"whipped cream\");\n        assertEquals(List.of(\"espresso\", \"chocolate\", \"whipped cream\"), mocha.ingredients());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/SeasonalMenu.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.ArrayList;\n\n/** Builds a seasonal special from a base recipe plus one extra ingredient. */\npublic class SeasonalMenu {\n    public Recipe special(String name, Recipe base, String extra) {\n        Recipe special = new Recipe(name, new ArrayList<>(base.ingredients())); // copy, or the base changes too\n        special.ingredients().add(extra);\n        return special;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-1-3-references-aliasing/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/menu/Recipe.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.List;\n\n/** A drink recipe. Callers read and change its ingredient list directly. */\npublic class Recipe {\n    public static final int MAX_INGREDIENTS = 6;\n\n    private final String name;\n    private final List<String> ingredients;\n\n    public Recipe(String name, List<String> ingredients) {\n        if (ingredients.size() > MAX_INGREDIENTS) {\n            throw new IllegalArgumentException(\"a recipe card fits \" + MAX_INGREDIENTS + \" ingredients\");\n        }\n        this.name = name;\n        this.ingredients = ingredients;\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public List<String> ingredients() {\n        return ingredients;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/RecipeEditor.java",
+          "source": "package dailygrind.menu;\n\n/** Lets the manager add an ingredient to a recipe on the menu. */\npublic class RecipeEditor {\n    public void addIngredient(Recipe recipe, String ingredient) {\n        if (recipe.ingredients().size() >= Recipe.MAX_INGREDIENTS) {\n            throw new IllegalStateException(\"a recipe card fits \" + Recipe.MAX_INGREDIENTS + \" ingredients\");\n        }\n        recipe.ingredients().add(ingredient);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/RecipeTest.java",
+          "source": "package dailygrind.menu;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Recipes\")\nclass RecipeTest {\n    private static final List<String> SIX_INGREDIENTS =\n            List.of(\"espresso\", \"chocolate\", \"steamed milk\", \"whipped cream\", \"cocoa\", \"cinnamon\");\n\n    @Test\n    @DisplayName(\"a seasonal special adds its extra ingredient\")\n    void specialAddsExtra() {\n        Recipe latte = new Recipe(\"Latte\", new ArrayList<>(List.of(\"espresso\", \"steamed milk\")));\n        Recipe pumpkin = new SeasonalMenu().special(\"Pumpkin latte\", latte, \"pumpkin syrup\");\n        assertEquals(List.of(\"espresso\", \"steamed milk\", \"pumpkin syrup\"), pumpkin.ingredients());\n    }\n\n    @Test\n    @DisplayName(\"a seasonal special leaves its base recipe unchanged\")\n    void specialLeavesBaseAlone() {\n        Recipe latte = new Recipe(\"Latte\", new ArrayList<>(List.of(\"espresso\", \"steamed milk\")));\n        new SeasonalMenu().special(\"Pumpkin latte\", latte, \"pumpkin syrup\");\n        assertEquals(List.of(\"espresso\", \"steamed milk\"), latte.ingredients());\n    }\n\n    @Test\n    @DisplayName(\"the editor adds an ingredient to a recipe\")\n    void editorAddsIngredient() {\n        Recipe mocha = new Recipe(\"Mocha\", new ArrayList<>(List.of(\"espresso\", \"chocolate\")));\n        new RecipeEditor().addIngredient(mocha, \"whipped cream\");\n        assertEquals(List.of(\"espresso\", \"chocolate\", \"whipped cream\"), mocha.ingredients());\n    }\n\n    @Test\n    @DisplayName(\"the editor refuses a seventh ingredient\")\n    void editorRefusesSeventh() {\n        Recipe full = new Recipe(\"Loaded mocha\", new ArrayList<>(SIX_INGREDIENTS));\n        assertThrows(IllegalStateException.class, () -> new RecipeEditor().addIngredient(full, \"nutmeg\"));\n    }\n\n    @Test\n    @DisplayName(\"a special cannot start from a recipe that is already full\")\n    void specialRefusesFullBase() {\n        Recipe full = new Recipe(\"Loaded mocha\", new ArrayList<>(SIX_INGREDIENTS));\n        assertThrows(\n                IllegalStateException.class,\n                () -> new SeasonalMenu().special(\"Spiced mocha\", full, \"nutmeg\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/SeasonalMenu.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.ArrayList;\n\n/** Builds a seasonal special from a base recipe plus one extra ingredient. */\npublic class SeasonalMenu {\n    public Recipe special(String name, Recipe base, String extra) {\n        Recipe special = new Recipe(name, new ArrayList<>(base.ingredients())); // copy, or the base changes too\n        if (special.ingredients().size() >= Recipe.MAX_INGREDIENTS) {\n            throw new IllegalStateException(\"a recipe card fits \" + Recipe.MAX_INGREDIENTS + \" ingredients\");\n        }\n        special.ingredients().add(extra);\n        return special;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-1-3-references-aliasing/deeper-classic": {
+      "files": [
+        {
+          "path": "dailygrind/menu/Recipe.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\nimport java.util.Objects;\n\n/** The same Recipe for Java 8 and 9, before List.copyOf existed. */\npublic final class Recipe {\n    private final String name;\n    private final List<String> ingredients;\n\n    public Recipe(String name, List<String> ingredients) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.ingredients = new ArrayList<>(ingredients);\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public List<String> ingredients() {\n        return Collections.unmodifiableList(new ArrayList<>(ingredients));\n    }\n\n    public void addIngredient(String ingredient) {\n        ingredients.add(Objects.requireNonNull(ingredient, \"ingredient\"));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-3-references-aliasing/deeper-views": {
+      "files": [
+        {
+          "path": "dailygrind/menu/Main.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.ArrayList;\nimport java.util.Arrays;\nimport java.util.Collections;\nimport java.util.List;\n\n/** Views read through to the list behind them; copies stand on their own. */\npublic class Main {\n    public static void main(String[] args) {\n        List<String> board = new ArrayList<>(List.of(\"latte\"));\n        List<String> view = Collections.unmodifiableList(board);\n        List<String> copy = List.copyOf(board);\n        board.add(\"mocha\");\n        System.out.println(\"view: \" + view);\n        System.out.println(\"copy: \" + copy);\n\n        String[] specials = {\"latte\", \"mocha\"};\n        List<String> asList = Arrays.asList(specials);\n        asList.set(0, \"flat white\");\n        System.out.println(\"array: \" + specials[0]);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.menu.Main",
+      "stdout": "view: [latte, mocha]\ncopy: [latte]\narray: flat white\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-3-references-aliasing/example": {
+      "files": [
+        {
+          "path": "dailygrind/menu/Main.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.List;\n\n/** The seasonal special starts from the latte, and the latte stays as it was. */\npublic class Main {\n    public static void main(String[] args) {\n        Recipe latte = new Recipe(\"Latte\", List.of(\"espresso\", \"steamed milk\"));\n        Recipe pumpkin = new Recipe(\"Pumpkin latte\", latte.ingredients());\n        pumpkin.addIngredient(\"pumpkin syrup\");\n        System.out.println(pumpkin);\n        System.out.println(latte);\n\n        List<String> shown = latte.ingredients();\n        System.out.println(\"Same list object? \" + (shown == latte.ingredients()));\n        System.out.println(\"Same ingredients? \" + shown.equals(latte.ingredients()));\n        try {\n            shown.add(\"sugar\");\n        } catch (UnsupportedOperationException e) {\n            System.out.println(\"The menu board can read the list, not change it\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Recipe.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** A drink recipe that owns its ingredient list: it copies on the way in and on the way out. */\npublic final class Recipe {\n    private final String name;\n    private final List<String> ingredients;\n\n    public Recipe(String name, List<String> ingredients) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.ingredients = new ArrayList<>(ingredients);\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public List<String> ingredients() {\n        return List.copyOf(ingredients);\n    }\n\n    public void addIngredient(String ingredient) {\n        ingredients.add(Objects.requireNonNull(ingredient, \"ingredient\"));\n    }\n\n    @Override\n    public String toString() {\n        return name + \" \" + ingredients;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.menu.Main",
+      "stdout": "Pumpkin latte [espresso, steamed milk, pumpkin syrup]\nLatte [espresso, steamed milk]\nSame list object? false\nSame ingredients? true\nThe menu board can read the list, not change it\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-3-references-aliasing/pain": {
+      "files": [
+        {
+          "path": "dailygrind/menu/Main.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Each recipe gets its own list today; the seasonal special reuses the latte's. */\npublic class Main {\n    public static void main(String[] args) {\n        Recipe latte = new Recipe(\"Latte\", new ArrayList<>(List.of(\"espresso\", \"steamed milk\")));\n        System.out.println(latte);\n\n        Recipe pumpkin = new Recipe(\"Pumpkin latte\", latte.ingredients()); // the change request\n        pumpkin.addIngredient(\"pumpkin syrup\");\n        System.out.println(pumpkin);\n        System.out.println(latte);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Recipe.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.List;\n\n/** A drink recipe: its name and the ingredients a barista adds, in order. */\npublic class Recipe {\n    private final String name;\n    private final List<String> ingredients;\n\n    public Recipe(String name, List<String> ingredients) {\n        this.name = name;\n        this.ingredients = ingredients;\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public List<String> ingredients() {\n        return ingredients;\n    }\n\n    public void addIngredient(String ingredient) {\n        ingredients.add(ingredient);\n    }\n\n    @Override\n    public String toString() {\n        return name + \" \" + ingredients;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.menu.Main",
+      "stdout": "Latte [espresso, steamed milk]\nPumpkin latte [espresso, steamed milk, pumpkin syrup]\nLatte [espresso, steamed milk, pumpkin syrup]\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

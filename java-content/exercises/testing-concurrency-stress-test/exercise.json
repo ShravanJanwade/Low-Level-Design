@@ -1,0 +1,8 @@
+{
+  "mainClass": "dailygrind.stamps.Main",
+  "unchangedFiles": [
+    "dailygrind/stamps/StampCounter.java",
+    "dailygrind/stamps/AtomicStampCounter.java",
+    "dailygrind/stamps/Counters.java"
+  ]
+}

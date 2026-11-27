@@ -1,0 +1,28 @@
+/** Module 0 terms: what LLD is, how rounds work, and how the workspace runs code. */
+import type { GlossaryTerm } from '../../types';
+
+const terms: GlossaryTerm[] = [
+  { id: 'high-level-design', term: 'high-level design (HLD)', aliases: ['high-level design', 'HLD', 'system design'], definition: 'Choosing the services, data stores and connections of a whole system, before designing the code inside any one part.', category: 'ood', lessons: ['what-is-lld'] },
+  { id: 'object-oriented-design', term: 'object-oriented design (OOD)', aliases: ['object-oriented design', 'OOD'], definition: 'Modeling a problem as objects that bundle data with the behavior that uses it, and deciding how they work together.', category: 'ood', lessons: ['what-is-lld'] },
+  { id: 'ood-round', term: 'OOD discussion round', aliases: ['OOD discussion', 'OOD round'], definition: 'An interview where you clarify requirements, draw the class diagram and write the key classes; working code is a bonus.', category: 'interviews', lessons: ['what-is-lld', 'round-styles'] },
+  { id: 'code-design-round', term: 'code design round', definition: 'An interview where you design and implement a component, then extend it as the interviewer adds requirements.', category: 'interviews', lessons: ['what-is-lld', 'round-styles'] },
+  { id: 'practical-multi-part', term: 'practical multi-part round', definition: 'An interview built from parts that extend one realistic problem; clean, extensible code matters as much as passing cases.', category: 'interviews', lessons: ['round-styles'] },
+  { id: 'data-structure-design', term: 'data-structure design round', definition: 'An interview where you implement a class with performance guarantees, such as constant-time operations, and explain the choices.', category: 'interviews', lessons: ['round-styles'] },
+  { id: 'functional-requirement', term: 'functional requirement', aliases: ['functional requirements'], definition: "Something the system must do, such as 'a customer can place an order'.", category: 'ood', lessons: ['what-is-lld', 'clarifying'] },
+  { id: 'non-functional-requirement', term: 'non-functional requirement', aliases: ['non-functional requirements'], definition: 'A quality the system must have, such as speed, thread safety or extensibility, rather than a feature.', category: 'ood', lessons: ['what-is-lld', 'clarifying'] },
+  { id: 'extensibility', term: 'extensibility', aliases: ['extensible'], definition: 'How easily a design accepts new requirements without rewriting the code that already works.', category: 'ood', lessons: ['what-is-lld'] },
+  { id: 'driver', term: 'driver', aliases: ['driver class', 'driver program'], definition: 'A small class with a main method that runs the main flows of a solution, so you can demo it.', category: 'interviews', lessons: ['java-workspace', 'testing-demoing'] },
+  { id: 'clarifying-question', term: 'clarifying question', aliases: ['clarifying questions'], definition: 'A question you ask the interviewer to pin down requirements, limits and scope before you design anything.', category: 'interviews', lessons: ['what-is-lld', 'clarifying'] },
+  { id: 'compile-error', term: 'compile error', aliases: ['compile errors', 'compiler error'], definition: 'A mistake javac finds before the program runs, such as a missing semicolon or a name it does not know.', category: 'java', lessons: ['java-workspace'] },
+  { id: 'stack-trace', term: 'stack trace', definition: 'The list of method calls that were running when an exception was thrown, newest first, with files and line numbers.', category: 'java', lessons: ['java-workspace', 'exceptions'] },
+  { id: 'package', term: 'package', aliases: ['packages'], definition: 'A named group of related classes, such as dailygrind.pricing, which also sets the folder their files live in.', example: 'package dailygrind.pricing;', category: 'java', lessons: ['java-workspace', 'packages'] },
+  { id: 'gradle', term: 'Gradle', definition: 'A build tool that compiles Java projects, downloads libraries such as JUnit, and runs the tests.', category: 'java', lessons: ['java-workspace'] },
+  { id: 'ide', term: 'integrated development environment (IDE)', aliases: ['IDE', 'integrated development environment'], definition: 'An editor with a compiler, debugger and refactoring tools built in, such as IntelliJ IDEA.', category: 'java', lessons: ['java-workspace'] },
+  { id: 'spaced-repetition', term: 'spaced repetition', definition: 'Reviewing a fact at growing intervals, just before you would forget it, so it settles into long-term memory.', category: 'interviews', lessons: ['how-to-use'] },
+  { id: 'leitner-box', term: 'Leitner box', aliases: ['Leitner system'], definition: 'A spaced-repetition method: a card moves up a box when you know it and back to the first box when you miss it.', category: 'interviews', lessons: ['how-to-use'] },
+  { id: 'placement-quiz', term: 'placement quiz', definition: 'A short quiz at the start that marks the Java lessons you already know, so your study plan can skip them.', category: 'interviews', lessons: ['how-to-use'] },
+  { id: 'test-case', term: 'test case', aliases: ['test cases', 'test method'], definition: 'One automated check of one behavior: arrange the inputs, act by calling the code, then assert the result.', example: '@Test void chargesNothingForAnEmptyOrder() { ... }', category: 'testing', lessons: ['java-workspace', 'testing-design'] },
+  { id: 'arrange-act-assert', term: 'arrange, act, assert', aliases: ['arrange-act-assert', 'AAA'], definition: 'The three parts of a clear test: set up the objects, call the behavior, then check the result.', category: 'testing', lessons: ['java-workspace', 'testing-design'] },
+];
+
+export default terms;

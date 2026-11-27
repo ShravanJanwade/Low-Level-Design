@@ -1,0 +1,87 @@
+# Blueprint LLD, local-first.
+#   docker compose up          starts the web app (http://localhost:5173) and the Java runner
+#   docker compose up runner   starts only the runner (http://localhost:8787)
+name: blueprint-lld
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports:
+      - "127.0.0.1:5173:80"
+    networks: [edge]
+    restart: unless-stopped
+
+  # Gateway: the browser talks to this; it forwards runs to the sandboxed service and /review to
+  # the review service.
+  runner:
+    image: nginx:stable-alpine
+    volumes:
+      - ./apps/runner/gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:8787:8080"
+    networks: [edge, sandbox, review]
+    depends_on: [runner-sandbox, runner-review]
+    restart: unless-stopped
+
+  # The optional AI design review (spec section 9), off unless BLUEPRINT_AI_REVIEW=on. It never runs
+  # code (RUNNER_ROLE=review), and it is the only runner container with a route to the internet, to
+  # reach the Anthropic API with the key from ANTHROPIC_API_KEY. The sandbox can't reach it.
+  runner-review:
+    build:
+      context: .
+      dockerfile: apps/runner/Dockerfile
+    networks: [review, egress]
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    mem_limit: 512m
+    cpus: 1
+    pids_limit: 128
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      RUNNER_ROLE: review
+      BLUEPRINT_AI_REVIEW: ${BLUEPRINT_AI_REVIEW:-off}
+      BLUEPRINT_AI_REVIEW_MODEL: ${BLUEPRINT_AI_REVIEW_MODEL:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # The sites allowed to call the runner; set RUNNER_ALLOWED_ORIGINS for a hosted web app (docs/DEPLOY.md).
+      RUNNER_ALLOWED_ORIGINS: ${RUNNER_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173}
+    restart: unless-stopped
+
+  # The Java runner itself: no internet, read-only image, capped memory, CPUs and processes. Its
+  # memory covers the service, the code intelligence worker (about 400 MB; RUNNER_ANALYSIS=off saves
+  # it) and two sandboxed runs at once.
+  runner-sandbox:
+    build:
+      context: .
+      dockerfile: apps/runner/Dockerfile
+    networks: [sandbox]
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    mem_limit: 1536m
+    cpus: 2
+    pids_limit: 256
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID, KILL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      RUNNER_SANDBOX_USER: sandbox
+      RUNNER_ANALYSIS: ${RUNNER_ANALYSIS:-on}
+      # The sites allowed to call the runner; set RUNNER_ALLOWED_ORIGINS for a hosted web app (docs/DEPLOY.md).
+      RUNNER_ALLOWED_ORIGINS: ${RUNNER_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173}
+    restart: unless-stopped
+
+networks:
+  edge: {}
+  sandbox:
+    internal: true
+  # Only the gateway and the review service: the sandbox has no way to reach the review service.
+  review:
+    internal: true
+  # The review service's route out, for the Anthropic API.
+  egress: {}

@@ -1,0 +1,66 @@
+{
+  "exercises": {
+    "immutability-records-money": {
+      "meta": {
+        "mainClass": "dailygrind.money.Main",
+        "unchangedFiles": [
+          "dailygrind/money/Menu.java"
+        ]
+      },
+      "starter": [
+        {
+          "path": "dailygrind/money/Main.java",
+          "source": "package dailygrind.money;\n\n/** A customer adds an extra shot to a latte; the menu price should not move. */\npublic class Main {\n    public static void main(String[] args) {\n        Menu menu = new Menu();\n        menu.setPrice(\"Latte\", new Money(450, \"USD\"));\n        menu.setPrice(\"Extra shot\", new Money(75, \"USD\"));\n\n        Money latte = menu.priceOf(\"Latte\").orElseThrow();\n        Money withShot = latte.plus(menu.priceOf(\"Extra shot\").orElseThrow());\n        System.out.println(\"Latte with an extra shot: \" + withShot);\n        System.out.println(\"Latte on the menu: \" + menu.priceOf(\"Latte\").orElseThrow());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/money/Menu.java",
+          "source": "package dailygrind.money;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** Daily Grind's price list. It stores and hands out Money objects without copying them. */\npublic final class Menu {\n    private final Map<String, Money> prices = new HashMap<>();\n\n    public void setPrice(String item, Money price) {\n        prices.put(item, price);\n    }\n\n    public Optional<Money> priceOf(String item) {\n        return Optional.ofNullable(prices.get(item));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/money/Money.java",
+          "source": "package dailygrind.money;\n\nimport java.util.Locale;\n\n/** An amount of money in one currency, such as 450 cents in USD. */\npublic class Money {\n    private long cents;\n    private String currency;\n\n    public Money(long cents, String currency) {\n        this.cents = cents;\n        this.currency = currency;\n    }\n\n    public long cents() {\n        return cents;\n    }\n\n    public String currency() {\n        return currency;\n    }\n\n    public void setCents(long cents) {\n        this.cents = cents;\n    }\n\n    /** Adds other to this amount and returns the total. */\n    public Money plus(Money other) {\n        cents += other.cents;\n        return this;\n    }\n\n    @Override\n    public String toString() {\n        return String.format(Locale.ROOT, \"%s %d.%02d\", currency, cents / 100, cents % 100);\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/money/Main.java",
+          "source": "package dailygrind.money;\n\n/** A customer adds an extra shot to a latte; the menu price should not move. */\npublic class Main {\n    public static void main(String[] args) {\n        Menu menu = new Menu();\n        menu.setPrice(\"Latte\", new Money(450, \"USD\"));\n        menu.setPrice(\"Extra shot\", new Money(75, \"USD\"));\n\n        Money latte = menu.priceOf(\"Latte\").orElseThrow();\n        Money withShot = latte.plus(menu.priceOf(\"Extra shot\").orElseThrow());\n        System.out.println(\"Latte with an extra shot: \" + withShot);\n        System.out.println(\"Latte on the menu: \" + menu.priceOf(\"Latte\").orElseThrow());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/money/Menu.java",
+          "source": "package dailygrind.money;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** Daily Grind's price list. It stores and hands out Money objects without copying them. */\npublic final class Menu {\n    private final Map<String, Money> prices = new HashMap<>();\n\n    public void setPrice(String item, Money price) {\n        prices.put(item, price);\n    }\n\n    public Optional<Money> priceOf(String item) {\n        return Optional.ofNullable(prices.get(item));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/money/Money.java",
+          "source": "package dailygrind.money;\n\nimport java.util.Locale;\nimport java.util.Objects;\n\n/** An amount of money in one currency, such as 450 cents in USD. Immutable and validated. */\npublic record Money(long cents, String currency) {\n    public Money {\n        Objects.requireNonNull(currency, \"currency\");\n        if (cents < 0) {\n            throw new IllegalArgumentException(\"cents must not be negative: \" + cents);\n        }\n        if (!currency.matches(\"[A-Z]{3}\")) {\n            throw new IllegalArgumentException(\"currency must be three capital letters, such as USD: \" + currency);\n        }\n    }\n\n    public Money plus(Money other) {\n        Objects.requireNonNull(other, \"other\");\n        if (!currency.equals(other.currency)) {\n            throw new IllegalArgumentException(\"cannot add \" + other.currency + \" to \" + currency);\n        }\n        return new Money(Math.addExact(cents, other.cents), currency);\n    }\n\n    @Override\n    public String toString() {\n        return String.format(Locale.ROOT, \"%s %d.%02d\", currency, cents / 100, cents % 100);\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/money/MoneyTest.java",
+          "source": "package dailygrind.money;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Money\")\nclass MoneyTest {\n    @Test\n    @DisplayName(\"plus returns the sum\")\n    void plusReturnsSum() {\n        assertEquals(525, new Money(450, \"USD\").plus(new Money(75, \"USD\")).cents());\n    }\n\n    @Test\n    @DisplayName(\"plus leaves both amounts unchanged\")\n    void plusLeavesBothAmountsAlone() {\n        Money latte = new Money(450, \"USD\");\n        Money shot = new Money(75, \"USD\");\n        latte.plus(shot);\n        assertEquals(450, latte.cents());\n        assertEquals(75, shot.cents());\n    }\n\n    @Test\n    @DisplayName(\"a negative amount is rejected\")\n    void negativeAmountIsRejected() {\n        assertThrows(IllegalArgumentException.class, () -> new Money(-1, \"USD\"));\n    }\n\n    @Test\n    @DisplayName(\"two amounts with the same cents and currency are equal\")\n    void equalAmountsAreEqual() {\n        assertEquals(new Money(450, \"USD\"), new Money(450, \"USD\"));\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/money/MoneyHiddenTest.java",
+          "source": "package dailygrind.money;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertNotEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Money, hidden cases\")\nclass MoneyHiddenTest {\n    @Test\n    @DisplayName(\"adding an amount in another currency is rejected\")\n    void otherCurrencyIsRejected() {\n        Money dollars = new Money(450, \"USD\");\n        Money euros = new Money(100, \"EUR\");\n        assertThrows(IllegalArgumentException.class, () -> dollars.plus(euros));\n    }\n\n    @Test\n    @DisplayName(\"a currency that is not three capital letters is rejected\")\n    void badCurrencyIsRejected() {\n        assertThrows(IllegalArgumentException.class, () -> new Money(100, \"usd\"));\n        assertThrows(IllegalArgumentException.class, () -> new Money(100, \"US\"));\n        assertThrows(IllegalArgumentException.class, () -> new Money(100, \"EURO\"));\n    }\n\n    @Test\n    @DisplayName(\"a missing currency is rejected\")\n    void missingCurrencyIsRejected() {\n        assertThrows(NullPointerException.class, () -> new Money(100, null));\n    }\n\n    @Test\n    @DisplayName(\"zero is a valid amount\")\n    void zeroIsValid() {\n        assertEquals(0, new Money(0, \"USD\").cents());\n    }\n\n    @Test\n    @DisplayName(\"equal amounts have equal hash codes\")\n    void equalAmountsHaveEqualHashCodes() {\n        assertEquals(new Money(450, \"USD\").hashCode(), new Money(450, \"USD\").hashCode());\n    }\n\n    @Test\n    @DisplayName(\"the same cents in different currencies are not equal\")\n    void differentCurrenciesAreNotEqual() {\n        assertNotEquals(new Money(450, \"USD\"), new Money(450, \"EUR\"));\n    }\n\n    @Test\n    @DisplayName(\"the menu price stays the same after a customer adds an extra shot\")\n    void menuPriceStaysTheSame() {\n        Menu menu = new Menu();\n        menu.setPrice(\"Latte\", new Money(450, \"USD\"));\n        menu.priceOf(\"Latte\").orElseThrow().plus(new Money(75, \"USD\"));\n        assertEquals(new Money(450, \"USD\"), menu.priceOf(\"Latte\").orElseThrow());\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/money/MoneyDesignTest.java",
+          "source": "package dailygrind.money;\n\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.lang.reflect.Field;\nimport java.lang.reflect.Method;\nimport java.lang.reflect.Modifier;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass MoneyDesignTest {\n    @Test\n    @DisplayName(\"Money's fields are private and final\")\n    void fieldsArePrivateAndFinal() {\n        for (Field field : Money.class.getDeclaredFields()) {\n            int modifiers = field.getModifiers();\n            if (Modifier.isStatic(modifiers)) {\n                continue;\n            }\n            assertTrue(\n                    Modifier.isPrivate(modifiers) && Modifier.isFinal(modifiers),\n                    \"Make '\" + field.getName() + \"' private and final: an immutable Money never changes\");\n        }\n    }\n\n    @Test\n    @DisplayName(\"Money has no setter methods\")\n    void hasNoSetters() {\n        for (Method method : Money.class.getDeclaredMethods()) {\n            assertFalse(\n                    method.getName().startsWith(\"set\"),\n                    \"Remove \" + method.getName() + \"(): once built, a Money must never change\");\n        }\n    }\n\n    @Test\n    @DisplayName(\"Money cannot be subclassed\")\n    void cannotBeSubclassed() {\n        assertTrue(\n                Modifier.isFinal(Money.class.getModifiers()),\n                \"Make Money final, or a record, so no subclass can add state that changes\");\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.money.Main",
+      "solutionStdout": "Latte with an extra shot: USD 5.25\nLatte on the menu: USD 4.50\n",
+      "verified": true,
+      "starterFailures": 11,
+      "solutionTests": {
+        "total": 14,
+        "passed": 14
+      }
+    }
+  }
+}

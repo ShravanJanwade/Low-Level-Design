@@ -1,0 +1,4 @@
+{
+  "mainClass": "boundedblockingqueue.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 }
+}

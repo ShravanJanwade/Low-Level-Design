@@ -1,0 +1,10 @@
+{
+  "mainClass": "carrental.Main",
+  "unchangedFiles": [
+    "carrental/ManualClock.java",
+    "carrental/strategy/PricingStrategy.java",
+    "carrental/model/AddOn.java",
+    "carrental/model/Reservation.java",
+    "carrental/charge/Charge.java"
+  ]
+}

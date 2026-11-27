@@ -1,0 +1,9 @@
+{
+  "mainClass": "dailygrind.library.Main",
+  "unchangedFiles": [
+    "dailygrind/library/Library.java",
+    "dailygrind/library/StandardLibrary.java",
+    "dailygrind/library/Libraries.java",
+    "dailygrind/library/FakeClock.java"
+  ]
+}

@@ -1,0 +1,196 @@
+{
+  "units": {
+    "lessons/lesson-1-6-inheritance-polymorphism/after": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/Drink.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.Objects;\n\n/** Anything Daily Grind pours. Subclasses override steps() with their own recipe. */\npublic class Drink {\n    private final String name;\n    private final long priceCents;\n\n    public Drink(String name, long priceCents) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"price must not be negative: \" + priceCents);\n        }\n        this.priceCents = priceCents;\n    }\n\n    public final String name() {\n        return name;\n    }\n\n    public long priceCents() {\n        return priceCents;\n    }\n\n    public long priceCents(int quantity) {\n        return priceCents() * quantity;\n    }\n\n    public String steps() {\n        return \"pour and serve\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/DrinkTest.java",
+          "source": "package dailygrind.drinks;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Drinks\")\nclass DrinkTest {\n    @Test\n    @DisplayName(\"an espresso costs 300 cents\")\n    void espressoPrice() {\n        assertEquals(300, new Espresso().priceCents());\n    }\n\n    @Test\n    @DisplayName(\"a latte is made with steamed milk\")\n    void latteSteps() {\n        assertEquals(\"pull a shot, steam milk, pour\", new Latte().steps());\n    }\n\n    @Test\n    @DisplayName(\"tea steeps for 4 minutes\")\n    void teaSteps() {\n        assertEquals(\"boil water, steep for 4 minutes\", new Tea().steps());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Espresso.java",
+          "source": "package dailygrind.drinks;\n\n/** A single shot of espresso. */\npublic final class Espresso extends Drink {\n    public Espresso() {\n        super(\"Espresso\", 300);\n    }\n\n    @Override\n    public String steps() {\n        return \"grind, tamp, pull a shot\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Latte.java",
+          "source": "package dailygrind.drinks;\n\n/** Espresso with steamed milk. Not final: an iced latte is a kind of latte. */\npublic class Latte extends Drink {\n    public Latte() {\n        this(\"Latte\", 450);\n    }\n\n    protected Latte(String name, long priceCents) {\n        super(name, priceCents);\n    }\n\n    @Override\n    public String steps() {\n        return \"pull a shot, steam milk, pour\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Tea.java",
+          "source": "package dailygrind.drinks;\n\n/** Hot tea, steeped. */\npublic final class Tea extends Drink {\n    public Tea() {\n        super(\"Tea\", 280);\n    }\n\n    @Override\n    public String steps() {\n        return \"boil water, steep for 4 minutes\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-1-6-inheritance-polymorphism/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/Drink.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.Objects;\n\n/** Anything Daily Grind pours. Subclasses override steps() with their own recipe. */\npublic class Drink {\n    private final String name;\n    private final long priceCents;\n\n    public Drink(String name, long priceCents) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"price must not be negative: \" + priceCents);\n        }\n        this.priceCents = priceCents;\n    }\n\n    public final String name() {\n        return name;\n    }\n\n    public long priceCents() {\n        return priceCents;\n    }\n\n    public long priceCents(int quantity) {\n        return priceCents() * quantity;\n    }\n\n    public String steps() {\n        return \"pour and serve\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/DrinkTest.java",
+          "source": "package dailygrind.drinks;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Drinks\")\nclass DrinkTest {\n    @Test\n    @DisplayName(\"an espresso costs 300 cents\")\n    void espressoPrice() {\n        assertEquals(300, new Espresso().priceCents());\n    }\n\n    @Test\n    @DisplayName(\"a latte is made with steamed milk\")\n    void latteSteps() {\n        assertEquals(\"pull a shot, steam milk, pour\", new Latte().steps());\n    }\n\n    @Test\n    @DisplayName(\"tea steeps for 4 minutes\")\n    void teaSteps() {\n        assertEquals(\"boil water, steep for 4 minutes\", new Tea().steps());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Espresso.java",
+          "source": "package dailygrind.drinks;\n\n/** A single shot of espresso. */\npublic final class Espresso extends Drink {\n    public Espresso() {\n        super(\"Espresso\", 300);\n    }\n\n    @Override\n    public String steps() {\n        return \"grind, tamp, pull a shot\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/HotChocolate.java",
+          "source": "package dailygrind.drinks;\n\n/** Steamed milk with chocolate stirred in. */\npublic final class HotChocolate extends Drink {\n    public HotChocolate() {\n        super(\"Hot chocolate\", 400);\n    }\n\n    @Override\n    public String steps() {\n        return \"steam milk, stir in chocolate\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/HotChocolateTest.java",
+          "source": "package dailygrind.drinks;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Hot chocolate\")\nclass HotChocolateTest {\n    @Test\n    @DisplayName(\"hot chocolate costs 400 cents\")\n    void hotChocolatePrice() {\n        assertEquals(400, new HotChocolate().priceCents());\n    }\n\n    @Test\n    @DisplayName(\"hot chocolate is stirred, not brewed\")\n    void hotChocolateSteps() {\n        assertEquals(\"steam milk, stir in chocolate\", new HotChocolate().steps());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Latte.java",
+          "source": "package dailygrind.drinks;\n\n/** Espresso with steamed milk. Not final: an iced latte is a kind of latte. */\npublic class Latte extends Drink {\n    public Latte() {\n        this(\"Latte\", 450);\n    }\n\n    protected Latte(String name, long priceCents) {\n        super(name, priceCents);\n    }\n\n    @Override\n    public String steps() {\n        return \"pull a shot, steam milk, pour\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Tea.java",
+          "source": "package dailygrind.drinks;\n\n/** Hot tea, steeped. */\npublic final class Tea extends Drink {\n    public Tea() {\n        super(\"Tea\", 280);\n    }\n\n    @Override\n    public String steps() {\n        return \"boil water, steep for 4 minutes\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-1-6-inheritance-polymorphism/before": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/Drink.java",
+          "source": "package dailygrind.drinks;\n\n/** A drink on the menu. Its kind decides the price and how a barista makes it. */\npublic class Drink {\n    private final String kind;\n\n    public Drink(String kind) {\n        this.kind = kind;\n    }\n\n    public long priceCents() {\n        if (kind.equals(\"espresso\")) {\n            return 300;\n        } else if (kind.equals(\"latte\")) {\n            return 450;\n        } else if (kind.equals(\"tea\")) {\n            return 280;\n        }\n        throw new IllegalStateException(\"unknown drink: \" + kind);\n    }\n\n    public String steps() {\n        if (kind.equals(\"espresso\")) {\n            return \"grind, tamp, pull a shot\";\n        } else if (kind.equals(\"latte\")) {\n            return \"pull a shot, steam milk, pour\";\n        } else if (kind.equals(\"tea\")) {\n            return \"boil water, steep for 4 minutes\";\n        }\n        throw new IllegalStateException(\"unknown drink: \" + kind);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/DrinkTest.java",
+          "source": "package dailygrind.drinks;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Drinks\")\nclass DrinkTest {\n    @Test\n    @DisplayName(\"an espresso costs 300 cents\")\n    void espressoPrice() {\n        assertEquals(300, new Drink(\"espresso\").priceCents());\n    }\n\n    @Test\n    @DisplayName(\"a latte is made with steamed milk\")\n    void latteSteps() {\n        assertEquals(\"pull a shot, steam milk, pour\", new Drink(\"latte\").steps());\n    }\n\n    @Test\n    @DisplayName(\"tea steeps for 4 minutes\")\n    void teaSteps() {\n        assertEquals(\"boil water, steep for 4 minutes\", new Drink(\"tea\").steps());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-1-6-inheritance-polymorphism/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/Drink.java",
+          "source": "package dailygrind.drinks;\n\n/** A drink on the menu. Its kind decides the price and how a barista makes it. */\npublic class Drink {\n    private final String kind;\n\n    public Drink(String kind) {\n        this.kind = kind;\n    }\n\n    public long priceCents() {\n        if (kind.equals(\"espresso\")) {\n            return 300;\n        } else if (kind.equals(\"latte\")) {\n            return 450;\n        } else if (kind.equals(\"tea\")) {\n            return 280;\n        } else if (kind.equals(\"hot chocolate\")) {\n            return 400;\n        }\n        throw new IllegalStateException(\"unknown drink: \" + kind);\n    }\n\n    public String steps() {\n        if (kind.equals(\"espresso\")) {\n            return \"grind, tamp, pull a shot\";\n        } else if (kind.equals(\"latte\")) {\n            return \"pull a shot, steam milk, pour\";\n        } else if (kind.equals(\"tea\")) {\n            return \"boil water, steep for 4 minutes\";\n        } else if (kind.equals(\"hot chocolate\")) {\n            return \"steam milk, stir in chocolate\";\n        }\n        throw new IllegalStateException(\"unknown drink: \" + kind);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/DrinkTest.java",
+          "source": "package dailygrind.drinks;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Drinks\")\nclass DrinkTest {\n    @Test\n    @DisplayName(\"an espresso costs 300 cents\")\n    void espressoPrice() {\n        assertEquals(300, new Drink(\"espresso\").priceCents());\n    }\n\n    @Test\n    @DisplayName(\"a latte is made with steamed milk\")\n    void latteSteps() {\n        assertEquals(\"pull a shot, steam milk, pour\", new Drink(\"latte\").steps());\n    }\n\n    @Test\n    @DisplayName(\"tea steeps for 4 minutes\")\n    void teaSteps() {\n        assertEquals(\"boil water, steep for 4 minutes\", new Drink(\"tea\").steps());\n    }\n\n    @Test\n    @DisplayName(\"hot chocolate costs 400 cents\")\n    void hotChocolatePrice() {\n        assertEquals(400, new Drink(\"hot chocolate\").priceCents());\n    }\n\n    @Test\n    @DisplayName(\"hot chocolate is stirred, not brewed\")\n    void hotChocolateSteps() {\n        assertEquals(\"steam milk, stir in chocolate\", new Drink(\"hot chocolate\").steps());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-1-6-inheritance-polymorphism/deeper-fragile": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/CountingSet.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.Collection;\nimport java.util.HashSet;\n\n/** Counts every drink ever added. Extending HashSet ties it to how HashSet works inside. */\npublic class CountingSet extends HashSet<String> {\n    private int addCount;\n\n    @Override\n    public boolean add(String drink) {\n        addCount++;\n        return super.add(drink);\n    }\n\n    @Override\n    public boolean addAll(Collection<? extends String> drinks) {\n        addCount += drinks.size();\n        return super.addAll(drinks);\n    }\n\n    public int addCount() {\n        return addCount;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Main.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.List;\n\n/** Three drinks go in, yet the count says more: the parent's addAll calls add for each one. */\npublic class Main {\n    public static void main(String[] args) {\n        CountingSet drinks = new CountingSet();\n        drinks.addAll(List.of(\"latte\", \"mocha\", \"tea\"));\n        System.out.println(\"Drinks added: \" + drinks.addCount());\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.drinks.Main",
+      "stdout": "Drinks added: 6\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-6-inheritance-polymorphism/deeper-sealed": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/Drink.java",
+          "source": "package dailygrind.drinks;\n\n/** A sealed Drink: only the classes it permits may extend it. */\npublic sealed class Drink permits Espresso, Latte {\n    private final String name;\n\n    public Drink(String name) {\n        this.name = name;\n    }\n\n    public final String name() {\n        return name;\n    }\n\n    public String steps() {\n        return \"pour and serve\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Espresso.java",
+          "source": "package dailygrind.drinks;\n\n/** final: no class may extend Espresso. */\npublic final class Espresso extends Drink {\n    public Espresso() {\n        super(\"Espresso\");\n    }\n\n    @Override\n    public String steps() {\n        return \"grind, tamp, pull a shot\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Latte.java",
+          "source": "package dailygrind.drinks;\n\n/** non-sealed: Latte reopens the hierarchy, so IcedLatte and others may extend it. */\npublic non-sealed class Latte extends Drink {\n    public Latte() {\n        super(\"Latte\");\n    }\n\n    @Override\n    public String steps() {\n        return \"pull a shot, steam milk, pour\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-6-inheritance-polymorphism/example": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/Drink.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.Objects;\n\n/** Anything Daily Grind pours. Subclasses override steps() with their own recipe. */\npublic class Drink {\n    private final String name;\n    private final long priceCents;\n\n    public Drink(String name, long priceCents) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"price must not be negative: \" + priceCents);\n        }\n        this.priceCents = priceCents;\n    }\n\n    public final String name() {\n        return name;\n    }\n\n    public long priceCents() {\n        return priceCents;\n    }\n\n    public long priceCents(int quantity) {\n        return priceCents() * quantity;\n    }\n\n    public String steps() {\n        return \"pour and serve\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Espresso.java",
+          "source": "package dailygrind.drinks;\n\n/** A single shot of espresso. */\npublic final class Espresso extends Drink {\n    public Espresso() {\n        super(\"Espresso\", 300);\n    }\n\n    @Override\n    public String steps() {\n        return \"grind, tamp, pull a shot\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/IcedLatte.java",
+          "source": "package dailygrind.drinks;\n\n/** A latte poured over ice. Final: the hierarchy stops here. */\npublic final class IcedLatte extends Latte {\n    public IcedLatte() {\n        super(\"Iced latte\", 500);\n    }\n\n    @Override\n    public String steps() {\n        return super.steps() + \", add ice\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Latte.java",
+          "source": "package dailygrind.drinks;\n\n/** Espresso with steamed milk. Not final: an iced latte is a kind of latte. */\npublic class Latte extends Drink {\n    public Latte() {\n        this(\"Latte\", 450);\n    }\n\n    protected Latte(String name, long priceCents) {\n        super(name, priceCents);\n    }\n\n    @Override\n    public String steps() {\n        return \"pull a shot, steam milk, pour\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Main.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.List;\n\n/** The barista screen loops over Drink references; each object brings its own steps. */\npublic class Main {\n    public static void main(String[] args) {\n        List<Drink> order =\n                List.of(new Espresso(), new Latte(), new IcedLatte(), new Drink(\"Bottled water\", 200));\n        for (Drink drink : order) {\n            System.out.println(drink.name() + \" (\" + drink.priceCents() + \"): \" + drink.steps());\n        }\n        Drink latte = new Latte();\n        System.out.println(\"Two lattes: \" + latte.priceCents(2));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.drinks.Main",
+      "stdout": "Espresso (300): grind, tamp, pull a shot\nLatte (450): pull a shot, steam milk, pour\nIced latte (500): pull a shot, steam milk, pour, add ice\nBottled water (200): pour and serve\nTwo lattes: 900\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-6-inheritance-polymorphism/pain": {
+      "files": [
+        {
+          "path": "dailygrind/drinks/Drink.java",
+          "source": "package dailygrind.drinks;\n\n/** A drink on the menu. Its kind decides the price and how a barista makes it. */\npublic class Drink {\n    private final String kind;\n\n    public Drink(String kind) {\n        this.kind = kind;\n    }\n\n    public long priceCents() {\n        if (kind.equals(\"espresso\")) {\n            return 300;\n        } else if (kind.equals(\"latte\")) {\n            return 450;\n        } else if (kind.equals(\"tea\")) {\n            return 280;\n        }\n        throw new IllegalStateException(\"unknown drink: \" + kind);\n    }\n\n    public String steps() {\n        if (kind.equals(\"espresso\")) {\n            return \"grind, tamp, pull a shot\";\n        } else if (kind.equals(\"latte\")) {\n            return \"pull a shot, steam milk, pour\";\n        } else if (kind.equals(\"tea\")) {\n            return \"boil water, steep for 4 minutes\";\n        }\n        throw new IllegalStateException(\"unknown drink: \" + kind);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/drinks/Main.java",
+          "source": "package dailygrind.drinks;\n\nimport java.util.List;\n\n/** Prints the barista screen for today's three kinds of drink. */\npublic class Main {\n    public static void main(String[] args) {\n        for (String kind : List.of(\"espresso\", \"latte\", \"tea\")) {\n            Drink drink = new Drink(kind);\n            System.out.println(kind + \" (\" + drink.priceCents() + \"): \" + drink.steps());\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.drinks.Main",
+      "stdout": "espresso (300): grind, tamp, pull a shot\nlatte (450): pull a shot, steam milk, pour\ntea (280): boil water, steep for 4 minutes\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

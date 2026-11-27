@@ -1,0 +1,4 @@
+{
+  "mainClass": "dailygrind.loyalty.Main",
+  "unchangedFiles": ["dailygrind/loyalty/Stamp.java", "dailygrind/loyalty/StampRepository.java", "dailygrind/loyalty/SqlStampRepository.java"]
+}

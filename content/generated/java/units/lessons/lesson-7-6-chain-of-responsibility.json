@@ -1,0 +1,226 @@
+{
+  "units": {
+    "lessons/lesson-7-6-chain-of-responsibility/after": {
+      "files": [
+        {
+          "path": "dailygrind/intake/IntakeChains.java",
+          "source": "package dailygrind.intake;\n\nimport java.util.Set;\n\n/** Builds each channel's chain: the one place that knows which checks run, and in what order. */\npublic final class IntakeChains {\n    private static final int MOBILE_MAX_ITEMS = 6;\n\n    private IntakeChains() {}\n\n    public static OrderHandler mobile(Set<String> soldOut) {\n        OrderHandler head = new SizeLimit(MOBILE_MAX_ITEMS);\n        head.then(new StockCheck(soldOut)).then(new Kitchen());\n        return head;\n    }\n\n    public static OrderHandler catering(Set<String> soldOut) {\n        OrderHandler head = new StockCheck(soldOut);\n        head.then(new Kitchen());\n        return head;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/IntakeTest.java",
+          "source": "package dailygrind.intake;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.Collections;\nimport java.util.List;\nimport java.util.Set;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Order intake\")\nclass IntakeTest {\n    private static final Set<String> SOLD_OUT = Set.of(\"croissant\");\n\n    @Test\n    @DisplayName(\"the app sends a normal order to the kitchen\")\n    void appAcceptsAnOrder() {\n        assertEquals(\"#1 sent to the kitchen\", IntakeChains.mobile(SOLD_OUT).handle(new Order(1, List.of(\"latte\"))));\n    }\n\n    @Test\n    @DisplayName(\"the app rejects more than six items\")\n    void appLimitsTheSize() {\n        Order order = new Order(1, Collections.nCopies(7, \"latte\"));\n        assertEquals(\"#1 rejected: more than 6 items\", IntakeChains.mobile(SOLD_OUT).handle(order));\n    }\n\n    @Test\n    @DisplayName(\"both channels reject a sold-out item\")\n    void bothRejectSoldOutItems() {\n        Order order = new Order(1, List.of(\"latte\", \"croissant\"));\n        assertEquals(\"#1 rejected: croissant is sold out\", IntakeChains.mobile(SOLD_OUT).handle(order));\n        assertEquals(\"#1 rejected: croissant is sold out\", IntakeChains.catering(SOLD_OUT).handle(order));\n    }\n\n    @Test\n    @DisplayName(\"catering takes orders of any size\")\n    void cateringHasNoSizeLimit() {\n        Order order = new Order(1, List.of(\"latte\", \"mocha\", \"muffin\", \"scone\", \"tea\", \"cookie\", \"bagel\", \"juice\"));\n        assertEquals(\"#1 sent to the kitchen\", IntakeChains.catering(SOLD_OUT).handle(order));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/Kitchen.java",
+          "source": "package dailygrind.intake;\n\n/** The end of every intake chain: an order that gets this far goes to the kitchen. */\npublic final class Kitchen extends OrderHandler {\n    @Override\n    public String handle(Order order) {\n        return \"#\" + order.number() + \" sent to the kitchen\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/Order.java",
+          "source": "package dailygrind.intake;\n\nimport java.util.List;\n\n/** An order as it arrives from any channel: its number and the items asked for. */\npublic record Order(int number, List<String> items) {\n    public Order {\n        items = List.copyOf(items);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/OrderHandler.java",
+          "source": "package dailygrind.intake;\n\nimport java.util.Objects;\n\n/** One step in an intake chain. It answers for an order or passes it to the next handler. */\npublic abstract class OrderHandler {\n    private OrderHandler next;\n\n    /** Links the next handler and returns it, so a chain reads in order. */\n    public final OrderHandler then(OrderHandler next) {\n        this.next = Objects.requireNonNull(next, \"next\");\n        return next;\n    }\n\n    /** Returns what happened to the order. */\n    public abstract String handle(Order order);\n\n    /** Hands the order to the next handler, or rejects it when the chain has run out. */\n    protected final String passOn(Order order) {\n        if (next == null) {\n            return \"#\" + order.number() + \" rejected: no handler took it\";\n        }\n        return next.handle(order);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/SizeLimit.java",
+          "source": "package dailygrind.intake;\n\n/** Rejects orders with more items than one barista can make at once. */\npublic final class SizeLimit extends OrderHandler {\n    private final int maxItems;\n\n    public SizeLimit(int maxItems) {\n        this.maxItems = maxItems;\n    }\n\n    @Override\n    public String handle(Order order) {\n        if (order.items().size() > maxItems) {\n            return \"#\" + order.number() + \" rejected: more than \" + maxItems + \" items\";\n        }\n        return passOn(order);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/StockCheck.java",
+          "source": "package dailygrind.intake;\n\nimport java.util.Set;\n\n/** Rejects orders that ask for anything sold out. */\npublic final class StockCheck extends OrderHandler {\n    private final Set<String> soldOut;\n\n    public StockCheck(Set<String> soldOut) {\n        this.soldOut = Set.copyOf(soldOut);\n    }\n\n    @Override\n    public String handle(Order order) {\n        for (String item : order.items()) {\n            if (soldOut.contains(item)) {\n                return \"#\" + order.number() + \" rejected: \" + item + \" is sold out\";\n            }\n        }\n        return passOn(order);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-7-6-chain-of-responsibility/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/intake/IntakeChains.java",
+          "source": "package dailygrind.intake;\n\nimport java.util.Set;\n\n/** Builds each channel's chain: the one place that knows which checks run, and in what order. */\npublic final class IntakeChains {\n    private static final int MOBILE_MAX_ITEMS = 6;\n    private static final int MAX_PER_ITEM = 4;\n\n    private IntakeChains() {}\n\n    public static OrderHandler mobile(Set<String> soldOut) {\n        OrderHandler head = new SizeLimit(MOBILE_MAX_ITEMS);\n        head.then(new PerItemLimit(MAX_PER_ITEM)).then(new StockCheck(soldOut)).then(new Kitchen());\n        return head;\n    }\n\n    public static OrderHandler catering(Set<String> soldOut) {\n        OrderHandler head = new PerItemLimit(MAX_PER_ITEM);\n        head.then(new StockCheck(soldOut)).then(new Kitchen());\n        return head;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/IntakeTest.java",
+          "source": "package dailygrind.intake;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.Collections;\nimport java.util.List;\nimport java.util.Set;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Order intake\")\nclass IntakeTest {\n    private static final Set<String> SOLD_OUT = Set.of(\"croissant\");\n\n    @Test\n    @DisplayName(\"the app sends a normal order to the kitchen\")\n    void appAcceptsAnOrder() {\n        assertEquals(\"#1 sent to the kitchen\", IntakeChains.mobile(SOLD_OUT).handle(new Order(1, List.of(\"latte\"))));\n    }\n\n    @Test\n    @DisplayName(\"the app rejects more than six items\")\n    void appLimitsTheSize() {\n        Order order = new Order(1, Collections.nCopies(7, \"latte\"));\n        assertEquals(\"#1 rejected: more than 6 items\", IntakeChains.mobile(SOLD_OUT).handle(order));\n    }\n\n    @Test\n    @DisplayName(\"both channels reject a sold-out item\")\n    void bothRejectSoldOutItems() {\n        Order order = new Order(1, List.of(\"latte\", \"croissant\"));\n        assertEquals(\"#1 rejected: croissant is sold out\", IntakeChains.mobile(SOLD_OUT).handle(order));\n        assertEquals(\"#1 rejected: croissant is sold out\", IntakeChains.catering(SOLD_OUT).handle(order));\n    }\n\n    @Test\n    @DisplayName(\"catering takes orders of any size\")\n    void cateringHasNoSizeLimit() {\n        Order order = new Order(1, List.of(\"latte\", \"mocha\", \"muffin\", \"scone\", \"tea\", \"cookie\", \"bagel\", \"juice\"));\n        assertEquals(\"#1 sent to the kitchen\", IntakeChains.catering(SOLD_OUT).handle(order));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/Kitchen.java",
+          "source": "package dailygrind.intake;\n\n/** The end of every intake chain: an order that gets this far goes to the kitchen. */\npublic final class Kitchen extends OrderHandler {\n    @Override\n    public String handle(Order order) {\n        return \"#\" + order.number() + \" sent to the kitchen\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/Order.java",
+          "source": "package dailygrind.intake;\n\nimport java.util.List;\n\n/** An order as it arrives from any channel: its number and the items asked for. */\npublic record Order(int number, List<String> items) {\n    public Order {\n        items = List.copyOf(items);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/OrderHandler.java",
+          "source": "package dailygrind.intake;\n\nimport java.util.Objects;\n\n/** One step in an intake chain. It answers for an order or passes it to the next handler. */\npublic abstract class OrderHandler {\n    private OrderHandler next;\n\n    /** Links the next handler and returns it, so a chain reads in order. */\n    public final OrderHandler then(OrderHandler next) {\n        this.next = Objects.requireNonNull(next, \"next\");\n        return next;\n    }\n\n    /** Returns what happened to the order. */\n    public abstract String handle(Order order);\n\n    /** Hands the order to the next handler, or rejects it when the chain has run out. */\n    protected final String passOn(Order order) {\n        if (next == null) {\n            return \"#\" + order.number() + \" rejected: no handler took it\";\n        }\n        return next.handle(order);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/PerItemLimit.java",
+          "source": "package dailygrind.intake;\n\nimport java.util.Collections;\n\n/** Rejects orders with too many of any one item, so one order cannot empty the pastry case. */\npublic final class PerItemLimit extends OrderHandler {\n    private final int maxPerItem;\n\n    public PerItemLimit(int maxPerItem) {\n        this.maxPerItem = maxPerItem;\n    }\n\n    @Override\n    public String handle(Order order) {\n        for (String item : order.items()) {\n            if (Collections.frequency(order.items(), item) > maxPerItem) {\n                return \"#\" + order.number() + \" rejected: more than \" + maxPerItem + \" of \" + item;\n            }\n        }\n        return passOn(order);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/PerItemLimitTest.java",
+          "source": "package dailygrind.intake;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.Collections;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"PerItemLimit\")\nclass PerItemLimitTest {\n    @Test\n    @DisplayName(\"rejects a fifth muffin\")\n    void rejectsTooManyOfOneItem() {\n        Order order = new Order(1, Collections.nCopies(5, \"muffin\"));\n        assertEquals(\"#1 rejected: more than 4 of muffin\", new PerItemLimit(4).handle(order));\n    }\n\n    @Test\n    @DisplayName(\"passes an order with four of each item to the next handler\")\n    void passesTheRestOn() {\n        PerItemLimit limit = new PerItemLimit(4);\n        limit.then(new Kitchen());\n        assertEquals(\"#1 sent to the kitchen\", limit.handle(new Order(1, Collections.nCopies(4, \"muffin\"))));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/SizeLimit.java",
+          "source": "package dailygrind.intake;\n\n/** Rejects orders with more items than one barista can make at once. */\npublic final class SizeLimit extends OrderHandler {\n    private final int maxItems;\n\n    public SizeLimit(int maxItems) {\n        this.maxItems = maxItems;\n    }\n\n    @Override\n    public String handle(Order order) {\n        if (order.items().size() > maxItems) {\n            return \"#\" + order.number() + \" rejected: more than \" + maxItems + \" items\";\n        }\n        return passOn(order);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/StockCheck.java",
+          "source": "package dailygrind.intake;\n\nimport java.util.Set;\n\n/** Rejects orders that ask for anything sold out. */\npublic final class StockCheck extends OrderHandler {\n    private final Set<String> soldOut;\n\n    public StockCheck(Set<String> soldOut) {\n        this.soldOut = Set.copyOf(soldOut);\n    }\n\n    @Override\n    public String handle(Order order) {\n        for (String item : order.items()) {\n            if (soldOut.contains(item)) {\n                return \"#\" + order.number() + \" rejected: \" + item + \" is sold out\";\n            }\n        }\n        return passOn(order);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 6,
+        "passed": 6
+      }
+    },
+    "lessons/lesson-7-6-chain-of-responsibility/before": {
+      "files": [
+        {
+          "path": "dailygrind/intake/CateringIntake.java",
+          "source": "package dailygrind.intake;\n\nimport java.util.Set;\n\n/** Checks catering orders. It copied the app's stock check and has no size limit. */\npublic final class CateringIntake {\n    private final Set<String> soldOut;\n\n    public CateringIntake(Set<String> soldOut) {\n        this.soldOut = Set.copyOf(soldOut);\n    }\n\n    public String accept(Order order) {\n        for (String item : order.items()) {\n            if (soldOut.contains(item)) {\n                return \"#\" + order.number() + \" rejected: \" + item + \" is sold out\";\n            }\n        }\n        return \"#\" + order.number() + \" sent to the kitchen\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/IntakeTest.java",
+          "source": "package dailygrind.intake;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.Collections;\nimport java.util.List;\nimport java.util.Set;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Order intake\")\nclass IntakeTest {\n    private static final Set<String> SOLD_OUT = Set.of(\"croissant\");\n\n    @Test\n    @DisplayName(\"the app sends a normal order to the kitchen\")\n    void appAcceptsAnOrder() {\n        assertEquals(\"#1 sent to the kitchen\", new MobileIntake(SOLD_OUT).accept(new Order(1, List.of(\"latte\"))));\n    }\n\n    @Test\n    @DisplayName(\"the app rejects more than six items\")\n    void appLimitsTheSize() {\n        Order order = new Order(1, Collections.nCopies(7, \"latte\"));\n        assertEquals(\"#1 rejected: more than 6 items\", new MobileIntake(SOLD_OUT).accept(order));\n    }\n\n    @Test\n    @DisplayName(\"both channels reject a sold-out item\")\n    void bothRejectSoldOutItems() {\n        Order order = new Order(1, List.of(\"latte\", \"croissant\"));\n        assertEquals(\"#1 rejected: croissant is sold out\", new MobileIntake(SOLD_OUT).accept(order));\n        assertEquals(\"#1 rejected: croissant is sold out\", new CateringIntake(SOLD_OUT).accept(order));\n    }\n\n    @Test\n    @DisplayName(\"catering takes orders of any size\")\n    void cateringHasNoSizeLimit() {\n        Order order = new Order(1, List.of(\"latte\", \"mocha\", \"muffin\", \"scone\", \"tea\", \"cookie\", \"bagel\", \"juice\"));\n        assertEquals(\"#1 sent to the kitchen\", new CateringIntake(SOLD_OUT).accept(order));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/MobileIntake.java",
+          "source": "package dailygrind.intake;\n\nimport java.util.Set;\n\n/** Checks orders from the mobile app. Each rule is another if in one method. */\npublic final class MobileIntake {\n    private static final int MAX_ITEMS = 6;\n\n    private final Set<String> soldOut;\n\n    public MobileIntake(Set<String> soldOut) {\n        this.soldOut = Set.copyOf(soldOut);\n    }\n\n    public String accept(Order order) {\n        if (order.items().size() > MAX_ITEMS) {\n            return \"#\" + order.number() + \" rejected: more than \" + MAX_ITEMS + \" items\";\n        }\n        for (String item : order.items()) {\n            if (soldOut.contains(item)) {\n                return \"#\" + order.number() + \" rejected: \" + item + \" is sold out\";\n            }\n        }\n        return \"#\" + order.number() + \" sent to the kitchen\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/Order.java",
+          "source": "package dailygrind.intake;\n\nimport java.util.List;\n\n/** An order as it arrives from any channel: its number and the items asked for. */\npublic record Order(int number, List<String> items) {\n    public Order {\n        items = List.copyOf(items);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-7-6-chain-of-responsibility/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/intake/CateringIntake.java",
+          "source": "package dailygrind.intake;\n\nimport java.util.Collections;\nimport java.util.Set;\n\n/** Checks catering orders. It copied the app's stock check and has no size limit. */\npublic final class CateringIntake {\n    private static final int MAX_PER_ITEM = 4;\n\n    private final Set<String> soldOut;\n\n    public CateringIntake(Set<String> soldOut) {\n        this.soldOut = Set.copyOf(soldOut);\n    }\n\n    public String accept(Order order) {\n        for (String item : order.items()) {\n            if (Collections.frequency(order.items(), item) > MAX_PER_ITEM) {\n                return \"#\" + order.number() + \" rejected: more than \" + MAX_PER_ITEM + \" of \" + item;\n            }\n        }\n        for (String item : order.items()) {\n            if (soldOut.contains(item)) {\n                return \"#\" + order.number() + \" rejected: \" + item + \" is sold out\";\n            }\n        }\n        return \"#\" + order.number() + \" sent to the kitchen\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/IntakeTest.java",
+          "source": "package dailygrind.intake;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.Collections;\nimport java.util.List;\nimport java.util.Set;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Order intake\")\nclass IntakeTest {\n    private static final Set<String> SOLD_OUT = Set.of(\"croissant\");\n\n    @Test\n    @DisplayName(\"the app sends a normal order to the kitchen\")\n    void appAcceptsAnOrder() {\n        assertEquals(\"#1 sent to the kitchen\", new MobileIntake(SOLD_OUT).accept(new Order(1, List.of(\"latte\"))));\n    }\n\n    @Test\n    @DisplayName(\"the app rejects more than six items\")\n    void appLimitsTheSize() {\n        Order order = new Order(1, Collections.nCopies(7, \"latte\"));\n        assertEquals(\"#1 rejected: more than 6 items\", new MobileIntake(SOLD_OUT).accept(order));\n    }\n\n    @Test\n    @DisplayName(\"both channels reject a sold-out item\")\n    void bothRejectSoldOutItems() {\n        Order order = new Order(1, List.of(\"latte\", \"croissant\"));\n        assertEquals(\"#1 rejected: croissant is sold out\", new MobileIntake(SOLD_OUT).accept(order));\n        assertEquals(\"#1 rejected: croissant is sold out\", new CateringIntake(SOLD_OUT).accept(order));\n    }\n\n    @Test\n    @DisplayName(\"both channels reject more than four of one item\")\n    void bothLimitEachItem() {\n        Order order = new Order(1, Collections.nCopies(5, \"muffin\"));\n        assertEquals(\"#1 rejected: more than 4 of muffin\", new MobileIntake(SOLD_OUT).accept(order));\n        assertEquals(\"#1 rejected: more than 4 of muffin\", new CateringIntake(SOLD_OUT).accept(order));\n    }\n\n    @Test\n    @DisplayName(\"catering takes orders of any size\")\n    void cateringHasNoSizeLimit() {\n        Order order = new Order(1, List.of(\"latte\", \"mocha\", \"muffin\", \"scone\", \"tea\", \"cookie\", \"bagel\", \"juice\"));\n        assertEquals(\"#1 sent to the kitchen\", new CateringIntake(SOLD_OUT).accept(order));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/MobileIntake.java",
+          "source": "package dailygrind.intake;\n\nimport java.util.Collections;\nimport java.util.Set;\n\n/** Checks orders from the mobile app. Each rule is another if in one method. */\npublic final class MobileIntake {\n    private static final int MAX_ITEMS = 6;\n    private static final int MAX_PER_ITEM = 4;\n\n    private final Set<String> soldOut;\n\n    public MobileIntake(Set<String> soldOut) {\n        this.soldOut = Set.copyOf(soldOut);\n    }\n\n    public String accept(Order order) {\n        if (order.items().size() > MAX_ITEMS) {\n            return \"#\" + order.number() + \" rejected: more than \" + MAX_ITEMS + \" items\";\n        }\n        for (String item : order.items()) {\n            if (Collections.frequency(order.items(), item) > MAX_PER_ITEM) {\n                return \"#\" + order.number() + \" rejected: more than \" + MAX_PER_ITEM + \" of \" + item;\n            }\n        }\n        for (String item : order.items()) {\n            if (soldOut.contains(item)) {\n                return \"#\" + order.number() + \" rejected: \" + item + \" is sold out\";\n            }\n        }\n        return \"#\" + order.number() + \" sent to the kitchen\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/Order.java",
+          "source": "package dailygrind.intake;\n\nimport java.util.List;\n\n/** An order as it arrives from any channel: its number and the items asked for. */\npublic record Order(int number, List<String> items) {\n    public Order {\n        items = List.copyOf(items);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-7-6-chain-of-responsibility/deeper-functions": {
+      "files": [
+        {
+          "path": "dailygrind/intake/Main.java",
+          "source": "package dailygrind.intake;\n\nimport java.util.List;\nimport java.util.Optional;\nimport java.util.function.Function;\n\n/** The app's two checks as lambdas in a list instead of linked handler classes. */\npublic class Main {\n    private static final int MAX_ITEMS = 6;\n\n    public static void main(String[] args) {\n        Function<Order, Optional<String>> size = order -> order.items().size() > MAX_ITEMS\n                ? Optional.of(\"#\" + order.number() + \" rejected: more than \" + MAX_ITEMS + \" items\")\n                : Optional.empty();\n        Function<Order, Optional<String>> stock = order -> order.items().contains(\"croissant\")\n                ? Optional.of(\"#\" + order.number() + \" rejected: croissant is sold out\")\n                : Optional.empty();\n        List<Function<Order, Optional<String>>> mobile = List.of(size, stock);\n\n        System.out.println(Rules.check(new Order(12, List.of(\"latte\", \"muffin\")), mobile));\n        System.out.println(Rules.check(new Order(13, List.of(\"latte\", \"croissant\")), mobile));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/Order.java",
+          "source": "package dailygrind.intake;\n\nimport java.util.List;\n\n/** An order as it arrives from any channel: its number and the items asked for. */\npublic record Order(int number, List<String> items) {\n    public Order {\n        items = List.copyOf(items);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/Rules.java",
+          "source": "package dailygrind.intake;\n\nimport java.util.List;\nimport java.util.Optional;\nimport java.util.function.Function;\n\n/** Rules as functions: each returns a rejection, or nothing to let the order through. */\npublic final class Rules {\n    private Rules() {}\n\n    /** Runs the rules in order and stops at the first one that answers. */\n    public static String check(Order order, List<Function<Order, Optional<String>>> rules) {\n        return rules.stream()\n                .map(rule -> rule.apply(order))\n                .flatMap(Optional::stream)\n                .findFirst()\n                .orElse(\"#\" + order.number() + \" sent to the kitchen\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.intake.Main",
+      "stdout": "#12 sent to the kitchen\n#13 rejected: croissant is sold out\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-7-6-chain-of-responsibility/example": {
+      "files": [
+        {
+          "path": "dailygrind/intake/IntakeChains.java",
+          "source": "package dailygrind.intake;\n\nimport java.util.Set;\n\n/** Builds each channel's chain: the one place that knows which checks run, and in what order. */\npublic final class IntakeChains {\n    private static final int MOBILE_MAX_ITEMS = 6;\n\n    private IntakeChains() {}\n\n    public static OrderHandler mobile(Set<String> soldOut) {\n        OrderHandler head = new SizeLimit(MOBILE_MAX_ITEMS);\n        head.then(new StockCheck(soldOut)).then(new Kitchen());\n        return head;\n    }\n\n    public static OrderHandler catering(Set<String> soldOut) {\n        OrderHandler head = new StockCheck(soldOut);\n        head.then(new Kitchen());\n        return head;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/Kitchen.java",
+          "source": "package dailygrind.intake;\n\n/** The end of every intake chain: an order that gets this far goes to the kitchen. */\npublic final class Kitchen extends OrderHandler {\n    @Override\n    public String handle(Order order) {\n        return \"#\" + order.number() + \" sent to the kitchen\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/Main.java",
+          "source": "package dailygrind.intake;\n\nimport java.util.Collections;\nimport java.util.List;\nimport java.util.Set;\n\n/** Sends a few orders through each channel's chain. */\npublic class Main {\n    public static void main(String[] args) {\n        Set<String> soldOut = Set.of(\"croissant\");\n        OrderHandler mobile = IntakeChains.mobile(soldOut);\n        System.out.println(mobile.handle(new Order(12, List.of(\"latte\", \"muffin\"))));\n        System.out.println(mobile.handle(new Order(13, List.of(\"latte\", \"croissant\"))));\n        System.out.println(mobile.handle(new Order(14, Collections.nCopies(8, \"espresso\"))));\n        OrderHandler catering = IntakeChains.catering(soldOut);\n        System.out.println(catering.handle(new Order(15, Collections.nCopies(8, \"espresso\"))));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/Order.java",
+          "source": "package dailygrind.intake;\n\nimport java.util.List;\n\n/** An order as it arrives from any channel: its number and the items asked for. */\npublic record Order(int number, List<String> items) {\n    public Order {\n        items = List.copyOf(items);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/OrderHandler.java",
+          "source": "package dailygrind.intake;\n\nimport java.util.Objects;\n\n/** One step in an intake chain. It answers for an order or passes it to the next handler. */\npublic abstract class OrderHandler {\n    private OrderHandler next;\n\n    /** Links the next handler and returns it, so a chain reads in order. */\n    public final OrderHandler then(OrderHandler next) {\n        this.next = Objects.requireNonNull(next, \"next\");\n        return next;\n    }\n\n    /** Returns what happened to the order. */\n    public abstract String handle(Order order);\n\n    /** Hands the order to the next handler, or rejects it when the chain has run out. */\n    protected final String passOn(Order order) {\n        if (next == null) {\n            return \"#\" + order.number() + \" rejected: no handler took it\";\n        }\n        return next.handle(order);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/SizeLimit.java",
+          "source": "package dailygrind.intake;\n\n/** Rejects orders with more items than one barista can make at once. */\npublic final class SizeLimit extends OrderHandler {\n    private final int maxItems;\n\n    public SizeLimit(int maxItems) {\n        this.maxItems = maxItems;\n    }\n\n    @Override\n    public String handle(Order order) {\n        if (order.items().size() > maxItems) {\n            return \"#\" + order.number() + \" rejected: more than \" + maxItems + \" items\";\n        }\n        return passOn(order);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/StockCheck.java",
+          "source": "package dailygrind.intake;\n\nimport java.util.Set;\n\n/** Rejects orders that ask for anything sold out. */\npublic final class StockCheck extends OrderHandler {\n    private final Set<String> soldOut;\n\n    public StockCheck(Set<String> soldOut) {\n        this.soldOut = Set.copyOf(soldOut);\n    }\n\n    @Override\n    public String handle(Order order) {\n        for (String item : order.items()) {\n            if (soldOut.contains(item)) {\n                return \"#\" + order.number() + \" rejected: \" + item + \" is sold out\";\n            }\n        }\n        return passOn(order);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.intake.Main",
+      "stdout": "#12 sent to the kitchen\n#13 rejected: croissant is sold out\n#14 rejected: more than 6 items\n#15 sent to the kitchen\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-7-6-chain-of-responsibility/pain": {
+      "files": [
+        {
+          "path": "dailygrind/intake/CateringIntake.java",
+          "source": "package dailygrind.intake;\n\nimport java.util.Set;\n\n/** Checks catering orders. It copied the app's stock check and has no size limit. */\npublic final class CateringIntake {\n    private final Set<String> soldOut;\n\n    public CateringIntake(Set<String> soldOut) {\n        this.soldOut = Set.copyOf(soldOut);\n    }\n\n    public String accept(Order order) {\n        for (String item : order.items()) {\n            if (soldOut.contains(item)) {\n                return \"#\" + order.number() + \" rejected: \" + item + \" is sold out\";\n            }\n        }\n        return \"#\" + order.number() + \" sent to the kitchen\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/Main.java",
+          "source": "package dailygrind.intake;\n\nimport java.util.Collections;\nimport java.util.List;\nimport java.util.Set;\n\n/** Sends a few orders through each channel's checks. */\npublic class Main {\n    public static void main(String[] args) {\n        Set<String> soldOut = Set.of(\"croissant\");\n        MobileIntake mobile = new MobileIntake(soldOut);\n        System.out.println(mobile.accept(new Order(12, List.of(\"latte\", \"muffin\"))));\n        System.out.println(mobile.accept(new Order(13, List.of(\"latte\", \"croissant\"))));\n        System.out.println(mobile.accept(new Order(14, Collections.nCopies(8, \"espresso\"))));\n        CateringIntake catering = new CateringIntake(soldOut);\n        System.out.println(catering.accept(new Order(15, Collections.nCopies(8, \"espresso\"))));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/MobileIntake.java",
+          "source": "package dailygrind.intake;\n\nimport java.util.Set;\n\n/** Checks orders from the mobile app. Each rule is another if in one method. */\npublic final class MobileIntake {\n    private static final int MAX_ITEMS = 6;\n\n    private final Set<String> soldOut;\n\n    public MobileIntake(Set<String> soldOut) {\n        this.soldOut = Set.copyOf(soldOut);\n    }\n\n    public String accept(Order order) {\n        if (order.items().size() > MAX_ITEMS) {\n            return \"#\" + order.number() + \" rejected: more than \" + MAX_ITEMS + \" items\";\n        }\n        for (String item : order.items()) {\n            if (soldOut.contains(item)) {\n                return \"#\" + order.number() + \" rejected: \" + item + \" is sold out\";\n            }\n        }\n        return \"#\" + order.number() + \" sent to the kitchen\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/intake/Order.java",
+          "source": "package dailygrind.intake;\n\nimport java.util.List;\n\n/** An order as it arrives from any channel: its number and the items asked for. */\npublic record Order(int number, List<String> items) {\n    public Order {\n        items = List.copyOf(items);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.intake.Main",
+      "stdout": "#12 sent to the kitchen\n#13 rejected: croissant is sold out\n#14 rejected: more than 6 items\n#15 sent to the kitchen\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

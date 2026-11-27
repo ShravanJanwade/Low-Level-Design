@@ -1,0 +1,12 @@
+{
+  "mainClass": "dailygrind.discounts.Main",
+  "unchangedFiles": [
+    "dailygrind/discounts/Category.java",
+    "dailygrind/discounts/OrderLine.java",
+    "dailygrind/discounts/Order.java",
+    "dailygrind/discounts/Discount.java",
+    "dailygrind/discounts/StaffDiscount.java",
+    "dailygrind/discounts/HappyHourDiscount.java",
+    "dailygrind/discounts/Checkout.java"
+  ]
+}

@@ -1,0 +1,136 @@
+{
+  "units": {
+    "lessons/lesson-7-9-memento/after": {
+      "files": [
+        {
+          "path": "dailygrind/cart/Cart.java",
+          "source": "package dailygrind.cart;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** A customer's cart. It saves its own state as a Snapshot and restores it later. */\npublic final class Cart {\n    private final List<String> items = new ArrayList<>();\n    private String couponCode = \"\";\n\n    public void add(String item) {\n        items.add(Objects.requireNonNull(item, \"item\"));\n    }\n\n    public void applyCoupon(String code) {\n        if (items.isEmpty()) {\n            throw new IllegalStateException(\"add an item before a coupon\");\n        }\n        couponCode = Objects.requireNonNull(code, \"code\");\n    }\n\n    public String describe() {\n        return couponCode.isEmpty() ? items.toString() : items + \" with \" + couponCode;\n    }\n\n    public Snapshot save() {\n        return new Snapshot(List.copyOf(items), couponCode);\n    }\n\n    public void restore(Snapshot snapshot) {\n        Objects.requireNonNull(snapshot, \"snapshot\");\n        items.clear();\n        items.addAll(snapshot.items);\n        couponCode = snapshot.couponCode;\n    }\n\n    /** A frozen copy of a cart's state. Its members are private, so only Cart can read them. */\n    public static final class Snapshot {\n        private final List<String> items;\n        private final String couponCode;\n\n        private Snapshot(List<String> items, String couponCode) {\n            this.items = items;\n            this.couponCode = couponCode;\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/cart/CartHistory.java",
+          "source": "package dailygrind.cart;\n\nimport java.util.ArrayDeque;\nimport java.util.Deque;\nimport java.util.Objects;\n\n/** Keeps a cart's snapshots for undo. It stores them but cannot look inside. */\npublic final class CartHistory {\n    private final Deque<Cart.Snapshot> undoStack = new ArrayDeque<>();\n\n    public void save(Cart cart) {\n        undoStack.push(cart.save());\n    }\n\n    public boolean undo(Cart cart) {\n        Objects.requireNonNull(cart, \"cart\");\n        if (undoStack.isEmpty()) {\n            return false;\n        }\n        cart.restore(undoStack.pop());\n        return true;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/cart/CartHistoryTest.java",
+          "source": "package dailygrind.cart;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"CartHistory\")\nclass CartHistoryTest {\n    @Test\n    @DisplayName(\"undo removes the item added after the save\")\n    void undoRemovesAnItem() {\n        Cart cart = new Cart();\n        CartHistory history = new CartHistory();\n        cart.add(\"latte\");\n        history.save(cart);\n        cart.add(\"muffin\");\n\n        assertTrue(history.undo(cart));\n        assertEquals(\"[latte]\", cart.describe());\n    }\n\n    @Test\n    @DisplayName(\"undo removes a coupon applied after the save\")\n    void undoRemovesACoupon() {\n        Cart cart = new Cart();\n        CartHistory history = new CartHistory();\n        cart.add(\"latte\");\n        history.save(cart);\n        cart.applyCoupon(\"WELCOME10\");\n\n        history.undo(cart);\n        assertEquals(\"[latte]\", cart.describe());\n    }\n\n    @Test\n    @DisplayName(\"undo with nothing saved returns false\")\n    void nothingToUndo() {\n        assertFalse(new CartHistory().undo(new Cart()));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-7-9-memento/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/cart/Cart.java",
+          "source": "package dailygrind.cart;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** A customer's cart. It saves its own state as a Snapshot and restores it later. */\npublic final class Cart {\n    private final List<String> items = new ArrayList<>();\n    private String couponCode = \"\";\n    private long tipCents;\n\n    public void add(String item) {\n        items.add(Objects.requireNonNull(item, \"item\"));\n    }\n\n    public void applyCoupon(String code) {\n        if (items.isEmpty()) {\n            throw new IllegalStateException(\"add an item before a coupon\");\n        }\n        couponCode = Objects.requireNonNull(code, \"code\");\n    }\n\n    public void addTip(long cents) {\n        if (cents < 0) {\n            throw new IllegalArgumentException(\"a tip cannot be negative\");\n        }\n        tipCents = cents;\n    }\n\n    public String describe() {\n        String text = couponCode.isEmpty() ? items.toString() : items + \" with \" + couponCode;\n        return tipCents == 0 ? text : text + \", tip \" + tipCents;\n    }\n\n    public Snapshot save() {\n        return new Snapshot(List.copyOf(items), couponCode, tipCents);\n    }\n\n    public void restore(Snapshot snapshot) {\n        Objects.requireNonNull(snapshot, \"snapshot\");\n        items.clear();\n        items.addAll(snapshot.items);\n        couponCode = snapshot.couponCode;\n        tipCents = snapshot.tipCents;\n    }\n\n    /** A frozen copy of a cart's state. Its members are private, so only Cart can read them. */\n    public static final class Snapshot {\n        private final List<String> items;\n        private final String couponCode;\n        private final long tipCents;\n\n        private Snapshot(List<String> items, String couponCode, long tipCents) {\n            this.items = items;\n            this.couponCode = couponCode;\n            this.tipCents = tipCents;\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/cart/CartHistory.java",
+          "source": "package dailygrind.cart;\n\nimport java.util.ArrayDeque;\nimport java.util.Deque;\nimport java.util.Objects;\n\n/** Keeps a cart's snapshots for undo. It stores them but cannot look inside. */\npublic final class CartHistory {\n    private final Deque<Cart.Snapshot> undoStack = new ArrayDeque<>();\n\n    public void save(Cart cart) {\n        undoStack.push(cart.save());\n    }\n\n    public boolean undo(Cart cart) {\n        Objects.requireNonNull(cart, \"cart\");\n        if (undoStack.isEmpty()) {\n            return false;\n        }\n        cart.restore(undoStack.pop());\n        return true;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/cart/CartHistoryTest.java",
+          "source": "package dailygrind.cart;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"CartHistory\")\nclass CartHistoryTest {\n    @Test\n    @DisplayName(\"undo removes the item added after the save\")\n    void undoRemovesAnItem() {\n        Cart cart = new Cart();\n        CartHistory history = new CartHistory();\n        cart.add(\"latte\");\n        history.save(cart);\n        cart.add(\"muffin\");\n\n        assertTrue(history.undo(cart));\n        assertEquals(\"[latte]\", cart.describe());\n    }\n\n    @Test\n    @DisplayName(\"undo removes a coupon applied after the save\")\n    void undoRemovesACoupon() {\n        Cart cart = new Cart();\n        CartHistory history = new CartHistory();\n        cart.add(\"latte\");\n        history.save(cart);\n        cart.applyCoupon(\"WELCOME10\");\n\n        history.undo(cart);\n        assertEquals(\"[latte]\", cart.describe());\n    }\n\n    @Test\n    @DisplayName(\"undo removes a tip added after the save\")\n    void undoRemovesATip() {\n        Cart cart = new Cart();\n        CartHistory history = new CartHistory();\n        cart.add(\"latte\");\n        history.save(cart);\n        cart.addTip(50);\n\n        history.undo(cart);\n        assertEquals(\"[latte]\", cart.describe());\n    }\n\n    @Test\n    @DisplayName(\"undo with nothing saved returns false\")\n    void nothingToUndo() {\n        assertFalse(new CartHistory().undo(new Cart()));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-7-9-memento/before": {
+      "files": [
+        {
+          "path": "dailygrind/cart/Cart.java",
+          "source": "package dailygrind.cart;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** A customer's cart. Its getters and setters exist so that CartHistory can copy it. */\npublic final class Cart {\n    private final List<String> items = new ArrayList<>();\n    private String couponCode = \"\";\n\n    public void add(String item) {\n        items.add(Objects.requireNonNull(item, \"item\"));\n    }\n\n    public void applyCoupon(String code) {\n        if (items.isEmpty()) {\n            throw new IllegalStateException(\"add an item before a coupon\");\n        }\n        couponCode = Objects.requireNonNull(code, \"code\");\n    }\n\n    public List<String> items() {\n        return List.copyOf(items);\n    }\n\n    public String couponCode() {\n        return couponCode;\n    }\n\n    public void replaceItems(List<String> newItems) {\n        items.clear();\n        items.addAll(newItems);\n    }\n\n    public void setCouponCode(String code) {\n        couponCode = code;\n    }\n\n    public String describe() {\n        return couponCode.isEmpty() ? items.toString() : items + \" with \" + couponCode;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/cart/CartHistory.java",
+          "source": "package dailygrind.cart;\n\nimport java.util.ArrayDeque;\nimport java.util.Deque;\nimport java.util.List;\n\n/** Undo for the cart. It copies every field of Cart, one by one. */\npublic final class CartHistory {\n    private final Deque<List<String>> savedItems = new ArrayDeque<>();\n    private final Deque<String> savedCoupons = new ArrayDeque<>();\n\n    public void save(Cart cart) {\n        savedItems.push(cart.items());\n        savedCoupons.push(cart.couponCode());\n    }\n\n    public boolean undo(Cart cart) {\n        if (savedItems.isEmpty()) {\n            return false;\n        }\n        cart.replaceItems(savedItems.pop());\n        cart.setCouponCode(savedCoupons.pop());\n        return true;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/cart/CartHistoryTest.java",
+          "source": "package dailygrind.cart;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"CartHistory\")\nclass CartHistoryTest {\n    @Test\n    @DisplayName(\"undo removes the item added after the save\")\n    void undoRemovesAnItem() {\n        Cart cart = new Cart();\n        CartHistory history = new CartHistory();\n        cart.add(\"latte\");\n        history.save(cart);\n        cart.add(\"muffin\");\n\n        assertTrue(history.undo(cart));\n        assertEquals(\"[latte]\", cart.describe());\n    }\n\n    @Test\n    @DisplayName(\"undo removes a coupon applied after the save\")\n    void undoRemovesACoupon() {\n        Cart cart = new Cart();\n        CartHistory history = new CartHistory();\n        cart.add(\"latte\");\n        history.save(cart);\n        cart.applyCoupon(\"WELCOME10\");\n\n        history.undo(cart);\n        assertEquals(\"[latte]\", cart.describe());\n    }\n\n    @Test\n    @DisplayName(\"undo with nothing saved returns false\")\n    void nothingToUndo() {\n        assertFalse(new CartHistory().undo(new Cart()));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-7-9-memento/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/cart/Cart.java",
+          "source": "package dailygrind.cart;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** A customer's cart. Its getters and setters exist so that CartHistory can copy it. */\npublic final class Cart {\n    private final List<String> items = new ArrayList<>();\n    private String couponCode = \"\";\n    private long tipCents;\n\n    public void add(String item) {\n        items.add(Objects.requireNonNull(item, \"item\"));\n    }\n\n    public void applyCoupon(String code) {\n        if (items.isEmpty()) {\n            throw new IllegalStateException(\"add an item before a coupon\");\n        }\n        couponCode = Objects.requireNonNull(code, \"code\");\n    }\n\n    public void addTip(long cents) {\n        if (cents < 0) {\n            throw new IllegalArgumentException(\"a tip cannot be negative\");\n        }\n        tipCents = cents;\n    }\n\n    public List<String> items() {\n        return List.copyOf(items);\n    }\n\n    public String couponCode() {\n        return couponCode;\n    }\n\n    public long tipCents() {\n        return tipCents;\n    }\n\n    public void replaceItems(List<String> newItems) {\n        items.clear();\n        items.addAll(newItems);\n    }\n\n    public void setCouponCode(String code) {\n        couponCode = code;\n    }\n\n    public void setTipCents(long cents) {\n        tipCents = cents;\n    }\n\n    public String describe() {\n        String text = couponCode.isEmpty() ? items.toString() : items + \" with \" + couponCode;\n        return tipCents == 0 ? text : text + \", tip \" + tipCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/cart/CartHistory.java",
+          "source": "package dailygrind.cart;\n\nimport java.util.ArrayDeque;\nimport java.util.Deque;\nimport java.util.List;\n\n/** Undo for the cart. It copies every field of Cart, one by one. */\npublic final class CartHistory {\n    private final Deque<List<String>> savedItems = new ArrayDeque<>();\n    private final Deque<String> savedCoupons = new ArrayDeque<>();\n    private final Deque<Long> savedTips = new ArrayDeque<>();\n\n    public void save(Cart cart) {\n        savedItems.push(cart.items());\n        savedCoupons.push(cart.couponCode());\n        savedTips.push(cart.tipCents());\n    }\n\n    public boolean undo(Cart cart) {\n        if (savedItems.isEmpty()) {\n            return false;\n        }\n        cart.replaceItems(savedItems.pop());\n        cart.setCouponCode(savedCoupons.pop());\n        cart.setTipCents(savedTips.pop());\n        return true;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/cart/CartHistoryTest.java",
+          "source": "package dailygrind.cart;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"CartHistory\")\nclass CartHistoryTest {\n    @Test\n    @DisplayName(\"undo removes the item added after the save\")\n    void undoRemovesAnItem() {\n        Cart cart = new Cart();\n        CartHistory history = new CartHistory();\n        cart.add(\"latte\");\n        history.save(cart);\n        cart.add(\"muffin\");\n\n        assertTrue(history.undo(cart));\n        assertEquals(\"[latte]\", cart.describe());\n    }\n\n    @Test\n    @DisplayName(\"undo removes a coupon applied after the save\")\n    void undoRemovesACoupon() {\n        Cart cart = new Cart();\n        CartHistory history = new CartHistory();\n        cart.add(\"latte\");\n        history.save(cart);\n        cart.applyCoupon(\"WELCOME10\");\n\n        history.undo(cart);\n        assertEquals(\"[latte]\", cart.describe());\n    }\n\n    @Test\n    @DisplayName(\"undo removes a tip added after the save\")\n    void undoRemovesATip() {\n        Cart cart = new Cart();\n        CartHistory history = new CartHistory();\n        cart.add(\"latte\");\n        history.save(cart);\n        cart.addTip(50);\n\n        history.undo(cart);\n        assertEquals(\"[latte]\", cart.describe());\n    }\n\n    @Test\n    @DisplayName(\"undo with nothing saved returns false\")\n    void nothingToUndo() {\n        assertFalse(new CartHistory().undo(new Cart()));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-7-9-memento/example": {
+      "files": [
+        {
+          "path": "dailygrind/cart/Cart.java",
+          "source": "package dailygrind.cart;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** A customer's cart. It saves its own state as a Snapshot and restores it later. */\npublic final class Cart {\n    private final List<String> items = new ArrayList<>();\n    private String couponCode = \"\";\n\n    public void add(String item) {\n        items.add(Objects.requireNonNull(item, \"item\"));\n    }\n\n    public void applyCoupon(String code) {\n        if (items.isEmpty()) {\n            throw new IllegalStateException(\"add an item before a coupon\");\n        }\n        couponCode = Objects.requireNonNull(code, \"code\");\n    }\n\n    public String describe() {\n        return couponCode.isEmpty() ? items.toString() : items + \" with \" + couponCode;\n    }\n\n    public Snapshot save() {\n        return new Snapshot(List.copyOf(items), couponCode);\n    }\n\n    public void restore(Snapshot snapshot) {\n        Objects.requireNonNull(snapshot, \"snapshot\");\n        items.clear();\n        items.addAll(snapshot.items);\n        couponCode = snapshot.couponCode;\n    }\n\n    /** A frozen copy of a cart's state. Its members are private, so only Cart can read them. */\n    public static final class Snapshot {\n        private final List<String> items;\n        private final String couponCode;\n\n        private Snapshot(List<String> items, String couponCode) {\n            this.items = items;\n            this.couponCode = couponCode;\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/cart/CartHistory.java",
+          "source": "package dailygrind.cart;\n\nimport java.util.ArrayDeque;\nimport java.util.Deque;\nimport java.util.Objects;\n\n/** Keeps a cart's snapshots for undo. It stores them but cannot look inside. */\npublic final class CartHistory {\n    private final Deque<Cart.Snapshot> undoStack = new ArrayDeque<>();\n\n    public void save(Cart cart) {\n        undoStack.push(cart.save());\n    }\n\n    public boolean undo(Cart cart) {\n        Objects.requireNonNull(cart, \"cart\");\n        if (undoStack.isEmpty()) {\n            return false;\n        }\n        cart.restore(undoStack.pop());\n        return true;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/cart/Main.java",
+          "source": "package dailygrind.cart;\n\n/** Saves the cart before each change, then undoes the changes one at a time. */\npublic class Main {\n    public static void main(String[] args) {\n        Cart cart = new Cart();\n        CartHistory history = new CartHistory();\n\n        cart.add(\"latte\");\n        history.save(cart);\n        cart.add(\"muffin\");\n        history.save(cart);\n        cart.applyCoupon(\"WELCOME10\");\n        System.out.println(\"now:  \" + cart.describe());\n\n        history.undo(cart);\n        System.out.println(\"undo: \" + cart.describe());\n        history.undo(cart);\n        System.out.println(\"undo: \" + cart.describe());\n        System.out.println(\"anything left to undo? \" + history.undo(cart));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.cart.Main",
+      "stdout": "now:  [latte, muffin] with WELCOME10\nundo: [latte, muffin]\nundo: [latte]\nanything left to undo? false\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-7-9-memento/pain": {
+      "files": [
+        {
+          "path": "dailygrind/cart/Cart.java",
+          "source": "package dailygrind.cart;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** A customer's cart. Its getters and setters exist so that CartHistory can copy it. */\npublic final class Cart {\n    private final List<String> items = new ArrayList<>();\n    private String couponCode = \"\";\n\n    public void add(String item) {\n        items.add(Objects.requireNonNull(item, \"item\"));\n    }\n\n    public void applyCoupon(String code) {\n        if (items.isEmpty()) {\n            throw new IllegalStateException(\"add an item before a coupon\");\n        }\n        couponCode = Objects.requireNonNull(code, \"code\");\n    }\n\n    public List<String> items() {\n        return List.copyOf(items);\n    }\n\n    public String couponCode() {\n        return couponCode;\n    }\n\n    public void replaceItems(List<String> newItems) {\n        items.clear();\n        items.addAll(newItems);\n    }\n\n    public void setCouponCode(String code) {\n        couponCode = code;\n    }\n\n    public String describe() {\n        return couponCode.isEmpty() ? items.toString() : items + \" with \" + couponCode;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/cart/CartHistory.java",
+          "source": "package dailygrind.cart;\n\nimport java.util.ArrayDeque;\nimport java.util.Deque;\nimport java.util.List;\n\n/** Undo for the cart. It copies every field of Cart, one by one. */\npublic final class CartHistory {\n    private final Deque<List<String>> savedItems = new ArrayDeque<>();\n    private final Deque<String> savedCoupons = new ArrayDeque<>();\n\n    public void save(Cart cart) {\n        savedItems.push(cart.items());\n        savedCoupons.push(cart.couponCode());\n    }\n\n    public boolean undo(Cart cart) {\n        if (savedItems.isEmpty()) {\n            return false;\n        }\n        cart.replaceItems(savedItems.pop());\n        cart.setCouponCode(savedCoupons.pop());\n        return true;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/cart/Main.java",
+          "source": "package dailygrind.cart;\n\n/** Undo works, but the setters it needs are open to every class. */\npublic class Main {\n    public static void main(String[] args) {\n        Cart cart = new Cart();\n        CartHistory history = new CartHistory();\n        cart.add(\"latte\");\n        history.save(cart);\n        cart.applyCoupon(\"WELCOME10\");\n        history.undo(cart);\n        System.out.println(\"after undo: \" + cart.describe());\n\n        Cart empty = new Cart();\n        empty.setCouponCode(\"STAFF50\"); // meant for undo, but nothing stops this call\n        System.out.println(\"empty cart: \" + empty.describe());\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.cart.Main",
+      "stdout": "after undo: [latte]\nempty cart: [] with STAFF50\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

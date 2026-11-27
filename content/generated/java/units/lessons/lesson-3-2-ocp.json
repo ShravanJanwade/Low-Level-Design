@@ -1,0 +1,196 @@
+{
+  "units": {
+    "lessons/lesson-3-2-ocp/after": {
+      "files": [
+        {
+          "path": "dailygrind/payments/CardPayment.java",
+          "source": "package dailygrind.payments;\n\n/** Card payments: the card company keeps 2%, and never less than 5 cents. */\npublic final class CardPayment implements PaymentMethod {\n    private static final int FEE_PERCENT = 2;\n    private static final long MIN_FEE_CENTS = 5;\n\n    @Override\n    public String name() {\n        return \"card\";\n    }\n\n    @Override\n    public long feeCents(long amountCents) {\n        return Math.max(MIN_FEE_CENTS, amountCents * FEE_PERCENT / 100);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/CashPayment.java",
+          "source": "package dailygrind.payments;\n\n/** Cash: no payment company in between, so no fee. */\npublic final class CashPayment implements PaymentMethod {\n    @Override\n    public String name() {\n        return \"cash\";\n    }\n\n    @Override\n    public long feeCents(long amountCents) {\n        return 0;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/PaymentMethod.java",
+          "source": "package dailygrind.payments;\n\n/** One way to pay at the till: the socket every kind of payment plugs into. */\npublic interface PaymentMethod {\n    /** The name printed on receipts, such as \"card\". */\n    String name();\n\n    /** What the payment company keeps from this payment, in cents. */\n    long feeCents(long amountCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/PaymentTest.java",
+          "source": "package dailygrind.payments;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Taking payment\")\nclass PaymentTest {\n    @Test\n    @DisplayName(\"cash pays no fee\")\n    void cashHasNoFee() {\n        Till till = new Till();\n        till.pay(1000, new CashPayment());\n        assertEquals(1000, till.takingsCents());\n    }\n\n    @Test\n    @DisplayName(\"the card company keeps 2%, and at least 5 cents\")\n    void cardFee() {\n        Till till = new Till();\n        till.pay(1000, new CardPayment());\n        till.pay(100, new CardPayment());\n        assertEquals(980 + 95, till.takingsCents());\n    }\n\n    @Test\n    @DisplayName(\"the receipt names the way the customer paid\")\n    void receiptNamesPayment() {\n        assertEquals(\"paid 450 by card\", new ReceiptPrinter().line(450, new CardPayment()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/ReceiptPrinter.java",
+          "source": "package dailygrind.payments;\n\n/** Prints the payment line at the bottom of a receipt. It asks the payment method for its name. */\npublic class ReceiptPrinter {\n    public String line(long amountCents, PaymentMethod method) {\n        return \"paid \" + amountCents + \" by \" + method.name();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Till.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.Objects;\n\n/** Takes payments and keeps the day's takings after fees. New payment methods need no edits here. */\npublic class Till {\n    private long takingsCents;\n\n    public void pay(long amountCents, PaymentMethod method) {\n        Objects.requireNonNull(method, \"method\");\n        takingsCents += amountCents - method.feeCents(amountCents);\n    }\n\n    public long takingsCents() {\n        return takingsCents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-3-2-ocp/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/payments/CardPayment.java",
+          "source": "package dailygrind.payments;\n\n/** Card payments: the card company keeps 2%, and never less than 5 cents. */\npublic final class CardPayment implements PaymentMethod {\n    private static final int FEE_PERCENT = 2;\n    private static final long MIN_FEE_CENTS = 5;\n\n    @Override\n    public String name() {\n        return \"card\";\n    }\n\n    @Override\n    public long feeCents(long amountCents) {\n        return Math.max(MIN_FEE_CENTS, amountCents * FEE_PERCENT / 100);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/CashPayment.java",
+          "source": "package dailygrind.payments;\n\n/** Cash: no payment company in between, so no fee. */\npublic final class CashPayment implements PaymentMethod {\n    @Override\n    public String name() {\n        return \"cash\";\n    }\n\n    @Override\n    public long feeCents(long amountCents) {\n        return 0;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/MobileWalletPayment.java",
+          "source": "package dailygrind.payments;\n\n/** Mobile wallet payments: the wallet company keeps 1%. A new class; nothing else was edited. */\npublic final class MobileWalletPayment implements PaymentMethod {\n    private static final int FEE_PERCENT = 1;\n\n    @Override\n    public String name() {\n        return \"mobile wallet\";\n    }\n\n    @Override\n    public long feeCents(long amountCents) {\n        return amountCents * FEE_PERCENT / 100;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/MobileWalletPaymentTest.java",
+          "source": "package dailygrind.payments;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Mobile wallet payments\")\nclass MobileWalletPaymentTest {\n    @Test\n    @DisplayName(\"the wallet company keeps 1%\")\n    void walletFee() {\n        Till till = new Till();\n        till.pay(1000, new MobileWalletPayment());\n        assertEquals(990, till.takingsCents());\n    }\n\n    @Test\n    @DisplayName(\"the receipt names the mobile wallet\")\n    void receiptNamesWallet() {\n        assertEquals(\"paid 450 by mobile wallet\", new ReceiptPrinter().line(450, new MobileWalletPayment()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/PaymentMethod.java",
+          "source": "package dailygrind.payments;\n\n/** One way to pay at the till: the socket every kind of payment plugs into. */\npublic interface PaymentMethod {\n    /** The name printed on receipts, such as \"card\". */\n    String name();\n\n    /** What the payment company keeps from this payment, in cents. */\n    long feeCents(long amountCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/PaymentTest.java",
+          "source": "package dailygrind.payments;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Taking payment\")\nclass PaymentTest {\n    @Test\n    @DisplayName(\"cash pays no fee\")\n    void cashHasNoFee() {\n        Till till = new Till();\n        till.pay(1000, new CashPayment());\n        assertEquals(1000, till.takingsCents());\n    }\n\n    @Test\n    @DisplayName(\"the card company keeps 2%, and at least 5 cents\")\n    void cardFee() {\n        Till till = new Till();\n        till.pay(1000, new CardPayment());\n        till.pay(100, new CardPayment());\n        assertEquals(980 + 95, till.takingsCents());\n    }\n\n    @Test\n    @DisplayName(\"the receipt names the way the customer paid\")\n    void receiptNamesPayment() {\n        assertEquals(\"paid 450 by card\", new ReceiptPrinter().line(450, new CardPayment()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/ReceiptPrinter.java",
+          "source": "package dailygrind.payments;\n\n/** Prints the payment line at the bottom of a receipt. It asks the payment method for its name. */\npublic class ReceiptPrinter {\n    public String line(long amountCents, PaymentMethod method) {\n        return \"paid \" + amountCents + \" by \" + method.name();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Till.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.Objects;\n\n/** Takes payments and keeps the day's takings after fees. New payment methods need no edits here. */\npublic class Till {\n    private long takingsCents;\n\n    public void pay(long amountCents, PaymentMethod method) {\n        Objects.requireNonNull(method, \"method\");\n        takingsCents += amountCents - method.feeCents(amountCents);\n    }\n\n    public long takingsCents() {\n        return takingsCents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-3-2-ocp/before": {
+      "files": [
+        {
+          "path": "dailygrind/payments/PaymentTest.java",
+          "source": "package dailygrind.payments;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Taking payment\")\nclass PaymentTest {\n    @Test\n    @DisplayName(\"cash pays no fee\")\n    void cashHasNoFee() {\n        Till till = new Till();\n        till.pay(1000, PaymentType.CASH);\n        assertEquals(1000, till.takingsCents());\n    }\n\n    @Test\n    @DisplayName(\"the card company keeps 2%, and at least 5 cents\")\n    void cardFee() {\n        Till till = new Till();\n        till.pay(1000, PaymentType.CARD);\n        till.pay(100, PaymentType.CARD);\n        assertEquals(980 + 95, till.takingsCents());\n    }\n\n    @Test\n    @DisplayName(\"the receipt names the way the customer paid\")\n    void receiptNamesPayment() {\n        assertEquals(\"paid 450 by card\", new ReceiptPrinter().line(450, PaymentType.CARD));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/PaymentType.java",
+          "source": "package dailygrind.payments;\n\n/** The ways a customer can pay. Every class that switches on it must know every constant. */\npublic enum PaymentType {\n    CASH,\n    CARD\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/ReceiptPrinter.java",
+          "source": "package dailygrind.payments;\n\n/** Prints the payment line at the bottom of a receipt. It switches on the payment type too. */\npublic class ReceiptPrinter {\n    public String line(long amountCents, PaymentType type) {\n        String name = switch (type) {\n            case CASH -> \"cash\";\n            case CARD -> \"card\";\n        };\n        return \"paid \" + amountCents + \" by \" + name;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Till.java",
+          "source": "package dailygrind.payments;\n\n/** Takes payments and keeps the day's takings after fees. One branch per payment type. */\npublic class Till {\n    private static final int CARD_FEE_PERCENT = 2;\n    private static final long CARD_MIN_FEE_CENTS = 5;\n\n    private long takingsCents;\n\n    public void pay(long amountCents, PaymentType type) {\n        long fee = switch (type) {\n            case CASH -> 0;\n            case CARD -> Math.max(CARD_MIN_FEE_CENTS, amountCents * CARD_FEE_PERCENT / 100);\n        };\n        takingsCents += amountCents - fee;\n    }\n\n    public long takingsCents() {\n        return takingsCents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-3-2-ocp/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/payments/PaymentTest.java",
+          "source": "package dailygrind.payments;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Taking payment\")\nclass PaymentTest {\n    @Test\n    @DisplayName(\"cash pays no fee\")\n    void cashHasNoFee() {\n        Till till = new Till();\n        till.pay(1000, PaymentType.CASH);\n        assertEquals(1000, till.takingsCents());\n    }\n\n    @Test\n    @DisplayName(\"the card company keeps 2%, and at least 5 cents\")\n    void cardFee() {\n        Till till = new Till();\n        till.pay(1000, PaymentType.CARD);\n        till.pay(100, PaymentType.CARD);\n        assertEquals(980 + 95, till.takingsCents());\n    }\n\n    @Test\n    @DisplayName(\"the wallet company keeps 1%\")\n    void walletFee() {\n        Till till = new Till();\n        till.pay(1000, PaymentType.MOBILE_WALLET);\n        assertEquals(990, till.takingsCents());\n    }\n\n    @Test\n    @DisplayName(\"the receipt names the way the customer paid\")\n    void receiptNamesPayment() {\n        assertEquals(\"paid 450 by card\", new ReceiptPrinter().line(450, PaymentType.CARD));\n        assertEquals(\"paid 450 by mobile wallet\", new ReceiptPrinter().line(450, PaymentType.MOBILE_WALLET));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/PaymentType.java",
+          "source": "package dailygrind.payments;\n\n/** The ways a customer can pay. Every class that switches on it must know every constant. */\npublic enum PaymentType {\n    CASH,\n    CARD,\n    MOBILE_WALLET\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/ReceiptPrinter.java",
+          "source": "package dailygrind.payments;\n\n/** Prints the payment line at the bottom of a receipt. It switches on the payment type too. */\npublic class ReceiptPrinter {\n    public String line(long amountCents, PaymentType type) {\n        String name = switch (type) {\n            case CASH -> \"cash\";\n            case CARD -> \"card\";\n            case MOBILE_WALLET -> \"mobile wallet\";\n        };\n        return \"paid \" + amountCents + \" by \" + name;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Till.java",
+          "source": "package dailygrind.payments;\n\n/** Takes payments and keeps the day's takings after fees. One branch per payment type. */\npublic class Till {\n    private static final int CARD_FEE_PERCENT = 2;\n    private static final long CARD_MIN_FEE_CENTS = 5;\n    private static final int WALLET_FEE_PERCENT = 1;\n\n    private long takingsCents;\n\n    public void pay(long amountCents, PaymentType type) {\n        long fee = switch (type) {\n            case CASH -> 0;\n            case CARD -> Math.max(CARD_MIN_FEE_CENTS, amountCents * CARD_FEE_PERCENT / 100);\n            case MOBILE_WALLET -> amountCents * WALLET_FEE_PERCENT / 100;\n        };\n        takingsCents += amountCents - fee;\n    }\n\n    public long takingsCents() {\n        return takingsCents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-3-2-ocp/example": {
+      "files": [
+        {
+          "path": "dailygrind/payments/CardPayment.java",
+          "source": "package dailygrind.payments;\n\n/** Card payments: the card company keeps 2%, and never less than 5 cents. */\npublic final class CardPayment implements PaymentMethod {\n    private static final int FEE_PERCENT = 2;\n    private static final long MIN_FEE_CENTS = 5;\n\n    @Override\n    public String name() {\n        return \"card\";\n    }\n\n    @Override\n    public long feeCents(long amountCents) {\n        return Math.max(MIN_FEE_CENTS, amountCents * FEE_PERCENT / 100);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/CashPayment.java",
+          "source": "package dailygrind.payments;\n\n/** Cash: no payment company in between, so no fee. */\npublic final class CashPayment implements PaymentMethod {\n    @Override\n    public String name() {\n        return \"cash\";\n    }\n\n    @Override\n    public long feeCents(long amountCents) {\n        return 0;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Main.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.List;\n\n/** Three customers, three ways to pay, and a till that was written before the third one existed. */\npublic class Main {\n    public static void main(String[] args) {\n        Till till = new Till();\n        ReceiptPrinter printer = new ReceiptPrinter();\n        List<PaymentMethod> methods = List.of(new CashPayment(), new CardPayment(), new MobileWalletPayment());\n\n        for (PaymentMethod method : methods) {\n            till.pay(1000, method);\n            System.out.println(printer.line(1000, method));\n        }\n        System.out.println(\"takings after fees: \" + till.takingsCents());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/MobileWalletPayment.java",
+          "source": "package dailygrind.payments;\n\n/** Mobile wallet payments: the wallet company keeps 1%. A new class; nothing else was edited. */\npublic final class MobileWalletPayment implements PaymentMethod {\n    private static final int FEE_PERCENT = 1;\n\n    @Override\n    public String name() {\n        return \"mobile wallet\";\n    }\n\n    @Override\n    public long feeCents(long amountCents) {\n        return amountCents * FEE_PERCENT / 100;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/PaymentMethod.java",
+          "source": "package dailygrind.payments;\n\n/** One way to pay at the till: the socket every kind of payment plugs into. */\npublic interface PaymentMethod {\n    /** The name printed on receipts, such as \"card\". */\n    String name();\n\n    /** What the payment company keeps from this payment, in cents. */\n    long feeCents(long amountCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/ReceiptPrinter.java",
+          "source": "package dailygrind.payments;\n\n/** Prints the payment line at the bottom of a receipt. It asks the payment method for its name. */\npublic class ReceiptPrinter {\n    public String line(long amountCents, PaymentMethod method) {\n        return \"paid \" + amountCents + \" by \" + method.name();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Till.java",
+          "source": "package dailygrind.payments;\n\nimport java.util.Objects;\n\n/** Takes payments and keeps the day's takings after fees. New payment methods need no edits here. */\npublic class Till {\n    private long takingsCents;\n\n    public void pay(long amountCents, PaymentMethod method) {\n        Objects.requireNonNull(method, \"method\");\n        takingsCents += amountCents - method.feeCents(amountCents);\n    }\n\n    public long takingsCents() {\n        return takingsCents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.payments.Main",
+      "stdout": "paid 1000 by cash\npaid 1000 by card\npaid 1000 by mobile wallet\ntakings after fees: 2970\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-3-2-ocp/pain": {
+      "files": [
+        {
+          "path": "dailygrind/payments/Main.java",
+          "source": "package dailygrind.payments;\n\n/** Two customers, two ways to pay. It works, as long as nobody invents a third way. */\npublic class Main {\n    public static void main(String[] args) {\n        Till till = new Till();\n        ReceiptPrinter printer = new ReceiptPrinter();\n\n        till.pay(1000, PaymentType.CASH);\n        System.out.println(printer.line(1000, PaymentType.CASH));\n        till.pay(1000, PaymentType.CARD);\n        System.out.println(printer.line(1000, PaymentType.CARD));\n        System.out.println(\"takings after fees: \" + till.takingsCents());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/PaymentType.java",
+          "source": "package dailygrind.payments;\n\n/** The ways a customer can pay. Every class that switches on it must know every constant. */\npublic enum PaymentType {\n    CASH,\n    CARD\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/ReceiptPrinter.java",
+          "source": "package dailygrind.payments;\n\n/** Prints the payment line at the bottom of a receipt. It switches on the payment type too. */\npublic class ReceiptPrinter {\n    public String line(long amountCents, PaymentType type) {\n        String name = switch (type) {\n            case CASH -> \"cash\";\n            case CARD -> \"card\";\n        };\n        return \"paid \" + amountCents + \" by \" + name;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/payments/Till.java",
+          "source": "package dailygrind.payments;\n\n/** Takes payments and keeps the day's takings after fees. One branch per payment type. */\npublic class Till {\n    private static final int CARD_FEE_PERCENT = 2;\n    private static final long CARD_MIN_FEE_CENTS = 5;\n\n    private long takingsCents;\n\n    public void pay(long amountCents, PaymentType type) {\n        long fee = switch (type) {\n            case CASH -> 0;\n            case CARD -> Math.max(CARD_MIN_FEE_CENTS, amountCents * CARD_FEE_PERCENT / 100);\n        };\n        takingsCents += amountCents - fee;\n    }\n\n    public long takingsCents() {\n        return takingsCents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.payments.Main",
+      "stdout": "paid 1000 by cash\npaid 1000 by card\ntakings after fees: 1980\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,196 @@
+{
+  "units": {
+    "lessons/lesson-9-6-explicit-locks/after": {
+      "files": [
+        {
+          "path": "dailygrind/menu/MenuEditor.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Map;\nimport java.util.Objects;\n\n/** The manager's screen for changing prices. */\npublic final class MenuEditor {\n    private final MenuPrices prices;\n\n    public MenuEditor(MenuPrices prices) {\n        this.prices = Objects.requireNonNull(prices, \"prices\");\n    }\n\n    /** Changes several prices in one step. */\n    public void reprice(Map<String, Long> changes) {\n        prices.reprice(changes);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuPrices.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport java.util.concurrent.locks.Lock;\nimport java.util.concurrent.locks.ReentrantLock;\n\n/** The café's prices, with the lock that guards them kept right beside them. */\npublic final class MenuPrices {\n    private final Map<String, Long> prices; // guarded by lock\n    private final Lock lock = new ReentrantLock();\n\n    public MenuPrices(Map<String, Long> initial) {\n        this.prices = new HashMap<>(initial);\n    }\n\n    /** The price of one drink, in cents. */\n    public long priceOf(String item) {\n        lock.lock();\n        try {\n            Long cents = prices.get(item);\n            if (cents == null) {\n                throw new IllegalArgumentException(\"Not on the menu: \" + item);\n            }\n            return cents;\n        } finally {\n            lock.unlock();\n        }\n    }\n\n    /** Every price, sorted by drink. */\n    public String board() {\n        lock.lock();\n        try {\n            return new TreeMap<>(prices).toString();\n        } finally {\n            lock.unlock();\n        }\n    }\n\n    /** Changes several prices in one step, so no reader sees half of the change. */\n    public void reprice(Map<String, Long> changes) {\n        lock.lock();\n        try {\n            prices.putAll(changes);\n        } finally {\n            lock.unlock();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuTest.java",
+          "source": "package dailygrind.menu;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.Map;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Menu prices\")\nclass MenuTest {\n    @Test\n    @DisplayName(\"a till sees the manager's new price\")\n    void repriceReachesTill() {\n        MenuPrices prices = new MenuPrices(Map.of(\"latte\", 450L));\n        Till till = new Till(prices);\n        MenuEditor editor = new MenuEditor(prices);\n\n        editor.reprice(Map.of(\"latte\", 475L));\n\n        assertEquals(475, till.priceOf(\"latte\"));\n    }\n\n    @Test\n    @DisplayName(\"the board lists every drink in name order\")\n    void boardInNameOrder() {\n        MenuPrices prices = new MenuPrices(Map.of(\"mocha\", 500L, \"latte\", 450L));\n\n        assertEquals(\"{latte=450, mocha=500}\", new PriceBoard(prices).render());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/PriceBoard.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Objects;\n\n/** The menu board above the counter. */\npublic final class PriceBoard {\n    private final MenuPrices prices;\n\n    public PriceBoard(MenuPrices prices) {\n        this.prices = Objects.requireNonNull(prices, \"prices\");\n    }\n\n    /** Every price, sorted by drink. */\n    public String render() {\n        return prices.board();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Till.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Objects;\n\n/** Rings up drinks at the counter. */\npublic final class Till {\n    private final MenuPrices prices;\n\n    public Till(MenuPrices prices) {\n        this.prices = Objects.requireNonNull(prices, \"prices\");\n    }\n\n    /** The price of one drink, in cents. */\n    public long priceOf(String item) {\n        return prices.priceOf(item);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-6-explicit-locks/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/menu/MenuEditor.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Map;\nimport java.util.Objects;\n\n/** The manager's screen for changing prices. */\npublic final class MenuEditor {\n    private final MenuPrices prices;\n\n    public MenuEditor(MenuPrices prices) {\n        this.prices = Objects.requireNonNull(prices, \"prices\");\n    }\n\n    /** Changes several prices in one step. */\n    public void reprice(Map<String, Long> changes) {\n        prices.reprice(changes);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuPrices.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport java.util.concurrent.locks.ReadWriteLock;\nimport java.util.concurrent.locks.ReentrantReadWriteLock;\n\n/** The café's prices, with the lock that guards them kept right beside them. */\npublic final class MenuPrices {\n    private final Map<String, Long> prices; // guarded by lock\n    private final ReadWriteLock lock = new ReentrantReadWriteLock();\n\n    public MenuPrices(Map<String, Long> initial) {\n        this.prices = new HashMap<>(initial);\n    }\n\n    /** The price of one drink, in cents. */\n    public long priceOf(String item) {\n        lock.readLock().lock();\n        try {\n            Long cents = prices.get(item);\n            if (cents == null) {\n                throw new IllegalArgumentException(\"Not on the menu: \" + item);\n            }\n            return cents;\n        } finally {\n            lock.readLock().unlock();\n        }\n    }\n\n    /** Every price, sorted by drink. */\n    public String board() {\n        lock.readLock().lock();\n        try {\n            return new TreeMap<>(prices).toString();\n        } finally {\n            lock.readLock().unlock();\n        }\n    }\n\n    /** Changes several prices in one step, so no reader sees half of the change. */\n    public void reprice(Map<String, Long> changes) {\n        lock.writeLock().lock();\n        try {\n            prices.putAll(changes);\n        } finally {\n            lock.writeLock().unlock();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuTest.java",
+          "source": "package dailygrind.menu;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.Map;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Menu prices\")\nclass MenuTest {\n    @Test\n    @DisplayName(\"a till sees the manager's new price\")\n    void repriceReachesTill() {\n        MenuPrices prices = new MenuPrices(Map.of(\"latte\", 450L));\n        Till till = new Till(prices);\n        MenuEditor editor = new MenuEditor(prices);\n\n        editor.reprice(Map.of(\"latte\", 475L));\n\n        assertEquals(475, till.priceOf(\"latte\"));\n    }\n\n    @Test\n    @DisplayName(\"the board lists every drink in name order\")\n    void boardInNameOrder() {\n        MenuPrices prices = new MenuPrices(Map.of(\"mocha\", 500L, \"latte\", 450L));\n\n        assertEquals(\"{latte=450, mocha=500}\", new PriceBoard(prices).render());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/PriceBoard.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Objects;\n\n/** The menu board above the counter. */\npublic final class PriceBoard {\n    private final MenuPrices prices;\n\n    public PriceBoard(MenuPrices prices) {\n        this.prices = Objects.requireNonNull(prices, \"prices\");\n    }\n\n    /** Every price, sorted by drink. */\n    public String render() {\n        return prices.board();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Till.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Objects;\n\n/** Rings up drinks at the counter. */\npublic final class Till {\n    private final MenuPrices prices;\n\n    public Till(MenuPrices prices) {\n        this.prices = Objects.requireNonNull(prices, \"prices\");\n    }\n\n    /** The price of one drink, in cents. */\n    public long priceOf(String item) {\n        return prices.priceOf(item);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-6-explicit-locks/before": {
+      "files": [
+        {
+          "path": "dailygrind/menu/MenuEditor.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Map;\nimport java.util.Objects;\n\n/** The manager's screen for changing prices. */\npublic final class MenuEditor {\n    private final Map<String, Long> prices; // guarded by synchronized (prices)\n\n    public MenuEditor(Map<String, Long> prices) {\n        this.prices = Objects.requireNonNull(prices, \"prices\");\n    }\n\n    /** Changes several prices in one step, so no reader sees half of the change. */\n    public void reprice(Map<String, Long> changes) {\n        synchronized (prices) {\n            prices.putAll(changes);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuTest.java",
+          "source": "package dailygrind.menu;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Menu prices\")\nclass MenuTest {\n    @Test\n    @DisplayName(\"a till sees the manager's new price\")\n    void repriceReachesTill() {\n        Map<String, Long> prices = new HashMap<>(Map.of(\"latte\", 450L));\n        Till till = new Till(prices);\n        MenuEditor editor = new MenuEditor(prices);\n\n        editor.reprice(Map.of(\"latte\", 475L));\n\n        assertEquals(475, till.priceOf(\"latte\"));\n    }\n\n    @Test\n    @DisplayName(\"the board lists every drink in name order\")\n    void boardInNameOrder() {\n        Map<String, Long> prices = new HashMap<>(Map.of(\"mocha\", 500L, \"latte\", 450L));\n\n        assertEquals(\"{latte=450, mocha=500}\", new PriceBoard(prices).render());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/PriceBoard.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.TreeMap;\n\n/** The menu board above the counter. */\npublic final class PriceBoard {\n    private final Map<String, Long> prices; // guarded by synchronized (prices)\n\n    public PriceBoard(Map<String, Long> prices) {\n        this.prices = Objects.requireNonNull(prices, \"prices\");\n    }\n\n    /** Every price, sorted by drink. */\n    public String render() {\n        synchronized (prices) {\n            return new TreeMap<>(prices).toString();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Till.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Rings up drinks, reading prices from the map every class shares. */\npublic final class Till {\n    private final Map<String, Long> prices; // guarded by synchronized (prices)\n\n    public Till(Map<String, Long> prices) {\n        this.prices = Objects.requireNonNull(prices, \"prices\");\n    }\n\n    /** The price of one drink, in cents. */\n    public long priceOf(String item) {\n        synchronized (prices) {\n            Long cents = prices.get(item);\n            if (cents == null) {\n                throw new IllegalArgumentException(\"Not on the menu: \" + item);\n            }\n            return cents;\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-6-explicit-locks/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/menu/MenuEditor.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.concurrent.locks.ReadWriteLock;\n\n/** The manager's screen for changing prices. */\npublic final class MenuEditor {\n    private final Map<String, Long> prices; // guarded by lock\n    private final ReadWriteLock lock;\n\n    public MenuEditor(Map<String, Long> prices, ReadWriteLock lock) {\n        this.prices = Objects.requireNonNull(prices, \"prices\");\n        this.lock = Objects.requireNonNull(lock, \"lock\");\n    }\n\n    /** Changes several prices in one step, so no reader sees half of the change. */\n    public void reprice(Map<String, Long> changes) {\n        lock.writeLock().lock();\n        try {\n            prices.putAll(changes);\n        } finally {\n            lock.writeLock().unlock();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuTest.java",
+          "source": "package dailygrind.menu;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.concurrent.locks.ReadWriteLock;\nimport java.util.concurrent.locks.ReentrantReadWriteLock;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Menu prices\")\nclass MenuTest {\n    @Test\n    @DisplayName(\"a till sees the manager's new price\")\n    void repriceReachesTill() {\n        Map<String, Long> prices = new HashMap<>(Map.of(\"latte\", 450L));\n        ReadWriteLock lock = new ReentrantReadWriteLock();\n        Till till = new Till(prices, lock);\n        MenuEditor editor = new MenuEditor(prices, lock);\n\n        editor.reprice(Map.of(\"latte\", 475L));\n\n        assertEquals(475, till.priceOf(\"latte\"));\n    }\n\n    @Test\n    @DisplayName(\"the board lists every drink in name order\")\n    void boardInNameOrder() {\n        Map<String, Long> prices = new HashMap<>(Map.of(\"mocha\", 500L, \"latte\", 450L));\n        ReadWriteLock lock = new ReentrantReadWriteLock();\n\n        assertEquals(\"{latte=450, mocha=500}\", new PriceBoard(prices, lock).render());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/PriceBoard.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.TreeMap;\nimport java.util.concurrent.locks.ReadWriteLock;\n\n/** The menu board above the counter. */\npublic final class PriceBoard {\n    private final Map<String, Long> prices; // guarded by lock\n    private final ReadWriteLock lock;\n\n    public PriceBoard(Map<String, Long> prices, ReadWriteLock lock) {\n        this.prices = Objects.requireNonNull(prices, \"prices\");\n        this.lock = Objects.requireNonNull(lock, \"lock\");\n    }\n\n    /** Every price, sorted by drink. */\n    public String render() {\n        lock.readLock().lock();\n        try {\n            return new TreeMap<>(prices).toString();\n        } finally {\n            lock.readLock().unlock();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Till.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.concurrent.locks.ReadWriteLock;\n\n/** Rings up drinks, reading prices from the map every class shares. */\npublic final class Till {\n    private final Map<String, Long> prices; // guarded by lock\n    private final ReadWriteLock lock;\n\n    public Till(Map<String, Long> prices, ReadWriteLock lock) {\n        this.prices = Objects.requireNonNull(prices, \"prices\");\n        this.lock = Objects.requireNonNull(lock, \"lock\");\n    }\n\n    /** The price of one drink, in cents. */\n    public long priceOf(String item) {\n        lock.readLock().lock();\n        try {\n            Long cents = prices.get(item);\n            if (cents == null) {\n                throw new IllegalArgumentException(\"Not on the menu: \" + item);\n            }\n            return cents;\n        } finally {\n            lock.readLock().unlock();\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-9-6-explicit-locks/conditions": {
+      "files": [
+        {
+          "path": "dailygrind/counter/Main.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** A barista makes five drinks for a shelf that holds two; a server takes them off. */\npublic class Main {\n    public static void main(String[] args) throws InterruptedException {\n        PickupShelf shelf = new PickupShelf(2);\n        List<String> drinks = List.of(\"latte\", \"mocha\", \"flat white\", \"tea\", \"cocoa\");\n        List<String> served = new ArrayList<>(); // only the server thread adds, before join\n\n        Thread server =\n                new Thread(\n                        () -> {\n                            try {\n                                for (int i = 0; i < drinks.size(); i++) {\n                                    served.add(shelf.take());\n                                }\n                            } catch (InterruptedException e) {\n                                Thread.currentThread().interrupt();\n                            }\n                        });\n        server.start();\n        for (String drink : drinks) {\n            shelf.put(drink); // waits whenever two cups are already on the shelf\n        }\n        server.join();\n\n        System.out.println(\"Served in order: \" + served);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/PickupShelf.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.ArrayDeque;\nimport java.util.Deque;\nimport java.util.Objects;\nimport java.util.concurrent.locks.Condition;\nimport java.util.concurrent.locks.Lock;\nimport java.util.concurrent.locks.ReentrantLock;\n\n/** The pickup shelf: baristas put finished drinks on it, and servers take them off in order. */\npublic final class PickupShelf {\n    private final int capacity;\n    private final Deque<String> cups = new ArrayDeque<>(); // guarded by lock\n    private final Lock lock = new ReentrantLock();\n    private final Condition notFull = lock.newCondition();\n    private final Condition notEmpty = lock.newCondition();\n\n    public PickupShelf(int capacity) {\n        if (capacity < 1) {\n            throw new IllegalArgumentException(\"The shelf needs room for at least one cup\");\n        }\n        this.capacity = capacity;\n    }\n\n    /** Waits while the shelf is full, then puts the drink on it. */\n    public void put(String drink) throws InterruptedException {\n        Objects.requireNonNull(drink, \"drink\");\n        lock.lock();\n        try {\n            while (cups.size() == capacity) {\n                notFull.await();\n            }\n            cups.addLast(drink);\n            notEmpty.signal();\n        } finally {\n            lock.unlock();\n        }\n    }\n\n    /** Waits while the shelf is empty, then takes the drink that has waited longest. */\n    public String take() throws InterruptedException {\n        lock.lock();\n        try {\n            while (cups.isEmpty()) {\n                notEmpty.await();\n            }\n            String drink = cups.removeFirst();\n            notFull.signal();\n            return drink;\n        } finally {\n            lock.unlock();\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.counter.Main",
+      "stdout": "Served in order: [latte, mocha, flat white, tea, cocoa]\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-9-6-explicit-locks/example": {
+      "files": [
+        {
+          "path": "dailygrind/menu/Main.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Map;\n\n/** A till reads the board while the manager reprices; no board ever mixes old and new prices. */\npublic class Main {\n    public static void main(String[] args) throws InterruptedException {\n        MenuPrices prices = new MenuPrices(Map.of(\"latte\", 450L, \"mocha\", 500L));\n        Till till = new Till(prices);\n        System.out.println(till.ring(\"latte\"));\n\n        Thread manager =\n                new Thread(\n                        () -> {\n                            for (long raise = 1; raise <= 100; raise++) {\n                                prices.reprice(Map.of(\"latte\", 450 + raise, \"mocha\", 500 + raise));\n                            }\n                        });\n        manager.start();\n        int mixed = 0;\n        for (int look = 0; look < 1_000; look++) {\n            Map<String, Long> board = prices.board();\n            if (board.get(\"mocha\") - board.get(\"latte\") != 50) {\n                mixed++;\n            }\n        }\n        manager.join();\n\n        System.out.println(\"Boards that mixed old and new prices: \" + mixed);\n        System.out.println(\"Board after 100 reprices: \" + prices.board());\n        System.out.println(till.ring(\"mocha\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuPrices.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.OptionalLong;\nimport java.util.TreeMap;\nimport java.util.concurrent.TimeUnit;\nimport java.util.concurrent.locks.ReadWriteLock;\nimport java.util.concurrent.locks.ReentrantReadWriteLock;\n\n/** The café's prices: tills read them together, and a reprice changes them alone. */\npublic final class MenuPrices {\n    private final Map<String, Long> prices; // guarded by lock\n    private final ReadWriteLock lock = new ReentrantReadWriteLock();\n\n    public MenuPrices(Map<String, Long> initial) {\n        this.prices = new HashMap<>(checked(initial));\n    }\n\n    /** The price of one drink, in cents. Waits while a reprice is under way. */\n    public long priceOf(String item) {\n        lock.readLock().lock();\n        try {\n            return lookUp(item);\n        } finally {\n            lock.readLock().unlock();\n        }\n    }\n\n    /** Like priceOf, but gives up if the read lock is not free within the timeout. */\n    public OptionalLong tryPriceOf(String item, long timeout, TimeUnit unit)\n            throws InterruptedException {\n        if (!lock.readLock().tryLock(timeout, unit)) {\n            return OptionalLong.empty();\n        }\n        try {\n            return OptionalLong.of(lookUp(item));\n        } finally {\n            lock.readLock().unlock();\n        }\n    }\n\n    /** Every price, sorted by drink, all read at the same moment. */\n    public Map<String, Long> board() {\n        lock.readLock().lock();\n        try {\n            return new TreeMap<>(prices);\n        } finally {\n            lock.readLock().unlock();\n        }\n    }\n\n    /** Changes several prices at once; no reader ever sees half of the change. */\n    public void reprice(Map<String, Long> changes) {\n        Map<String, Long> valid = checked(changes);\n        lock.writeLock().lock();\n        try {\n            prices.putAll(valid);\n        } finally {\n            lock.writeLock().unlock();\n        }\n    }\n\n    private long lookUp(String item) { // the caller holds the read lock\n        Long cents = prices.get(Objects.requireNonNull(item, \"item\"));\n        if (cents == null) {\n            throw new IllegalArgumentException(\"Not on the menu: \" + item);\n        }\n        return cents;\n    }\n\n    private static Map<String, Long> checked(Map<String, Long> changes) {\n        Map<String, Long> copy = Map.copyOf(changes);\n        for (long cents : copy.values()) {\n            if (cents < 0) {\n                throw new IllegalArgumentException(\"A price cannot be negative: \" + cents);\n            }\n        }\n        return copy;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Till.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Objects;\nimport java.util.OptionalLong;\nimport java.util.concurrent.TimeUnit;\n\n/** Rings up drinks, and never keeps a customer waiting more than 50 ms for a price. */\npublic final class Till {\n    private static final long PATIENCE_MS = 50;\n\n    private final MenuPrices prices;\n\n    public Till(MenuPrices prices) {\n        this.prices = Objects.requireNonNull(prices, \"prices\");\n    }\n\n    /** \"latte: 450\", or a message to try again while prices are being changed. */\n    public String ring(String item) throws InterruptedException {\n        OptionalLong cents = prices.tryPriceOf(item, PATIENCE_MS, TimeUnit.MILLISECONDS);\n        if (cents.isEmpty()) {\n            return item + \": prices updating, try again\";\n        }\n        return item + \": \" + cents.getAsLong();\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.menu.Main",
+      "stdout": "latte: 450\nBoards that mixed old and new prices: 0\nBoard after 100 reprices: {latte=550, mocha=600}\nmocha: 600\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-9-6-explicit-locks/pain": {
+      "files": [
+        {
+          "path": "dailygrind/menu/Main.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** A till, the menu board and the manager's editor share one map of prices. */\npublic class Main {\n    public static void main(String[] args) {\n        Map<String, Long> prices = new HashMap<>(Map.of(\"latte\", 450L, \"mocha\", 500L));\n        Till till = new Till(prices);\n        PriceBoard board = new PriceBoard(prices);\n        MenuEditor editor = new MenuEditor(prices);\n\n        System.out.println(\"Latte: \" + till.priceOf(\"latte\"));\n        editor.reprice(Map.of(\"latte\", 475L, \"mocha\", 525L));\n        System.out.println(\"Board: \" + board.render());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/MenuEditor.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Map;\nimport java.util.Objects;\n\n/** The manager's screen for changing prices. */\npublic final class MenuEditor {\n    private final Map<String, Long> prices; // guarded by synchronized (prices)\n\n    public MenuEditor(Map<String, Long> prices) {\n        this.prices = Objects.requireNonNull(prices, \"prices\");\n    }\n\n    /** Changes several prices in one step, so no reader sees half of the change. */\n    public void reprice(Map<String, Long> changes) {\n        synchronized (prices) {\n            prices.putAll(changes);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/PriceBoard.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.TreeMap;\n\n/** The menu board above the counter. */\npublic final class PriceBoard {\n    private final Map<String, Long> prices; // guarded by synchronized (prices)\n\n    public PriceBoard(Map<String, Long> prices) {\n        this.prices = Objects.requireNonNull(prices, \"prices\");\n    }\n\n    /** Every price, sorted by drink. */\n    public String render() {\n        synchronized (prices) {\n            return new TreeMap<>(prices).toString();\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/menu/Till.java",
+          "source": "package dailygrind.menu;\n\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Rings up drinks, reading prices from the map every class shares. */\npublic final class Till {\n    private final Map<String, Long> prices; // guarded by synchronized (prices)\n\n    public Till(Map<String, Long> prices) {\n        this.prices = Objects.requireNonNull(prices, \"prices\");\n    }\n\n    /** The price of one drink, in cents. */\n    public long priceOf(String item) {\n        synchronized (prices) {\n            Long cents = prices.get(item);\n            if (cents == null) {\n                throw new IllegalArgumentException(\"Not on the menu: \" + item);\n            }\n            return cents;\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.menu.Main",
+      "stdout": "Latte: 450\nBoard: {latte=475, mocha=525}\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-9-6-explicit-locks/quiz-spot": {
+      "files": [
+        {
+          "path": "dailygrind/tips/TipJar.java",
+          "source": "package dailygrind.tips;\n\nimport java.util.concurrent.TimeUnit;\nimport java.util.concurrent.locks.Condition;\nimport java.util.concurrent.locks.Lock;\nimport java.util.concurrent.locks.ReentrantLock;\n\n/** The tip jar: tills add tips, and the manager waits until there is enough to share out. */\npublic final class TipJar {\n    private final Lock lock = new ReentrantLock();\n    private final Condition enough = lock.newCondition();\n    private long cents; // guarded by lock\n\n    /** Adds a tip and wakes the manager. */\n    public void add(long tip) {\n        lock.lock();\n        if (tip <= 0) {\n            throw new IllegalArgumentException(\"A tip must be positive\");\n        }\n        cents += tip;\n        enough.signalAll();\n        lock.unlock();\n    }\n\n    /** Adds a tip, unless the jar stays busy for more than 10 ms. */\n    public boolean tryAdd(long tip) throws InterruptedException {\n        lock.tryLock(10, TimeUnit.MILLISECONDS);\n        try {\n            cents += tip;\n            return true;\n        } finally {\n            lock.unlock();\n        }\n    }\n\n    /** Waits until the jar holds at least the given amount, then empties it. */\n    public long shareOut(long atLeast) throws InterruptedException {\n        lock.lock();\n        try {\n            if (cents < atLeast) {\n                enough.await();\n            }\n            long share = cents;\n            cents = 0;\n            return share;\n        } finally {\n            lock.unlock();\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

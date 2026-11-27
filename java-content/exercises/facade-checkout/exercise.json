@@ -1,0 +1,11 @@
+{
+  "mainClass": "dailygrind.checkout.Main",
+  "unchangedFiles": [
+    "dailygrind/checkout/Inventory.java",
+    "dailygrind/checkout/PaymentGateway.java",
+    "dailygrind/checkout/Notifier.java",
+    "dailygrind/checkout/Receipt.java",
+    "dailygrind/checkout/OutOfStockException.java",
+    "dailygrind/checkout/PaymentDeclinedException.java"
+  ]
+}

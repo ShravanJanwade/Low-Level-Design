@@ -1,0 +1,9 @@
+{
+  "mainClass": "parkinglot.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 },
+  "unchangedFiles": [
+    "parkinglot/ManualClock.java",
+    "parkinglot/strategy/SpotAllocator.java",
+    "parkinglot/strategy/FeeStrategy.java"
+  ]
+}

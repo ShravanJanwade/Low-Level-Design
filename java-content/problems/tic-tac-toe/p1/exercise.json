@@ -1,0 +1,8 @@
+{
+  "mainClass": "tictactoe.Main",
+  "unchangedFiles": [
+    "tictactoe/model/Mark.java",
+    "tictactoe/model/Player.java",
+    "tictactoe/model/GameStatus.java"
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "exercises": {
+    "encapsulation-balance-invariant": {
+      "meta": {
+        "mainClass": "dailygrind.staff.Main"
+      },
+      "starter": [
+        {
+          "path": "dailygrind/staff/Main.java",
+          "source": "package dailygrind.staff;\n\nimport java.util.List;\n\n/** Pays the weekly allowance, sells a sandwich, then tries a purchase the card can't cover. */\npublic class Main {\n    public static void main(String[] args) {\n        MealCard maya = new MealCard(\"Maya\", 600);\n        new WeeklyAllowance().payOut(List.of(maya));\n        System.out.println(\"After the allowance: \" + maya.balanceCents());\n\n        StaffTill till = new StaffTill();\n        till.charge(maya, 850);\n        System.out.println(\"After a sandwich: \" + maya.balanceCents());\n        try {\n            till.charge(maya, 5_000);\n        } catch (IllegalArgumentException e) {\n            System.out.println(\"Refused: \" + e.getMessage());\n        }\n        System.out.println(\"Still: \" + maya.balanceCents());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/staff/MealCard.java",
+          "source": "package dailygrind.staff;\n\n/** A barista's meal card: the café tops it up each week, and baristas spend it on food and drinks. */\npublic class MealCard {\n    public String owner;\n    public long balanceCents;\n\n    public MealCard(String owner, long balanceCents) {\n        this.owner = owner;\n        this.balanceCents = balanceCents;\n    }\n\n    public void setBalanceCents(long balanceCents) {\n        this.balanceCents = balanceCents;\n    }\n\n    public long balanceCents() {\n        return balanceCents;\n    }\n\n    public void spend(long cents) {\n        throw new UnsupportedOperationException(\"Take cents off the balance; refuse 0 or less, and more than the balance\");\n    }\n\n    public void topUp(long cents) {\n        throw new UnsupportedOperationException(\"Add cents to the balance; refuse amounts of 0 or less\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/staff/StaffTill.java",
+          "source": "package dailygrind.staff;\n\n/** Charges staff purchases to their meal cards. */\npublic class StaffTill {\n    public void charge(MealCard card, long priceCents) {\n        card.balanceCents = card.balanceCents - priceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/staff/WeeklyAllowance.java",
+          "source": "package dailygrind.staff;\n\nimport java.util.List;\n\n/** Adds each barista's weekly allowance to their meal card. */\npublic class WeeklyAllowance {\n    public static final long ALLOWANCE_CENTS = 2_500;\n\n    public void payOut(List<MealCard> cards) {\n        for (MealCard card : cards) {\n            card.setBalanceCents(card.balanceCents + ALLOWANCE_CENTS);\n        }\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/staff/Main.java",
+          "source": "package dailygrind.staff;\n\nimport java.util.List;\n\n/** Pays the weekly allowance, sells a sandwich, then tries a purchase the card can't cover. */\npublic class Main {\n    public static void main(String[] args) {\n        MealCard maya = new MealCard(\"Maya\", 600);\n        new WeeklyAllowance().payOut(List.of(maya));\n        System.out.println(\"After the allowance: \" + maya.balanceCents());\n\n        StaffTill till = new StaffTill();\n        till.charge(maya, 850);\n        System.out.println(\"After a sandwich: \" + maya.balanceCents());\n        try {\n            till.charge(maya, 5_000);\n        } catch (IllegalArgumentException e) {\n            System.out.println(\"Refused: \" + e.getMessage());\n        }\n        System.out.println(\"Still: \" + maya.balanceCents());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/staff/MealCard.java",
+          "source": "package dailygrind.staff;\n\nimport java.util.Objects;\n\n/** A barista's meal card: the café tops it up each week, and baristas spend it on food and drinks. */\npublic class MealCard {\n    private final String owner;\n    private long balanceCents;\n\n    public MealCard(String owner, long openingCents) {\n        if (openingCents < 0) {\n            throw new IllegalArgumentException(\"a card cannot open with a negative balance, was \" + openingCents);\n        }\n        this.owner = Objects.requireNonNull(owner, \"owner\");\n        this.balanceCents = openingCents;\n    }\n\n    public long balanceCents() {\n        return balanceCents;\n    }\n\n    public String owner() {\n        return owner;\n    }\n\n    public void spend(long cents) {\n        requirePositive(cents);\n        if (cents > balanceCents) {\n            throw new IllegalArgumentException(owner + \"'s card has \" + balanceCents + \" cents, not \" + cents);\n        }\n        balanceCents -= cents;\n    }\n\n    public void topUp(long cents) {\n        requirePositive(cents);\n        balanceCents += cents;\n    }\n\n    private static void requirePositive(long cents) {\n        if (cents <= 0) {\n            throw new IllegalArgumentException(\"amount must be more than 0 cents, was \" + cents);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/staff/StaffTill.java",
+          "source": "package dailygrind.staff;\n\n/** Charges staff purchases to their meal cards. */\npublic class StaffTill {\n    public void charge(MealCard card, long priceCents) {\n        card.spend(priceCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/staff/WeeklyAllowance.java",
+          "source": "package dailygrind.staff;\n\nimport java.util.List;\n\n/** Adds each barista's weekly allowance to their meal card. */\npublic class WeeklyAllowance {\n    public static final long ALLOWANCE_CENTS = 2_500;\n\n    public void payOut(List<MealCard> cards) {\n        for (MealCard card : cards) {\n            card.topUp(ALLOWANCE_CENTS);\n        }\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/staff/MealCardTest.java",
+          "source": "package dailygrind.staff;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Meal cards\")\nclass MealCardTest {\n    @Test\n    @DisplayName(\"spending takes the price off the balance\")\n    void spendingSubtracts() {\n        MealCard card = new MealCard(\"Maya\", 1_000);\n\n        card.spend(450);\n\n        assertEquals(550, card.balanceCents());\n    }\n\n    @Test\n    @DisplayName(\"topping up adds to the balance\")\n    void topUpAdds() {\n        MealCard card = new MealCard(\"Maya\", 1_000);\n\n        card.topUp(300);\n\n        assertEquals(1_300, card.balanceCents());\n    }\n\n    @Test\n    @DisplayName(\"the till refuses a purchase the card can't cover, and the balance stays the same\")\n    void tillRefusesOverspending() {\n        MealCard card = new MealCard(\"Maya\", 500);\n        StaffTill till = new StaffTill();\n\n        assertThrows(IllegalArgumentException.class, () -> till.charge(card, 600));\n\n        assertEquals(500, card.balanceCents());\n    }\n\n    @Test\n    @DisplayName(\"the weekly allowance adds 2,500 cents to every card\")\n    void allowanceForEveryone() {\n        MealCard maya = new MealCard(\"Maya\", 0);\n        MealCard sam = new MealCard(\"Sam\", 700);\n\n        new WeeklyAllowance().payOut(List.of(maya, sam));\n\n        assertEquals(2_500, maya.balanceCents());\n        assertEquals(3_200, sam.balanceCents());\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/staff/MealCardHiddenTest.java",
+          "source": "package dailygrind.staff;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Meal cards, hidden cases\")\nclass MealCardHiddenTest {\n    @Test\n    @DisplayName(\"a card cannot open with a negative balance\")\n    void negativeOpeningRefused() {\n        assertThrows(IllegalArgumentException.class, () -> new MealCard(\"Maya\", -1));\n    }\n\n    @Test\n    @DisplayName(\"spending the exact balance leaves 0\")\n    void spendEverything() {\n        MealCard card = new MealCard(\"Maya\", 450);\n\n        card.spend(450);\n\n        assertEquals(0, card.balanceCents());\n    }\n\n    @Test\n    @DisplayName(\"spending 0 cents or less is refused\")\n    void nonPositiveSpendRefused() {\n        MealCard card = new MealCard(\"Maya\", 450);\n\n        assertThrows(IllegalArgumentException.class, () -> card.spend(0));\n        assertThrows(IllegalArgumentException.class, () -> card.spend(-50));\n    }\n\n    @Test\n    @DisplayName(\"topping up 0 cents or less is refused\")\n    void nonPositiveTopUpRefused() {\n        MealCard card = new MealCard(\"Maya\", 450);\n\n        assertThrows(IllegalArgumentException.class, () -> card.topUp(0));\n        assertThrows(IllegalArgumentException.class, () -> card.topUp(-50));\n    }\n\n    @Test\n    @DisplayName(\"a refused purchase leaves the balance unchanged\")\n    void refusedSpendChangesNothing() {\n        MealCard card = new MealCard(\"Maya\", 450);\n\n        assertThrows(IllegalArgumentException.class, () -> card.spend(451));\n\n        assertEquals(450, card.balanceCents());\n    }\n\n    @Test\n    @DisplayName(\"the till charges the card it is given\")\n    void tillCharges() {\n        MealCard card = new MealCard(\"Sam\", 1_000);\n\n        new StaffTill().charge(card, 450);\n\n        assertEquals(550, card.balanceCents());\n    }\n\n    @Test\n    @DisplayName(\"a card needs an owner\")\n    void ownerRequired() {\n        assertThrows(NullPointerException.class, () -> new MealCard(null, 0));\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/staff/MealCardDesignTest.java",
+          "source": "package dailygrind.staff;\n\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.lang.reflect.Field;\nimport java.lang.reflect.Method;\nimport java.lang.reflect.Modifier;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass MealCardDesignTest {\n    @Test\n    @DisplayName(\"No class in the package has public mutable fields\")\n    void noPublicMutableFields() {\n        for (Class<?> type : List.of(MealCard.class, StaffTill.class, WeeklyAllowance.class)) {\n            for (Field field : type.getDeclaredFields()) {\n                int modifiers = field.getModifiers();\n                boolean publicMutable = Modifier.isPublic(modifiers) && !Modifier.isFinal(modifiers);\n                assertFalse(\n                        publicMutable,\n                        type.getSimpleName() + \".\" + field.getName() + \" is public and can change, so any code can break its rules\");\n            }\n        }\n    }\n\n    @Test\n    @DisplayName(\"MealCard's fields are private\")\n    void fieldsArePrivate() {\n        for (Field field : MealCard.class.getDeclaredFields()) {\n            if (Modifier.isStatic(field.getModifiers())) {\n                continue;\n            }\n            assertTrue(\n                    Modifier.isPrivate(field.getModifiers()),\n                    \"Make '\" + field.getName() + \"' private, so only MealCard's methods can change it\");\n        }\n    }\n\n    @Test\n    @DisplayName(\"MealCard has no setters, only behavior methods\")\n    void noSetters() {\n        for (Method method : MealCard.class.getDeclaredMethods()) {\n            assertFalse(\n                    Modifier.isPublic(method.getModifiers()) && method.getName().startsWith(\"set\"),\n                    \"Remove \" + method.getName() + \": a setter lets any code put in any balance. Offer spend and topUp instead\");\n        }\n    }\n\n    @Test\n    @DisplayName(\"A meal card's owner never changes\")\n    void ownerIsFinal() throws NoSuchFieldException {\n        Field owner = MealCard.class.getDeclaredField(\"owner\");\n\n        assertTrue(Modifier.isFinal(owner.getModifiers()), \"Make 'owner' final: a card belongs to one barista for life\");\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.staff.Main",
+      "solutionStdout": "After the allowance: 3100\nAfter a sandwich: 2250\nRefused: Maya's card has 2250 cents, not 5000\nStill: 2250\n",
+      "verified": true,
+      "starterFailures": 13,
+      "solutionTests": {
+        "total": 15,
+        "passed": 15
+      }
+    }
+  }
+}

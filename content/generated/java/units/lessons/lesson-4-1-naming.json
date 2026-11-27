@@ -1,0 +1,176 @@
+{
+  "units": {
+    "lessons/lesson-4-1-naming/after": {
+      "files": [
+        {
+          "path": "dailygrind/loyalty/Kiosk.java",
+          "source": "package dailygrind.loyalty;\n\n/** The self-service kiosk's loyalty screen. */\npublic class Kiosk {\n    public String welcome(LoyaltyCard card) {\n        return \"Hi \" + card.customerName() + \", \" + card.stampsUntilFreeDrink() + \" stamps to go\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyCard.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.Objects;\n\n/** A customer's loyalty card: stamped drinks add up to free drinks. */\npublic class LoyaltyCard {\n    public static final int STAMPS_PER_FREE_DRINK = 10;\n\n    private final String customerName;\n    private int stamps;\n    private int freeDrinks;\n\n    public LoyaltyCard(String customerName) {\n        this.customerName = Objects.requireNonNull(customerName, \"customerName\");\n    }\n\n    public void stampDrinks(int drinkCount) {\n        stamps += drinkCount;\n        while (stamps >= STAMPS_PER_FREE_DRINK) {\n            stamps -= STAMPS_PER_FREE_DRINK;\n            freeDrinks++;\n        }\n    }\n\n    public int stampsUntilFreeDrink() {\n        return STAMPS_PER_FREE_DRINK - stamps;\n    }\n\n    public boolean hasFreeDrink() {\n        return freeDrinks > 0;\n    }\n\n    public void redeemFreeDrink() {\n        if (!hasFreeDrink()) {\n            throw new IllegalStateException(customerName + \" has no free drink to redeem\");\n        }\n        freeDrinks--;\n    }\n\n    public String customerName() {\n        return customerName;\n    }\n\n    public int stamps() {\n        return stamps;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyTest.java",
+          "source": "package dailygrind.loyalty;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Loyalty stamps\")\nclass LoyaltyTest {\n    @Test\n    @DisplayName(\"ten stamped drinks earn a free drink\")\n    void tenDrinksEarnAFreeDrink() {\n        LoyaltyCard ana = new LoyaltyCard(\"Ana\");\n        ana.stampDrinks(10);\n        assertTrue(ana.hasFreeDrink());\n        assertEquals(0, ana.stamps());\n    }\n\n    @Test\n    @DisplayName(\"the receipt and the kiosk count the stamps still to go\")\n    void stampsToGo() {\n        LoyaltyCard ana = new LoyaltyCard(\"Ana\");\n        ana.stampDrinks(3);\n        assertEquals(\"Ana paid 1350 cents. 7 more stamps to a free drink.\", new Receipt().footer(ana, 1350));\n        assertEquals(\"Hi Ana, 7 stamps to go\", new Kiosk().welcome(ana));\n    }\n\n    @Test\n    @DisplayName(\"students pay 10% less\")\n    void studentDiscount() {\n        assertEquals(1215, new Till().ringUpStudentLattes(new LoyaltyCard(\"Ana\"), 3));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Receipt.java",
+          "source": "package dailygrind.loyalty;\n\n/** Writes the loyalty line at the bottom of a receipt. */\npublic class Receipt {\n    public String footer(LoyaltyCard card, long paidCents) {\n        return card.customerName() + \" paid \" + paidCents + \" cents. \"\n                + card.stampsUntilFreeDrink() + \" more stamps to a free drink.\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Till.java",
+          "source": "package dailygrind.loyalty;\n\n/** Rings up lattes and stamps the customer's loyalty card. */\npublic class Till {\n    private static final long LATTE_PRICE_CENTS = 450;\n    private static final int STUDENT_DISCOUNT_PERCENT = 10;\n\n    public long ringUpLattes(LoyaltyCard card, int latteCount) {\n        return charge(card, latteCount, 0);\n    }\n\n    public long ringUpStudentLattes(LoyaltyCard card, int latteCount) {\n        return charge(card, latteCount, STUDENT_DISCOUNT_PERCENT);\n    }\n\n    private long charge(LoyaltyCard card, int latteCount, int percentOff) {\n        long priceCents = latteCount * LATTE_PRICE_CENTS;\n        card.stampDrinks(latteCount);\n        return priceCents - priceCents * percentOff / 100;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-4-1-naming/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/loyalty/Kiosk.java",
+          "source": "package dailygrind.loyalty;\n\n/** The self-service kiosk's loyalty screen. */\npublic class Kiosk {\n    public String welcome(LoyaltyCard card) {\n        return \"Hi \" + card.customerName() + \", \" + card.stampsUntilFreeDrink() + \" stamps to go\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyCard.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.Objects;\n\n/** A customer's loyalty card: stamped drinks add up to free drinks. */\npublic class LoyaltyCard {\n    public static final int STAMPS_PER_FREE_DRINK = 8;\n\n    private final String customerName;\n    private int stamps;\n    private int freeDrinks;\n\n    public LoyaltyCard(String customerName) {\n        this.customerName = Objects.requireNonNull(customerName, \"customerName\");\n    }\n\n    public void stampDrinks(int drinkCount) {\n        stamps += drinkCount;\n        while (stamps >= STAMPS_PER_FREE_DRINK) {\n            stamps -= STAMPS_PER_FREE_DRINK;\n            freeDrinks++;\n        }\n    }\n\n    public int stampsUntilFreeDrink() {\n        return STAMPS_PER_FREE_DRINK - stamps;\n    }\n\n    public boolean hasFreeDrink() {\n        return freeDrinks > 0;\n    }\n\n    public void redeemFreeDrink() {\n        if (!hasFreeDrink()) {\n            throw new IllegalStateException(customerName + \" has no free drink to redeem\");\n        }\n        freeDrinks--;\n    }\n\n    public String customerName() {\n        return customerName;\n    }\n\n    public int stamps() {\n        return stamps;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyTest.java",
+          "source": "package dailygrind.loyalty;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Loyalty stamps\")\nclass LoyaltyTest {\n    @Test\n    @DisplayName(\"eight stamped drinks earn a free drink\")\n    void eightDrinksEarnAFreeDrink() {\n        LoyaltyCard ana = new LoyaltyCard(\"Ana\");\n        ana.stampDrinks(8);\n        assertTrue(ana.hasFreeDrink());\n        assertEquals(0, ana.stamps());\n    }\n\n    @Test\n    @DisplayName(\"the receipt and the kiosk count the stamps still to go\")\n    void stampsToGo() {\n        LoyaltyCard ana = new LoyaltyCard(\"Ana\");\n        ana.stampDrinks(3);\n        assertEquals(\"Ana paid 1350 cents. 5 more stamps to a free drink.\", new Receipt().footer(ana, 1350));\n        assertEquals(\"Hi Ana, 5 stamps to go\", new Kiosk().welcome(ana));\n    }\n\n    @Test\n    @DisplayName(\"students pay 10% less\")\n    void studentDiscount() {\n        assertEquals(1215, new Till().ringUpStudentLattes(new LoyaltyCard(\"Ana\"), 3));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Receipt.java",
+          "source": "package dailygrind.loyalty;\n\n/** Writes the loyalty line at the bottom of a receipt. */\npublic class Receipt {\n    public String footer(LoyaltyCard card, long paidCents) {\n        return card.customerName() + \" paid \" + paidCents + \" cents. \"\n                + card.stampsUntilFreeDrink() + \" more stamps to a free drink.\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Till.java",
+          "source": "package dailygrind.loyalty;\n\n/** Rings up lattes and stamps the customer's loyalty card. */\npublic class Till {\n    private static final long LATTE_PRICE_CENTS = 450;\n    private static final int STUDENT_DISCOUNT_PERCENT = 10;\n\n    public long ringUpLattes(LoyaltyCard card, int latteCount) {\n        return charge(card, latteCount, 0);\n    }\n\n    public long ringUpStudentLattes(LoyaltyCard card, int latteCount) {\n        return charge(card, latteCount, STUDENT_DISCOUNT_PERCENT);\n    }\n\n    private long charge(LoyaltyCard card, int latteCount, int percentOff) {\n        long priceCents = latteCount * LATTE_PRICE_CENTS;\n        card.stampDrinks(latteCount);\n        return priceCents - priceCents * percentOff / 100;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-4-1-naming/before": {
+      "files": [
+        {
+          "path": "dailygrind/loyalty/CustData.java",
+          "source": "package dailygrind.loyalty;\n\n/** Handles customer data. */\npublic class CustData {\n    private final String nm;\n    private int n;\n    private int f;\n\n    public CustData(String nm) {\n        this.nm = nm;\n    }\n\n    public void proc(int q) {\n        n += q;\n        while (n >= 10) {\n            n -= 10;\n            f++;\n        }\n    }\n\n    public boolean chk() {\n        return f > 0;\n    }\n\n    public void use() {\n        if (f == 0) {\n            throw new IllegalStateException(\"none\");\n        }\n        f--;\n    }\n\n    public String getNm() {\n        return nm;\n    }\n\n    public int getN() {\n        return n;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Kiosk.java",
+          "source": "package dailygrind.loyalty;\n\n/** Kiosk screen. */\npublic class Kiosk {\n    public String scr(CustData d) {\n        return \"Hi \" + d.getNm() + \", \" + (10 - d.getN()) + \" stamps to go\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyTest.java",
+          "source": "package dailygrind.loyalty;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Loyalty stamps\")\nclass LoyaltyTest {\n    @Test\n    @DisplayName(\"ten stamped drinks earn a free drink\")\n    void tenDrinksEarnAFreeDrink() {\n        CustData ana = new CustData(\"Ana\");\n        ana.proc(10);\n        assertTrue(ana.chk());\n        assertEquals(0, ana.getN());\n    }\n\n    @Test\n    @DisplayName(\"the receipt and the kiosk count the stamps still to go\")\n    void stampsToGo() {\n        CustData ana = new CustData(\"Ana\");\n        ana.proc(3);\n        assertEquals(\"Ana paid 1350 cents. 7 more stamps to a free drink.\", new Receipt().prt(ana, 1350));\n        assertEquals(\"Hi Ana, 7 stamps to go\", new Kiosk().scr(ana));\n    }\n\n    @Test\n    @DisplayName(\"students pay 10% less\")\n    void studentDiscount() {\n        assertEquals(1215, new Till().ring(new CustData(\"Ana\"), 3, true));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Receipt.java",
+          "source": "package dailygrind.loyalty;\n\n/** Receipt helper. */\npublic class Receipt {\n    public String prt(CustData d, long t) {\n        int x = 10 - d.getN();\n        return d.getNm() + \" paid \" + t + \" cents. \" + x + \" more stamps to a free drink.\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Till.java",
+          "source": "package dailygrind.loyalty;\n\n/** Does the till stuff. */\npublic class Till {\n    public long ring(CustData d, int q, boolean s) {\n        long total = q * 450L;\n        if (s) {\n            total -= total * 10 / 100;\n        }\n        d.proc(q);\n        return total;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-4-1-naming/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/loyalty/CustData.java",
+          "source": "package dailygrind.loyalty;\n\n/** Handles customer data. */\npublic class CustData {\n    private final String nm;\n    private int n;\n    private int f;\n\n    public CustData(String nm) {\n        this.nm = nm;\n    }\n\n    public void proc(int q) {\n        n += q;\n        while (n >= 8) {\n            n -= 8;\n            f++;\n        }\n    }\n\n    public boolean chk() {\n        return f > 0;\n    }\n\n    public void use() {\n        if (f == 0) {\n            throw new IllegalStateException(\"none\");\n        }\n        f--;\n    }\n\n    public String getNm() {\n        return nm;\n    }\n\n    public int getN() {\n        return n;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Kiosk.java",
+          "source": "package dailygrind.loyalty;\n\n/** Kiosk screen. */\npublic class Kiosk {\n    public String scr(CustData d) {\n        return \"Hi \" + d.getNm() + \", \" + (8 - d.getN()) + \" stamps to go\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyTest.java",
+          "source": "package dailygrind.loyalty;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Loyalty stamps\")\nclass LoyaltyTest {\n    @Test\n    @DisplayName(\"eight stamped drinks earn a free drink\")\n    void eightDrinksEarnAFreeDrink() {\n        CustData ana = new CustData(\"Ana\");\n        ana.proc(8);\n        assertTrue(ana.chk());\n        assertEquals(0, ana.getN());\n    }\n\n    @Test\n    @DisplayName(\"the receipt and the kiosk count the stamps still to go\")\n    void stampsToGo() {\n        CustData ana = new CustData(\"Ana\");\n        ana.proc(3);\n        assertEquals(\"Ana paid 1350 cents. 5 more stamps to a free drink.\", new Receipt().prt(ana, 1350));\n        assertEquals(\"Hi Ana, 5 stamps to go\", new Kiosk().scr(ana));\n    }\n\n    @Test\n    @DisplayName(\"students pay 10% less\")\n    void studentDiscount() {\n        assertEquals(1215, new Till().ring(new CustData(\"Ana\"), 3, true));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Receipt.java",
+          "source": "package dailygrind.loyalty;\n\n/** Receipt helper. */\npublic class Receipt {\n    public String prt(CustData d, long t) {\n        int x = 8 - d.getN();\n        return d.getNm() + \" paid \" + t + \" cents. \" + x + \" more stamps to a free drink.\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Till.java",
+          "source": "package dailygrind.loyalty;\n\n/** Does the till stuff. */\npublic class Till {\n    public long ring(CustData d, int q, boolean s) {\n        long total = q * 450L;\n        if (s) {\n            total -= total * 10 / 100;\n        }\n        d.proc(q);\n        return total;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-4-1-naming/example": {
+      "files": [
+        {
+          "path": "dailygrind/loyalty/LoyaltyCard.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.Objects;\n\n/** A customer's loyalty card: stamped drinks add up to free drinks. */\npublic class LoyaltyCard {\n    public static final int STAMPS_PER_FREE_DRINK = 10;\n\n    private final String customerName;\n    private int stamps;\n    private int freeDrinks;\n\n    public LoyaltyCard(String customerName) {\n        this.customerName = Objects.requireNonNull(customerName, \"customerName\");\n    }\n\n    public void stampDrinks(int drinkCount) {\n        stamps += drinkCount;\n        while (stamps >= STAMPS_PER_FREE_DRINK) {\n            stamps -= STAMPS_PER_FREE_DRINK;\n            freeDrinks++;\n        }\n    }\n\n    public int stampsUntilFreeDrink() {\n        return STAMPS_PER_FREE_DRINK - stamps;\n    }\n\n    public boolean hasFreeDrink() {\n        return freeDrinks > 0;\n    }\n\n    public void redeemFreeDrink() {\n        if (!hasFreeDrink()) {\n            throw new IllegalStateException(customerName + \" has no free drink to redeem\");\n        }\n        freeDrinks--;\n    }\n\n    public String customerName() {\n        return customerName;\n    }\n\n    public int stamps() {\n        return stamps;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Main.java",
+          "source": "package dailygrind.loyalty;\n\n/** Ana buys three lattes with her student discount, then eight more at full price. */\npublic class Main {\n    public static void main(String[] args) {\n        LoyaltyCard anasCard = new LoyaltyCard(\"Ana\");\n        Till till = new Till();\n        Receipt receipt = new Receipt();\n        System.out.println(receipt.footer(anasCard, till.ringUpStudentLattes(anasCard, 3)));\n        System.out.println(receipt.footer(anasCard, till.ringUpLattes(anasCard, 8)));\n        System.out.println(\"free drink waiting: \" + anasCard.hasFreeDrink());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Receipt.java",
+          "source": "package dailygrind.loyalty;\n\n/** Writes the loyalty line at the bottom of a receipt. */\npublic class Receipt {\n    public String footer(LoyaltyCard card, long paidCents) {\n        return card.customerName() + \" paid \" + paidCents + \" cents. \"\n                + card.stampsUntilFreeDrink() + \" more stamps to a free drink.\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Till.java",
+          "source": "package dailygrind.loyalty;\n\n/** Rings up lattes and stamps the customer's loyalty card. */\npublic class Till {\n    private static final long LATTE_PRICE_CENTS = 450;\n    private static final int STUDENT_DISCOUNT_PERCENT = 10;\n\n    public long ringUpLattes(LoyaltyCard card, int latteCount) {\n        return charge(card, latteCount, 0);\n    }\n\n    public long ringUpStudentLattes(LoyaltyCard card, int latteCount) {\n        return charge(card, latteCount, STUDENT_DISCOUNT_PERCENT);\n    }\n\n    private long charge(LoyaltyCard card, int latteCount, int percentOff) {\n        long priceCents = latteCount * LATTE_PRICE_CENTS;\n        card.stampDrinks(latteCount);\n        return priceCents - priceCents * percentOff / 100;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.loyalty.Main",
+      "stdout": "Ana paid 1215 cents. 7 more stamps to a free drink.\nAna paid 3600 cents. 9 more stamps to a free drink.\nfree drink waiting: true\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-4-1-naming/pain": {
+      "files": [
+        {
+          "path": "dailygrind/loyalty/CustData.java",
+          "source": "package dailygrind.loyalty;\n\n/** Handles customer data. */\npublic class CustData {\n    private final String nm;\n    private int n;\n    private int f;\n\n    public CustData(String nm) {\n        this.nm = nm;\n    }\n\n    public void proc(int q) {\n        n += q;\n        while (n >= 10) {\n            n -= 10;\n            f++;\n        }\n    }\n\n    public boolean chk() {\n        return f > 0;\n    }\n\n    public void use() {\n        if (f == 0) {\n            throw new IllegalStateException(\"none\");\n        }\n        f--;\n    }\n\n    public String getNm() {\n        return nm;\n    }\n\n    public int getN() {\n        return n;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Main.java",
+          "source": "package dailygrind.loyalty;\n\n/** Ana buys three lattes with her student discount, then eight more at full price. */\npublic class Main {\n    public static void main(String[] args) {\n        CustData d = new CustData(\"Ana\");\n        Till t = new Till();\n        Receipt r = new Receipt();\n        System.out.println(r.prt(d, t.ring(d, 3, true)));\n        System.out.println(r.prt(d, t.ring(d, 8, false)));\n        System.out.println(\"free drink waiting: \" + d.chk());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Receipt.java",
+          "source": "package dailygrind.loyalty;\n\n/** Receipt helper. */\npublic class Receipt {\n    public String prt(CustData d, long t) {\n        int x = 10 - d.getN();\n        return d.getNm() + \" paid \" + t + \" cents. \" + x + \" more stamps to a free drink.\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Till.java",
+          "source": "package dailygrind.loyalty;\n\n/** Does the till stuff. */\npublic class Till {\n    public long ring(CustData d, int q, boolean s) {\n        long total = q * 450L;\n        if (s) {\n            total -= total * 10 / 100;\n        }\n        d.proc(q);\n        return total;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.loyalty.Main",
+      "stdout": "Ana paid 1215 cents. 7 more stamps to a free drink.\nAna paid 3600 cents. 9 more stamps to a free drink.\nfree drink waiting: true\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

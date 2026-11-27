@@ -1,0 +1,99 @@
+{
+  "exercises": {
+    "traffic-signal-controller-p1": {
+      "meta": {
+        "mainClass": "trafficsignal.Main"
+      },
+      "starter": [
+        {
+          "path": "trafficsignal/Main.java",
+          "source": "package trafficsignal;\n\nimport trafficsignal.model.Phase;\nimport trafficsignal.model.Road;\nimport trafficsignal.model.Timings;\nimport trafficsignal.signal.TrafficSignal;\n\n/** Runs part 1: one intersection through a full cycle, printing each change of phase. */\npublic final class Main {\n    private static final int CYCLE_SECONDS = 16;\n\n    public static void main(String[] args) {\n        TrafficSignal signal = new TrafficSignal(new Timings(6, 2, 4, 3));\n        System.out.println(\"Green 6 s, yellow 2 s\");\n        print(0, signal);\n        for (int second = 1; second <= CYCLE_SECONDS; second++) {\n            Phase before = signal.phase();\n            signal.tick();\n            if (signal.phase() != before) {\n                print(second, signal);\n            }\n        }\n    }\n\n    private static void print(int second, TrafficSignal signal) {\n        System.out.printf(\"%3d s  %-9s north-south %-6s east-west %s%n\", second, signal.phase(),\n                signal.lightFor(Road.NORTH_SOUTH), signal.lightFor(Road.EAST_WEST));\n    }\n}\n"
+        },
+        {
+          "path": "trafficsignal/model/Light.java",
+          "source": "package trafficsignal.model;\n\n/** What a road's vehicle signal shows. */\npublic enum Light {\n    GREEN,\n    YELLOW,\n    RED\n}\n"
+        },
+        {
+          "path": "trafficsignal/model/Phase.java",
+          "source": "package trafficsignal.model;\n\n/** The phases of the cycle, named for the road that may move. */\npublic enum Phase {\n    NS_GREEN,\n    NS_YELLOW,\n    EW_GREEN,\n    EW_YELLOW\n}\n"
+        },
+        {
+          "path": "trafficsignal/model/Road.java",
+          "source": "package trafficsignal.model;\n\n/** The two roads that cross at an intersection. */\npublic enum Road {\n    NORTH_SOUTH,\n    EAST_WEST;\n\n    /** The road that crosses this one. */\n    public Road other() {\n        return this == NORTH_SOUTH ? EAST_WEST : NORTH_SOUTH;\n    }\n}\n"
+        },
+        {
+          "path": "trafficsignal/model/Timings.java",
+          "source": "package trafficsignal.model;\n\n/** How long each phase lasts, in seconds. One tick is one second. The walk and minimum green are used from part 2. */\npublic record Timings(int greenSeconds, int yellowSeconds, int walkSeconds, int minGreenSeconds) {\n    public Timings {\n        if (greenSeconds < 1 || yellowSeconds < 1 || walkSeconds < 1 || minGreenSeconds < 1) {\n            throw new IllegalArgumentException(\"Every phase lasts at least one second\");\n        }\n        if (minGreenSeconds > greenSeconds) {\n            throw new IllegalArgumentException(\"The minimum green cannot be longer than the green\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "trafficsignal/signal/TrafficSignal.java",
+          "source": "package trafficsignal.signal;\n\nimport trafficsignal.model.Light;\nimport trafficsignal.model.Phase;\nimport trafficsignal.model.Road;\nimport trafficsignal.model.Timings;\n\n/** The signal at one intersection. Time moves only when tick() is called, one second per tick. */\npublic final class TrafficSignal {\n\n    /** Starts with north-south green, at the beginning of its green time. */\n    public TrafficSignal(Timings timings) {\n        throw new UnsupportedOperationException(\"Part 1: keep the timings and start in north-south green\");\n    }\n\n    /** One second passes. When the phase's time runs out, the next phase begins. */\n    public void tick() {\n        throw new UnsupportedOperationException(\"Part 1: count the second down and move to the next phase at zero\");\n    }\n\n    public Phase phase() {\n        throw new UnsupportedOperationException(\"Part 1: report the current phase\");\n    }\n\n    public Light lightFor(Road road) {\n        throw new UnsupportedOperationException(\"Part 1: report what this road's light shows\");\n    }\n\n    /** Seconds until the current phase ends. */\n    public int secondsLeft() {\n        throw new UnsupportedOperationException(\"Part 1: report the seconds left in this phase\");\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "trafficsignal/Main.java",
+          "source": "package trafficsignal;\n\nimport trafficsignal.model.Phase;\nimport trafficsignal.model.Road;\nimport trafficsignal.model.Timings;\nimport trafficsignal.signal.TrafficSignal;\n\n/** Runs part 1: one intersection through a full cycle, printing each change of phase. */\npublic final class Main {\n    private static final int CYCLE_SECONDS = 16;\n\n    public static void main(String[] args) {\n        TrafficSignal signal = new TrafficSignal(new Timings(6, 2, 4, 3));\n        System.out.println(\"Green 6 s, yellow 2 s\");\n        print(0, signal);\n        for (int second = 1; second <= CYCLE_SECONDS; second++) {\n            Phase before = signal.phase();\n            signal.tick();\n            if (signal.phase() != before) {\n                print(second, signal);\n            }\n        }\n    }\n\n    private static void print(int second, TrafficSignal signal) {\n        System.out.printf(\"%3d s  %-9s north-south %-6s east-west %s%n\", second, signal.phase(),\n                signal.lightFor(Road.NORTH_SOUTH), signal.lightFor(Road.EAST_WEST));\n    }\n}\n"
+        },
+        {
+          "path": "trafficsignal/model/Light.java",
+          "source": "package trafficsignal.model;\n\n/** What a road's vehicle signal shows. */\npublic enum Light {\n    GREEN,\n    YELLOW,\n    RED\n}\n"
+        },
+        {
+          "path": "trafficsignal/model/Phase.java",
+          "source": "package trafficsignal.model;\n\n/** The phases of the cycle, named for the road that may move. */\npublic enum Phase {\n    NS_GREEN,\n    NS_YELLOW,\n    EW_GREEN,\n    EW_YELLOW\n}\n"
+        },
+        {
+          "path": "trafficsignal/model/Road.java",
+          "source": "package trafficsignal.model;\n\n/** The two roads that cross at an intersection. */\npublic enum Road {\n    NORTH_SOUTH,\n    EAST_WEST;\n\n    /** The road that crosses this one. */\n    public Road other() {\n        return this == NORTH_SOUTH ? EAST_WEST : NORTH_SOUTH;\n    }\n}\n"
+        },
+        {
+          "path": "trafficsignal/model/Timings.java",
+          "source": "package trafficsignal.model;\n\n/** How long each phase lasts, in seconds. One tick is one second. The walk and minimum green are used from part 2. */\npublic record Timings(int greenSeconds, int yellowSeconds, int walkSeconds, int minGreenSeconds) {\n    public Timings {\n        if (greenSeconds < 1 || yellowSeconds < 1 || walkSeconds < 1 || minGreenSeconds < 1) {\n            throw new IllegalArgumentException(\"Every phase lasts at least one second\");\n        }\n        if (minGreenSeconds > greenSeconds) {\n            throw new IllegalArgumentException(\"The minimum green cannot be longer than the green\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "trafficsignal/signal/GreenState.java",
+          "source": "package trafficsignal.signal;\n\nimport java.util.Objects;\nimport trafficsignal.model.Light;\nimport trafficsignal.model.Phase;\nimport trafficsignal.model.Road;\nimport trafficsignal.model.Timings;\n\n/** One road has green and the other has red. */\nfinal class GreenState implements SignalState {\n    private final Road road;\n\n    GreenState(Road road) {\n        this.road = Objects.requireNonNull(road, \"road\");\n    }\n\n    @Override\n    public Phase phase() {\n        return road == Road.NORTH_SOUTH ? Phase.NS_GREEN : Phase.EW_GREEN;\n    }\n\n    @Override\n    public Light lightFor(Road asked) {\n        return asked == road ? Light.GREEN : Light.RED;\n    }\n\n    @Override\n    public int duration(Timings timings) {\n        return timings.greenSeconds();\n    }\n\n    @Override\n    public SignalState next() {\n        return new YellowState(road);\n    }\n}\n"
+        },
+        {
+          "path": "trafficsignal/signal/SignalState.java",
+          "source": "package trafficsignal.signal;\n\nimport trafficsignal.model.Light;\nimport trafficsignal.model.Phase;\nimport trafficsignal.model.Road;\nimport trafficsignal.model.Timings;\n\n/** One phase of the cycle: what each road sees, how long the phase lasts, and which phase follows it. */\ninterface SignalState {\n    Phase phase();\n\n    Light lightFor(Road road);\n\n    int duration(Timings timings);\n\n    SignalState next();\n}\n"
+        },
+        {
+          "path": "trafficsignal/signal/TrafficSignal.java",
+          "source": "package trafficsignal.signal;\n\nimport java.util.Objects;\nimport trafficsignal.model.Light;\nimport trafficsignal.model.Phase;\nimport trafficsignal.model.Road;\nimport trafficsignal.model.Timings;\n\n/** The signal at one intersection. Time moves only when tick() is called, one second per tick. */\npublic final class TrafficSignal {\n    private final Timings timings;\n    private SignalState state;\n    private int secondsLeft;\n\n    /** Starts with north-south green, at the beginning of its green time. */\n    public TrafficSignal(Timings timings) {\n        this.timings = Objects.requireNonNull(timings, \"timings\");\n        enter(new GreenState(Road.NORTH_SOUTH));\n    }\n\n    /** One second passes. When the phase's time runs out, the next phase begins. */\n    public void tick() {\n        secondsLeft--;\n        if (secondsLeft == 0) {\n            enter(state.next());\n        }\n    }\n\n    public Phase phase() {\n        return state.phase();\n    }\n\n    public Light lightFor(Road road) {\n        return state.lightFor(Objects.requireNonNull(road, \"road\"));\n    }\n\n    /** Seconds until the current phase ends. */\n    public int secondsLeft() {\n        return secondsLeft;\n    }\n\n    private void enter(SignalState next) {\n        state = next;\n        secondsLeft = next.duration(timings);\n    }\n}\n"
+        },
+        {
+          "path": "trafficsignal/signal/YellowState.java",
+          "source": "package trafficsignal.signal;\n\nimport java.util.Objects;\nimport trafficsignal.model.Light;\nimport trafficsignal.model.Phase;\nimport trafficsignal.model.Road;\nimport trafficsignal.model.Timings;\n\n/** The road that had green shows yellow; the other road still has red. */\nfinal class YellowState implements SignalState {\n    private final Road road;\n\n    YellowState(Road road) {\n        this.road = Objects.requireNonNull(road, \"road\");\n    }\n\n    @Override\n    public Phase phase() {\n        return road == Road.NORTH_SOUTH ? Phase.NS_YELLOW : Phase.EW_YELLOW;\n    }\n\n    @Override\n    public Light lightFor(Road asked) {\n        return asked == road ? Light.YELLOW : Light.RED;\n    }\n\n    @Override\n    public int duration(Timings timings) {\n        return timings.yellowSeconds();\n    }\n\n    @Override\n    public SignalState next() {\n        return new GreenState(road.other());\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "trafficsignal/signal/TrafficSignalTest.java",
+          "source": "package trafficsignal.signal;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\nimport trafficsignal.model.Light;\nimport trafficsignal.model.Phase;\nimport trafficsignal.model.Road;\nimport trafficsignal.model.Timings;\n\n@DisplayName(\"TrafficSignal, part 1\")\nclass TrafficSignalTest {\n    private static final Timings TIMINGS = new Timings(30, 5, 10, 10);\n\n    private final TrafficSignal signal = new TrafficSignal(TIMINGS);\n\n    @Test\n    @DisplayName(\"a new signal starts with north-south green and east-west red\")\n    void startsNorthSouthGreen() {\n        assertEquals(Phase.NS_GREEN, signal.phase());\n        assertEquals(Light.GREEN, signal.lightFor(Road.NORTH_SOUTH));\n        assertEquals(Light.RED, signal.lightFor(Road.EAST_WEST));\n    }\n\n    @Test\n    @DisplayName(\"after its green time, north-south turns yellow\")\n    void greenThenYellow() {\n        tick(29);\n        assertEquals(Phase.NS_GREEN, signal.phase());\n\n        tick(1);\n\n        assertEquals(Phase.NS_YELLOW, signal.phase());\n        assertEquals(Light.YELLOW, signal.lightFor(Road.NORTH_SOUTH));\n        assertEquals(Light.RED, signal.lightFor(Road.EAST_WEST));\n    }\n\n    @Test\n    @DisplayName(\"after the yellow, east-west turns green and north-south red\")\n    void yellowThenOtherGreen() {\n        tick(35);\n\n        assertEquals(Phase.EW_GREEN, signal.phase());\n        assertEquals(Light.RED, signal.lightFor(Road.NORTH_SOUTH));\n        assertEquals(Light.GREEN, signal.lightFor(Road.EAST_WEST));\n    }\n\n    @Test\n    @DisplayName(\"after both roads have had green and yellow, the cycle starts again\")\n    void fullCycle() {\n        tick(65);\n        assertEquals(Phase.EW_YELLOW, signal.phase());\n\n        tick(5);\n\n        assertEquals(Phase.NS_GREEN, signal.phase());\n    }\n\n    @Test\n    @DisplayName(\"secondsLeft counts down within a phase\")\n    void secondsLeftCountsDown() {\n        assertEquals(30, signal.secondsLeft());\n\n        tick(12);\n\n        assertEquals(18, signal.secondsLeft());\n    }\n\n    @Test\n    @DisplayName(\"at every second of a cycle, at least one road shows red\")\n    void neverBothMoving() {\n        for (int second = 0; second < 70; second++) {\n            boolean oneRed = signal.lightFor(Road.NORTH_SOUTH) == Light.RED || signal.lightFor(Road.EAST_WEST) == Light.RED;\n            assertTrue(oneRed, \"both roads could move at second \" + second + \" in \" + signal.phase());\n            signal.tick();\n        }\n    }\n\n    private void tick(int seconds) {\n        for (int i = 0; i < seconds; i++) {\n            signal.tick();\n        }\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "trafficsignal/signal/TrafficSignalHiddenTest.java",
+          "source": "package trafficsignal.signal;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\nimport trafficsignal.model.Phase;\nimport trafficsignal.model.Timings;\n\n@DisplayName(\"TrafficSignal, part 1, hidden cases\")\nclass TrafficSignalHiddenTest {\n    @Test\n    @DisplayName(\"the phases always come in the same order\")\n    void phaseOrder() {\n        TrafficSignal signal = new TrafficSignal(new Timings(3, 1, 1, 1));\n\n        List<Phase> seen = changes(signal, 16);\n\n        assertEquals(\n                List.of(Phase.NS_YELLOW, Phase.EW_GREEN, Phase.EW_YELLOW, Phase.NS_GREEN,\n                        Phase.NS_YELLOW, Phase.EW_GREEN, Phase.EW_YELLOW, Phase.NS_GREEN),\n                seen);\n    }\n\n    @Test\n    @DisplayName(\"each new phase starts with its full duration\")\n    void freshTimerPerPhase() {\n        TrafficSignal signal = new TrafficSignal(new Timings(4, 2, 1, 1));\n        tick(signal, 4);\n\n        assertEquals(2, signal.secondsLeft());\n        tick(signal, 2);\n        assertEquals(4, signal.secondsLeft());\n    }\n\n    @Test\n    @DisplayName(\"hundreds of cycles later, the signal is exactly where the arithmetic says\")\n    void longRun() {\n        TrafficSignal signal = new TrafficSignal(new Timings(30, 5, 10, 10));\n\n        tick(signal, 70 * 300 + 40);\n\n        assertEquals(Phase.EW_GREEN, signal.phase());\n        assertEquals(25, signal.secondsLeft());\n    }\n\n    @Test\n    @DisplayName(\"a one-second green and yellow still alternate correctly\")\n    void shortestPhases() {\n        TrafficSignal signal = new TrafficSignal(new Timings(1, 1, 1, 1));\n\n        assertEquals(List.of(Phase.NS_YELLOW, Phase.EW_GREEN, Phase.EW_YELLOW, Phase.NS_GREEN), changes(signal, 4));\n    }\n\n    @Test\n    @DisplayName(\"a signal needs its timings\")\n    void timingsRequired() {\n        assertThrows(NullPointerException.class, () -> new TrafficSignal(null));\n    }\n\n    @Test\n    @DisplayName(\"lightFor needs a road\")\n    void roadRequired() {\n        TrafficSignal signal = new TrafficSignal(new Timings(3, 1, 1, 1));\n\n        assertThrows(NullPointerException.class, () -> signal.lightFor(null));\n    }\n\n    private static List<Phase> changes(TrafficSignal signal, int seconds) {\n        List<Phase> seen = new ArrayList<>();\n        for (int i = 0; i < seconds; i++) {\n            Phase before = signal.phase();\n            signal.tick();\n            if (signal.phase() != before) {\n                seen.add(signal.phase());\n            }\n        }\n        return seen;\n    }\n\n    private static void tick(TrafficSignal signal, int seconds) {\n        for (int i = 0; i < seconds; i++) {\n            signal.tick();\n        }\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "trafficsignal/DesignTest.java",
+          "source": "package trafficsignal;\n\nimport static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport java.lang.reflect.Field;\nimport java.lang.reflect.Modifier;\nimport java.time.Clock;\nimport java.time.Instant;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\nimport trafficsignal.signal.TrafficSignal;\n\n@DisplayName(\"Design checks\")\nclass DesignTest {\n    private static final JavaClasses CLASSES = new ClassFileImporter().importPackages(\"trafficsignal\");\n\n    @Test\n    @DisplayName(\"TrafficSignal keeps every field private\")\n    void fieldsArePrivate() {\n        for (Field field : TrafficSignal.class.getDeclaredFields()) {\n            assertTrue(\n                    Modifier.isPrivate(field.getModifiers()),\n                    field.getName() + \" should be private: only the signal may change its own phase\");\n        }\n    }\n\n    @Test\n    @DisplayName(\"time moves only through tick(): no class sleeps or reads a real clock\")\n    void onlyTicksMoveTime() {\n        noClasses()\n                .should().callMethod(Thread.class, \"sleep\", long.class)\n                .orShould().callMethod(System.class, \"currentTimeMillis\")\n                .orShould().callMethod(System.class, \"nanoTime\")\n                .orShould().callMethod(Instant.class, \"now\")\n                .orShould().callMethod(Clock.class, \"systemUTC\")\n                .orShould().callMethod(Clock.class, \"systemDefaultZone\")\n                .because(\"tests drive the signal one tick at a time, so every run behaves the same\")\n                .check(CLASSES);\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "trafficsignal.Main",
+      "solutionStdout": "Green 6 s, yellow 2 s\n  0 s  NS_GREEN  north-south GREEN  east-west RED\n  6 s  NS_YELLOW north-south YELLOW east-west RED\n  8 s  EW_GREEN  north-south RED    east-west GREEN\n 14 s  EW_YELLOW north-south RED    east-west YELLOW\n 16 s  NS_GREEN  north-south GREEN  east-west RED\n",
+      "verified": true,
+      "starterFailures": 12,
+      "solutionTests": {
+        "total": 14,
+        "passed": 14
+      }
+    }
+  }
+}

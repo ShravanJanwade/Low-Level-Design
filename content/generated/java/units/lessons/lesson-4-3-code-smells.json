@@ -1,0 +1,226 @@
+{
+  "units": {
+    "lessons/lesson-4-3-code-smells/after": {
+      "files": [
+        {
+          "path": "dailygrind/counter/Address.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.Objects;\n\n/** Where a delivery goes: street, city and postcode always travel together, so they are one type. */\npublic record Address(String street, String city, String postcode) {\n    private static final String LOCAL_POSTCODE_PREFIX = \"97\";\n\n    public Address {\n        Objects.requireNonNull(street, \"street\");\n        Objects.requireNonNull(city, \"city\");\n        Objects.requireNonNull(postcode, \"postcode\");\n    }\n\n    public boolean isLocal() {\n        return postcode.startsWith(LOCAL_POSTCODE_PREFIX);\n    }\n\n    public String oneLine() {\n        return street + \", \" + city + \" \" + postcode;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Barista.java",
+          "source": "package dailygrind.counter;\n\n/** Makes drinks: fetches the cup that fits the size. */\npublic class Barista {\n    public String cupFor(Size size) {\n        return size.cupOunces() + \" oz cup\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Counter.java",
+          "source": "package dailygrind.counter;\n\n/** The café counter: prices a drink for a customer, to pick up or to deliver. */\npublic class Counter {\n    private static final long LOCAL_DELIVERY_CENTS = 200;\n    private static final long FAR_DELIVERY_CENTS = 500;\n\n    public String pickUp(Customer customer, String drink, Size size) {\n        long price = priceFor(customer, size);\n        return line(customer, drink, size, price) + \", pickup\";\n    }\n\n    public String deliver(Customer customer, String drink, Size size, Address address) {\n        long price = priceFor(customer, size) + deliveryFee(address);\n        return line(customer, drink, size, price) + \", to \" + address.oneLine();\n    }\n\n    private static long priceFor(Customer customer, Size size) {\n        long price = size.priceCents();\n        return price - price * customer.discountPercent() / 100;\n    }\n\n    private static long deliveryFee(Address address) {\n        return address.isLocal() ? LOCAL_DELIVERY_CENTS : FAR_DELIVERY_CENTS;\n    }\n\n    private static String line(Customer customer, String drink, Size size, long priceCents) {\n        return customer.name() + \": \" + size.label() + \" \" + drink + \", \" + priceCents + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Customer.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.Objects;\n\n/** A café customer, who knows the discount their membership has earned. */\npublic class Customer {\n    private static final int VISITS_FOR_DISCOUNT = 10;\n    private static final int MEMBER_DISCOUNT_PERCENT = 10;\n\n    private final String name;\n    private final boolean member;\n    private final int visits;\n\n    public Customer(String name, boolean member, int visits) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.member = member;\n        this.visits = visits;\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public int discountPercent() {\n        boolean earned = member && visits >= VISITS_FOR_DISCOUNT;\n        return earned ? MEMBER_DISCOUNT_PERCENT : 0;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/MenuBoard.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.StringJoiner;\n\n/** The menu board above the counter: one entry per size, straight from the Size enum. */\npublic class MenuBoard {\n    public String sizes() {\n        StringJoiner board = new StringJoiner(\" | \");\n        for (Size size : Size.values()) {\n            board.add(size.label() + \" \" + size.priceCents());\n        }\n        return board.toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Size.java",
+          "source": "package dailygrind.counter;\n\n/** A drink size and everything that depends on it: the price, the cup and the label. */\npublic enum Size {\n    SMALL(350, 8, \"small\"),\n    MEDIUM(400, 12, \"medium\"),\n    LARGE(450, 16, \"large\");\n\n    private final long priceCents;\n    private final int cupOunces;\n    private final String label;\n\n    Size(long priceCents, int cupOunces, String label) {\n        this.priceCents = priceCents;\n        this.cupOunces = cupOunces;\n        this.label = label;\n    }\n\n    public long priceCents() {\n        return priceCents;\n    }\n\n    public int cupOunces() {\n        return cupOunces;\n    }\n\n    public String label() {\n        return label;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/SizeTest.java",
+          "source": "package dailygrind.counter;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Drink sizes\")\nclass SizeTest {\n    @Test\n    @DisplayName(\"a large latte costs 450 cents and goes in a 16 oz cup\")\n    void largeLatte() {\n        Customer ben = new Customer(\"Ben\", false, 0);\n        assertEquals(\"Ben: large latte, 450 cents, pickup\", new Counter().pickUp(ben, \"latte\", Size.LARGE));\n        assertEquals(\"16 oz cup\", new Barista().cupFor(Size.LARGE));\n    }\n\n    @Test\n    @DisplayName(\"the menu board lists every size with its price\")\n    void menuBoardListsEverySize() {\n        assertEquals(\"small 350 | medium 400 | large 450\", new MenuBoard().sizes());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-4-3-code-smells/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/counter/Address.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.Objects;\n\n/** Where a delivery goes: street, city and postcode always travel together, so they are one type. */\npublic record Address(String street, String city, String postcode) {\n    private static final String LOCAL_POSTCODE_PREFIX = \"97\";\n\n    public Address {\n        Objects.requireNonNull(street, \"street\");\n        Objects.requireNonNull(city, \"city\");\n        Objects.requireNonNull(postcode, \"postcode\");\n    }\n\n    public boolean isLocal() {\n        return postcode.startsWith(LOCAL_POSTCODE_PREFIX);\n    }\n\n    public String oneLine() {\n        return street + \", \" + city + \" \" + postcode;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Barista.java",
+          "source": "package dailygrind.counter;\n\n/** Makes drinks: fetches the cup that fits the size. */\npublic class Barista {\n    public String cupFor(Size size) {\n        return size.cupOunces() + \" oz cup\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Counter.java",
+          "source": "package dailygrind.counter;\n\n/** The café counter: prices a drink for a customer, to pick up or to deliver. */\npublic class Counter {\n    private static final long LOCAL_DELIVERY_CENTS = 200;\n    private static final long FAR_DELIVERY_CENTS = 500;\n\n    public String pickUp(Customer customer, String drink, Size size) {\n        long price = priceFor(customer, size);\n        return line(customer, drink, size, price) + \", pickup\";\n    }\n\n    public String deliver(Customer customer, String drink, Size size, Address address) {\n        long price = priceFor(customer, size) + deliveryFee(address);\n        return line(customer, drink, size, price) + \", to \" + address.oneLine();\n    }\n\n    private static long priceFor(Customer customer, Size size) {\n        long price = size.priceCents();\n        return price - price * customer.discountPercent() / 100;\n    }\n\n    private static long deliveryFee(Address address) {\n        return address.isLocal() ? LOCAL_DELIVERY_CENTS : FAR_DELIVERY_CENTS;\n    }\n\n    private static String line(Customer customer, String drink, Size size, long priceCents) {\n        return customer.name() + \": \" + size.label() + \" \" + drink + \", \" + priceCents + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Customer.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.Objects;\n\n/** A café customer, who knows the discount their membership has earned. */\npublic class Customer {\n    private static final int VISITS_FOR_DISCOUNT = 10;\n    private static final int MEMBER_DISCOUNT_PERCENT = 10;\n\n    private final String name;\n    private final boolean member;\n    private final int visits;\n\n    public Customer(String name, boolean member, int visits) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.member = member;\n        this.visits = visits;\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public int discountPercent() {\n        boolean earned = member && visits >= VISITS_FOR_DISCOUNT;\n        return earned ? MEMBER_DISCOUNT_PERCENT : 0;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/MenuBoard.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.StringJoiner;\n\n/** The menu board above the counter: one entry per size, straight from the Size enum. */\npublic class MenuBoard {\n    public String sizes() {\n        StringJoiner board = new StringJoiner(\" | \");\n        for (Size size : Size.values()) {\n            board.add(size.label() + \" \" + size.priceCents());\n        }\n        return board.toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Size.java",
+          "source": "package dailygrind.counter;\n\n/** A drink size and everything that depends on it: the price, the cup and the label. */\npublic enum Size {\n    SMALL(350, 8, \"small\"),\n    MEDIUM(400, 12, \"medium\"),\n    LARGE(450, 16, \"large\"),\n    EXTRA_LARGE(500, 20, \"extra large\");\n\n    private final long priceCents;\n    private final int cupOunces;\n    private final String label;\n\n    Size(long priceCents, int cupOunces, String label) {\n        this.priceCents = priceCents;\n        this.cupOunces = cupOunces;\n        this.label = label;\n    }\n\n    public long priceCents() {\n        return priceCents;\n    }\n\n    public int cupOunces() {\n        return cupOunces;\n    }\n\n    public String label() {\n        return label;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/SizeTest.java",
+          "source": "package dailygrind.counter;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Drink sizes\")\nclass SizeTest {\n    @Test\n    @DisplayName(\"a large latte costs 450 cents and goes in a 16 oz cup\")\n    void largeLatte() {\n        Customer ben = new Customer(\"Ben\", false, 0);\n        assertEquals(\"Ben: large latte, 450 cents, pickup\", new Counter().pickUp(ben, \"latte\", Size.LARGE));\n        assertEquals(\"16 oz cup\", new Barista().cupFor(Size.LARGE));\n    }\n\n    @Test\n    @DisplayName(\"an extra-large latte costs 500 cents and goes in a 20 oz cup\")\n    void extraLargeLatte() {\n        Customer ben = new Customer(\"Ben\", false, 0);\n        assertEquals(\"Ben: extra large latte, 500 cents, pickup\", new Counter().pickUp(ben, \"latte\", Size.EXTRA_LARGE));\n        assertEquals(\"20 oz cup\", new Barista().cupFor(Size.EXTRA_LARGE));\n    }\n\n    @Test\n    @DisplayName(\"the menu board lists every size with its price\")\n    void menuBoardListsEverySize() {\n        assertEquals(\"small 350 | medium 400 | large 450 | extra large 500\", new MenuBoard().sizes());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-4-3-code-smells/before": {
+      "files": [
+        {
+          "path": "dailygrind/counter/Barista.java",
+          "source": "package dailygrind.counter;\n\n/** Makes drinks: fetches the cup for each size. */\npublic class Barista {\n    public String cupFor(String size) {\n        switch (size) {\n            case \"S\":\n                return \"8 oz cup\";\n            case \"M\":\n                return \"12 oz cup\";\n            case \"L\":\n                return \"16 oz cup\";\n            default:\n                throw new IllegalArgumentException(\"Unknown size \" + size);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Counter.java",
+          "source": "package dailygrind.counter;\n\n/** The café counter: prices drinks, applies discounts, charges delivery and writes the receipt line. */\npublic class Counter {\n    public String checkout(Customer customer, String drink, String size,\n            String street, String city, String postcode) {\n        long price;\n        switch (size) {\n            case \"S\":\n                price = 350;\n                break;\n            case \"M\":\n                price = 400;\n                break;\n            case \"L\":\n                price = 450;\n                break;\n            default:\n                throw new IllegalArgumentException(\"Unknown size \" + size);\n        }\n        if (customer.isMember() && customer.getVisits() >= 10) {\n            price -= price * 10 / 100;\n        }\n        String where = \"pickup\";\n        if (!street.isEmpty()) {\n            price += postcode.startsWith(\"97\") ? 200 : 500;\n            where = \"to \" + street + \", \" + city + \" \" + postcode;\n        }\n        String label = size.equals(\"S\") ? \"small\" : size.equals(\"M\") ? \"medium\" : \"large\";\n        return customer.getName() + \": \" + label + \" \" + drink + \", \" + price + \" cents, \" + where;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Customer.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.Objects;\n\n/** A café customer: a name, whether they are a member, and how often they have visited. */\npublic class Customer {\n    private final String name;\n    private final boolean member;\n    private final int visits;\n\n    public Customer(String name, boolean member, int visits) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.member = member;\n        this.visits = visits;\n    }\n\n    public String getName() {\n        return name;\n    }\n\n    public boolean isMember() {\n        return member;\n    }\n\n    public int getVisits() {\n        return visits;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/MenuBoard.java",
+          "source": "package dailygrind.counter;\n\n/** The menu board above the counter: every size with its price. */\npublic class MenuBoard {\n    public String sizes() {\n        return \"small 350 | medium 400 | large 450\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/SizeTest.java",
+          "source": "package dailygrind.counter;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Drink sizes\")\nclass SizeTest {\n    @Test\n    @DisplayName(\"a large latte costs 450 cents and goes in a 16 oz cup\")\n    void largeLatte() {\n        Customer ben = new Customer(\"Ben\", false, 0);\n        assertEquals(\"Ben: large latte, 450 cents, pickup\", new Counter().checkout(ben, \"latte\", \"L\", \"\", \"\", \"\"));\n        assertEquals(\"16 oz cup\", new Barista().cupFor(\"L\"));\n    }\n\n    @Test\n    @DisplayName(\"the menu board lists every size with its price\")\n    void menuBoardListsEverySize() {\n        assertEquals(\"small 350 | medium 400 | large 450\", new MenuBoard().sizes());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-4-3-code-smells/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/counter/Barista.java",
+          "source": "package dailygrind.counter;\n\n/** Makes drinks: fetches the cup for each size. */\npublic class Barista {\n    public String cupFor(String size) {\n        switch (size) {\n            case \"S\":\n                return \"8 oz cup\";\n            case \"M\":\n                return \"12 oz cup\";\n            case \"L\":\n                return \"16 oz cup\";\n            case \"XL\":\n                return \"20 oz cup\";\n            default:\n                throw new IllegalArgumentException(\"Unknown size \" + size);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Counter.java",
+          "source": "package dailygrind.counter;\n\n/** The café counter: prices drinks, applies discounts, charges delivery and writes the receipt line. */\npublic class Counter {\n    public String checkout(Customer customer, String drink, String size,\n            String street, String city, String postcode) {\n        long price;\n        switch (size) {\n            case \"S\":\n                price = 350;\n                break;\n            case \"M\":\n                price = 400;\n                break;\n            case \"L\":\n                price = 450;\n                break;\n            case \"XL\":\n                price = 500;\n                break;\n            default:\n                throw new IllegalArgumentException(\"Unknown size \" + size);\n        }\n        if (customer.isMember() && customer.getVisits() >= 10) {\n            price -= price * 10 / 100;\n        }\n        String where = \"pickup\";\n        if (!street.isEmpty()) {\n            price += postcode.startsWith(\"97\") ? 200 : 500;\n            where = \"to \" + street + \", \" + city + \" \" + postcode;\n        }\n        String label = size.equals(\"S\") ? \"small\"\n                : size.equals(\"M\") ? \"medium\"\n                : size.equals(\"L\") ? \"large\" : \"extra large\";\n        return customer.getName() + \": \" + label + \" \" + drink + \", \" + price + \" cents, \" + where;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Customer.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.Objects;\n\n/** A café customer: a name, whether they are a member, and how often they have visited. */\npublic class Customer {\n    private final String name;\n    private final boolean member;\n    private final int visits;\n\n    public Customer(String name, boolean member, int visits) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.member = member;\n        this.visits = visits;\n    }\n\n    public String getName() {\n        return name;\n    }\n\n    public boolean isMember() {\n        return member;\n    }\n\n    public int getVisits() {\n        return visits;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/MenuBoard.java",
+          "source": "package dailygrind.counter;\n\n/** The menu board above the counter: every size with its price. */\npublic class MenuBoard {\n    public String sizes() {\n        return \"small 350 | medium 400 | large 450 | extra large 500\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/SizeTest.java",
+          "source": "package dailygrind.counter;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Drink sizes\")\nclass SizeTest {\n    @Test\n    @DisplayName(\"a large latte costs 450 cents and goes in a 16 oz cup\")\n    void largeLatte() {\n        Customer ben = new Customer(\"Ben\", false, 0);\n        assertEquals(\"Ben: large latte, 450 cents, pickup\", new Counter().checkout(ben, \"latte\", \"L\", \"\", \"\", \"\"));\n        assertEquals(\"16 oz cup\", new Barista().cupFor(\"L\"));\n    }\n\n    @Test\n    @DisplayName(\"an extra-large latte costs 500 cents and goes in a 20 oz cup\")\n    void extraLargeLatte() {\n        Customer ben = new Customer(\"Ben\", false, 0);\n        assertEquals(\"Ben: extra large latte, 500 cents, pickup\", new Counter().checkout(ben, \"latte\", \"XL\", \"\", \"\", \"\"));\n        assertEquals(\"20 oz cup\", new Barista().cupFor(\"XL\"));\n    }\n\n    @Test\n    @DisplayName(\"the menu board lists every size with its price\")\n    void menuBoardListsEverySize() {\n        assertEquals(\"small 350 | medium 400 | large 450 | extra large 500\", new MenuBoard().sizes());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-4-3-code-smells/example": {
+      "files": [
+        {
+          "path": "dailygrind/counter/Address.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.Objects;\n\n/** Where a delivery goes: street, city and postcode always travel together, so they are one type. */\npublic record Address(String street, String city, String postcode) {\n    private static final String LOCAL_POSTCODE_PREFIX = \"97\";\n\n    public Address {\n        Objects.requireNonNull(street, \"street\");\n        Objects.requireNonNull(city, \"city\");\n        Objects.requireNonNull(postcode, \"postcode\");\n    }\n\n    public boolean isLocal() {\n        return postcode.startsWith(LOCAL_POSTCODE_PREFIX);\n    }\n\n    public String oneLine() {\n        return street + \", \" + city + \" \" + postcode;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Barista.java",
+          "source": "package dailygrind.counter;\n\n/** Makes drinks: fetches the cup that fits the size. */\npublic class Barista {\n    public String cupFor(Size size) {\n        return size.cupOunces() + \" oz cup\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Counter.java",
+          "source": "package dailygrind.counter;\n\n/** The café counter: prices a drink for a customer, to pick up or to deliver. */\npublic class Counter {\n    private static final long LOCAL_DELIVERY_CENTS = 200;\n    private static final long FAR_DELIVERY_CENTS = 500;\n\n    public String pickUp(Customer customer, String drink, Size size) {\n        long price = priceFor(customer, size);\n        return line(customer, drink, size, price) + \", pickup\";\n    }\n\n    public String deliver(Customer customer, String drink, Size size, Address address) {\n        long price = priceFor(customer, size) + deliveryFee(address);\n        return line(customer, drink, size, price) + \", to \" + address.oneLine();\n    }\n\n    private static long priceFor(Customer customer, Size size) {\n        long price = size.priceCents();\n        return price - price * customer.discountPercent() / 100;\n    }\n\n    private static long deliveryFee(Address address) {\n        return address.isLocal() ? LOCAL_DELIVERY_CENTS : FAR_DELIVERY_CENTS;\n    }\n\n    private static String line(Customer customer, String drink, Size size, long priceCents) {\n        return customer.name() + \": \" + size.label() + \" \" + drink + \", \" + priceCents + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Customer.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.Objects;\n\n/** A café customer, who knows the discount their membership has earned. */\npublic class Customer {\n    private static final int VISITS_FOR_DISCOUNT = 10;\n    private static final int MEMBER_DISCOUNT_PERCENT = 10;\n\n    private final String name;\n    private final boolean member;\n    private final int visits;\n\n    public Customer(String name, boolean member, int visits) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.member = member;\n        this.visits = visits;\n    }\n\n    public String name() {\n        return name;\n    }\n\n    public int discountPercent() {\n        boolean earned = member && visits >= VISITS_FOR_DISCOUNT;\n        return earned ? MEMBER_DISCOUNT_PERCENT : 0;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Main.java",
+          "source": "package dailygrind.counter;\n\n/** Ana picks up a latte and Ben has a mocha delivered; the barista fetches a cup for each. */\npublic class Main {\n    public static void main(String[] args) {\n        Counter counter = new Counter();\n        Barista barista = new Barista();\n        Customer ana = new Customer(\"Ana\", true, 12);\n        Customer ben = new Customer(\"Ben\", false, 2);\n        Address bensOffice = new Address(\"12 Bean St\", \"Portland\", \"97201\");\n        System.out.println(counter.pickUp(ana, \"latte\", Size.MEDIUM) + \" | \" + barista.cupFor(Size.MEDIUM));\n        System.out.println(counter.deliver(ben, \"mocha\", Size.LARGE, bensOffice) + \" | \" + barista.cupFor(Size.LARGE));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Size.java",
+          "source": "package dailygrind.counter;\n\n/** A drink size and everything that depends on it: the price, the cup and the label. */\npublic enum Size {\n    SMALL(350, 8, \"small\"),\n    MEDIUM(400, 12, \"medium\"),\n    LARGE(450, 16, \"large\");\n\n    private final long priceCents;\n    private final int cupOunces;\n    private final String label;\n\n    Size(long priceCents, int cupOunces, String label) {\n        this.priceCents = priceCents;\n        this.cupOunces = cupOunces;\n        this.label = label;\n    }\n\n    public long priceCents() {\n        return priceCents;\n    }\n\n    public int cupOunces() {\n        return cupOunces;\n    }\n\n    public String label() {\n        return label;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.counter.Main",
+      "stdout": "Ana: medium latte, 360 cents, pickup | 12 oz cup\nBen: large mocha, 650 cents, to 12 Bean St, Portland 97201 | 16 oz cup\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-4-3-code-smells/pain": {
+      "files": [
+        {
+          "path": "dailygrind/counter/Barista.java",
+          "source": "package dailygrind.counter;\n\n/** Makes drinks: fetches the cup for each size. */\npublic class Barista {\n    public String cupFor(String size) {\n        switch (size) {\n            case \"S\":\n                return \"8 oz cup\";\n            case \"M\":\n                return \"12 oz cup\";\n            case \"L\":\n                return \"16 oz cup\";\n            default:\n                throw new IllegalArgumentException(\"Unknown size \" + size);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Counter.java",
+          "source": "package dailygrind.counter;\n\n/** The café counter: prices drinks, applies discounts, charges delivery and writes the receipt line. */\npublic class Counter {\n    public String checkout(Customer customer, String drink, String size,\n            String street, String city, String postcode) {\n        long price;\n        switch (size) {\n            case \"S\":\n                price = 350;\n                break;\n            case \"M\":\n                price = 400;\n                break;\n            case \"L\":\n                price = 450;\n                break;\n            default:\n                throw new IllegalArgumentException(\"Unknown size \" + size);\n        }\n        if (customer.isMember() && customer.getVisits() >= 10) {\n            price -= price * 10 / 100;\n        }\n        String where = \"pickup\";\n        if (!street.isEmpty()) {\n            price += postcode.startsWith(\"97\") ? 200 : 500;\n            where = \"to \" + street + \", \" + city + \" \" + postcode;\n        }\n        String label = size.equals(\"S\") ? \"small\" : size.equals(\"M\") ? \"medium\" : \"large\";\n        return customer.getName() + \": \" + label + \" \" + drink + \", \" + price + \" cents, \" + where;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Customer.java",
+          "source": "package dailygrind.counter;\n\nimport java.util.Objects;\n\n/** A café customer: a name, whether they are a member, and how often they have visited. */\npublic class Customer {\n    private final String name;\n    private final boolean member;\n    private final int visits;\n\n    public Customer(String name, boolean member, int visits) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.member = member;\n        this.visits = visits;\n    }\n\n    public String getName() {\n        return name;\n    }\n\n    public boolean isMember() {\n        return member;\n    }\n\n    public int getVisits() {\n        return visits;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/counter/Main.java",
+          "source": "package dailygrind.counter;\n\n/** Ana picks up a latte and Ben has a mocha delivered; the barista fetches a cup for each. */\npublic class Main {\n    public static void main(String[] args) {\n        Counter counter = new Counter();\n        Barista barista = new Barista();\n        Customer ana = new Customer(\"Ana\", true, 12);\n        Customer ben = new Customer(\"Ben\", false, 2);\n        System.out.println(counter.checkout(ana, \"latte\", \"M\", \"\", \"\", \"\") + \" | \" + barista.cupFor(\"M\"));\n        System.out.println(counter.checkout(ben, \"mocha\", \"L\", \"12 Bean St\", \"Portland\", \"97201\")\n                + \" | \" + barista.cupFor(\"L\"));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.counter.Main",
+      "stdout": "Ana: medium latte, 360 cents, pickup | 12 oz cup\nBen: large mocha, 650 cents, to 12 Bean St, Portland 97201 | 16 oz cup\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-4-3-code-smells/specimens": {
+      "files": [
+        {
+          "path": "dailygrind/smells/LoyaltyDesk.java",
+          "source": "package dailygrind.smells;\n\n/** The loyalty desk: stamps cards, hands out free drinks and counts its own work. */\npublic class LoyaltyDesk {\n    private static final int STAMPS_PER_FREE_DRINK = 10;\n\n    private int cardsStamped;\n\n    public void stamp(StampCard card) {\n        cardsStamped++;\n        card.setStamps(card.getStamps() + 1);\n        if (card.getStamps() == STAMPS_PER_FREE_DRINK) {\n            card.setStamps(0);\n            card.setFreeDrinks(card.getFreeDrinks() + 1);\n        }\n    }\n\n    public int cardsStamped() {\n        return cardsStamped;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/smells/MilkSteamer.java",
+          "source": "package dailygrind.smells;\n\n/** Steams milk for the barista: a temperature and a foam for each kind of milk. */\npublic class MilkSteamer {\n    public int temperatureFor(String milk) {\n        switch (milk) {\n            case \"whole\":\n                return 65;\n            case \"oat\":\n                return 60;\n            case \"almond\":\n                return 55;\n            default:\n                throw new IllegalArgumentException(\"Unknown milk \" + milk);\n        }\n    }\n\n    public String foamFor(String milk) {\n        switch (milk) {\n            case \"whole\":\n                return \"thick\";\n            case \"oat\":\n                return \"silky\";\n            default:\n                return \"light\";\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/smells/Register.java",
+          "source": "package dailygrind.smells;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Rings up sales and refunds: adds the tax, prints the receipt and keeps the day's log. */\npublic class Register {\n    private final List<String> log = new ArrayList<>();\n\n    public String sell(String drink, long priceCents) {\n        long taxCents = priceCents * 8 / 100;\n        long totalCents = priceCents + taxCents;\n        log.add(drink + \";\" + totalCents);\n        return \"DAILY GRIND\\n\" + drink + \" \" + priceCents + \"\\ntax \" + taxCents + \"\\ntotal \" + totalCents;\n    }\n\n    public long refund(String drink, long priceCents) {\n        long totalCents = priceCents + priceCents * 8 / 100;\n        log.add(drink + \";-\" + totalCents);\n        return totalCents;\n    }\n\n    public List<String> log() {\n        return List.copyOf(log);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/smells/StampCard.java",
+          "source": "package dailygrind.smells;\n\n/** A stamp card that only holds numbers: a getter and a setter for each. */\npublic class StampCard {\n    private int stamps;\n    private int freeDrinks;\n\n    public int getStamps() {\n        return stamps;\n    }\n\n    public void setStamps(int stamps) {\n        this.stamps = stamps;\n    }\n\n    public int getFreeDrinks() {\n        return freeDrinks;\n    }\n\n    public void setFreeDrinks(int freeDrinks) {\n        this.freeDrinks = freeDrinks;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

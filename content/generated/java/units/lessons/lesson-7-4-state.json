@@ -1,0 +1,222 @@
+{
+  "units": {
+    "lessons/lesson-7-4-state/after": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Cancelled.java",
+          "source": "package dailygrind.orders;\n\n/** A cancelled order and the amount refunded. It accepts no more requests. */\npublic final class Cancelled implements OrderState {\n    private final long refundCents;\n\n    public Cancelled(long refundCents) {\n        this.refundCents = refundCents;\n    }\n\n    @Override\n    public String label() {\n        return \"cancelled, \" + refundCents + \" cents refunded\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Collected.java",
+          "source": "package dailygrind.orders;\n\n/** An order the customer has picked up. It accepts no more requests. */\npublic final class Collected implements OrderState {\n    @Override\n    public String label() {\n        return \"collected\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\n/** A café order. It hands each request to its current stage and keeps the stage it gets back. */\npublic final class Order {\n    private final int number;\n    private OrderState state = new Placed();\n\n    public Order(int number) {\n        this.number = number;\n    }\n\n    public void pay(long cents) {\n        state = state.pay(cents);\n    }\n\n    public void bump() {\n        state = state.bump();\n    }\n\n    public void cancel() {\n        state = state.cancel();\n    }\n\n    public String statusLine() {\n        return \"#\" + number + \" \" + state.label();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderState.java",
+          "source": "package dailygrind.orders;\n\n/** One stage of an order's life. Each stage overrides only the requests it accepts. */\npublic interface OrderState {\n    /** What the counter screen shows for an order in this stage. */\n    String label();\n\n    /** Takes a payment and returns the next stage. */\n    default OrderState pay(long cents) {\n        throw rejected(\"pay for\");\n    }\n\n    /** The barista moves the order along and gets the next stage. */\n    default OrderState bump() {\n        throw rejected(\"bump\");\n    }\n\n    /** Cancels the order and returns the next stage. */\n    default OrderState cancel() {\n        throw rejected(\"cancel\");\n    }\n\n    private IllegalStateException rejected(String request) {\n        return new IllegalStateException(\"Cannot \" + request + \" a \" + getClass().getSimpleName() + \" order\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Order\")\nclass OrderTest {\n    @Test\n    @DisplayName(\"paying moves a new order into the queue\")\n    void payMovesToQueue() {\n        assertEquals(\"#1 paid, in the queue\", paidOrder().statusLine());\n    }\n\n    @Test\n    @DisplayName(\"bumping a paid order makes it ready\")\n    void bumpPaidOrder() {\n        Order order = paidOrder();\n        order.bump();\n        assertEquals(\"#1 ready for pickup\", order.statusLine());\n    }\n\n    @Test\n    @DisplayName(\"bumping a ready order marks it collected\")\n    void bumpReadyOrder() {\n        Order order = paidOrder();\n        order.bump();\n        order.bump();\n        assertEquals(\"#1 collected\", order.statusLine());\n    }\n\n    @Test\n    @DisplayName(\"cancelling a paid order refunds the payment\")\n    void cancelPaidOrder() {\n        Order order = paidOrder();\n        order.cancel();\n        assertEquals(\"#1 cancelled, 450 cents refunded\", order.statusLine());\n    }\n\n    @Test\n    @DisplayName(\"an unpaid order cannot be bumped\")\n    void bumpUnpaidOrder() {\n        assertThrows(IllegalStateException.class, () -> new Order(1).bump());\n    }\n\n    @Test\n    @DisplayName(\"a ready order cannot be cancelled\")\n    void cancelReadyOrder() {\n        Order order = paidOrder();\n        order.bump();\n        assertThrows(IllegalStateException.class, order::cancel);\n    }\n\n    private static Order paidOrder() {\n        Order order = new Order(1);\n        order.pay(450);\n        return order;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Paid.java",
+          "source": "package dailygrind.orders;\n\n/** A paid order in the barista's queue. It keeps the payment in case of a refund. */\npublic final class Paid implements OrderState {\n    private final long paidCents;\n\n    public Paid(long paidCents) {\n        this.paidCents = paidCents;\n    }\n\n    @Override\n    public String label() {\n        return \"paid, in the queue\";\n    }\n\n    @Override\n    public OrderState bump() {\n        return new Ready();\n    }\n\n    @Override\n    public OrderState cancel() {\n        return new Cancelled(paidCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Placed.java",
+          "source": "package dailygrind.orders;\n\n/** A new order, waiting for payment. */\npublic final class Placed implements OrderState {\n    @Override\n    public String label() {\n        return \"waiting for payment\";\n    }\n\n    @Override\n    public OrderState pay(long cents) {\n        if (cents <= 0) {\n            throw new IllegalArgumentException(\"a payment must be positive\");\n        }\n        return new Paid(cents);\n    }\n\n    @Override\n    public OrderState cancel() {\n        return new Cancelled(0);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Ready.java",
+          "source": "package dailygrind.orders;\n\n/** A finished drink waiting on the counter. */\npublic final class Ready implements OrderState {\n    @Override\n    public String label() {\n        return \"ready for pickup\";\n    }\n\n    @Override\n    public OrderState bump() {\n        return new Collected();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 6,
+        "passed": 6
+      }
+    },
+    "lessons/lesson-7-4-state/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Brewing.java",
+          "source": "package dailygrind.orders;\n\n/** A drink the barista is making. It can no longer be cancelled. */\npublic final class Brewing implements OrderState {\n    @Override\n    public String label() {\n        return \"brewing\";\n    }\n\n    @Override\n    public OrderState bump() {\n        return new Ready();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/BrewingTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertInstanceOf;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Brewing\")\nclass BrewingTest {\n    @Test\n    @DisplayName(\"a bump finishes the drink\")\n    void bumpMakesItReady() {\n        assertInstanceOf(Ready.class, new Brewing().bump());\n    }\n\n    @Test\n    @DisplayName(\"a brewing order cannot be cancelled\")\n    void cannotCancel() {\n        assertThrows(IllegalStateException.class, () -> new Brewing().cancel());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Cancelled.java",
+          "source": "package dailygrind.orders;\n\n/** A cancelled order and the amount refunded. It accepts no more requests. */\npublic final class Cancelled implements OrderState {\n    private final long refundCents;\n\n    public Cancelled(long refundCents) {\n        this.refundCents = refundCents;\n    }\n\n    @Override\n    public String label() {\n        return \"cancelled, \" + refundCents + \" cents refunded\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Collected.java",
+          "source": "package dailygrind.orders;\n\n/** An order the customer has picked up. It accepts no more requests. */\npublic final class Collected implements OrderState {\n    @Override\n    public String label() {\n        return \"collected\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\n/** A café order. It hands each request to its current stage and keeps the stage it gets back. */\npublic final class Order {\n    private final int number;\n    private OrderState state = new Placed();\n\n    public Order(int number) {\n        this.number = number;\n    }\n\n    public void pay(long cents) {\n        state = state.pay(cents);\n    }\n\n    public void bump() {\n        state = state.bump();\n    }\n\n    public void cancel() {\n        state = state.cancel();\n    }\n\n    public String statusLine() {\n        return \"#\" + number + \" \" + state.label();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderState.java",
+          "source": "package dailygrind.orders;\n\n/** One stage of an order's life. Each stage overrides only the requests it accepts. */\npublic interface OrderState {\n    /** What the counter screen shows for an order in this stage. */\n    String label();\n\n    /** Takes a payment and returns the next stage. */\n    default OrderState pay(long cents) {\n        throw rejected(\"pay for\");\n    }\n\n    /** The barista moves the order along and gets the next stage. */\n    default OrderState bump() {\n        throw rejected(\"bump\");\n    }\n\n    /** Cancels the order and returns the next stage. */\n    default OrderState cancel() {\n        throw rejected(\"cancel\");\n    }\n\n    private IllegalStateException rejected(String request) {\n        return new IllegalStateException(\"Cannot \" + request + \" a \" + getClass().getSimpleName() + \" order\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Order\")\nclass OrderTest {\n    @Test\n    @DisplayName(\"paying moves a new order into the queue\")\n    void payMovesToQueue() {\n        assertEquals(\"#1 paid, in the queue\", paidOrder().statusLine());\n    }\n\n    @Test\n    @DisplayName(\"bumping a paid order starts brewing\")\n    void bumpPaidOrder() {\n        Order order = paidOrder();\n        order.bump();\n        assertEquals(\"#1 brewing\", order.statusLine());\n    }\n\n    @Test\n    @DisplayName(\"bumping a ready order marks it collected\")\n    void bumpReadyOrder() {\n        Order order = paidOrder();\n        order.bump();\n        order.bump();\n        order.bump();\n        assertEquals(\"#1 collected\", order.statusLine());\n    }\n\n    @Test\n    @DisplayName(\"cancelling a paid order refunds the payment\")\n    void cancelPaidOrder() {\n        Order order = paidOrder();\n        order.cancel();\n        assertEquals(\"#1 cancelled, 450 cents refunded\", order.statusLine());\n    }\n\n    @Test\n    @DisplayName(\"an unpaid order cannot be bumped\")\n    void bumpUnpaidOrder() {\n        assertThrows(IllegalStateException.class, () -> new Order(1).bump());\n    }\n\n    @Test\n    @DisplayName(\"a ready order cannot be cancelled\")\n    void cancelReadyOrder() {\n        Order order = paidOrder();\n        order.bump();\n        order.bump();\n        assertThrows(IllegalStateException.class, order::cancel);\n    }\n\n    private static Order paidOrder() {\n        Order order = new Order(1);\n        order.pay(450);\n        return order;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Paid.java",
+          "source": "package dailygrind.orders;\n\n/** A paid order in the barista's queue. It keeps the payment in case of a refund. */\npublic final class Paid implements OrderState {\n    private final long paidCents;\n\n    public Paid(long paidCents) {\n        this.paidCents = paidCents;\n    }\n\n    @Override\n    public String label() {\n        return \"paid, in the queue\";\n    }\n\n    @Override\n    public OrderState bump() {\n        return new Brewing();\n    }\n\n    @Override\n    public OrderState cancel() {\n        return new Cancelled(paidCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Placed.java",
+          "source": "package dailygrind.orders;\n\n/** A new order, waiting for payment. */\npublic final class Placed implements OrderState {\n    @Override\n    public String label() {\n        return \"waiting for payment\";\n    }\n\n    @Override\n    public OrderState pay(long cents) {\n        if (cents <= 0) {\n            throw new IllegalArgumentException(\"a payment must be positive\");\n        }\n        return new Paid(cents);\n    }\n\n    @Override\n    public OrderState cancel() {\n        return new Cancelled(0);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Ready.java",
+          "source": "package dailygrind.orders;\n\n/** A finished drink waiting on the counter. */\npublic final class Ready implements OrderState {\n    @Override\n    public String label() {\n        return \"ready for pickup\";\n    }\n\n    @Override\n    public OrderState bump() {\n        return new Collected();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 8,
+        "passed": 8
+      }
+    },
+    "lessons/lesson-7-4-state/before": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\n/** A café order. Every request switches on the status to decide what happens. */\npublic final class Order {\n    private final int number;\n    private OrderStatus status = OrderStatus.PLACED;\n    private long paidCents; // only means something after payment\n\n    public Order(int number) {\n        this.number = number;\n    }\n\n    public void pay(long cents) {\n        switch (status) {\n            case PLACED -> {\n                paidCents = cents;\n                status = OrderStatus.PAID;\n            }\n            default -> throw rejected(\"pay for\");\n        }\n    }\n\n    public void bump() {\n        switch (status) {\n            case PAID -> status = OrderStatus.READY;\n            case READY -> status = OrderStatus.COLLECTED;\n            default -> throw rejected(\"bump\");\n        }\n    }\n\n    public void cancel() {\n        switch (status) {\n            case PLACED, PAID -> status = OrderStatus.CANCELLED;\n            default -> throw rejected(\"cancel\");\n        }\n    }\n\n    public String statusLine() {\n        String text = switch (status) {\n            case PLACED -> \"waiting for payment\";\n            case PAID -> \"paid, in the queue\";\n            case READY -> \"ready for pickup\";\n            case COLLECTED -> \"collected\";\n            case CANCELLED -> \"cancelled, \" + paidCents + \" cents refunded\";\n        };\n        return \"#\" + number + \" \" + text;\n    }\n\n    private IllegalStateException rejected(String request) {\n        return new IllegalStateException(\"Cannot \" + request + \" order \" + number + \" while it is \" + status);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderStatus.java",
+          "source": "package dailygrind.orders;\n\n/** The stages a café order moves through. */\npublic enum OrderStatus {\n    PLACED,\n    PAID,\n    READY,\n    COLLECTED,\n    CANCELLED\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Order\")\nclass OrderTest {\n    @Test\n    @DisplayName(\"paying moves a new order into the queue\")\n    void payMovesToQueue() {\n        assertEquals(\"#1 paid, in the queue\", paidOrder().statusLine());\n    }\n\n    @Test\n    @DisplayName(\"bumping a paid order makes it ready\")\n    void bumpPaidOrder() {\n        Order order = paidOrder();\n        order.bump();\n        assertEquals(\"#1 ready for pickup\", order.statusLine());\n    }\n\n    @Test\n    @DisplayName(\"bumping a ready order marks it collected\")\n    void bumpReadyOrder() {\n        Order order = paidOrder();\n        order.bump();\n        order.bump();\n        assertEquals(\"#1 collected\", order.statusLine());\n    }\n\n    @Test\n    @DisplayName(\"cancelling a paid order refunds the payment\")\n    void cancelPaidOrder() {\n        Order order = paidOrder();\n        order.cancel();\n        assertEquals(\"#1 cancelled, 450 cents refunded\", order.statusLine());\n    }\n\n    @Test\n    @DisplayName(\"an unpaid order cannot be bumped\")\n    void bumpUnpaidOrder() {\n        assertThrows(IllegalStateException.class, () -> new Order(1).bump());\n    }\n\n    @Test\n    @DisplayName(\"a ready order cannot be cancelled\")\n    void cancelReadyOrder() {\n        Order order = paidOrder();\n        order.bump();\n        assertThrows(IllegalStateException.class, order::cancel);\n    }\n\n    private static Order paidOrder() {\n        Order order = new Order(1);\n        order.pay(450);\n        return order;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 6,
+        "passed": 6
+      }
+    },
+    "lessons/lesson-7-4-state/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\n/** A café order. Every request switches on the status to decide what happens. */\npublic final class Order {\n    private final int number;\n    private OrderStatus status = OrderStatus.PLACED;\n    private long paidCents; // only means something after payment\n\n    public Order(int number) {\n        this.number = number;\n    }\n\n    public void pay(long cents) {\n        switch (status) {\n            case PLACED -> {\n                paidCents = cents;\n                status = OrderStatus.PAID;\n            }\n            default -> throw rejected(\"pay for\");\n        }\n    }\n\n    public void bump() {\n        switch (status) {\n            case PAID -> status = OrderStatus.BREWING;\n            case BREWING -> status = OrderStatus.READY;\n            case READY -> status = OrderStatus.COLLECTED;\n            default -> throw rejected(\"bump\");\n        }\n    }\n\n    public void cancel() {\n        switch (status) {\n            case PLACED, PAID -> status = OrderStatus.CANCELLED;\n            default -> throw rejected(\"cancel\");\n        }\n    }\n\n    public String statusLine() {\n        String text = switch (status) {\n            case PLACED -> \"waiting for payment\";\n            case PAID -> \"paid, in the queue\";\n            case BREWING -> \"brewing\";\n            case READY -> \"ready for pickup\";\n            case COLLECTED -> \"collected\";\n            case CANCELLED -> \"cancelled, \" + paidCents + \" cents refunded\";\n        };\n        return \"#\" + number + \" \" + text;\n    }\n\n    private IllegalStateException rejected(String request) {\n        return new IllegalStateException(\"Cannot \" + request + \" order \" + number + \" while it is \" + status);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderStatus.java",
+          "source": "package dailygrind.orders;\n\n/** The stages a café order moves through. */\npublic enum OrderStatus {\n    PLACED,\n    PAID,\n    BREWING,\n    READY,\n    COLLECTED,\n    CANCELLED\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Order\")\nclass OrderTest {\n    @Test\n    @DisplayName(\"paying moves a new order into the queue\")\n    void payMovesToQueue() {\n        assertEquals(\"#1 paid, in the queue\", paidOrder().statusLine());\n    }\n\n    @Test\n    @DisplayName(\"bumping a paid order starts brewing\")\n    void bumpPaidOrder() {\n        Order order = paidOrder();\n        order.bump();\n        assertEquals(\"#1 brewing\", order.statusLine());\n    }\n\n    @Test\n    @DisplayName(\"bumping a brewing order makes it ready\")\n    void bumpBrewingOrder() {\n        Order order = paidOrder();\n        order.bump();\n        order.bump();\n        assertEquals(\"#1 ready for pickup\", order.statusLine());\n    }\n\n    @Test\n    @DisplayName(\"bumping a ready order marks it collected\")\n    void bumpReadyOrder() {\n        Order order = paidOrder();\n        order.bump();\n        order.bump();\n        order.bump();\n        assertEquals(\"#1 collected\", order.statusLine());\n    }\n\n    @Test\n    @DisplayName(\"cancelling a paid order refunds the payment\")\n    void cancelPaidOrder() {\n        Order order = paidOrder();\n        order.cancel();\n        assertEquals(\"#1 cancelled, 450 cents refunded\", order.statusLine());\n    }\n\n    @Test\n    @DisplayName(\"an unpaid order cannot be bumped\")\n    void bumpUnpaidOrder() {\n        assertThrows(IllegalStateException.class, () -> new Order(1).bump());\n    }\n\n    @Test\n    @DisplayName(\"a brewing order cannot be cancelled\")\n    void cancelBrewingOrder() {\n        Order order = paidOrder();\n        order.bump();\n        assertThrows(IllegalStateException.class, order::cancel);\n    }\n\n    @Test\n    @DisplayName(\"a ready order cannot be cancelled\")\n    void cancelReadyOrder() {\n        Order order = paidOrder();\n        order.bump();\n        order.bump();\n        assertThrows(IllegalStateException.class, order::cancel);\n    }\n\n    private static Order paidOrder() {\n        Order order = new Order(1);\n        order.pay(450);\n        return order;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 8,
+        "passed": 8
+      }
+    },
+    "lessons/lesson-7-4-state/deeper-enum": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\n/** Moves one order along with the enum. The payment would have to live somewhere else. */\npublic class Main {\n    public static void main(String[] args) {\n        Stage stage = Stage.PLACED;\n        stage = stage.pay();\n        stage = stage.bump();\n        System.out.println(stage);\n        try {\n            stage.cancel();\n        } catch (IllegalStateException e) {\n            System.out.println(\"Rejected: \" + e.getMessage());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Stage.java",
+          "source": "package dailygrind.orders;\n\n/** The order stages as an enum: each constant overrides only the requests it accepts. */\npublic enum Stage {\n    PLACED {\n        @Override\n        public Stage pay() {\n            return PAID;\n        }\n\n        @Override\n        public Stage cancel() {\n            return CANCELLED;\n        }\n    },\n    PAID {\n        @Override\n        public Stage bump() {\n            return READY;\n        }\n\n        @Override\n        public Stage cancel() {\n            return CANCELLED;\n        }\n    },\n    READY {\n        @Override\n        public Stage bump() {\n            return COLLECTED;\n        }\n    },\n    COLLECTED,\n    CANCELLED;\n\n    // No cents parameter: one PAID constant is shared by every order, so it cannot keep a payment.\n    public Stage pay() {\n        throw rejected(\"pay for\");\n    }\n\n    public Stage bump() {\n        throw rejected(\"bump\");\n    }\n\n    public Stage cancel() {\n        throw rejected(\"cancel\");\n    }\n\n    private IllegalStateException rejected(String request) {\n        return new IllegalStateException(\"Cannot \" + request + \" a \" + name() + \" order\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "READY\nRejected: Cannot cancel a READY order\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-7-4-state/example": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Cancelled.java",
+          "source": "package dailygrind.orders;\n\n/** A cancelled order and the amount refunded. It accepts no more requests. */\npublic final class Cancelled implements OrderState {\n    private final long refundCents;\n\n    public Cancelled(long refundCents) {\n        this.refundCents = refundCents;\n    }\n\n    @Override\n    public String label() {\n        return \"cancelled, \" + refundCents + \" cents refunded\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Collected.java",
+          "source": "package dailygrind.orders;\n\n/** An order the customer has picked up. It accepts no more requests. */\npublic final class Collected implements OrderState {\n    @Override\n    public String label() {\n        return \"collected\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\n/** Walks two orders through their stages, including a request a stage rejects. */\npublic class Main {\n    public static void main(String[] args) {\n        Order latte = new Order(12);\n        System.out.println(latte.statusLine());\n        latte.pay(450);\n        System.out.println(latte.statusLine());\n        latte.bump();\n        System.out.println(latte.statusLine());\n        latte.bump();\n        System.out.println(latte.statusLine());\n\n        Order mocha = new Order(13);\n        mocha.pay(520);\n        mocha.cancel();\n        System.out.println(mocha.statusLine());\n        try {\n            mocha.bump();\n        } catch (IllegalStateException e) {\n            System.out.println(\"Rejected: \" + e.getMessage());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\n/** A café order. It hands each request to its current stage and keeps the stage it gets back. */\npublic final class Order {\n    private final int number;\n    private OrderState state = new Placed();\n\n    public Order(int number) {\n        this.number = number;\n    }\n\n    public void pay(long cents) {\n        state = state.pay(cents);\n    }\n\n    public void bump() {\n        state = state.bump();\n    }\n\n    public void cancel() {\n        state = state.cancel();\n    }\n\n    public String statusLine() {\n        return \"#\" + number + \" \" + state.label();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderState.java",
+          "source": "package dailygrind.orders;\n\n/** One stage of an order's life. Each stage overrides only the requests it accepts. */\npublic interface OrderState {\n    /** What the counter screen shows for an order in this stage. */\n    String label();\n\n    /** Takes a payment and returns the next stage. */\n    default OrderState pay(long cents) {\n        throw rejected(\"pay for\");\n    }\n\n    /** The barista moves the order along and gets the next stage. */\n    default OrderState bump() {\n        throw rejected(\"bump\");\n    }\n\n    /** Cancels the order and returns the next stage. */\n    default OrderState cancel() {\n        throw rejected(\"cancel\");\n    }\n\n    private IllegalStateException rejected(String request) {\n        return new IllegalStateException(\"Cannot \" + request + \" a \" + getClass().getSimpleName() + \" order\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Paid.java",
+          "source": "package dailygrind.orders;\n\n/** A paid order in the barista's queue. It keeps the payment in case of a refund. */\npublic final class Paid implements OrderState {\n    private final long paidCents;\n\n    public Paid(long paidCents) {\n        this.paidCents = paidCents;\n    }\n\n    @Override\n    public String label() {\n        return \"paid, in the queue\";\n    }\n\n    @Override\n    public OrderState bump() {\n        return new Ready();\n    }\n\n    @Override\n    public OrderState cancel() {\n        return new Cancelled(paidCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Placed.java",
+          "source": "package dailygrind.orders;\n\n/** A new order, waiting for payment. */\npublic final class Placed implements OrderState {\n    @Override\n    public String label() {\n        return \"waiting for payment\";\n    }\n\n    @Override\n    public OrderState pay(long cents) {\n        if (cents <= 0) {\n            throw new IllegalArgumentException(\"a payment must be positive\");\n        }\n        return new Paid(cents);\n    }\n\n    @Override\n    public OrderState cancel() {\n        return new Cancelled(0);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Ready.java",
+          "source": "package dailygrind.orders;\n\n/** A finished drink waiting on the counter. */\npublic final class Ready implements OrderState {\n    @Override\n    public String label() {\n        return \"ready for pickup\";\n    }\n\n    @Override\n    public OrderState bump() {\n        return new Collected();\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "#12 waiting for payment\n#12 paid, in the queue\n#12 ready for pickup\n#12 collected\n#13 cancelled, 520 cents refunded\nRejected: Cannot bump a Cancelled order\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-7-4-state/pain": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\n/** Walks two orders through their statuses, including a request that is rejected. */\npublic class Main {\n    public static void main(String[] args) {\n        Order latte = new Order(12);\n        latte.pay(450);\n        System.out.println(latte.statusLine());\n        latte.bump();\n        System.out.println(latte.statusLine());\n\n        Order mocha = new Order(13);\n        mocha.pay(520);\n        mocha.cancel();\n        System.out.println(mocha.statusLine());\n        try {\n            mocha.bump();\n        } catch (IllegalStateException e) {\n            System.out.println(\"Rejected: \" + e.getMessage());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\n/** A café order. Every request switches on the status to decide what happens. */\npublic final class Order {\n    private final int number;\n    private OrderStatus status = OrderStatus.PLACED;\n    private long paidCents; // only means something after payment\n\n    public Order(int number) {\n        this.number = number;\n    }\n\n    public void pay(long cents) {\n        switch (status) {\n            case PLACED -> {\n                paidCents = cents;\n                status = OrderStatus.PAID;\n            }\n            default -> throw rejected(\"pay for\");\n        }\n    }\n\n    public void bump() {\n        switch (status) {\n            case PAID -> status = OrderStatus.READY;\n            case READY -> status = OrderStatus.COLLECTED;\n            default -> throw rejected(\"bump\");\n        }\n    }\n\n    public void cancel() {\n        switch (status) {\n            case PLACED, PAID -> status = OrderStatus.CANCELLED;\n            default -> throw rejected(\"cancel\");\n        }\n    }\n\n    public String statusLine() {\n        String text = switch (status) {\n            case PLACED -> \"waiting for payment\";\n            case PAID -> \"paid, in the queue\";\n            case READY -> \"ready for pickup\";\n            case COLLECTED -> \"collected\";\n            case CANCELLED -> \"cancelled, \" + paidCents + \" cents refunded\";\n        };\n        return \"#\" + number + \" \" + text;\n    }\n\n    private IllegalStateException rejected(String request) {\n        return new IllegalStateException(\"Cannot \" + request + \" order \" + number + \" while it is \" + status);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderStatus.java",
+          "source": "package dailygrind.orders;\n\n/** The stages a café order moves through. */\npublic enum OrderStatus {\n    PLACED,\n    PAID,\n    READY,\n    COLLECTED,\n    CANCELLED\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "#12 paid, in the queue\n#12 ready for pickup\n#13 cancelled, 520 cents refunded\nRejected: Cannot bump order 13 while it is CANCELLED\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

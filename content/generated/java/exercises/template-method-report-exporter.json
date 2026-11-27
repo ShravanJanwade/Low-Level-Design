@@ -1,0 +1,78 @@
+{
+  "exercises": {
+    "template-method-report-exporter": {
+      "meta": {
+        "mainClass": "dailygrind.reports.Main",
+        "unchangedFiles": [
+          "dailygrind/reports/SalesLine.java"
+        ]
+      },
+      "starter": [
+        {
+          "path": "dailygrind/reports/CsvExporter.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.ArrayList;\nimport java.util.Comparator;\nimport java.util.List;\n\n/** Exports the day's sales as comma-separated values for the accountant's spreadsheet. */\npublic final class CsvExporter {\n    public String export(List<SalesLine> lines) {\n        if (lines.isEmpty()) {\n            throw new IllegalArgumentException(\"nothing to export\");\n        }\n        List<SalesLine> sorted = new ArrayList<>(lines);\n        sorted.sort(Comparator.comparing(SalesLine::product));\n        List<String> out = new ArrayList<>();\n        out.add(\"product,cups,cents\");\n        for (SalesLine line : sorted) {\n            out.add(line.product() + \",\" + line.cups() + \",\" + line.cents());\n        }\n        return String.join(\"\\n\", out);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/Main.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.List;\n\n/** Exports one day of sales in both formats. */\npublic class Main {\n    public static void main(String[] args) {\n        List<SalesLine> day = List.of(\n                new SalesLine(\"Latte\", 12, 5_400),\n                new SalesLine(\"Americano\", 9, 2_700),\n                new SalesLine(\"Mocha\", 4, 2_000));\n        System.out.println(new CsvExporter().export(day));\n        System.out.println();\n        System.out.println(new TextExporter().export(day));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/SalesLine.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.Objects;\n\n/** One product's sales for the day: how many cups and how much money. */\npublic record SalesLine(String product, int cups, long cents) {\n    public SalesLine {\n        Objects.requireNonNull(product, \"product\");\n        if (cups < 0 || cents < 0) {\n            throw new IllegalArgumentException(\"cups and cents must not be negative\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/TextExporter.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.ArrayList;\nimport java.util.Comparator;\nimport java.util.List;\n\n/** Exports the day's sales as plain text for the shift manager, with a total at the end. */\npublic final class TextExporter {\n    private static final int CENTS_PER_DOLLAR = 100;\n\n    public String export(List<SalesLine> lines) {\n        if (lines.isEmpty()) {\n            throw new IllegalArgumentException(\"nothing to export\");\n        }\n        List<SalesLine> sorted = new ArrayList<>(lines);\n        sorted.sort(Comparator.comparing(SalesLine::product));\n        List<String> out = new ArrayList<>();\n        out.add(\"DAILY SALES\");\n        long totalCents = 0;\n        for (SalesLine line : sorted) {\n            out.add(line.product() + \": \" + line.cups() + \" cups, \" + dollars(line.cents()));\n            totalCents += line.cents();\n        }\n        out.add(\"Total: \" + dollars(totalCents));\n        return String.join(\"\\n\", out);\n    }\n\n    private static String dollars(long cents) {\n        return String.format(\"$%d.%02d\", cents / CENTS_PER_DOLLAR, cents % CENTS_PER_DOLLAR);\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/reports/CsvExporter.java",
+          "source": "package dailygrind.reports;\n\n/** Exports the day's sales as comma-separated values for the accountant's spreadsheet. */\npublic final class CsvExporter extends ReportExporter {\n    @Override\n    protected String header() {\n        return \"product,cups,cents\";\n    }\n\n    @Override\n    protected String row(SalesLine line) {\n        return line.product() + \",\" + line.cups() + \",\" + line.cents();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/Main.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.List;\n\n/** Exports one day of sales in both formats. */\npublic class Main {\n    public static void main(String[] args) {\n        List<SalesLine> day = List.of(\n                new SalesLine(\"Latte\", 12, 5_400),\n                new SalesLine(\"Americano\", 9, 2_700),\n                new SalesLine(\"Mocha\", 4, 2_000));\n        System.out.println(new CsvExporter().export(day));\n        System.out.println();\n        System.out.println(new TextExporter().export(day));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/ReportExporter.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.ArrayList;\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.Optional;\n\n/** The fixed steps of every sales export. Each format fills in its own header and rows. */\npublic abstract class ReportExporter {\n    /** The template method: the same steps, in the same order, for every format. */\n    public final String export(List<SalesLine> lines) {\n        if (lines.isEmpty()) {\n            throw new IllegalArgumentException(\"nothing to export\");\n        }\n        List<SalesLine> sorted = new ArrayList<>(lines);\n        sorted.sort(Comparator.comparing(SalesLine::product));\n        List<String> out = new ArrayList<>();\n        out.add(header());\n        long totalCents = 0;\n        for (SalesLine line : sorted) {\n            out.add(row(line));\n            totalCents += line.cents();\n        }\n        footer(totalCents).ifPresent(out::add);\n        return String.join(\"\\n\", out);\n    }\n\n    protected abstract String header();\n\n    protected abstract String row(SalesLine line);\n\n    /** Hook: a closing line, such as a total. Formats that need none keep this default. */\n    protected Optional<String> footer(long totalCents) {\n        return Optional.empty();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/SalesLine.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.Objects;\n\n/** One product's sales for the day: how many cups and how much money. */\npublic record SalesLine(String product, int cups, long cents) {\n    public SalesLine {\n        Objects.requireNonNull(product, \"product\");\n        if (cups < 0 || cents < 0) {\n            throw new IllegalArgumentException(\"cups and cents must not be negative\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/TextExporter.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.Optional;\n\n/** Exports the day's sales as plain text for the shift manager, with a total at the end. */\npublic final class TextExporter extends ReportExporter {\n    private static final int CENTS_PER_DOLLAR = 100;\n\n    @Override\n    protected String header() {\n        return \"DAILY SALES\";\n    }\n\n    @Override\n    protected String row(SalesLine line) {\n        return line.product() + \": \" + line.cups() + \" cups, \" + dollars(line.cents());\n    }\n\n    @Override\n    protected Optional<String> footer(long totalCents) {\n        return Optional.of(\"Total: \" + dollars(totalCents));\n    }\n\n    private static String dollars(long cents) {\n        return String.format(\"$%d.%02d\", cents / CENTS_PER_DOLLAR, cents % CENTS_PER_DOLLAR);\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/reports/SalesExportTest.java",
+          "source": "package dailygrind.reports;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Sales exports\")\nclass SalesExportTest {\n    private static final List<SalesLine> DAY = List.of(\n            new SalesLine(\"Latte\", 12, 5_400),\n            new SalesLine(\"Americano\", 9, 2_700),\n            new SalesLine(\"Mocha\", 4, 2_000));\n\n    @Test\n    @DisplayName(\"the CSV export starts with its header and lists products in alphabetical order\")\n    void csvSortedByProduct() {\n        assertEquals(\n                String.join(\"\\n\", \"product,cups,cents\", \"Americano,9,2700\", \"Latte,12,5400\", \"Mocha,4,2000\"),\n                new CsvExporter().export(DAY));\n    }\n\n    @Test\n    @DisplayName(\"the text export shows dollars and ends with the day's total\")\n    void textEndsWithTotal() {\n        assertEquals(\n                String.join(\n                        \"\\n\",\n                        \"DAILY SALES\",\n                        \"Americano: 9 cups, $27.00\",\n                        \"Latte: 12 cups, $54.00\",\n                        \"Mocha: 4 cups, $20.00\",\n                        \"Total: $101.00\"),\n                new TextExporter().export(DAY));\n    }\n\n    @Test\n    @DisplayName(\"the CSV export has no total line\")\n    void csvHasNoTotal() {\n        assertFalse(new CsvExporter().export(DAY).contains(\"Total\"));\n    }\n\n    @Test\n    @DisplayName(\"both formats reject a day with no sales\")\n    void emptyDayIsRejected() {\n        assertThrows(IllegalArgumentException.class, () -> new CsvExporter().export(List.of()));\n        assertThrows(IllegalArgumentException.class, () -> new TextExporter().export(List.of()));\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/reports/SalesExportHiddenTest.java",
+          "source": "package dailygrind.reports;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Sales exports, hidden cases\")\nclass SalesExportHiddenTest {\n    @Test\n    @DisplayName(\"a single line exports a header and one row\")\n    void singleLine() {\n        assertEquals(\"product,cups,cents\\nFlat white,3,1350\", new CsvExporter().export(List.of(new SalesLine(\"Flat white\", 3, 1_350))));\n    }\n\n    @Test\n    @DisplayName(\"the text total adds up every line\")\n    void totalAddsUp() {\n        List<SalesLine> day = List.of(new SalesLine(\"Tea\", 1, 199), new SalesLine(\"Scone\", 1, 1), new SalesLine(\"Cookie\", 2, 300));\n        assertTrue(new TextExporter().export(day).endsWith(\"Total: $5.00\"));\n    }\n\n    @Test\n    @DisplayName(\"amounts under a dollar keep two digits of cents\")\n    void smallAmounts() {\n        assertEquals(\"DAILY SALES\\nMint: 1 cups, $0.05\\nTotal: $0.05\", new TextExporter().export(List.of(new SalesLine(\"Mint\", 1, 5))));\n    }\n\n    @Test\n    @DisplayName(\"exporting leaves the caller's list in its original order\")\n    void doesNotReorderTheCallersList() {\n        List<SalesLine> day = new ArrayList<>(List.of(new SalesLine(\"Mocha\", 1, 500), new SalesLine(\"Latte\", 1, 450)));\n        new CsvExporter().export(day);\n        new TextExporter().export(day);\n        assertEquals(\"Mocha\", day.get(0).product());\n    }\n\n    @Test\n    @DisplayName(\"an unmodifiable list can be exported\")\n    void unmodifiableList() {\n        List<SalesLine> day = List.of(new SalesLine(\"Mocha\", 1, 500), new SalesLine(\"Latte\", 1, 450));\n        assertEquals(\"product,cups,cents\\nLatte,1,450\\nMocha,1,500\", new CsvExporter().export(day));\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/reports/TemplateMethodDesignTest.java",
+          "source": "package dailygrind.reports;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\nimport static org.junit.jupiter.api.Assertions.fail;\n\nimport java.lang.reflect.Method;\nimport java.lang.reflect.Modifier;\nimport java.util.Arrays;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass TemplateMethodDesignTest {\n    private static final List<Class<?>> FORMATS = List.of(CsvExporter.class, TextExporter.class);\n\n    @Test\n    @DisplayName(\"ReportExporter is an abstract class\")\n    void baseIsAbstract() {\n        assertTrue(Modifier.isAbstract(reportExporter().getModifiers()), \"Mark ReportExporter abstract: nobody exports in no format at all\");\n    }\n\n    @Test\n    @DisplayName(\"CsvExporter and TextExporter extend ReportExporter\")\n    void formatsExtendTheBase() {\n        for (Class<?> format : FORMATS) {\n            assertEquals(reportExporter(), format.getSuperclass(), format.getSimpleName() + \" must extend ReportExporter\");\n        }\n    }\n\n    @Test\n    @DisplayName(\"ReportExporter.export is final, so no format can reorder the steps\")\n    void templateMethodIsFinal() {\n        try {\n            Method export = reportExporter().getDeclaredMethod(\"export\", List.class);\n            assertTrue(Modifier.isFinal(export.getModifiers()), \"Make ReportExporter.export final\");\n        } catch (NoSuchMethodException e) {\n            fail(\"Give ReportExporter a method export(List<SalesLine> lines) that runs the shared steps\");\n        }\n    }\n\n    @Test\n    @DisplayName(\"CsvExporter and TextExporter leave export to ReportExporter\")\n    void formatsKeepOnlyTheirOwnSteps() {\n        for (Class<?> format : FORMATS) {\n            boolean ownExport = Arrays.stream(format.getDeclaredMethods()).anyMatch(m -> m.getName().equals(\"export\"));\n            assertTrue(!ownExport, \"Delete \" + format.getSimpleName() + \".export: the shared steps now live in ReportExporter\");\n        }\n    }\n\n    private static Class<?> reportExporter() {\n        try {\n            return Class.forName(\"dailygrind.reports.ReportExporter\");\n        } catch (ClassNotFoundException e) {\n            return fail(\"Create a class named ReportExporter in the dailygrind.reports package\");\n        }\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.reports.Main",
+      "solutionStdout": "product,cups,cents\nAmericano,9,2700\nLatte,12,5400\nMocha,4,2000\n\nDAILY SALES\nAmericano: 9 cups, $27.00\nLatte: 12 cups, $54.00\nMocha: 4 cups, $20.00\nTotal: $101.00\n",
+      "verified": true,
+      "starterFailures": 4,
+      "solutionTests": {
+        "total": 13,
+        "passed": 13
+      }
+    }
+  }
+}

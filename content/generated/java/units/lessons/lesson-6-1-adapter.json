@@ -1,0 +1,218 @@
+{
+  "units": {
+    "lessons/lesson-6-1-adapter/after": {
+      "files": [
+        {
+          "path": "dailygrind/machine/BoilerThermometer.java",
+          "source": "package dailygrind.machine;\n\n/** What the café's machines need from any boiler thermometer, whoever made it. */\npublic interface BoilerThermometer {\n    /** The boiler temperature in whole degrees Celsius. */\n    int celsius();\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/BrewController.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** Decides whether the boiler is hot enough to pull a shot. */\npublic final class BrewController {\n    private static final int BREW_CELSIUS = 92;\n\n    private final BoilerThermometer thermometer;\n\n    public BrewController(BoilerThermometer thermometer) {\n        this.thermometer = Objects.requireNonNull(thermometer, \"thermometer\");\n    }\n\n    public boolean isReadyToBrew() {\n        return thermometer.celsius() >= BREW_CELSIUS;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/FahrenheitProbe.java",
+          "source": "package dailygrind.machine;\n\n/** The supplier's boiler probe driver, made for a Fahrenheit market. We cannot change it. */\npublic final class FahrenheitProbe {\n    /** What readTenthsF() returns when the probe is unplugged. */\n    public static final int DISCONNECTED = -1;\n\n    private final int tenths;\n\n    /** A probe that reads a fixed value, standing in for the real sensor. */\n    public FahrenheitProbe(int tenthsOfFahrenheit) {\n        this.tenths = tenthsOfFahrenheit;\n    }\n\n    /** The boiler temperature in tenths of a degree Fahrenheit, or DISCONNECTED. */\n    public int readTenthsF() {\n        return tenths;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/FahrenheitProbeAdapter.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** Lets the supplier's FahrenheitProbe stand in wherever a BoilerThermometer is expected. */\npublic final class FahrenheitProbeAdapter implements BoilerThermometer {\n    private static final int FREEZING_TENTHS = 320;\n    private static final double TENTHS_PER_CELSIUS = 18.0;\n\n    private final FahrenheitProbe probe;\n\n    public FahrenheitProbeAdapter(FahrenheitProbe probe) {\n        this.probe = Objects.requireNonNull(probe, \"probe\");\n    }\n\n    @Override\n    public int celsius() {\n        int tenths = probe.readTenthsF();\n        if (tenths == FahrenheitProbe.DISCONNECTED) {\n            throw new IllegalStateException(\"the boiler probe is disconnected\");\n        }\n        double degrees = (tenths - FREEZING_TENTHS) / TENTHS_PER_CELSIUS;\n        return (int) Math.round(degrees);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/MachineDisplay.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** Shows the boiler temperature on the espresso machine's screen. */\npublic final class MachineDisplay {\n    private final BoilerThermometer thermometer;\n\n    public MachineDisplay(BoilerThermometer thermometer) {\n        this.thermometer = Objects.requireNonNull(thermometer, \"thermometer\");\n    }\n\n    public String text() {\n        return \"Boiler: \" + thermometer.celsius() + \" C\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/MachineTest.java",
+          "source": "package dailygrind.machine;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Boiler readings\")\nclass MachineTest {\n    private static BoilerThermometer probeReading(int tenthsOfFahrenheit) {\n        return new FahrenheitProbeAdapter(new FahrenheitProbe(tenthsOfFahrenheit));\n    }\n\n    @Test\n    @DisplayName(\"199.4 F on the probe shows as 93 C on the screen\")\n    void display() {\n        assertEquals(\"Boiler: 93 C\", new MachineDisplay(probeReading(1994)).text());\n    }\n\n    @Test\n    @DisplayName(\"the boiler is ready to brew at 93 C\")\n    void ready() {\n        assertTrue(new BrewController(probeReading(1994)).isReadyToBrew());\n    }\n\n    @Test\n    @DisplayName(\"the boiler is still heating at 60 C\")\n    void heating() {\n        assertFalse(new BrewController(probeReading(1400)).isReadyToBrew());\n    }\n\n    @Test\n    @DisplayName(\"an unplugged probe is reported, not read as a temperature\")\n    void unplugged() {\n        BoilerThermometer unplugged = probeReading(FahrenheitProbe.DISCONNECTED);\n\n        assertThrows(IllegalStateException.class, unplugged::celsius);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-6-1-adapter/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/machine/BoilerThermometer.java",
+          "source": "package dailygrind.machine;\n\n/** What the café's machines need from any boiler thermometer, whoever made it. */\npublic interface BoilerThermometer {\n    /** The boiler temperature in whole degrees Celsius. */\n    int celsius();\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/BrewController.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** Decides whether the boiler is hot enough to pull a shot. */\npublic final class BrewController {\n    private static final int BREW_CELSIUS = 92;\n\n    private final BoilerThermometer thermometer;\n\n    public BrewController(BoilerThermometer thermometer) {\n        this.thermometer = Objects.requireNonNull(thermometer, \"thermometer\");\n    }\n\n    public boolean isReadyToBrew() {\n        return thermometer.celsius() >= BREW_CELSIUS;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/FahrenheitProbe.java",
+          "source": "package dailygrind.machine;\n\n/** The supplier's boiler probe driver, made for a Fahrenheit market. We cannot change it. */\npublic final class FahrenheitProbe {\n    /** What readTenthsF() returns when the probe is unplugged. */\n    public static final int DISCONNECTED = -1;\n\n    private final int tenths;\n\n    /** A probe that reads a fixed value, standing in for the real sensor. */\n    public FahrenheitProbe(int tenthsOfFahrenheit) {\n        this.tenths = tenthsOfFahrenheit;\n    }\n\n    /** The boiler temperature in tenths of a degree Fahrenheit, or DISCONNECTED. */\n    public int readTenthsF() {\n        return tenths;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/FahrenheitProbeAdapter.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** Lets the supplier's FahrenheitProbe stand in wherever a BoilerThermometer is expected. */\npublic final class FahrenheitProbeAdapter implements BoilerThermometer {\n    private static final int FREEZING_TENTHS = 320;\n    private static final double TENTHS_PER_CELSIUS = 18.0;\n\n    private final FahrenheitProbe probe;\n\n    public FahrenheitProbeAdapter(FahrenheitProbe probe) {\n        this.probe = Objects.requireNonNull(probe, \"probe\");\n    }\n\n    @Override\n    public int celsius() {\n        int tenths = probe.readTenthsF();\n        if (tenths == FahrenheitProbe.DISCONNECTED) {\n            throw new IllegalStateException(\"the boiler probe is disconnected\");\n        }\n        double degrees = (tenths - FREEZING_TENTHS) / TENTHS_PER_CELSIUS;\n        return (int) Math.round(degrees);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/KelvinProbe.java",
+          "source": "package dailygrind.machine;\n\n/** A second supplier's boiler probe, which reports kelvin. We cannot change it either. */\npublic final class KelvinProbe {\n    private final double kelvin;\n\n    /** A probe that reads a fixed value, standing in for the real sensor. */\n    public KelvinProbe(double kelvin) {\n        this.kelvin = kelvin;\n    }\n\n    /** The boiler temperature in kelvin, or NaN when the probe is unplugged. */\n    public double kelvin() {\n        return kelvin;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/KelvinProbeAdapter.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** Lets the second supplier's KelvinProbe stand in wherever a BoilerThermometer is expected. */\npublic final class KelvinProbeAdapter implements BoilerThermometer {\n    private static final double ZERO_CELSIUS_IN_KELVIN = 273.15;\n\n    private final KelvinProbe probe;\n\n    public KelvinProbeAdapter(KelvinProbe probe) {\n        this.probe = Objects.requireNonNull(probe, \"probe\");\n    }\n\n    @Override\n    public int celsius() {\n        double kelvin = probe.kelvin();\n        if (Double.isNaN(kelvin)) {\n            throw new IllegalStateException(\"the boiler probe is disconnected\");\n        }\n        return (int) Math.round(kelvin - ZERO_CELSIUS_IN_KELVIN);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/KelvinProbeAdapterTest.java",
+          "source": "package dailygrind.machine;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"KelvinProbeAdapter\")\nclass KelvinProbeAdapterTest {\n    @Test\n    @DisplayName(\"366.15 K on the second machine's probe reads as 93 C\")\n    void converts() {\n        assertEquals(93, new KelvinProbeAdapter(new KelvinProbe(366.15)).celsius());\n    }\n\n    @Test\n    @DisplayName(\"the screen and the brew controller work with it unchanged\")\n    void clientsUnchanged() {\n        BoilerThermometer thermometer = new KelvinProbeAdapter(new KelvinProbe(366.15));\n\n        assertEquals(\"Boiler: 93 C\", new MachineDisplay(thermometer).text());\n        assertTrue(new BrewController(thermometer).isReadyToBrew());\n    }\n\n    @Test\n    @DisplayName(\"an unplugged probe is reported, not read as a temperature\")\n    void unplugged() {\n        BoilerThermometer unplugged = new KelvinProbeAdapter(new KelvinProbe(Double.NaN));\n\n        assertThrows(IllegalStateException.class, unplugged::celsius);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/MachineDisplay.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** Shows the boiler temperature on the espresso machine's screen. */\npublic final class MachineDisplay {\n    private final BoilerThermometer thermometer;\n\n    public MachineDisplay(BoilerThermometer thermometer) {\n        this.thermometer = Objects.requireNonNull(thermometer, \"thermometer\");\n    }\n\n    public String text() {\n        return \"Boiler: \" + thermometer.celsius() + \" C\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/MachineTest.java",
+          "source": "package dailygrind.machine;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Boiler readings\")\nclass MachineTest {\n    private static BoilerThermometer probeReading(int tenthsOfFahrenheit) {\n        return new FahrenheitProbeAdapter(new FahrenheitProbe(tenthsOfFahrenheit));\n    }\n\n    @Test\n    @DisplayName(\"199.4 F on the probe shows as 93 C on the screen\")\n    void display() {\n        assertEquals(\"Boiler: 93 C\", new MachineDisplay(probeReading(1994)).text());\n    }\n\n    @Test\n    @DisplayName(\"the boiler is ready to brew at 93 C\")\n    void ready() {\n        assertTrue(new BrewController(probeReading(1994)).isReadyToBrew());\n    }\n\n    @Test\n    @DisplayName(\"the boiler is still heating at 60 C\")\n    void heating() {\n        assertFalse(new BrewController(probeReading(1400)).isReadyToBrew());\n    }\n\n    @Test\n    @DisplayName(\"an unplugged probe is reported, not read as a temperature\")\n    void unplugged() {\n        BoilerThermometer unplugged = probeReading(FahrenheitProbe.DISCONNECTED);\n\n        assertThrows(IllegalStateException.class, unplugged::celsius);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 7,
+        "passed": 7
+      }
+    },
+    "lessons/lesson-6-1-adapter/before": {
+      "files": [
+        {
+          "path": "dailygrind/machine/BrewController.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** Decides whether the boiler is hot enough to pull a shot. */\npublic final class BrewController {\n    private static final int BREW_CELSIUS = 92;\n\n    private final FahrenheitProbe probe;\n\n    public BrewController(FahrenheitProbe probe) {\n        this.probe = Objects.requireNonNull(probe, \"probe\");\n    }\n\n    public boolean isReadyToBrew() {\n        int tenths = probe.readTenthsF();\n        if (tenths == FahrenheitProbe.DISCONNECTED) {\n            throw new IllegalStateException(\"the boiler probe is disconnected\");\n        }\n        int celsius = (int) Math.round((tenths - 320) / 18.0);\n        return celsius >= BREW_CELSIUS;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/FahrenheitProbe.java",
+          "source": "package dailygrind.machine;\n\n/** The supplier's boiler probe driver, made for a Fahrenheit market. We cannot change it. */\npublic final class FahrenheitProbe {\n    /** What readTenthsF() returns when the probe is unplugged. */\n    public static final int DISCONNECTED = -1;\n\n    private final int tenths;\n\n    /** A probe that reads a fixed value, standing in for the real sensor. */\n    public FahrenheitProbe(int tenthsOfFahrenheit) {\n        this.tenths = tenthsOfFahrenheit;\n    }\n\n    /** The boiler temperature in tenths of a degree Fahrenheit, or DISCONNECTED. */\n    public int readTenthsF() {\n        return tenths;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/MachineDisplay.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** Shows the boiler temperature on the espresso machine's screen. */\npublic final class MachineDisplay {\n    private final FahrenheitProbe probe;\n\n    public MachineDisplay(FahrenheitProbe probe) {\n        this.probe = Objects.requireNonNull(probe, \"probe\");\n    }\n\n    public String text() {\n        int celsius = (int) Math.round((probe.readTenthsF() - 320) / 18.0);\n        return \"Boiler: \" + celsius + \" C\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/MachineTest.java",
+          "source": "package dailygrind.machine;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Boiler readings\")\nclass MachineTest {\n    @Test\n    @DisplayName(\"199.4 F on the probe shows as 93 C on the screen\")\n    void display() {\n        assertEquals(\"Boiler: 93 C\", new MachineDisplay(new FahrenheitProbe(1994)).text());\n    }\n\n    @Test\n    @DisplayName(\"the boiler is ready to brew at 93 C\")\n    void ready() {\n        assertTrue(new BrewController(new FahrenheitProbe(1994)).isReadyToBrew());\n    }\n\n    @Test\n    @DisplayName(\"the boiler is still heating at 60 C\")\n    void heating() {\n        assertFalse(new BrewController(new FahrenheitProbe(1400)).isReadyToBrew());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-6-1-adapter/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/machine/BrewController.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** Decides whether the boiler is hot enough to pull a shot. */\npublic final class BrewController {\n    private static final int BREW_CELSIUS = 92;\n\n    private final FahrenheitProbe fahrenheitProbe;\n    private final KelvinProbe kelvinProbe;\n\n    public BrewController(FahrenheitProbe probe) {\n        this.fahrenheitProbe = Objects.requireNonNull(probe, \"probe\");\n        this.kelvinProbe = null;\n    }\n\n    public BrewController(KelvinProbe probe) {\n        this.fahrenheitProbe = null;\n        this.kelvinProbe = Objects.requireNonNull(probe, \"probe\");\n    }\n\n    public boolean isReadyToBrew() {\n        return celsius() >= BREW_CELSIUS;\n    }\n\n    private int celsius() {\n        if (kelvinProbe != null) {\n            double kelvin = kelvinProbe.kelvin();\n            if (Double.isNaN(kelvin)) {\n                throw new IllegalStateException(\"the boiler probe is disconnected\");\n            }\n            return (int) Math.round(kelvin - 273.15);\n        }\n        int tenths = fahrenheitProbe.readTenthsF();\n        if (tenths == FahrenheitProbe.DISCONNECTED) {\n            throw new IllegalStateException(\"the boiler probe is disconnected\");\n        }\n        return (int) Math.round((tenths - 320) / 18.0);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/FahrenheitProbe.java",
+          "source": "package dailygrind.machine;\n\n/** The supplier's boiler probe driver, made for a Fahrenheit market. We cannot change it. */\npublic final class FahrenheitProbe {\n    /** What readTenthsF() returns when the probe is unplugged. */\n    public static final int DISCONNECTED = -1;\n\n    private final int tenths;\n\n    /** A probe that reads a fixed value, standing in for the real sensor. */\n    public FahrenheitProbe(int tenthsOfFahrenheit) {\n        this.tenths = tenthsOfFahrenheit;\n    }\n\n    /** The boiler temperature in tenths of a degree Fahrenheit, or DISCONNECTED. */\n    public int readTenthsF() {\n        return tenths;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/KelvinProbe.java",
+          "source": "package dailygrind.machine;\n\n/** A second supplier's boiler probe, which reports kelvin. We cannot change it either. */\npublic final class KelvinProbe {\n    private final double kelvin;\n\n    /** A probe that reads a fixed value, standing in for the real sensor. */\n    public KelvinProbe(double kelvin) {\n        this.kelvin = kelvin;\n    }\n\n    /** The boiler temperature in kelvin, or NaN when the probe is unplugged. */\n    public double kelvin() {\n        return kelvin;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/MachineDisplay.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** Shows the boiler temperature on the espresso machine's screen. */\npublic final class MachineDisplay {\n    private final FahrenheitProbe fahrenheitProbe;\n    private final KelvinProbe kelvinProbe;\n\n    public MachineDisplay(FahrenheitProbe probe) {\n        this.fahrenheitProbe = Objects.requireNonNull(probe, \"probe\");\n        this.kelvinProbe = null;\n    }\n\n    public MachineDisplay(KelvinProbe probe) {\n        this.fahrenheitProbe = null;\n        this.kelvinProbe = Objects.requireNonNull(probe, \"probe\");\n    }\n\n    public String text() {\n        int celsius =\n                kelvinProbe != null\n                        ? (int) Math.round(kelvinProbe.kelvin() - 273.15)\n                        : (int) Math.round((fahrenheitProbe.readTenthsF() - 320) / 18.0);\n        return \"Boiler: \" + celsius + \" C\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/MachineTest.java",
+          "source": "package dailygrind.machine;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Boiler readings\")\nclass MachineTest {\n    @Test\n    @DisplayName(\"199.4 F on the probe shows as 93 C on the screen\")\n    void display() {\n        assertEquals(\"Boiler: 93 C\", new MachineDisplay(new FahrenheitProbe(1994)).text());\n    }\n\n    @Test\n    @DisplayName(\"the boiler is ready to brew at 93 C\")\n    void ready() {\n        assertTrue(new BrewController(new FahrenheitProbe(1994)).isReadyToBrew());\n    }\n\n    @Test\n    @DisplayName(\"the boiler is still heating at 60 C\")\n    void heating() {\n        assertFalse(new BrewController(new FahrenheitProbe(1400)).isReadyToBrew());\n    }\n\n    @Test\n    @DisplayName(\"the second machine's kelvin probe works on the screen and in the controller\")\n    void kelvinProbe() {\n        assertEquals(\"Boiler: 93 C\", new MachineDisplay(new KelvinProbe(366.15)).text());\n        assertTrue(new BrewController(new KelvinProbe(366.15)).isReadyToBrew());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-6-1-adapter/example": {
+      "files": [
+        {
+          "path": "dailygrind/machine/BoilerThermometer.java",
+          "source": "package dailygrind.machine;\n\n/** What the café's machines need from any boiler thermometer, whoever made it. */\npublic interface BoilerThermometer {\n    /** The boiler temperature in whole degrees Celsius. */\n    int celsius();\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/BrewController.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** Decides whether the boiler is hot enough to pull a shot. */\npublic final class BrewController {\n    private static final int BREW_CELSIUS = 92;\n\n    private final BoilerThermometer thermometer;\n\n    public BrewController(BoilerThermometer thermometer) {\n        this.thermometer = Objects.requireNonNull(thermometer, \"thermometer\");\n    }\n\n    public boolean isReadyToBrew() {\n        return thermometer.celsius() >= BREW_CELSIUS;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/FahrenheitProbe.java",
+          "source": "package dailygrind.machine;\n\n/** The supplier's boiler probe driver, made for a Fahrenheit market. We cannot change it. */\npublic final class FahrenheitProbe {\n    /** What readTenthsF() returns when the probe is unplugged. */\n    public static final int DISCONNECTED = -1;\n\n    private final int tenths;\n\n    /** A probe that reads a fixed value, standing in for the real sensor. */\n    public FahrenheitProbe(int tenthsOfFahrenheit) {\n        this.tenths = tenthsOfFahrenheit;\n    }\n\n    /** The boiler temperature in tenths of a degree Fahrenheit, or DISCONNECTED. */\n    public int readTenthsF() {\n        return tenths;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/FahrenheitProbeAdapter.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** Lets the supplier's FahrenheitProbe stand in wherever a BoilerThermometer is expected. */\npublic final class FahrenheitProbeAdapter implements BoilerThermometer {\n    private static final int FREEZING_TENTHS = 320;\n    private static final double TENTHS_PER_CELSIUS = 18.0;\n\n    private final FahrenheitProbe probe;\n\n    public FahrenheitProbeAdapter(FahrenheitProbe probe) {\n        this.probe = Objects.requireNonNull(probe, \"probe\");\n    }\n\n    @Override\n    public int celsius() {\n        int tenths = probe.readTenthsF();\n        if (tenths == FahrenheitProbe.DISCONNECTED) {\n            throw new IllegalStateException(\"the boiler probe is disconnected\");\n        }\n        double degrees = (tenths - FREEZING_TENTHS) / TENTHS_PER_CELSIUS;\n        return (int) Math.round(degrees);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/Main.java",
+          "source": "package dailygrind.machine;\n\n/** Runs the brew controller on the supplier's probe through the adapter, then unplugs the probe. */\npublic class Main {\n    public static void main(String[] args) {\n        for (int tenths : new int[] {1994, 1400}) {\n            BoilerThermometer thermometer = new FahrenheitProbeAdapter(new FahrenheitProbe(tenths));\n            boolean ready = new BrewController(thermometer).isReadyToBrew();\n            System.out.println(\"Boiler at \" + thermometer.celsius() + \" C, ready to brew: \" + ready);\n        }\n\n        FahrenheitProbe unplugged = new FahrenheitProbe(FahrenheitProbe.DISCONNECTED);\n        BrewController controller = new BrewController(new FahrenheitProbeAdapter(unplugged));\n        try {\n            controller.isReadyToBrew();\n        } catch (IllegalStateException e) {\n            System.out.println(\"Probe problem: \" + e.getMessage());\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.machine.Main",
+      "stdout": "Boiler at 93 C, ready to brew: true\nBoiler at 60 C, ready to brew: false\nProbe problem: the boiler probe is disconnected\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-6-1-adapter/pain": {
+      "files": [
+        {
+          "path": "dailygrind/machine/BrewController.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** Decides whether the boiler is hot enough to pull a shot. */\npublic final class BrewController {\n    private static final int BREW_CELSIUS = 92;\n\n    private final FahrenheitProbe probe;\n\n    public BrewController(FahrenheitProbe probe) {\n        this.probe = Objects.requireNonNull(probe, \"probe\");\n    }\n\n    public boolean isReadyToBrew() {\n        int tenths = probe.readTenthsF();\n        if (tenths == FahrenheitProbe.DISCONNECTED) {\n            throw new IllegalStateException(\"the boiler probe is disconnected\");\n        }\n        int celsius = (int) Math.round((tenths - 320) / 18.0);\n        return celsius >= BREW_CELSIUS;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/FahrenheitProbe.java",
+          "source": "package dailygrind.machine;\n\n/** The supplier's boiler probe driver, made for a Fahrenheit market. We cannot change it. */\npublic final class FahrenheitProbe {\n    /** What readTenthsF() returns when the probe is unplugged. */\n    public static final int DISCONNECTED = -1;\n\n    private final int tenths;\n\n    /** A probe that reads a fixed value, standing in for the real sensor. */\n    public FahrenheitProbe(int tenthsOfFahrenheit) {\n        this.tenths = tenthsOfFahrenheit;\n    }\n\n    /** The boiler temperature in tenths of a degree Fahrenheit, or DISCONNECTED. */\n    public int readTenthsF() {\n        return tenths;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/MachineDisplay.java",
+          "source": "package dailygrind.machine;\n\nimport java.util.Objects;\n\n/** Shows the boiler temperature on the espresso machine's screen. */\npublic final class MachineDisplay {\n    private final FahrenheitProbe probe;\n\n    public MachineDisplay(FahrenheitProbe probe) {\n        this.probe = Objects.requireNonNull(probe, \"probe\");\n    }\n\n    public String text() {\n        int celsius = (int) Math.round((probe.readTenthsF() - 320) / 18.0);\n        return \"Boiler: \" + celsius + \" C\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/Main.java",
+          "source": "package dailygrind.machine;\n\n/** Reads the new boiler probe on the screen and in the brew controller, then unplugs it. */\npublic class Main {\n    public static void main(String[] args) {\n        FahrenheitProbe probe = new FahrenheitProbe(1994);\n        System.out.println(new MachineDisplay(probe).text());\n        System.out.println(\"Ready to brew: \" + new BrewController(probe).isReadyToBrew());\n\n        FahrenheitProbe unplugged = new FahrenheitProbe(FahrenheitProbe.DISCONNECTED);\n        System.out.println(new MachineDisplay(unplugged).text());\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.machine.Main",
+      "stdout": "Boiler: 93 C\nReady to brew: true\nBoiler: -18 C\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-6-1-adapter/quiz-spot": {
+      "files": [
+        {
+          "path": "dailygrind/machine/BoilerThermometer.java",
+          "source": "package dailygrind.machine;\n\n/** What the café's machines need from any boiler thermometer, whoever made it. */\npublic interface BoilerThermometer {\n    /** The boiler temperature in whole degrees Celsius. */\n    int celsius();\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/FahrenheitProbe.java",
+          "source": "package dailygrind.machine;\n\n/** The supplier's boiler probe driver, made for a Fahrenheit market. We cannot change it. */\npublic final class FahrenheitProbe {\n    /** What readTenthsF() returns when the probe is unplugged. */\n    public static final int DISCONNECTED = -1;\n\n    private final int tenths;\n\n    /** A probe that reads a fixed value, standing in for the real sensor. */\n    public FahrenheitProbe(int tenthsOfFahrenheit) {\n        this.tenths = tenthsOfFahrenheit;\n    }\n\n    /** The boiler temperature in tenths of a degree Fahrenheit, or DISCONNECTED. */\n    public int readTenthsF() {\n        return tenths;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/machine/FahrenheitProbeAdapter.java",
+          "source": "package dailygrind.machine;\n\n/** An adapter that lets too much of the supplier's probe leak through. */\npublic final class FahrenheitProbeAdapter implements BoilerThermometer {\n    private static final int FREEZING_TENTHS = 320;\n    private static final double TENTHS_PER_CELSIUS = 18.0;\n\n    private final FahrenheitProbe probe;\n\n    public FahrenheitProbeAdapter(FahrenheitProbe probe) {\n        this.probe = probe;\n    }\n\n    public FahrenheitProbe probe() {\n        return probe;\n    }\n\n    @Override\n    public int celsius() {\n        int tenths = probe.readTenthsF();\n        double degrees = (tenths - FREEZING_TENTHS) / TENTHS_PER_CELSIUS;\n        return (int) Math.round(degrees);\n    }\n\n    public int readTenthsF() {\n        return probe.readTenthsF();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

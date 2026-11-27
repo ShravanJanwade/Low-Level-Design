@@ -1,0 +1,5 @@
+{
+  "mainClass": "threadpool.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 },
+  "unchangedFiles": ["threadpool/policy/RejectionPolicy.java", "threadpool/exception/RejectedTaskException.java"]
+}

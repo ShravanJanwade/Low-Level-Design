@@ -1,0 +1,188 @@
+{
+  "units": {
+    "lessons/lesson-6-7-flyweight/after": {
+      "files": [
+        {
+          "path": "dailygrind/catering/CateringOrder.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** A big order for an event: one cup per guest, all sharing a few drink types. */\npublic final class CateringOrder {\n    private final DrinkTypes types;\n    private final List<Cup> cups = new ArrayList<>();\n\n    public CateringOrder(DrinkTypes types) {\n        this.types = Objects.requireNonNull(types, \"types\");\n    }\n\n    public void add(String drink, String guest) {\n        cups.add(new Cup(types.of(drink), guest));\n    }\n\n    public List<Cup> cups() {\n        return List.copyOf(cups);\n    }\n\n    public long totalCents() {\n        long total = 0;\n        for (Cup cup : cups) {\n            total += cup.priceCents();\n        }\n        return total;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/Cup.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.Objects;\n\n/** One cup: a shared DrinkType plus the one thing that is this cup's own, its customer. */\npublic final class Cup {\n    private final DrinkType type;\n    private final String customer;\n\n    public Cup(DrinkType type, String customer) {\n        this.type = Objects.requireNonNull(type, \"type\");\n        this.customer = Objects.requireNonNull(customer, \"customer\");\n    }\n\n    public String label() {\n        return type.label(customer);\n    }\n\n    public long priceCents() {\n        return type.priceCents();\n    }\n\n    public DrinkType type() {\n        return type;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/CupLabelTest.java",
+          "source": "package dailygrind.catering;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Cup labels\")\nclass CupLabelTest {\n    private final DrinkTypes types = new DrinkTypes();\n\n    @Test\n    @DisplayName(\"a catering cup is labeled with the drink and the guest\")\n    void cateringLabel() {\n        CateringOrder order = new CateringOrder(types);\n        order.add(\"Latte\", \"Ana\");\n        assertEquals(\"Latte for Ana\", order.cups().get(0).label());\n    }\n\n    @Test\n    @DisplayName(\"a walk-in cup is labeled with the drink and the customer\")\n    void tillLabel() {\n        assertEquals(\"Mocha for Ben\", new Till(types).ring(\"Mocha\", \"Ben\").label());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/DrinkType.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.Objects;\n\n/** The flyweight: what every cup of one drink shares. It never changes, so one object serves every cup. */\npublic final class DrinkType {\n    private final String name;\n    private final long priceCents;\n    private final byte[] icon;\n\n    DrinkType(String name, long priceCents, byte[] icon) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.priceCents = priceCents;\n        this.icon = icon.clone();\n    }\n\n    /** The customer is extrinsic state: it comes in as an argument and is never stored here. */\n    public String label(String customer) {\n        return name + \" for \" + customer;\n    }\n\n    public long priceCents() {\n        return priceCents;\n    }\n\n    public int iconBytes() {\n        return icon.length;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/DrinkTypes.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.Arrays;\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** The flyweight factory: one shared DrinkType per drink, built the first time someone asks. */\npublic final class DrinkTypes {\n    /** One drink's label icon: a 32 by 64 picture at one byte per pixel. */\n    private static final int ICON_BYTES = 2_048;\n\n    private static final Map<String, Long> PRICES = Map.of(\"Latte\", 450L, \"Mocha\", 475L, \"Tea\", 300L);\n\n    private final Map<String, DrinkType> cache = new HashMap<>();\n\n    public DrinkType of(String drink) {\n        return cache.computeIfAbsent(drink, DrinkTypes::load);\n    }\n\n    /** How many DrinkType objects exist so far. */\n    public int size() {\n        return cache.size();\n    }\n\n    /** Bytes of icon data held by every DrinkType together. */\n    public long iconBytes() {\n        return cache.values().stream().mapToLong(DrinkType::iconBytes).sum();\n    }\n\n    private static DrinkType load(String drink) {\n        Long price = PRICES.get(drink);\n        if (price == null) {\n            throw new IllegalArgumentException(\"Not on the menu: \" + drink);\n        }\n        byte[] icon = new byte[ICON_BYTES]; // stands in for reading the icon file, once per drink\n        Arrays.fill(icon, (byte) drink.charAt(0));\n        return new DrinkType(drink, price, icon);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/Till.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.Objects;\n\n/** The counter till: rings up one walk-in cup at a time. */\npublic final class Till {\n    private final DrinkTypes types;\n\n    public Till(DrinkTypes types) {\n        this.types = Objects.requireNonNull(types, \"types\");\n    }\n\n    public Cup ring(String drink, String customer) {\n        return new Cup(types.of(drink), customer);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-6-7-flyweight/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/catering/CateringOrder.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** A big order for an event: one cup per guest, all sharing a few drink types. */\npublic final class CateringOrder {\n    private final DrinkTypes types;\n    private final List<Cup> cups = new ArrayList<>();\n\n    public CateringOrder(DrinkTypes types) {\n        this.types = Objects.requireNonNull(types, \"types\");\n    }\n\n    public void add(String drink, String guest) {\n        cups.add(new Cup(types.of(drink), guest));\n    }\n\n    public List<Cup> cups() {\n        return List.copyOf(cups);\n    }\n\n    public long totalCents() {\n        long total = 0;\n        for (Cup cup : cups) {\n            total += cup.priceCents();\n        }\n        return total;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/Cup.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.Objects;\n\n/** One cup: a shared DrinkType plus the one thing that is this cup's own, its customer. */\npublic final class Cup {\n    private final DrinkType type;\n    private final String customer;\n\n    public Cup(DrinkType type, String customer) {\n        this.type = Objects.requireNonNull(type, \"type\");\n        this.customer = Objects.requireNonNull(customer, \"customer\");\n    }\n\n    public String label() {\n        return type.label(customer);\n    }\n\n    public long priceCents() {\n        return type.priceCents();\n    }\n\n    public DrinkType type() {\n        return type;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/CupLabelTest.java",
+          "source": "package dailygrind.catering;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Cup labels\")\nclass CupLabelTest {\n    private final DrinkTypes types = new DrinkTypes();\n\n    @Test\n    @DisplayName(\"a catering cup is labeled with the drink and the guest\")\n    void cateringLabel() {\n        CateringOrder order = new CateringOrder(types);\n        order.add(\"Latte\", \"Ana\");\n        assertEquals(\"Latte (190 kcal) for Ana\", order.cups().get(0).label());\n    }\n\n    @Test\n    @DisplayName(\"a walk-in cup is labeled with the drink and the customer\")\n    void tillLabel() {\n        assertEquals(\"Mocha (290 kcal) for Ben\", new Till(types).ring(\"Mocha\", \"Ben\").label());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/DrinkType.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.Objects;\n\n/** The flyweight: what every cup of one drink shares. It never changes, so one object serves every cup. */\npublic final class DrinkType {\n    private final String name;\n    private final long priceCents;\n    private final byte[] icon;\n    private final int calories;\n\n    DrinkType(String name, long priceCents, byte[] icon, int calories) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.priceCents = priceCents;\n        this.icon = icon.clone();\n        this.calories = calories;\n    }\n\n    /** The customer is extrinsic state: it comes in as an argument and is never stored here. */\n    public String label(String customer) {\n        return name + \" (\" + calories + \" kcal) for \" + customer;\n    }\n\n    public long priceCents() {\n        return priceCents;\n    }\n\n    public int iconBytes() {\n        return icon.length;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/DrinkTypes.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.Arrays;\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** The flyweight factory: one shared DrinkType per drink, built the first time someone asks. */\npublic final class DrinkTypes {\n    /** One drink's label icon: a 32 by 64 picture at one byte per pixel. */\n    private static final int ICON_BYTES = 2_048;\n\n    private static final Map<String, Long> PRICES = Map.of(\"Latte\", 450L, \"Mocha\", 475L, \"Tea\", 300L);\n    private static final Map<String, Integer> CALORIES = Map.of(\"Latte\", 190, \"Mocha\", 290, \"Tea\", 0);\n\n    private final Map<String, DrinkType> cache = new HashMap<>();\n\n    public DrinkType of(String drink) {\n        return cache.computeIfAbsent(drink, DrinkTypes::load);\n    }\n\n    /** How many DrinkType objects exist so far. */\n    public int size() {\n        return cache.size();\n    }\n\n    /** Bytes of icon data held by every DrinkType together. */\n    public long iconBytes() {\n        return cache.values().stream().mapToLong(DrinkType::iconBytes).sum();\n    }\n\n    private static DrinkType load(String drink) {\n        Long price = PRICES.get(drink);\n        if (price == null) {\n            throw new IllegalArgumentException(\"Not on the menu: \" + drink);\n        }\n        byte[] icon = new byte[ICON_BYTES]; // stands in for reading the icon file, once per drink\n        Arrays.fill(icon, (byte) drink.charAt(0));\n        return new DrinkType(drink, price, icon, CALORIES.get(drink));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/Till.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.Objects;\n\n/** The counter till: rings up one walk-in cup at a time. */\npublic final class Till {\n    private final DrinkTypes types;\n\n    public Till(DrinkTypes types) {\n        this.types = Objects.requireNonNull(types, \"types\");\n    }\n\n    public Cup ring(String drink, String customer) {\n        return new Cup(types.of(drink), customer);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-6-7-flyweight/before": {
+      "files": [
+        {
+          "path": "dailygrind/catering/CateringOrder.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** A big order for an event: one cup per guest. */\npublic final class CateringOrder {\n    private final List<Cup> cups = new ArrayList<>();\n\n    public void add(String drink, String guest) {\n        cups.add(new Cup(drink, Menu.priceOf(drink), Menu.iconOf(drink), guest));\n    }\n\n    public List<Cup> cups() {\n        return List.copyOf(cups);\n    }\n\n    /** Bytes of icon data held by all the cups together. */\n    public long iconBytes() {\n        long bytes = 0;\n        for (Cup cup : cups) {\n            bytes += cup.iconBytes();\n        }\n        return bytes;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/Cup.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.Objects;\n\n/** One cup in an order, carrying everything needed to price and label it. */\npublic final class Cup {\n    private final String drink;\n    private final long priceCents;\n    private final byte[] icon;\n    private final String customer;\n\n    public Cup(String drink, long priceCents, byte[] icon, String customer) {\n        this.drink = Objects.requireNonNull(drink, \"drink\");\n        this.priceCents = priceCents;\n        this.icon = icon.clone();\n        this.customer = Objects.requireNonNull(customer, \"customer\");\n    }\n\n    public String label() {\n        return drink + \" for \" + customer;\n    }\n\n    public long priceCents() {\n        return priceCents;\n    }\n\n    /** Bytes of icon this cup holds on its own. */\n    public int iconBytes() {\n        return icon.length;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/CupLabelTest.java",
+          "source": "package dailygrind.catering;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Cup labels\")\nclass CupLabelTest {\n    @Test\n    @DisplayName(\"a catering cup is labeled with the drink and the guest\")\n    void cateringLabel() {\n        CateringOrder order = new CateringOrder();\n        order.add(\"Latte\", \"Ana\");\n        assertEquals(\"Latte for Ana\", order.cups().get(0).label());\n    }\n\n    @Test\n    @DisplayName(\"a walk-in cup is labeled with the drink and the customer\")\n    void tillLabel() {\n        assertEquals(\"Mocha for Ben\", new Till().ring(\"Mocha\", \"Ben\").label());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/Menu.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.Arrays;\nimport java.util.Map;\n\n/** The drinks Daily Grind caters, with their prices and the icons printed on cup labels. */\npublic final class Menu {\n    /** One drink's label icon: a 32 by 64 picture at one byte per pixel. */\n    public static final int ICON_BYTES = 2_048;\n\n    private static final Map<String, Long> PRICES = Map.of(\"Latte\", 450L, \"Mocha\", 475L, \"Tea\", 300L);\n\n    private Menu() {}\n\n    public static long priceOf(String drink) {\n        Long price = PRICES.get(drink);\n        if (price == null) {\n            throw new IllegalArgumentException(\"Not on the menu: \" + drink);\n        }\n        return price;\n    }\n\n    /** Loads a drink's icon. Each call returns a new copy, as reading the file again would. */\n    public static byte[] iconOf(String drink) {\n        priceOf(drink); // rejects a drink that is not on the menu\n        byte[] icon = new byte[ICON_BYTES];\n        Arrays.fill(icon, (byte) drink.charAt(0));\n        return icon;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/Till.java",
+          "source": "package dailygrind.catering;\n\n/** The counter till: rings up one walk-in cup at a time. */\npublic final class Till {\n    public Cup ring(String drink, String customer) {\n        return new Cup(drink, Menu.priceOf(drink), Menu.iconOf(drink), customer);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-6-7-flyweight/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/catering/CateringOrder.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** A big order for an event: one cup per guest. */\npublic final class CateringOrder {\n    private final List<Cup> cups = new ArrayList<>();\n\n    public void add(String drink, String guest) {\n        cups.add(new Cup(drink, Menu.priceOf(drink), Menu.iconOf(drink), Menu.caloriesOf(drink), guest));\n    }\n\n    public List<Cup> cups() {\n        return List.copyOf(cups);\n    }\n\n    /** Bytes of icon data held by all the cups together. */\n    public long iconBytes() {\n        long bytes = 0;\n        for (Cup cup : cups) {\n            bytes += cup.iconBytes();\n        }\n        return bytes;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/Cup.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.Objects;\n\n/** One cup in an order, carrying everything needed to price and label it. */\npublic final class Cup {\n    private final String drink;\n    private final long priceCents;\n    private final byte[] icon;\n    private final int calories;\n    private final String customer;\n\n    public Cup(String drink, long priceCents, byte[] icon, int calories, String customer) {\n        this.drink = Objects.requireNonNull(drink, \"drink\");\n        this.priceCents = priceCents;\n        this.icon = icon.clone();\n        this.calories = calories;\n        this.customer = Objects.requireNonNull(customer, \"customer\");\n    }\n\n    public String label() {\n        return drink + \" (\" + calories + \" kcal) for \" + customer;\n    }\n\n    public long priceCents() {\n        return priceCents;\n    }\n\n    /** Bytes of icon this cup holds on its own. */\n    public int iconBytes() {\n        return icon.length;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/CupLabelTest.java",
+          "source": "package dailygrind.catering;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Cup labels\")\nclass CupLabelTest {\n    @Test\n    @DisplayName(\"a catering cup is labeled with the drink and the guest\")\n    void cateringLabel() {\n        CateringOrder order = new CateringOrder();\n        order.add(\"Latte\", \"Ana\");\n        assertEquals(\"Latte (190 kcal) for Ana\", order.cups().get(0).label());\n    }\n\n    @Test\n    @DisplayName(\"a walk-in cup is labeled with the drink and the customer\")\n    void tillLabel() {\n        assertEquals(\"Mocha (290 kcal) for Ben\", new Till().ring(\"Mocha\", \"Ben\").label());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/Menu.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.Arrays;\nimport java.util.Map;\n\n/** The drinks Daily Grind caters, with their prices and the icons printed on cup labels. */\npublic final class Menu {\n    /** One drink's label icon: a 32 by 64 picture at one byte per pixel. */\n    public static final int ICON_BYTES = 2_048;\n\n    private static final Map<String, Long> PRICES = Map.of(\"Latte\", 450L, \"Mocha\", 475L, \"Tea\", 300L);\n    private static final Map<String, Integer> CALORIES = Map.of(\"Latte\", 190, \"Mocha\", 290, \"Tea\", 0);\n\n    private Menu() {}\n\n    public static long priceOf(String drink) {\n        Long price = PRICES.get(drink);\n        if (price == null) {\n            throw new IllegalArgumentException(\"Not on the menu: \" + drink);\n        }\n        return price;\n    }\n\n    public static int caloriesOf(String drink) {\n        priceOf(drink); // rejects a drink that is not on the menu\n        return CALORIES.get(drink);\n    }\n\n    /** Loads a drink's icon. Each call returns a new copy, as reading the file again would. */\n    public static byte[] iconOf(String drink) {\n        priceOf(drink); // rejects a drink that is not on the menu\n        byte[] icon = new byte[ICON_BYTES];\n        Arrays.fill(icon, (byte) drink.charAt(0));\n        return icon;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/Till.java",
+          "source": "package dailygrind.catering;\n\n/** The counter till: rings up one walk-in cup at a time. */\npublic final class Till {\n    public Cup ring(String drink, String customer) {\n        return new Cup(drink, Menu.priceOf(drink), Menu.iconOf(drink), Menu.caloriesOf(drink), customer);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-6-7-flyweight/example": {
+      "files": [
+        {
+          "path": "dailygrind/catering/CateringOrder.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** A big order for an event: one cup per guest, all sharing a few drink types. */\npublic final class CateringOrder {\n    private final DrinkTypes types;\n    private final List<Cup> cups = new ArrayList<>();\n\n    public CateringOrder(DrinkTypes types) {\n        this.types = Objects.requireNonNull(types, \"types\");\n    }\n\n    public void add(String drink, String guest) {\n        cups.add(new Cup(types.of(drink), guest));\n    }\n\n    public List<Cup> cups() {\n        return List.copyOf(cups);\n    }\n\n    public long totalCents() {\n        long total = 0;\n        for (Cup cup : cups) {\n            total += cup.priceCents();\n        }\n        return total;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/Cup.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.Objects;\n\n/** One cup: a shared DrinkType plus the one thing that is this cup's own, its customer. */\npublic final class Cup {\n    private final DrinkType type;\n    private final String customer;\n\n    public Cup(DrinkType type, String customer) {\n        this.type = Objects.requireNonNull(type, \"type\");\n        this.customer = Objects.requireNonNull(customer, \"customer\");\n    }\n\n    public String label() {\n        return type.label(customer);\n    }\n\n    public long priceCents() {\n        return type.priceCents();\n    }\n\n    public DrinkType type() {\n        return type;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/DrinkType.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.Objects;\n\n/** The flyweight: what every cup of one drink shares. It never changes, so one object serves every cup. */\npublic final class DrinkType {\n    private final String name;\n    private final long priceCents;\n    private final byte[] icon;\n\n    DrinkType(String name, long priceCents, byte[] icon) {\n        this.name = Objects.requireNonNull(name, \"name\");\n        this.priceCents = priceCents;\n        this.icon = icon.clone();\n    }\n\n    /** The customer is extrinsic state: it comes in as an argument and is never stored here. */\n    public String label(String customer) {\n        return name + \" for \" + customer;\n    }\n\n    public long priceCents() {\n        return priceCents;\n    }\n\n    public int iconBytes() {\n        return icon.length;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/DrinkTypes.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.Arrays;\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** The flyweight factory: one shared DrinkType per drink, built the first time someone asks. */\npublic final class DrinkTypes {\n    /** One drink's label icon: a 32 by 64 picture at one byte per pixel. */\n    private static final int ICON_BYTES = 2_048;\n\n    private static final Map<String, Long> PRICES = Map.of(\"Latte\", 450L, \"Mocha\", 475L, \"Tea\", 300L);\n\n    private final Map<String, DrinkType> cache = new HashMap<>();\n\n    public DrinkType of(String drink) {\n        return cache.computeIfAbsent(drink, DrinkTypes::load);\n    }\n\n    /** How many DrinkType objects exist so far. */\n    public int size() {\n        return cache.size();\n    }\n\n    /** Bytes of icon data held by every DrinkType together. */\n    public long iconBytes() {\n        return cache.values().stream().mapToLong(DrinkType::iconBytes).sum();\n    }\n\n    private static DrinkType load(String drink) {\n        Long price = PRICES.get(drink);\n        if (price == null) {\n            throw new IllegalArgumentException(\"Not on the menu: \" + drink);\n        }\n        byte[] icon = new byte[ICON_BYTES]; // stands in for reading the icon file, once per drink\n        Arrays.fill(icon, (byte) drink.charAt(0));\n        return new DrinkType(drink, price, icon);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/Main.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.List;\n\n/** Builds the same 300-cup order, with every cup sharing one of three drink types. */\npublic class Main {\n    private static final List<String> DRINKS = List.of(\"Latte\", \"Mocha\", \"Tea\");\n    private static final int GUESTS = 300;\n\n    public static void main(String[] args) {\n        DrinkTypes types = new DrinkTypes();\n        CateringOrder order = new CateringOrder(types);\n        for (int i = 0; i < GUESTS; i++) {\n            order.add(DRINKS.get(i % DRINKS.size()), \"Guest \" + (i + 1));\n        }\n        List<Cup> cups = order.cups();\n        System.out.println(cups.get(0).label());\n        System.out.println(cups.get(3).label());\n        System.out.println(cups.size() + \" cups share \" + types.size() + \" drink types\");\n        System.out.println(\"Icon bytes held: \" + types.iconBytes());\n        System.out.println(\"Total: \" + order.totalCents() + \" cents\");\n        System.out.println(\"Same Latte object: \" + (cups.get(0).type() == cups.get(3).type()));\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.catering.Main",
+      "stdout": "Latte for Guest 1\nLatte for Guest 4\n300 cups share 3 drink types\nIcon bytes held: 6144\nTotal: 122500 cents\nSame Latte object: true\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-6-7-flyweight/pain": {
+      "files": [
+        {
+          "path": "dailygrind/catering/CateringOrder.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** A big order for an event: one cup per guest. */\npublic final class CateringOrder {\n    private final List<Cup> cups = new ArrayList<>();\n\n    public void add(String drink, String guest) {\n        cups.add(new Cup(drink, Menu.priceOf(drink), Menu.iconOf(drink), guest));\n    }\n\n    public List<Cup> cups() {\n        return List.copyOf(cups);\n    }\n\n    /** Bytes of icon data held by all the cups together. */\n    public long iconBytes() {\n        long bytes = 0;\n        for (Cup cup : cups) {\n            bytes += cup.iconBytes();\n        }\n        return bytes;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/Cup.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.Objects;\n\n/** One cup in an order, carrying everything needed to price and label it. */\npublic final class Cup {\n    private final String drink;\n    private final long priceCents;\n    private final byte[] icon;\n    private final String customer;\n\n    public Cup(String drink, long priceCents, byte[] icon, String customer) {\n        this.drink = Objects.requireNonNull(drink, \"drink\");\n        this.priceCents = priceCents;\n        this.icon = icon.clone();\n        this.customer = Objects.requireNonNull(customer, \"customer\");\n    }\n\n    public String label() {\n        return drink + \" for \" + customer;\n    }\n\n    public long priceCents() {\n        return priceCents;\n    }\n\n    /** Bytes of icon this cup holds on its own. */\n    public int iconBytes() {\n        return icon.length;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/Main.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.List;\n\n/** Builds a 300-cup catering order and shows how much icon data the cups carry. */\npublic class Main {\n    private static final List<String> DRINKS = List.of(\"Latte\", \"Mocha\", \"Tea\");\n    private static final int GUESTS = 300;\n\n    public static void main(String[] args) {\n        CateringOrder order = new CateringOrder();\n        for (int i = 0; i < GUESTS; i++) {\n            order.add(DRINKS.get(i % DRINKS.size()), \"Guest \" + (i + 1));\n        }\n        System.out.println(order.cups().get(0).label());\n        System.out.println(order.cups().size() + \" cups hold \" + order.iconBytes() + \" bytes of icons\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/catering/Menu.java",
+          "source": "package dailygrind.catering;\n\nimport java.util.Arrays;\nimport java.util.Map;\n\n/** The drinks Daily Grind caters, with their prices and the icons printed on cup labels. */\npublic final class Menu {\n    /** One drink's label icon: a 32 by 64 picture at one byte per pixel. */\n    public static final int ICON_BYTES = 2_048;\n\n    private static final Map<String, Long> PRICES = Map.of(\"Latte\", 450L, \"Mocha\", 475L, \"Tea\", 300L);\n\n    private Menu() {}\n\n    public static long priceOf(String drink) {\n        Long price = PRICES.get(drink);\n        if (price == null) {\n            throw new IllegalArgumentException(\"Not on the menu: \" + drink);\n        }\n        return price;\n    }\n\n    /** Loads a drink's icon. Each call returns a new copy, as reading the file again would. */\n    public static byte[] iconOf(String drink) {\n        priceOf(drink); // rejects a drink that is not on the menu\n        byte[] icon = new byte[ICON_BYTES];\n        Arrays.fill(icon, (byte) drink.charAt(0));\n        return icon;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.catering.Main",
+      "stdout": "Latte for Guest 1\n300 cups hold 614400 bytes of icons\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "mainClass": "boundedblockingqueue.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 },
+  "unchangedFiles": ["boundedblockingqueue/QueueClosedException.java"]
+}

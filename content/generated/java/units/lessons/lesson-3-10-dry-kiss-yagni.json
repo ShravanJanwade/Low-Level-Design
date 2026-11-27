@@ -1,0 +1,180 @@
+{
+  "units": {
+    "lessons/lesson-3-10-dry-kiss-yagni/after": {
+      "files": [
+        {
+          "path": "dailygrind/happyhour/Checkout.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\n\n/** Prices a drink. When happy hour is on, and what it takes off, is HappyHour's business. */\npublic final class Checkout {\n    public long priceCents(long listPriceCents, LocalTime time) {\n        if (HappyHour.isOn(time)) {\n            return listPriceCents - HappyHour.savingCents(listPriceCents);\n        }\n        return listPriceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/HappyHour.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\n\n/** Daily Grind's happy hour: when it runs and what it takes off. The one place that knows. */\npublic final class HappyHour {\n    private static final LocalTime START = LocalTime.of(15, 0);\n    private static final LocalTime END = LocalTime.of(17, 0);\n    private static final int PERCENT_OFF = 20;\n\n    private HappyHour() {}\n\n    /** Whether happy hour is on: from START, up to but not including END. */\n    public static boolean isOn(LocalTime time) {\n        return !time.isBefore(START) && time.isBefore(END);\n    }\n\n    /** What happy hour takes off a list price, in cents. */\n    public static long savingCents(long listPriceCents) {\n        return listPriceCents * PERCENT_OFF / 100;\n    }\n\n    /** The offer in words, such as \"20% off until 17:00\". */\n    public static String offer() {\n        return PERCENT_OFF + \"% off until \" + END;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/HappyHourTest.java",
+          "source": "package dailygrind.happyhour;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.time.LocalTime;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Happy hour\")\nclass HappyHourTest {\n    private static final LocalTime HALF_PAST_THREE = LocalTime.of(15, 30);\n    private static final LocalTime NINE_AM = LocalTime.of(9, 0);\n\n    @Test\n    @DisplayName(\"takes 20% off at 3:30 pm\")\n    void discountInTheAfternoon() {\n        assertEquals(360, new Checkout().priceCents(450, HALF_PAST_THREE));\n    }\n\n    @Test\n    @DisplayName(\"charges full price in the morning\")\n    void fullPriceInTheMorning() {\n        assertEquals(450, new Checkout().priceCents(450, NINE_AM));\n    }\n\n    @Test\n    @DisplayName(\"the menu board announces it\")\n    void bannerAnnouncesIt() {\n        assertTrue(new MenuBoard().banner(HALF_PAST_THREE).startsWith(\"Happy hour\"));\n    }\n\n    @Test\n    @DisplayName(\"the receipt shows the saving\")\n    void receiptShowsTheSaving() {\n        assertEquals(\"Happy hour saved you 90 cents\", new Receipt().savingsLine(450, HALF_PAST_THREE));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/MenuBoard.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\n\n/** The menu board by the counter, with a banner during happy hour. */\npublic final class MenuBoard {\n    public String banner(LocalTime time) {\n        if (HappyHour.isOn(time)) {\n            return \"Happy hour: \" + HappyHour.offer();\n        }\n        return \"Fresh coffee all day\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/Receipt.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\n\n/** The receipt, which shows what happy hour saved the customer. */\npublic final class Receipt {\n    public String savingsLine(long listPriceCents, LocalTime time) {\n        if (HappyHour.isOn(time)) {\n            return \"Happy hour saved you \" + HappyHour.savingCents(listPriceCents) + \" cents\";\n        }\n        return \"\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-3-10-dry-kiss-yagni/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/happyhour/Checkout.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\n\n/** Prices a drink. When happy hour is on, and what it takes off, is HappyHour's business. */\npublic final class Checkout {\n    public long priceCents(long listPriceCents, LocalTime time) {\n        if (HappyHour.isOn(time)) {\n            return listPriceCents - HappyHour.savingCents(listPriceCents);\n        }\n        return listPriceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/HappyHour.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\n\n/** Daily Grind's happy hour: when it runs and what it takes off. The one place that knows. */\npublic final class HappyHour {\n    private static final LocalTime START = LocalTime.of(14, 0);\n    private static final LocalTime END = LocalTime.of(16, 0);\n    private static final int PERCENT_OFF = 20;\n\n    private HappyHour() {}\n\n    /** Whether happy hour is on: from START, up to but not including END. */\n    public static boolean isOn(LocalTime time) {\n        return !time.isBefore(START) && time.isBefore(END);\n    }\n\n    /** What happy hour takes off a list price, in cents. */\n    public static long savingCents(long listPriceCents) {\n        return listPriceCents * PERCENT_OFF / 100;\n    }\n\n    /** The offer in words, such as \"20% off until 17:00\". */\n    public static String offer() {\n        return PERCENT_OFF + \"% off until \" + END;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/HappyHourTest.java",
+          "source": "package dailygrind.happyhour;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.time.LocalTime;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Happy hour\")\nclass HappyHourTest {\n    private static final LocalTime HALF_PAST_THREE = LocalTime.of(15, 30);\n    private static final LocalTime NINE_AM = LocalTime.of(9, 0);\n\n    @Test\n    @DisplayName(\"takes 20% off at 3:30 pm\")\n    void discountInTheAfternoon() {\n        assertEquals(360, new Checkout().priceCents(450, HALF_PAST_THREE));\n    }\n\n    @Test\n    @DisplayName(\"charges full price in the morning\")\n    void fullPriceInTheMorning() {\n        assertEquals(450, new Checkout().priceCents(450, NINE_AM));\n    }\n\n    @Test\n    @DisplayName(\"the menu board announces it\")\n    void bannerAnnouncesIt() {\n        assertTrue(new MenuBoard().banner(HALF_PAST_THREE).startsWith(\"Happy hour\"));\n    }\n\n    @Test\n    @DisplayName(\"the receipt shows the saving\")\n    void receiptShowsTheSaving() {\n        assertEquals(\"Happy hour saved you 90 cents\", new Receipt().savingsLine(450, HALF_PAST_THREE));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/MenuBoard.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\n\n/** The menu board by the counter, with a banner during happy hour. */\npublic final class MenuBoard {\n    public String banner(LocalTime time) {\n        if (HappyHour.isOn(time)) {\n            return \"Happy hour: \" + HappyHour.offer();\n        }\n        return \"Fresh coffee all day\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/NewWindowTest.java",
+          "source": "package dailygrind.happyhour;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.time.LocalTime;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Happy hour from 2 to 4 pm\")\nclass NewWindowTest {\n    @Test\n    @DisplayName(\"starts at 2 pm sharp\")\n    void startsAtTwo() {\n        assertEquals(360, new Checkout().priceCents(450, LocalTime.of(14, 0)));\n    }\n\n    @Test\n    @DisplayName(\"is over at 4 pm\")\n    void overAtFour() {\n        assertEquals(450, new Checkout().priceCents(450, LocalTime.of(16, 0)));\n        assertEquals(\"\", new Receipt().savingsLine(450, LocalTime.of(16, 0)));\n    }\n\n    @Test\n    @DisplayName(\"the board shows the new end time\")\n    void boardShowsTheNewEnd() {\n        assertEquals(\"Happy hour: 20% off until 16:00\", new MenuBoard().banner(LocalTime.of(15, 0)));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/Receipt.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\n\n/** The receipt, which shows what happy hour saved the customer. */\npublic final class Receipt {\n    public String savingsLine(long listPriceCents, LocalTime time) {\n        if (HappyHour.isOn(time)) {\n            return \"Happy hour saved you \" + HappyHour.savingCents(listPriceCents) + \" cents\";\n        }\n        return \"\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 7,
+        "passed": 7
+      }
+    },
+    "lessons/lesson-3-10-dry-kiss-yagni/before": {
+      "files": [
+        {
+          "path": "dailygrind/happyhour/Checkout.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\n\n/** Prices a drink, taking 20% off during happy hour. */\npublic class Checkout {\n    public long priceCents(long listPriceCents, LocalTime time) {\n        if (!time.isBefore(LocalTime.of(15, 0)) && time.isBefore(LocalTime.of(17, 0))) {\n            return listPriceCents - listPriceCents * 20 / 100;\n        }\n        return listPriceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/HappyHourTest.java",
+          "source": "package dailygrind.happyhour;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.time.LocalTime;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Happy hour\")\nclass HappyHourTest {\n    private static final LocalTime HALF_PAST_THREE = LocalTime.of(15, 30);\n    private static final LocalTime NINE_AM = LocalTime.of(9, 0);\n\n    @Test\n    @DisplayName(\"takes 20% off at 3:30 pm\")\n    void discountInTheAfternoon() {\n        assertEquals(360, new Checkout().priceCents(450, HALF_PAST_THREE));\n    }\n\n    @Test\n    @DisplayName(\"charges full price in the morning\")\n    void fullPriceInTheMorning() {\n        assertEquals(450, new Checkout().priceCents(450, NINE_AM));\n    }\n\n    @Test\n    @DisplayName(\"the menu board announces it\")\n    void bannerAnnouncesIt() {\n        assertTrue(new MenuBoard().banner(HALF_PAST_THREE).startsWith(\"Happy hour\"));\n    }\n\n    @Test\n    @DisplayName(\"the receipt shows the saving\")\n    void receiptShowsTheSaving() {\n        assertEquals(\"Happy hour saved you 90 cents\", new Receipt().savingsLine(450, HALF_PAST_THREE));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/MenuBoard.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\n\n/** The menu board by the counter, with a banner during happy hour. */\npublic class MenuBoard {\n    public String banner(LocalTime time) {\n        if (time.getHour() >= 15 && time.getHour() < 17) {\n            return \"Happy hour: 20% off until 5 pm\";\n        }\n        return \"Fresh coffee all day\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/Receipt.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\n\n/** The receipt, which shows what happy hour saved the customer. */\npublic class Receipt {\n    public String savingsLine(long listPriceCents, LocalTime time) {\n        if (time.isAfter(LocalTime.of(15, 0)) && time.isBefore(LocalTime.of(17, 0))) {\n            return \"Happy hour saved you \" + listPriceCents * 20 / 100 + \" cents\";\n        }\n        return \"\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-3-10-dry-kiss-yagni/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/happyhour/Checkout.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\n\n/** Prices a drink, taking 20% off during happy hour. */\npublic class Checkout {\n    public long priceCents(long listPriceCents, LocalTime time) {\n        if (!time.isBefore(LocalTime.of(14, 0)) && time.isBefore(LocalTime.of(16, 0))) {\n            return listPriceCents - listPriceCents * 20 / 100;\n        }\n        return listPriceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/HappyHourTest.java",
+          "source": "package dailygrind.happyhour;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.time.LocalTime;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Happy hour\")\nclass HappyHourTest {\n    private static final LocalTime HALF_PAST_THREE = LocalTime.of(15, 30);\n    private static final LocalTime NINE_AM = LocalTime.of(9, 0);\n\n    @Test\n    @DisplayName(\"takes 20% off at 3:30 pm\")\n    void discountInTheAfternoon() {\n        assertEquals(360, new Checkout().priceCents(450, HALF_PAST_THREE));\n    }\n\n    @Test\n    @DisplayName(\"charges full price in the morning\")\n    void fullPriceInTheMorning() {\n        assertEquals(450, new Checkout().priceCents(450, NINE_AM));\n    }\n\n    @Test\n    @DisplayName(\"the menu board announces it\")\n    void bannerAnnouncesIt() {\n        assertTrue(new MenuBoard().banner(HALF_PAST_THREE).startsWith(\"Happy hour\"));\n    }\n\n    @Test\n    @DisplayName(\"the receipt shows the saving\")\n    void receiptShowsTheSaving() {\n        assertEquals(\"Happy hour saved you 90 cents\", new Receipt().savingsLine(450, HALF_PAST_THREE));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/MenuBoard.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\n\n/** The menu board by the counter, with a banner during happy hour. */\npublic class MenuBoard {\n    public String banner(LocalTime time) {\n        if (time.getHour() >= 14 && time.getHour() < 16) {\n            return \"Happy hour: 20% off until 4 pm\";\n        }\n        return \"Fresh coffee all day\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/NewWindowTest.java",
+          "source": "package dailygrind.happyhour;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.time.LocalTime;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Happy hour from 2 to 4 pm\")\nclass NewWindowTest {\n    @Test\n    @DisplayName(\"starts at 2 pm sharp\")\n    void startsAtTwo() {\n        assertEquals(360, new Checkout().priceCents(450, LocalTime.of(14, 0)));\n    }\n\n    @Test\n    @DisplayName(\"is over at 4 pm\")\n    void overAtFour() {\n        assertEquals(450, new Checkout().priceCents(450, LocalTime.of(16, 0)));\n        assertEquals(\"\", new Receipt().savingsLine(450, LocalTime.of(16, 0)));\n    }\n\n    @Test\n    @DisplayName(\"the board shows the new end time\")\n    void boardShowsTheNewEnd() {\n        assertEquals(\"Happy hour: 20% off until 4 pm\", new MenuBoard().banner(LocalTime.of(15, 0)));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/Receipt.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\n\n/** The receipt, which shows what happy hour saved the customer. */\npublic class Receipt {\n    public String savingsLine(long listPriceCents, LocalTime time) {\n        if (time.isAfter(LocalTime.of(14, 0)) && time.isBefore(LocalTime.of(16, 0))) {\n            return \"Happy hour saved you \" + listPriceCents * 20 / 100 + \" cents\";\n        }\n        return \"\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 7,
+        "passed": 7
+      }
+    },
+    "lessons/lesson-3-10-dry-kiss-yagni/example": {
+      "files": [
+        {
+          "path": "dailygrind/happyhour/Checkout.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\n\n/** Prices a drink. When happy hour is on, and what it takes off, is HappyHour's business. */\npublic final class Checkout {\n    public long priceCents(long listPriceCents, LocalTime time) {\n        if (HappyHour.isOn(time)) {\n            return listPriceCents - HappyHour.savingCents(listPriceCents);\n        }\n        return listPriceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/HappyHour.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\n\n/** Daily Grind's happy hour: when it runs and what it takes off. The one place that knows. */\npublic final class HappyHour {\n    private static final LocalTime START = LocalTime.of(15, 0);\n    private static final LocalTime END = LocalTime.of(17, 0);\n    private static final int PERCENT_OFF = 20;\n\n    private HappyHour() {}\n\n    /** Whether happy hour is on: from START, up to but not including END. */\n    public static boolean isOn(LocalTime time) {\n        return !time.isBefore(START) && time.isBefore(END);\n    }\n\n    /** What happy hour takes off a list price, in cents. */\n    public static long savingCents(long listPriceCents) {\n        return listPriceCents * PERCENT_OFF / 100;\n    }\n\n    /** The offer in words, such as \"20% off until 17:00\". */\n    public static String offer() {\n        return PERCENT_OFF + \"% off until \" + END;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/Main.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\nimport java.util.List;\n\n/** The banner, then lattes at 3:30 pm, at exactly 3 pm and at 5 pm: every class agrees. */\npublic class Main {\n    public static void main(String[] args) {\n        Checkout checkout = new Checkout();\n        Receipt receipt = new Receipt();\n        System.out.println(new MenuBoard().banner(LocalTime.of(15, 30)));\n\n        for (LocalTime time : List.of(LocalTime.of(15, 30), LocalTime.of(15, 0), LocalTime.of(17, 0))) {\n            String line = receipt.savingsLine(450, time);\n            System.out.println(time + \" paid \" + checkout.priceCents(450, time) + \", receipt: \"\n                    + (line.isEmpty() ? \"no savings line\" : line));\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/MenuBoard.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\n\n/** The menu board by the counter, with a banner during happy hour. */\npublic final class MenuBoard {\n    public String banner(LocalTime time) {\n        if (HappyHour.isOn(time)) {\n            return \"Happy hour: \" + HappyHour.offer();\n        }\n        return \"Fresh coffee all day\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/Receipt.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\n\n/** The receipt, which shows what happy hour saved the customer. */\npublic final class Receipt {\n    public String savingsLine(long listPriceCents, LocalTime time) {\n        if (HappyHour.isOn(time)) {\n            return \"Happy hour saved you \" + HappyHour.savingCents(listPriceCents) + \" cents\";\n        }\n        return \"\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.happyhour.Main",
+      "stdout": "Happy hour: 20% off until 17:00\n15:30 paid 360, receipt: Happy hour saved you 90 cents\n15:00 paid 360, receipt: Happy hour saved you 90 cents\n17:00 paid 450, receipt: no savings line\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-3-10-dry-kiss-yagni/pain": {
+      "files": [
+        {
+          "path": "dailygrind/happyhour/Checkout.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\n\n/** Prices a drink, taking 20% off during happy hour. */\npublic class Checkout {\n    public long priceCents(long listPriceCents, LocalTime time) {\n        if (!time.isBefore(LocalTime.of(15, 0)) && time.isBefore(LocalTime.of(17, 0))) {\n            return listPriceCents - listPriceCents * 20 / 100;\n        }\n        return listPriceCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/Main.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\nimport java.util.List;\n\n/** The banner, then a latte at 3:30 pm and one at exactly 3 pm, where the copies disagree. */\npublic class Main {\n    public static void main(String[] args) {\n        Checkout checkout = new Checkout();\n        Receipt receipt = new Receipt();\n        System.out.println(new MenuBoard().banner(LocalTime.of(15, 30)));\n\n        for (LocalTime time : List.of(LocalTime.of(15, 30), LocalTime.of(15, 0))) {\n            String line = receipt.savingsLine(450, time);\n            System.out.println(time + \" paid \" + checkout.priceCents(450, time) + \", receipt: \"\n                    + (line.isEmpty() ? \"no savings line\" : line));\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/MenuBoard.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\n\n/** The menu board by the counter, with a banner during happy hour. */\npublic class MenuBoard {\n    public String banner(LocalTime time) {\n        if (time.getHour() >= 15 && time.getHour() < 17) {\n            return \"Happy hour: 20% off until 5 pm\";\n        }\n        return \"Fresh coffee all day\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/happyhour/Receipt.java",
+          "source": "package dailygrind.happyhour;\n\nimport java.time.LocalTime;\n\n/** The receipt, which shows what happy hour saved the customer. */\npublic class Receipt {\n    public String savingsLine(long listPriceCents, LocalTime time) {\n        if (time.isAfter(LocalTime.of(15, 0)) && time.isBefore(LocalTime.of(17, 0))) {\n            return \"Happy hour saved you \" + listPriceCents * 20 / 100 + \" cents\";\n        }\n        return \"\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.happyhour.Main",
+      "stdout": "Happy hour: 20% off until 5 pm\n15:30 paid 360, receipt: Happy hour saved you 90 cents\n15:00 paid 360, receipt: no savings line\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

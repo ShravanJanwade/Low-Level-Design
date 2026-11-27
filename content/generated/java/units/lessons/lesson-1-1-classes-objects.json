@@ -1,0 +1,164 @@
+{
+  "units": {
+    "lessons/lesson-1-1-classes-objects/after": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** A drink order with the ticket number its till gave it. */\npublic class Order {\n    private final int ticket;\n    private final String drink;\n\n    public Order(int ticket, String drink) {\n        if (ticket < 1) {\n            throw new IllegalArgumentException(\"ticket must be 1 or more\");\n        }\n        this.ticket = ticket;\n        this.drink = Objects.requireNonNull(drink, \"drink\");\n    }\n\n    public int ticket() {\n        return ticket;\n    }\n\n    public String drink() {\n        return drink;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Till.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** One café's till: it numbers its own orders and keeps today's list. */\npublic class Till {\n    private final String cafe;\n    private final List<Order> today = new ArrayList<>();\n    private int nextTicket = 1;\n\n    public Till(String cafe) {\n        this.cafe = Objects.requireNonNull(cafe, \"cafe\");\n    }\n\n    public Order take(String drink) {\n        Order order = new Order(nextTicket, drink);\n        nextTicket++;\n        today.add(order);\n        return order;\n    }\n\n    public int ordersToday() {\n        return today.size();\n    }\n\n    public String cafe() {\n        return cafe;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/TillTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Ticket numbers\")\nclass TillTest {\n    @Test\n    @DisplayName(\"the first order of the day gets ticket 1\")\n    void firstTicket() {\n        assertEquals(1, new Till(\"Downtown\").take(\"latte\").ticket());\n    }\n\n    @Test\n    @DisplayName(\"each order gets the next ticket\")\n    void nextTicket() {\n        Till till = new Till(\"Downtown\");\n        till.take(\"latte\");\n        assertEquals(2, till.take(\"mocha\").ticket());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-1-1-classes-objects/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** A drink order with the ticket number its till gave it. */\npublic class Order {\n    private final int ticket;\n    private final String drink;\n\n    public Order(int ticket, String drink) {\n        if (ticket < 1) {\n            throw new IllegalArgumentException(\"ticket must be 1 or more\");\n        }\n        this.ticket = ticket;\n        this.drink = Objects.requireNonNull(drink, \"drink\");\n    }\n\n    public int ticket() {\n        return ticket;\n    }\n\n    public String drink() {\n        return drink;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Till.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** One café's till: it numbers its own orders and keeps today's list. */\npublic class Till {\n    private final String cafe;\n    private final List<Order> today = new ArrayList<>();\n    private int nextTicket = 1;\n\n    public Till(String cafe) {\n        this.cafe = Objects.requireNonNull(cafe, \"cafe\");\n    }\n\n    public Order take(String drink) {\n        Order order = new Order(nextTicket, drink);\n        nextTicket++;\n        today.add(order);\n        return order;\n    }\n\n    public int ordersToday() {\n        return today.size();\n    }\n\n    public String cafe() {\n        return cafe;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/TillTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Ticket numbers\")\nclass TillTest {\n    @Test\n    @DisplayName(\"the first order of the day gets ticket 1\")\n    void firstTicket() {\n        assertEquals(1, new Till(\"Downtown\").take(\"latte\").ticket());\n    }\n\n    @Test\n    @DisplayName(\"each order gets the next ticket\")\n    void nextTicket() {\n        Till till = new Till(\"Downtown\");\n        till.take(\"latte\");\n        assertEquals(2, till.take(\"mocha\").ticket());\n    }\n\n    @Test\n    @DisplayName(\"each café numbers its own tickets\")\n    void cafesCountSeparately() {\n        Till downtown = new Till(\"Downtown\");\n        downtown.take(\"latte\");\n        downtown.take(\"mocha\");\n        assertEquals(1, new Till(\"Uptown\").take(\"flat white\").ticket());\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-1-1-classes-objects/before": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** A drink order. Its ticket number comes from one counter shared by the whole program. */\npublic class Order {\n    private static int nextTicket = 1;\n\n    private final int ticket;\n    private final String drink;\n\n    public Order(String drink) {\n        this.ticket = nextTicket++;\n        this.drink = Objects.requireNonNull(drink, \"drink\");\n    }\n\n    public int ticket() {\n        return ticket;\n    }\n\n    public String drink() {\n        return drink;\n    }\n\n    /** Starts the numbering again, for tests and for the start of each day. */\n    static void resetTickets() {\n        nextTicket = 1;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.BeforeEach;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Ticket numbers\")\nclass OrderTest {\n    @BeforeEach\n    void startTheDay() {\n        Order.resetTickets(); // without this, numbers leak from one test into the next\n    }\n\n    @Test\n    @DisplayName(\"the first order of the day gets ticket 1\")\n    void firstTicket() {\n        assertEquals(1, new Register().take(\"latte\").ticket());\n    }\n\n    @Test\n    @DisplayName(\"each order gets the next ticket\")\n    void nextTicket() {\n        Register register = new Register();\n        register.take(\"latte\");\n        assertEquals(2, register.take(\"mocha\").ticket());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Register.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** The café's register: takes orders and keeps today's list. */\npublic class Register {\n    private final List<Order> today = new ArrayList<>();\n\n    public Order take(String drink) {\n        Order order = new Order(drink);\n        today.add(order);\n        return order;\n    }\n\n    public int ordersToday() {\n        return today.size();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-1-1-classes-objects/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** A drink order. Ticket numbers come from shared counters, one per café name. */\npublic class Order {\n    private static final Map<String, Integer> nextTicketByCafe = new HashMap<>();\n\n    private final int ticket;\n    private final String cafe;\n    private final String drink;\n\n    public Order(String cafe, String drink) {\n        this.cafe = Objects.requireNonNull(cafe, \"cafe\");\n        this.drink = Objects.requireNonNull(drink, \"drink\");\n        this.ticket = nextTicketByCafe.merge(cafe, 1, Integer::sum);\n    }\n\n    public int ticket() {\n        return ticket;\n    }\n\n    public String cafe() {\n        return cafe;\n    }\n\n    public String drink() {\n        return drink;\n    }\n\n    /** Starts every café's numbering again, for tests and for the start of each day. */\n    static void resetTickets() {\n        nextTicketByCafe.clear();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.BeforeEach;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Ticket numbers\")\nclass OrderTest {\n    @BeforeEach\n    void startTheDay() {\n        Order.resetTickets(); // without this, numbers leak from one test into the next\n    }\n\n    @Test\n    @DisplayName(\"the first order of the day gets ticket 1\")\n    void firstTicket() {\n        assertEquals(1, new Register(\"Downtown\").take(\"latte\").ticket());\n    }\n\n    @Test\n    @DisplayName(\"each order gets the next ticket\")\n    void nextTicket() {\n        Register register = new Register(\"Downtown\");\n        register.take(\"latte\");\n        assertEquals(2, register.take(\"mocha\").ticket());\n    }\n\n    @Test\n    @DisplayName(\"each café numbers its own tickets\")\n    void cafesCountSeparately() {\n        Register downtown = new Register(\"Downtown\");\n        downtown.take(\"latte\");\n        downtown.take(\"mocha\");\n        assertEquals(1, new Register(\"Uptown\").take(\"flat white\").ticket());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Register.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** One café's register: takes orders and keeps today's list. */\npublic class Register {\n    private final String cafe;\n    private final List<Order> today = new ArrayList<>();\n\n    public Register(String cafe) {\n        this.cafe = Objects.requireNonNull(cafe, \"cafe\");\n    }\n\n    public Order take(String drink) {\n        Order order = new Order(cafe, drink);\n        today.add(order);\n        return order;\n    }\n\n    public int ordersToday() {\n        return today.size();\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-1-1-classes-objects/deeper-record": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\n/** Builds two record orders, one of them through the chained constructor. */\npublic class Main {\n    public static void main(String[] args) {\n        Order latte = new Order(1, \"latte\");\n        Order mocha = new Order(2, \"mocha\", 2);\n        System.out.println(latte.drink() + \": \" + latte.shots() + \" shot\");\n        System.out.println(mocha.drink() + \": \" + mocha.shots() + \" shots\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** The same order as a record: its components declare the fields, the constructor and the accessors. */\npublic record Order(int ticket, String drink, int shots) {\n    public static final int STANDARD_SHOTS = 1;\n    private static final int MAX_SHOTS = 4;\n\n    public Order {\n        if (ticket < 1) {\n            throw new IllegalArgumentException(\"ticket must be 1 or more\");\n        }\n        if (shots < 1 || shots > MAX_SHOTS) {\n            throw new IllegalArgumentException(\"shots must be from 1 to \" + MAX_SHOTS);\n        }\n        Objects.requireNonNull(drink, \"drink\");\n    }\n\n    public Order(int ticket, String drink) {\n        this(ticket, drink, STANDARD_SHOTS);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "latte: 1 shot\nmocha: 2 shots\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-1-classes-objects/example": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\n/** Two cafés, two tills: each till numbers its own orders. */\npublic class Main {\n    public static void main(String[] args) {\n        Till downtown = new Till(\"Downtown\");\n        Till uptown = new Till(\"Uptown\");\n\n        Order latte = downtown.take(\"latte\");\n        Order mocha = downtown.take(\"mocha\", 2);\n        Order flatWhite = uptown.take(\"flat white\");\n\n        System.out.println(downtown.cafe() + \": \" + latte.summary() + \", \" + mocha.summary());\n        System.out.println(uptown.cafe() + \": \" + flatWhite.summary());\n        System.out.println(\"Standard shots: \" + Order.STANDARD_SHOTS);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** One drink order: its ticket number, the drink, and how many espresso shots go in. */\npublic final class Order {\n    public static final int STANDARD_SHOTS = 1;\n    private static final int MAX_SHOTS = 4;\n\n    private final int ticket;\n    private final String drink;\n    private final int shots;\n\n    public Order(int ticket, String drink, int shots) {\n        if (ticket < 1) {\n            throw new IllegalArgumentException(\"ticket must be 1 or more\");\n        }\n        if (shots < 1 || shots > MAX_SHOTS) {\n            throw new IllegalArgumentException(\"shots must be from 1 to \" + MAX_SHOTS);\n        }\n        this.ticket = ticket;\n        this.drink = Objects.requireNonNull(drink, \"drink\");\n        this.shots = shots;\n    }\n\n    public Order(int ticket, String drink) {\n        this(ticket, drink, STANDARD_SHOTS);\n    }\n\n    public int ticket() {\n        return ticket;\n    }\n\n    public String drink() {\n        return drink;\n    }\n\n    public String summary() {\n        return \"#\" + ticket + \" \" + drink + \" (\" + shots + (shots == 1 ? \" shot)\" : \" shots)\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Till.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** One café's till. Each till numbers its own orders, starting from 1. */\npublic final class Till {\n    private static final int FIRST_TICKET = 1;\n\n    private final String cafe;\n    private int nextTicket = FIRST_TICKET;\n\n    public Till(String cafe) {\n        this.cafe = Objects.requireNonNull(cafe, \"cafe\");\n    }\n\n    public Order take(String drink) {\n        Order order = new Order(nextTicket, drink);\n        nextTicket++;\n        return order;\n    }\n\n    public Order take(String drink, int shots) {\n        Order order = new Order(nextTicket, drink, shots);\n        nextTicket++;\n        return order;\n    }\n\n    public String cafe() {\n        return cafe;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "Downtown: #1 latte (1 shot), #2 mocha (2 shots)\nUptown: #1 flat white (1 shot)\nStandard shots: 1\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-1-classes-objects/pain": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\n/** The downtown café takes two orders; then the new uptown café takes its first. */\npublic class Main {\n    public static void main(String[] args) {\n        Order latte = new Order(\"latte\");\n        Order mocha = new Order(\"mocha\");\n        System.out.println(\"Downtown: #\" + latte.ticket + \" \" + latte.drink + \", #\" + mocha.ticket + \" \" + mocha.drink);\n\n        Order flatWhite = new Order(\"flat white\"); // the uptown café's first order of the day\n        System.out.println(\"Uptown: #\" + flatWhite.ticket + \" \" + flatWhite.drink);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\n/** A drink order and the ticket number the barista calls out. */\npublic class Order {\n    static int nextTicket = 1;\n\n    int ticket;\n    String drink;\n\n    Order(String drink) {\n        this.ticket = nextTicket++;\n        this.drink = drink;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "Downtown: #1 latte, #2 mocha\nUptown: #3 flat white\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-1-classes-objects/quiz-spot": {
+      "files": [
+        {
+          "path": "dailygrind/orders/Order.java",
+          "source": "package dailygrind.orders;\n\n/** A drink order with two bugs that make every order print the wrong summary. */\npublic class Order {\n    private static String drink;\n    private int ticket;\n\n    public Order(int ticket, String drink) {\n        ticket = ticket;\n        this.drink = drink;\n    }\n\n    public String summary() {\n        return \"#\" + ticket + \" \" + drink;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

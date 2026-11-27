@@ -1,0 +1,4 @@
+{
+  "mainClass": "snakegame.Main",
+  "unchangedFiles": ["snakegame/model/FoodType.java", "snakegame/strategy/FoodSource.java"]
+}

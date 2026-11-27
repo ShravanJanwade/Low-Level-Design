@@ -1,0 +1,128 @@
+{
+  "units": {
+    "lessons/lesson-10-11-sinking-mistakes/composition-fix": {
+      "files": [
+        {
+          "path": "taskmanager/Main.java",
+          "source": "package taskmanager;\n\nimport java.util.List;\n\n/** The same bad tasks as before, but now the only way in is add, which checks them. */\npublic final class Main {\n    public static void main(String[] args) {\n        TaskList tasks = new TaskList();\n        tasks.add(new Task(1, \"Write tests\"));\n        tasks.add(new Task(2, \"Review the design\"));\n\n        for (Task bad : List.of(new Task(3, \" \"), new Task(1, \"Write tests again\"), new Task(4, \"\"))) {\n            try {\n                tasks.add(bad);\n            } catch (IllegalArgumentException e) {\n                System.out.println(\"refused: \" + e.getMessage());\n            }\n        }\n        System.out.println(\"tasks: \" + tasks.all().size());\n    }\n}\n"
+        },
+        {
+          "path": "taskmanager/Task.java",
+          "source": "package taskmanager;\n\n/** A task with an ID and a title. */\npublic record Task(int id, String title) {}\n"
+        },
+        {
+          "path": "taskmanager/TaskList.java",
+          "source": "package taskmanager;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** The tasks in one project. It keeps its list private, so every task goes through add. */\npublic final class TaskList {\n    private final List<Task> tasks = new ArrayList<>();\n\n    public void add(Task task) {\n        Objects.requireNonNull(task, \"task\");\n        if (task.title().isBlank()) {\n            throw new IllegalArgumentException(\"A task needs a title\");\n        }\n        if (tasks.stream().anyMatch(t -> t.id() == task.id())) {\n            throw new IllegalArgumentException(\"Duplicate task id \" + task.id());\n        }\n        tasks.add(task);\n    }\n\n    /** A copy of the tasks, so callers can read them but not change them. */\n    public List<Task> all() {\n        return List.copyOf(tasks);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "taskmanager.Main",
+      "stdout": "refused: A task needs a title\nrefused: Duplicate task id 1\nrefused: A task needs a title\ntasks: 2\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-10-11-sinking-mistakes/god-class": {
+      "files": [
+        {
+          "path": "library/Book.java",
+          "source": "package library;\n\n/** A book: data only, with a getter and a setter for each field. */\npublic class Book {\n    private String isbn;\n    private String title;\n    private boolean available = true;\n    private String borrowedBy;\n\n    public String getIsbn() {\n        return isbn;\n    }\n\n    public void setIsbn(String isbn) {\n        this.isbn = isbn;\n    }\n\n    public String getTitle() {\n        return title;\n    }\n\n    public void setTitle(String title) {\n        this.title = title;\n    }\n\n    public boolean isAvailable() {\n        return available;\n    }\n\n    public void setAvailable(boolean available) {\n        this.available = available;\n    }\n\n    public String getBorrowedBy() {\n        return borrowedBy;\n    }\n\n    public void setBorrowedBy(String borrowedBy) {\n        this.borrowedBy = borrowedBy;\n    }\n}\n"
+        },
+        {
+          "path": "library/LibrarySystem.java",
+          "source": "package library;\n\nimport java.time.LocalDate;\nimport java.time.temporal.ChronoUnit;\nimport java.util.ArrayList;\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\n\n/** Runs the whole library: the catalog, searching, lending, fines and overdue emails. */\npublic class LibrarySystem {\n    private final Map<String, Book> books = new HashMap<>();\n    private final Map<String, LocalDate> dueDates = new HashMap<>();\n\n    public void addBook(String isbn, String title) {\n        Book book = new Book();\n        book.setIsbn(isbn);\n        book.setTitle(title);\n        books.put(isbn, book);\n    }\n\n    public List<Book> searchByTitle(String text) {\n        List<Book> found = new ArrayList<>();\n        for (Book book : books.values()) {\n            if (book.getTitle().toLowerCase().contains(text.toLowerCase())) {\n                found.add(book);\n            }\n        }\n        return found;\n    }\n\n    public void borrow(String isbn, String memberId, LocalDate today) {\n        Book book = books.get(isbn);\n        if (book.isAvailable()) {\n            book.setAvailable(false);\n            book.setBorrowedBy(memberId);\n            dueDates.put(isbn, today.plusDays(14));\n        }\n    }\n\n    public long giveBack(String isbn, LocalDate today) {\n        Book book = books.get(isbn);\n        book.setAvailable(true);\n        book.setBorrowedBy(null);\n        long daysLate = ChronoUnit.DAYS.between(dueDates.remove(isbn), today);\n        return daysLate > 0 ? daysLate * 25 : 0;\n    }\n\n    public String overdueEmail(String isbn, String memberEmail) {\n        Book book = books.get(isbn);\n        return \"To: \" + memberEmail + \"\\nYour copy of \" + book.getTitle() + \" was due on \" + dueDates.get(isbn) + \".\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-10-11-sinking-mistakes/inheritance-reuse": {
+      "files": [
+        {
+          "path": "taskmanager/Main.java",
+          "source": "package taskmanager;\n\nimport java.util.List;\n\n/** Callers reach past TaskList's checks through methods it inherited and never checked. */\npublic final class Main {\n    public static void main(String[] args) {\n        TaskList tasks = new TaskList();\n        tasks.add(new Task(1, \"Write tests\"));\n        tasks.add(new Task(2, \"Review the design\"));\n        tasks.add(0, new Task(3, \" \"));\n        tasks.addAll(List.of(new Task(1, \"Write tests again\")));\n        tasks.set(2, new Task(4, \"\"));\n\n        long blankTitles = tasks.stream().filter(t -> t.title().isBlank()).count();\n        long distinctIds = tasks.stream().map(Task::id).distinct().count();\n        System.out.println(\"tasks: \" + tasks.size());\n        System.out.println(\"blank titles: \" + blankTitles);\n        System.out.println(\"duplicate ids: \" + (tasks.size() - distinctIds));\n    }\n}\n"
+        },
+        {
+          "path": "taskmanager/Task.java",
+          "source": "package taskmanager;\n\n/** A task with an ID and a title. */\npublic record Task(int id, String title) {}\n"
+        },
+        {
+          "path": "taskmanager/TaskList.java",
+          "source": "package taskmanager;\n\nimport java.util.ArrayList;\n\n/** The tasks in one project. It extends ArrayList to reuse its storage, and checks each task in add. */\npublic class TaskList extends ArrayList<Task> {\n    @Override\n    public boolean add(Task task) {\n        if (task.title().isBlank()) {\n            throw new IllegalArgumentException(\"A task needs a title\");\n        }\n        if (stream().anyMatch(t -> t.id() == task.id())) {\n            throw new IllegalArgumentException(\"Duplicate task id \" + task.id());\n        }\n        return super.add(task);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "taskmanager.Main",
+      "stdout": "tasks: 4\nblank titles: 2\nduplicate ids: 1\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-10-11-sinking-mistakes/invalid-input": {
+      "files": [
+        {
+          "path": "splitwise/ExpenseService.java",
+          "source": "package splitwise;\n\nimport java.util.HashMap;\nimport java.util.Map;\n\n/** Records shared expenses and keeps each person's balance in cents. */\npublic class ExpenseService {\n    private final Map<String, Long> balances = new HashMap<>();\n\n    public void addUser(String name) {\n        balances.putIfAbsent(name, 0L);\n    }\n\n    /** Splits an expense by percentages: the payer is owed each person's share. */\n    public void addPercentExpense(String paidBy, long amountCents, Map<String, Integer> percents) {\n        if (percents.isEmpty()) {\n            return;\n        }\n        for (Map.Entry<String, Integer> share : percents.entrySet()) {\n            long owedCents = amountCents * share.getValue() / 100;\n            balances.merge(share.getKey(), -owedCents, Long::sum);\n            balances.merge(paidBy, owedCents, Long::sum);\n        }\n    }\n\n    public long balanceOf(String name) {\n        Long balance = balances.get(name);\n        if (balance == null) {\n            throw new IllegalArgumentException(\"Unknown user: \" + name);\n        }\n        return balance;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-10-11-sinking-mistakes/over-engineered": {
+      "files": [
+        {
+          "path": "vendingmachine/CoinHandler.java",
+          "source": "package vendingmachine;\n\n/** Checks a coin and returns the cents it is worth. Part 1 has exactly one kind. */\npublic interface CoinHandler {\n    long accept(long coinCents);\n}\n"
+        },
+        {
+          "path": "vendingmachine/CoinHandlerFactory.java",
+          "source": "package vendingmachine;\n\n/** Makes coin handlers by name, although there is only one. */\npublic final class CoinHandlerFactory {\n    private CoinHandlerFactory() {\n    }\n\n    public static CoinHandler create(String kind) {\n        if (kind.equals(\"standard\")) {\n            return new StandardCoinHandler();\n        }\n        throw new IllegalArgumentException(\"Unknown coin handler: \" + kind);\n    }\n}\n"
+        },
+        {
+          "path": "vendingmachine/StandardCoinHandler.java",
+          "source": "package vendingmachine;\n\nimport java.util.Set;\n\n/** Accepts the usual coins and refuses anything else. */\npublic final class StandardCoinHandler implements CoinHandler {\n    private static final Set<Long> ACCEPTED_CENTS = Set.of(5L, 10L, 25L, 100L);\n\n    @Override\n    public long accept(long coinCents) {\n        if (!ACCEPTED_CENTS.contains(coinCents)) {\n            throw new IllegalArgumentException(\"Coin not accepted: \" + coinCents + \" cents\");\n        }\n        return coinCents;\n    }\n}\n"
+        },
+        {
+          "path": "vendingmachine/VendingListener.java",
+          "source": "package vendingmachine;\n\n/** Hears about every sale. Nothing in Part 1 listens. */\npublic interface VendingListener {\n    void dispensed(String code);\n}\n"
+        },
+        {
+          "path": "vendingmachine/VendingMachine.java",
+          "source": "package vendingmachine;\n\nimport java.util.ArrayList;\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.Map;\n\n/** Part 1 of a vending machine: select, pay, dispense and return change. */\npublic class VendingMachine {\n    private static VendingMachine instance;\n\n    private final Map<String, Long> pricesCents = new HashMap<>();\n    private final List<VendingListener> listeners = new ArrayList<>();\n    private final CoinHandler coinHandler = CoinHandlerFactory.create(\"standard\");\n    private long insertedCents;\n\n    private VendingMachine() {\n    }\n\n    public static VendingMachine getInstance() {\n        if (instance == null) {\n            instance = new VendingMachine();\n        }\n        return instance;\n    }\n\n    public void addProduct(String code, long priceCents) {\n        pricesCents.put(code, priceCents);\n    }\n\n    public void insert(long coinCents) {\n        insertedCents += coinHandler.accept(coinCents);\n    }\n\n    /** Dispenses the product and returns the change in cents. */\n    public long select(String code) {\n        Long price = pricesCents.get(code);\n        if (price == null) {\n            throw new IllegalArgumentException(\"Unknown product \" + code);\n        }\n        if (insertedCents < price) {\n            throw new IllegalStateException(\"Insert \" + (price - insertedCents) + \" more cents\");\n        }\n        long change = insertedCents - price;\n        insertedCents = 0;\n        listeners.forEach(listener -> listener.dispensed(code));\n        return change;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-10-11-sinking-mistakes/public-state": {
+      "files": [
+        {
+          "path": "elevator/Direction.java",
+          "source": "package elevator;\n\n/** Which way the car is moving. */\npublic enum Direction {\n    UP,\n    DOWN,\n    IDLE\n}\n"
+        },
+        {
+          "path": "elevator/Elevator.java",
+          "source": "package elevator;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** One elevator car, with its state left open for any caller to change. */\npublic class Elevator {\n    public int currentFloor;\n    public Direction direction = Direction.IDLE;\n    public final List<Integer> stops = new ArrayList<>();\n    private final int topFloor;\n\n    public Elevator(int topFloor) {\n        this.topFloor = topFloor;\n    }\n\n    /** Adds a stop, refusing floors the building does not have. */\n    public void request(int floor) {\n        if (floor < 0 || floor > topFloor) {\n            throw new IllegalArgumentException(\"No floor \" + floor);\n        }\n        if (!stops.contains(floor)) {\n            stops.add(floor);\n        }\n    }\n\n    public List<Integer> getStops() {\n        return stops;\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

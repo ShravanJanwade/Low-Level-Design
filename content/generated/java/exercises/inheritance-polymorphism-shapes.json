@@ -1,0 +1,79 @@
+{
+  "exercises": {
+    "inheritance-polymorphism-shapes": {
+      "meta": {
+        "mainClass": "dailygrind.layout.Main"
+      },
+      "starter": [
+        {
+          "path": "dailygrind/layout/Circle.java",
+          "source": "package dailygrind.layout;\n\n/** A round table, measured by its radius in meters. */\npublic final class Circle extends Shape {\n    private final double radius;\n\n    public Circle(String name, double radius) {\n        super(name);\n        if (radius <= 0) {\n            throw new IllegalArgumentException(\"radius must be positive: \" + radius);\n        }\n        this.radius = radius;\n    }\n\n    public double radius() {\n        return radius;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/layout/FloorPlanner.java",
+          "source": "package dailygrind.layout;\n\nimport java.util.List;\n\n/** Adds up the floor space that Daily Grind's tables take. */\npublic final class FloorPlanner {\n    public double totalArea(List<Shape> tables) {\n        double total = 0;\n        for (Shape table : tables) {\n            if (table instanceof Circle circle) {\n                total += Math.PI * circle.radius() * circle.radius();\n            } else if (table instanceof Rectangle rectangle) {\n                total += rectangle.width() * rectangle.depth();\n            }\n        }\n        return total;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/layout/Main.java",
+          "source": "package dailygrind.layout;\n\nimport java.util.List;\nimport java.util.Locale;\n\n/** Plans the new patio and prints the floor space each table takes. */\npublic class Main {\n    public static void main(String[] args) {\n        List<Shape> tables =\n                List.of(\n                        new Circle(\"Window table\", 0.4),\n                        new Rectangle(\"Long table\", 2.0, 0.8),\n                        new Rectangle(\"Counter\", 3.0, 0.5));\n        for (Shape table : tables) {\n            System.out.println(String.format(Locale.ROOT, \"%s: %.2f sq m\", table.name(), table.area()));\n        }\n        double total = new FloorPlanner().totalArea(tables);\n        System.out.println(String.format(Locale.ROOT, \"Total: %.2f sq m\", total));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/layout/Rectangle.java",
+          "source": "package dailygrind.layout;\n\n/** A rectangular table or counter, measured in meters. */\npublic final class Rectangle extends Shape {\n    private final double width;\n    private final double depth;\n\n    public Rectangle(String name, double width, double depth) {\n        super(name);\n        if (width <= 0 || depth <= 0) {\n            throw new IllegalArgumentException(\"sides must be positive: \" + width + \" x \" + depth);\n        }\n        this.width = width;\n        this.depth = depth;\n    }\n\n    public double width() {\n        return width;\n    }\n\n    public double depth() {\n        return depth;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/layout/Shape.java",
+          "source": "package dailygrind.layout;\n\nimport java.util.Objects;\n\n/** A table top on Daily Grind's floor plan. Each kind of shape knows its own area. */\npublic class Shape {\n    private final String name;\n\n    public Shape(String name) {\n        this.name = Objects.requireNonNull(name, \"name\");\n    }\n\n    public final String name() {\n        return name;\n    }\n\n    /** The floor space this shape covers, in square meters. */\n    public double area() {\n        throw new UnsupportedOperationException(\"Override area() in \" + getClass().getSimpleName());\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/layout/Circle.java",
+          "source": "package dailygrind.layout;\n\n/** A round table, measured by its radius in meters. */\npublic final class Circle extends Shape {\n    private final double radius;\n\n    public Circle(String name, double radius) {\n        super(name);\n        if (radius <= 0) {\n            throw new IllegalArgumentException(\"radius must be positive: \" + radius);\n        }\n        this.radius = radius;\n    }\n\n    public double radius() {\n        return radius;\n    }\n\n    @Override\n    public double area() {\n        return Math.PI * radius * radius;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/layout/FloorPlanner.java",
+          "source": "package dailygrind.layout;\n\nimport java.util.List;\n\n/** Adds up the floor space that Daily Grind's tables take, whatever their shape. */\npublic final class FloorPlanner {\n    public double totalArea(List<Shape> tables) {\n        double total = 0;\n        for (Shape table : tables) {\n            total += table.area();\n        }\n        return total;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/layout/Main.java",
+          "source": "package dailygrind.layout;\n\nimport java.util.List;\nimport java.util.Locale;\n\n/** Plans the new patio and prints the floor space each table takes. */\npublic class Main {\n    public static void main(String[] args) {\n        List<Shape> tables =\n                List.of(\n                        new Circle(\"Window table\", 0.4),\n                        new Rectangle(\"Long table\", 2.0, 0.8),\n                        new Rectangle(\"Counter\", 3.0, 0.5));\n        for (Shape table : tables) {\n            System.out.println(String.format(Locale.ROOT, \"%s: %.2f sq m\", table.name(), table.area()));\n        }\n        double total = new FloorPlanner().totalArea(tables);\n        System.out.println(String.format(Locale.ROOT, \"Total: %.2f sq m\", total));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/layout/Rectangle.java",
+          "source": "package dailygrind.layout;\n\n/** A rectangular table or counter, measured in meters. */\npublic final class Rectangle extends Shape {\n    private final double width;\n    private final double depth;\n\n    public Rectangle(String name, double width, double depth) {\n        super(name);\n        if (width <= 0 || depth <= 0) {\n            throw new IllegalArgumentException(\"sides must be positive: \" + width + \" x \" + depth);\n        }\n        this.width = width;\n        this.depth = depth;\n    }\n\n    public double width() {\n        return width;\n    }\n\n    public double depth() {\n        return depth;\n    }\n\n    @Override\n    public double area() {\n        return width * depth;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/layout/Shape.java",
+          "source": "package dailygrind.layout;\n\nimport java.util.Objects;\n\n/** A table top on Daily Grind's floor plan. Each kind of shape knows its own area. */\npublic class Shape {\n    private final String name;\n\n    public Shape(String name) {\n        this.name = Objects.requireNonNull(name, \"name\");\n    }\n\n    public final String name() {\n        return name;\n    }\n\n    /** The floor space this shape covers, in square meters. */\n    public double area() {\n        throw new UnsupportedOperationException(\"Override area() in \" + getClass().getSimpleName());\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/layout/ShapeTest.java",
+          "source": "package dailygrind.layout;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Shapes on the floor plan\")\nclass ShapeTest {\n    private static final double TOLERANCE = 1e-9;\n\n    @Test\n    @DisplayName(\"a circle's area is pi times the radius squared\")\n    void circleArea() {\n        assertEquals(Math.PI * 0.25, new Circle(\"Round table\", 0.5).area(), TOLERANCE);\n    }\n\n    @Test\n    @DisplayName(\"a rectangle's area is its width times its depth\")\n    void rectangleArea() {\n        assertEquals(1.6, new Rectangle(\"Long table\", 2.0, 0.8).area(), TOLERANCE);\n    }\n\n    @Test\n    @DisplayName(\"the planner adds up every table\")\n    void plannerAddsUp() {\n        List<Shape> tables = List.of(new Rectangle(\"Counter\", 3.0, 0.5), new Rectangle(\"Long table\", 2.0, 0.8));\n        assertEquals(3.1, new FloorPlanner().totalArea(tables), TOLERANCE);\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/layout/ShapeHiddenTest.java",
+          "source": "package dailygrind.layout;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Shapes, hidden cases\")\nclass ShapeHiddenTest {\n    private static final double TOLERANCE = 1e-9;\n\n    /** A kind of shape the planner has never heard of. */\n    private static final class Booth extends Shape {\n        Booth() {\n            super(\"Corner booth\");\n        }\n\n        @Override\n        public double area() {\n            return 2.5;\n        }\n    }\n\n    @Test\n    @DisplayName(\"the planner counts a kind of shape it has never seen\")\n    void plannerCountsNewShapes() {\n        assertEquals(2.5, new FloorPlanner().totalArea(List.of(new Booth())), TOLERANCE);\n    }\n\n    @Test\n    @DisplayName(\"an empty floor plan has no area\")\n    void emptyPlanHasNoArea() {\n        assertEquals(0.0, new FloorPlanner().totalArea(List.of()), TOLERANCE);\n    }\n\n    @Test\n    @DisplayName(\"area works through a Shape variable\")\n    void areaThroughShapeVariable() {\n        Shape table = new Circle(\"Round table\", 1.0);\n        assertEquals(Math.PI, table.area(), TOLERANCE);\n    }\n\n    @Test\n    @DisplayName(\"the planner mixes circles and rectangles\")\n    void plannerMixesShapes() {\n        List<Shape> tables = List.of(new Circle(\"Round table\", 1.0), new Rectangle(\"Counter\", 3.0, 0.5));\n        assertEquals(Math.PI + 1.5, new FloorPlanner().totalArea(tables), TOLERANCE);\n    }\n\n    @Test\n    @DisplayName(\"a circle with a radius of zero is rejected\")\n    void zeroRadiusIsRejected() {\n        assertThrows(IllegalArgumentException.class, () -> new Circle(\"Dot\", 0));\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/layout/ShapeDesignTest.java",
+          "source": "package dailygrind.layout;\n\nimport static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass ShapeDesignTest {\n    @Test\n    @DisplayName(\"Circle overrides area()\")\n    void circleOverridesArea() {\n        assertTrue(declaresArea(Circle.class), \"Override area() in Circle, so a circle computes its own area\");\n    }\n\n    @Test\n    @DisplayName(\"Rectangle overrides area()\")\n    void rectangleOverridesArea() {\n        assertTrue(declaresArea(Rectangle.class), \"Override area() in Rectangle, so a rectangle computes its own area\");\n    }\n\n    @Test\n    @DisplayName(\"FloorPlanner depends only on Shape, not on Circle or Rectangle\")\n    void plannerDependsOnlyOnShape() {\n        JavaClasses classes = new ClassFileImporter().importPackagesOf(FloorPlanner.class);\n        noClasses()\n                .that().haveSimpleName(\"FloorPlanner\")\n                .should().dependOnClassesThat().haveSimpleName(\"Circle\")\n                .orShould().dependOnClassesThat().haveSimpleName(\"Rectangle\")\n                .because(\"the planner should work with any shape, including ones added later\")\n                .check(classes);\n    }\n\n    private static boolean declaresArea(Class<?> type) {\n        try {\n            type.getDeclaredMethod(\"area\");\n            return true;\n        } catch (NoSuchMethodException e) {\n            return false;\n        }\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.layout.Main",
+      "solutionStdout": "Window table: 0.50 sq m\nLong table: 1.60 sq m\nCounter: 1.50 sq m\nTotal: 3.60 sq m\n",
+      "verified": true,
+      "starterFailures": 7,
+      "solutionTests": {
+        "total": 11,
+        "passed": 11
+      }
+    }
+  }
+}

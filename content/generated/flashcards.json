@@ -1,0 +1,3082 @@
+{
+  "abstract-factory": [
+    {
+      "front": "What problem does Abstract Factory solve?",
+      "back": "Creating a family of related objects that must be used together, without the client naming any concrete class."
+    },
+    {
+      "front": "What are the roles in Abstract Factory?",
+      "back": "An abstract factory interface, one concrete factory per family, abstract products, concrete products, and the client."
+    },
+    {
+      "front": "What does Abstract Factory make easy, and what does it make hard?",
+      "back": "A new family is easy: new classes, no edits. A new kind of product is hard: the interface and every factory change."
+    },
+    {
+      "front": "Abstract Factory versus Factory Method?",
+      "back": "Abstract Factory is an object with several creation methods for a matching family, passed in. Factory Method is one method that subclasses override."
+    },
+    {
+      "front": "Name an Abstract Factory in the JDK.",
+      "back": "java.sql.Connection: each driver's connection creates statements and other objects that belong to that driver."
+    },
+    {
+      "front": "Does Abstract Factory stop a client from mixing families?",
+      "back": "Not by force. It makes matching the easy path; the client must take every part from the one factory it was given."
+    }
+  ],
+  "abstract-vs-interface": [
+    {
+      "front": "Abstract class or interface for a capability like Cleanable?",
+      "back": "An interface: any class can implement it, even one that already extends another class."
+    },
+    {
+      "front": "What can an abstract class hold that an interface cannot?",
+      "back": "Instance fields and constructors."
+    },
+    {
+      "front": "What is a default method?",
+      "back": "An interface method with a body. Implementations inherit it unless they override it."
+    },
+    {
+      "front": "How many classes can a class extend, and how many interfaces can it implement?",
+      "back": "One class, and any number of interfaces."
+    },
+    {
+      "front": "Two interfaces give a class the same default method. What happens?",
+      "back": "It will not compile until the class overrides the method, optionally calling A.super.method() inside."
+    },
+    {
+      "front": "A superclass method or an interface default: which wins?",
+      "back": "The superclass method. Classes always win over interface defaults."
+    },
+    {
+      "front": "What is a skeletal implementation?",
+      "back": "An abstract class that implements most of an interface, like AbstractList for List, so new implementations write only the rest."
+    }
+  ],
+  "adapter": [
+    {
+      "front": "What does the Adapter pattern do?",
+      "back": "It makes an existing class fit the interface your code expects, translating each call and each answer."
+    },
+    {
+      "front": "Target, adaptee, adapter?",
+      "back": "The target is the interface your code uses, the adaptee is the class that does not fit, and the adapter implements the target by calling the adaptee."
+    },
+    {
+      "front": "Object adapter or class adapter in Java?",
+      "back": "Object adapter: hold the adaptee in a field. It works with final classes and exposes only the target interface."
+    },
+    {
+      "front": "Adapter versus Decorator?",
+      "back": "An adapter changes the interface to fit. A decorator keeps the same interface and adds behavior."
+    },
+    {
+      "front": "Adapter versus Facade?",
+      "back": "An adapter fits one class to an interface you already have. A facade puts a new, simpler interface in front of many classes."
+    },
+    {
+      "front": "Name two adapters in the JDK.",
+      "back": "InputStreamReader, which turns bytes into characters, and Arrays.asList, which shows an array as a List."
+    },
+    {
+      "front": "What must an adapter translate besides method names?",
+      "back": "Units, argument order, error codes and exceptions, so nothing of the adaptee leaks through."
+    }
+  ],
+  "atomics-cas": [
+    {
+      "front": "What does compareAndSet(expected, newValue) do?",
+      "back": "As one atomic step, it writes newValue only if the current value equals expected, and returns whether it wrote."
+    },
+    {
+      "front": "What are the steps of a compare-and-set retry loop?",
+      "back": "Read the value, compute the new value from it, call compareAndSet; if it returns false, start again from a fresh read."
+    },
+    {
+      "front": "incrementAndGet or getAndIncrement?",
+      "back": "Both add one atomically. incrementAndGet returns the new value; getAndIncrement returns the old one."
+    },
+    {
+      "front": "Why can updateAndGet call your function more than once?",
+      "back": "It runs a compare-and-set loop: after a conflict it calls the function again on the new value. Keep the function free of side effects."
+    },
+    {
+      "front": "When does LongAdder beat AtomicLong?",
+      "back": "When many threads add often and the total is read rarely, like statistics. It spreads updates over cells, and sum() adds them up."
+    },
+    {
+      "front": "How do you update two values atomically without a lock?",
+      "back": "Put both in one immutable object, and swap it with AtomicReference.compareAndSet, retrying on a conflict."
+    },
+    {
+      "front": "What does lock-free mean?",
+      "back": "No thread waits for a lock. If one thread stalls halfway, the others still finish their updates."
+    }
+  ],
+  "bridge": [
+    {
+      "front": "What problem does the Bridge pattern solve?",
+      "back": "A class that varies in two independent ways. Instead of one subclass per pair, each dimension gets its own hierarchy, joined by one field."
+    },
+    {
+      "front": "In Bridge, what are the abstraction and the implementor?",
+      "back": "The abstraction is the side clients use, such as Report. The implementor is the side it delegates to through small operations, such as ReportFormat."
+    },
+    {
+      "front": "What exactly is the \"bridge\"?",
+      "back": "The field in the abstraction that refers to the implementor. It joins two hierarchies that grow independently."
+    },
+    {
+      "front": "How many classes for M abstractions and N implementors?",
+      "back": "M × N with one class per pair; M + N with Bridge, plus the two shared types."
+    },
+    {
+      "front": "Bridge versus Strategy?",
+      "back": "Same shape. Strategy pulls one varying algorithm out of a class; Bridge splits a whole hierarchy in two so both sides can grow."
+    },
+    {
+      "front": "Bridge versus Adapter?",
+      "back": "Adapter makes an existing class fit an interface after the fact. Bridge is designed in from the start."
+    },
+    {
+      "front": "Name a Bridge in the JDK.",
+      "back": "java.util.logging: any Handler, such as ConsoleHandler or FileHandler, works with any Formatter, such as SimpleFormatter or XMLFormatter, through setFormatter."
+    }
+  ],
+  "builder": [
+    {
+      "front": "What problem does the Builder pattern solve?",
+      "back": "Objects with many optional settings, where constructor calls become long, positional and easy to get wrong."
+    },
+    {
+      "front": "What is a telescoping constructor?",
+      "back": "A chain of constructors, each taking one more parameter and passing defaults to the next."
+    },
+    {
+      "front": "Where does a builder check a rule that compares two values?",
+      "back": "In build(), because callers can set the values in any order."
+    },
+    {
+      "front": "Why does each builder step return this?",
+      "back": "So the calls chain into one readable expression, a fluent interface."
+    },
+    {
+      "front": "How does a builder keep its product immutable?",
+      "back": "Private final fields, a private constructor that takes the builder, no setters, and collections copied with List.copyOf."
+    },
+    {
+      "front": "Name two builders in the JDK.",
+      "back": "HttpRequest.newBuilder() in java.net.http, and Locale.Builder."
+    },
+    {
+      "front": "When is a builder overkill?",
+      "back": "When there are two or three required values. A constructor or a record is clearer."
+    }
+  ],
+  "chain-of-responsibility": [
+    {
+      "front": "What problem does Chain of Responsibility solve?",
+      "back": "A request that one of several handlers may deal with, without the sender choosing which. Each handler answers or passes it on."
+    },
+    {
+      "front": "Where should the chain be linked?",
+      "back": "In one place that builds it, never inside a handler, so handlers can be reordered and reused."
+    },
+    {
+      "front": "What must you decide about the end of a chain?",
+      "back": "What happens when nobody answers: a terminal handler or an explicit rejection, never silence."
+    },
+    {
+      "front": "Chain handler versus decorator?",
+      "back": "A handler may answer and stop the request; a decorator always calls the object it wraps."
+    },
+    {
+      "front": "What is middleware?",
+      "back": "Handlers in a pipeline that each do one job, such as logging or a check, then pass the request on or stop it."
+    },
+    {
+      "front": "Name a chain in the JDK.",
+      "back": "ClassLoader delegation: each loader asks its parent first and searches for the class itself only if the parent fails."
+    },
+    {
+      "front": "How does a dispenser chain differ from the classic one?",
+      "back": "Each handler takes its share and passes the rest on, instead of one handler answering the whole request."
+    }
+  ],
+  "choosing-patterns": [
+    {
+      "front": "What should decide which pattern you use?",
+      "back": "The change you expect most often. Pick the pattern that makes that change cheap."
+    },
+    {
+      "front": "Strategy versus State versus Command?",
+      "back": "Strategy: the caller picks a rule. State: the object switches itself as events arrive. Command: a request becomes an object to queue, log or undo."
+    },
+    {
+      "front": "Decorator versus Proxy versus Adapter?",
+      "back": "A decorator adds behavior and a proxy controls access, both behind the same interface. An adapter changes the interface."
+    },
+    {
+      "front": "Factory Method versus Abstract Factory versus Builder?",
+      "back": "Factory Method picks one class. Abstract Factory creates a matching family. Builder assembles one complicated object step by step."
+    },
+    {
+      "front": "What is pattern-itis?",
+      "back": "Using patterns for their own sake, where nothing varies or where the pattern makes the common change harder."
+    },
+    {
+      "front": "When is no pattern the right answer?",
+      "back": "When nothing varies yet, or the variation is a single value. Wait for the second case."
+    }
+  ],
+  "clarifying": [
+    {
+      "front": "Name the nine items on the clarifying checklist.",
+      "back": "Actors, core use cases, constraints, limits, concurrency, persistence, input and output, extensibility, out of scope."
+    },
+    {
+      "front": "How long should clarifying take?",
+      "back": "About 5 minutes in a 45- or 60-minute round and 6 in a 90-minute one: enough to fix the scope, not to design."
+    },
+    {
+      "front": "What makes a clarifying question worth asking?",
+      "back": "Some answer to it would change a class, a method, a rule or a lock. If no answer would, skip it."
+    },
+    {
+      "front": "The interviewer says \"your call.\" What do you do?",
+      "back": "State an assumption out loud, write it down, and keep it in one place so it is cheap to change."
+    },
+    {
+      "front": "Why ask about concurrency early?",
+      "back": "It decides whether steps such as finding a free locker and taking it must happen together under one lock."
+    },
+    {
+      "front": "Why ask what is out of scope?",
+      "back": "It protects your time and shows judgment. Payments, real databases and screens usually stay out."
+    }
+  ],
+  "classes-objects": [
+    {
+      "front": "What is the difference between a class and an object?",
+      "back": "A class is the blueprint that declares fields and methods. An object is one instance created from it with new, holding its own field values."
+    },
+    {
+      "front": "What is a constructor for?",
+      "back": "It runs once, when the object is created, and puts every field into a valid starting state."
+    },
+    {
+      "front": "What does this(...) do inside a constructor?",
+      "back": "It calls another constructor of the same class, so the setup and checks live in one place. In Java 17 it must be the first statement."
+    },
+    {
+      "front": "What does this.ticket = ticket mean?",
+      "back": "Assign the parameter ticket to the ticket field of the current object. Without this., both names mean the parameter."
+    },
+    {
+      "front": "Static field or instance field: how many copies?",
+      "back": "An instance field has one copy per object. A static field has one copy for the whole class, shared by every object."
+    },
+    {
+      "front": "When is static the right choice?",
+      "back": "For constants (static final) and for methods that need no object state, such as helpers and factories."
+    },
+    {
+      "front": "Why is a static counter a design smell?",
+      "back": "Every object and every test shares it, so two cafés interleave their tickets and tests depend on the order they run in."
+    }
+  ],
+  "code-smells": [
+    {
+      "front": "What is a code smell?",
+      "back": "A surface sign that often points to a deeper design problem. A reason to look, not a bug."
+    },
+    {
+      "front": "Feature envy: the symptom and the cure?",
+      "back": "A method that uses another object’s data more than its own. Move the method to that object."
+    },
+    {
+      "front": "Data clump: the symptom and the cure?",
+      "back": "Values that always travel together, like street, city and postcode. Replace them with a parameter object such as an `Address` record."
+    },
+    {
+      "front": "Primitive obsession: the symptom and the cure?",
+      "back": "Strings or numbers standing in for domain ideas, like a String size. Give the idea a type, such as an enum."
+    },
+    {
+      "front": "Shotgun surgery or divergent change?",
+      "back": "Shotgun surgery: one change, many classes. Divergent change: one class, many reasons to change."
+    },
+    {
+      "front": "When is a switch statement a smell?",
+      "back": "When the same switch on the same codes appears in several places, so every new case means finding them all."
+    },
+    {
+      "front": "What is the cure for a long method?",
+      "back": "Extract Method: split it into steps that each have a name."
+    }
+  ],
+  "cohesion-coupling": [
+    {
+      "front": "What is cohesion?",
+      "back": "How focused a class is. High cohesion: every method serves one purpose and works on the same data."
+    },
+    {
+      "front": "What is coupling?",
+      "back": "How much a class depends on other classes, and on how much of their detail."
+    },
+    {
+      "front": "Name three signs of low cohesion.",
+      "back": "Method groups that share no fields; names like Manager or Helper; unrelated changes landing in the same file."
+    },
+    {
+      "front": "What is the tightest kind of coupling?",
+      "back": "Reaching into another class's internals, such as its fields or a live collection it hands out."
+    },
+    {
+      "front": "What does shotgun surgery tell you?",
+      "back": "One concern is spread across many classes. Pull it into one place."
+    },
+    {
+      "front": "What should a dependency graph look like after a good split?",
+      "back": "Separate groups with few arrows between them, and each client pointing only at the class it uses."
+    }
+  ],
+  "collections": [
+    {
+      "front": "Which collection answers \"is this item here?\" fastest?",
+      "back": "A HashSet: contains is O(1) on average. A TreeSet keeps the items sorted, at O(log n)."
+    },
+    {
+      "front": "What do TreeMap operations cost, and what extra can it do?",
+      "back": "O(log n). It keeps keys sorted, so firstKey, floorKey, ceilingKey and headMap answer range questions."
+    },
+    {
+      "front": "Why use ArrayDeque instead of ArrayList.remove(0) for a queue?",
+      "back": "ArrayDeque adds and removes at both ends in O(1); remove(0) shifts every element, which is O(n)."
+    },
+    {
+      "front": "What do PriorityQueue offer, poll and peek cost?",
+      "back": "offer and poll are O(log n), and peek is O(1). contains and remove(Object) are O(n)."
+    },
+    {
+      "front": "Does printing a PriorityQueue show priority order?",
+      "back": "No. Only poll and peek follow the comparator; iteration and toString follow the internal heap layout."
+    },
+    {
+      "front": "What causes a ConcurrentModificationException?",
+      "back": "Changing a collection while iterating over it, other than through the iterator. Use Iterator.remove or removeIf."
+    },
+    {
+      "front": "What is a tie-breaker in a comparator?",
+      "back": "A second comparison for elements the first one finds equal, such as ticket number after the rush flag, so the order is fully defined."
+    },
+    {
+      "front": "What does LinkedHashMap add to HashMap?",
+      "back": "A predictable iteration order: insertion order, or access order for a least-recently-used cache with removeEldestEntry."
+    }
+  ],
+  "command": [
+    {
+      "front": "What problem does the Command pattern solve?",
+      "back": "Requests that must be queued, logged, undone or grouped. Each request becomes an object with execute and undo."
+    },
+    {
+      "front": "Name the four roles in Command.",
+      "back": "Command (the request object), receiver (does the work), invoker (runs and stacks commands), client (creates commands)."
+    },
+    {
+      "front": "How do undo and redo work with two stacks?",
+      "back": "Undo pops the undo stack, calls undo() and pushes onto redo. Redo pops redo, calls execute() and pushes back onto undo."
+    },
+    {
+      "front": "Why does a new command clear the redo stack?",
+      "back": "Redo would replay undone commands onto state they no longer match."
+    },
+    {
+      "front": "What is a macro command?",
+      "back": "A command that holds other commands, runs them in order and undoes them in reverse, so a batch is one undoable step."
+    },
+    {
+      "front": "When should a command save the state it needs for undo?",
+      "back": "When it runs, in execute, not when it is created."
+    },
+    {
+      "front": "Name a Command in the JDK.",
+      "back": "A Runnable submitted to an ExecutorService, or an UndoableEdit kept by Swing’s UndoManager."
+    }
+  ],
+  "completable-future": [
+    {
+      "front": "What is a CompletableFuture?",
+      "back": "A result that will arrive later. You chain the next steps onto it instead of blocking until it arrives."
+    },
+    {
+      "front": "thenApply or thenCompose?",
+      "back": "thenApply for a function that returns a plain value; thenCompose for one that returns another future, which it flattens."
+    },
+    {
+      "front": "How do you run three calls at once and wait for all of them?",
+      "back": "Start all three, combine them with CompletableFuture.allOf, and read each with join() inside the thenApply that follows."
+    },
+    {
+      "front": "What does exceptionally do?",
+      "back": "It runs only if an earlier stage failed, and replaces the failure with a fallback value."
+    },
+    {
+      "front": "Why unwrap CompletionException?",
+      "back": "A failure that passes through a dependent stage, or out of join(), is wrapped in it. The real exception is getCause()."
+    },
+    {
+      "front": "orTimeout or completeOnTimeout?",
+      "back": "orTimeout fails a still-pending future with a TimeoutException; completeOnTimeout completes it with a fallback value."
+    },
+    {
+      "front": "Can a CompletableFuture complete twice?",
+      "back": "No. The first completion wins; later complete or completeExceptionally calls return false and change nothing."
+    }
+  ],
+  "composite": [
+    {
+      "front": "What does the Composite pattern do?",
+      "back": "It gives single objects and groups one interface, so code can treat a whole tree like one object."
+    },
+    {
+      "front": "What is a leaf?",
+      "back": "An element with no children, such as a product in a box or a file in a folder."
+    },
+    {
+      "front": "How does a composite answer priceCents()?",
+      "back": "It asks each child the same question and adds up the answers; any box inside does the same, recursively."
+    },
+    {
+      "front": "Transparent versus safe Composite?",
+      "back": "Transparent: add and remove on the shared interface, and leaves must refuse. Safe: only the composite has them."
+    },
+    {
+      "front": "Name a Composite in the Java Development Kit (JDK).",
+      "back": "java.awt.Container, a Component that holds Components, or org.w3c.dom.Node."
+    },
+    {
+      "front": "Composite versus Decorator?",
+      "back": "Both use a shared interface, but a composite holds many children and combines them, while a decorator holds one and adds to it."
+    },
+    {
+      "front": "What is the red flag when walking a tree?",
+      "back": "instanceof checks to tell leaves from groups, or one loop per level of nesting."
+    }
+  ],
+  "composition-over-inheritance": [
+    {
+      "front": "What is a class explosion?",
+      "back": "One subclass per combination of options, so the number of classes multiplies with every new option."
+    },
+    {
+      "front": "What is the fragile base class problem?",
+      "back": "A subclass breaks when its parent changes how it works inside, though the subclass’s own code never changed."
+    },
+    {
+      "front": "What is delegation?",
+      "back": "Handing part of a job to an object you hold, such as a Drink asking its Milk for its surcharge."
+    },
+    {
+      "front": "How does composition beat a class explosion?",
+      "back": "Each axis becomes a part. Parts add up (2 + 2), while subclasses multiply (2 × 2)."
+    },
+    {
+      "front": "When is inheritance still the right choice?",
+      "back": "For a true is-a on one stable axis, with a parent designed and documented for extension."
+    },
+    {
+      "front": "How do you reuse a class you do not control?",
+      "back": "Wrap it: hold an instance in a field and forward calls to it, instead of extending it."
+    }
+  ],
+  "concurrency-questions": [
+    {
+      "front": "Where do concurrency questions come up in a design round?",
+      "back": "As a later part (several gates, two users, concurrent requests), as a follow-up near the end, or when you point out shared state yourself."
+    },
+    {
+      "front": "What do you name first in a concurrency answer?",
+      "back": "The shared state: the data several threads read and write, such as the free spots or a show's seats."
+    },
+    {
+      "front": "Why doesn't volatile fix a double booking?",
+      "back": "It makes writes visible, but the check and the booking are still two steps another thread can slip between."
+    },
+    {
+      "front": "When is a ConcurrentHashMap enough on its own?",
+      "back": "When the whole check-then-act fits in one atomic call, such as putIfAbsent for one seat."
+    },
+    {
+      "front": "What does a senior answer add to \"make it synchronized\"?",
+      "back": "The lock's scope and its cost, how the fix could fail (deadlock, slow work under the lock), and how to prove it."
+    },
+    {
+      "front": "How do you avoid deadlock in a transfer between two accounts?",
+      "back": "Lock both accounts in one global order, such as the smaller ID first."
+    },
+    {
+      "front": "How do you test a fix for a race?",
+      "back": "Start many threads together with a CountDownLatch, send them at the same resource, assert one exact result, and repeat many times."
+    }
+  ],
+  "concurrent-collections": [
+    {
+      "front": "What does Collections.synchronizedMap guarantee?",
+      "back": "Each single call holds the map lock. A sequence of calls, such as get then put, is not atomic, and looping needs synchronized (map)."
+    },
+    {
+      "front": "How do you count per key on a ConcurrentHashMap?",
+      "back": "counts.merge(key, 1, Integer::sum): one atomic call that reads, adds and writes."
+    },
+    {
+      "front": "What does computeIfAbsent guarantee on a ConcurrentHashMap?",
+      "back": "For a missing key, the function runs at most once, atomically, so two threads never create two values for one key."
+    },
+    {
+      "front": "Why can tills on different drinks update a ConcurrentHashMap at once?",
+      "back": "Each key lives in a bin, and an update locks only its own bin. Reads take no lock at all."
+    },
+    {
+      "front": "When does CopyOnWriteArrayList fit?",
+      "back": "When a list is read or looped over far more often than it changes, such as listeners. Every change copies the array."
+    },
+    {
+      "front": "BlockingQueue or ConcurrentLinkedQueue?",
+      "back": "BlockingQueue when threads should wait: take() for an item, put() for room. ConcurrentLinkedQueue never waits."
+    },
+    {
+      "front": "What does a weakly consistent iterator promise?",
+      "back": "No ConcurrentModificationException and each element at most once; changes made during the loop may or may not show up."
+    }
+  ],
+  "coordination-tools": [
+    {
+      "front": "What does a CountDownLatch do?",
+      "back": "Threads in await() wait until other threads have called countDown() a set number of times. It works once and cannot be reset."
+    },
+    {
+      "front": "What does a Semaphore do?",
+      "back": "It hands out a fixed number of permits: acquire() takes one or waits, and release() gives one back."
+    },
+    {
+      "front": "What does a CyclicBarrier do?",
+      "back": "A fixed number of threads each wait in await() until all have arrived, then all continue, and it resets for the next round."
+    },
+    {
+      "front": "What is a barrier action?",
+      "back": "A Runnable given to a CyclicBarrier, run by the last thread to arrive before anyone is released. Good for per-round totals."
+    },
+    {
+      "front": "Latch versus barrier, in one sentence?",
+      "back": "A latch is one-shot and the threads counting it down never wait; a barrier is reusable and every party waits for the others."
+    },
+    {
+      "front": "When do you need a Phaser?",
+      "back": "When the number of threads taking part changes between rounds, because parties can register and deregister as it runs."
+    },
+    {
+      "front": "Where do countDown() and release() belong?",
+      "back": "In a finally block, so they happen even when the work throws."
+    }
+  ],
+  "deadlock": [
+    {
+      "front": "What is a deadlock?",
+      "back": "Two or more threads each holding a lock another one needs and waiting in a cycle, so none can ever continue."
+    },
+    {
+      "front": "The four conditions for deadlock?",
+      "back": "Mutual exclusion, hold and wait, no preemption and circular wait. All four must hold at once."
+    },
+    {
+      "front": "How does lock ordering prevent deadlock?",
+      "back": "Every thread takes locks in one global order, so all the waits point one way and no cycle can form."
+    },
+    {
+      "front": "How does tryLock with a timeout help?",
+      "back": "A thread that cannot get a lock in time gives up and releases what it holds, so it cannot stay stuck in a cycle."
+    },
+    {
+      "front": "What is livelock?",
+      "back": "Threads that keep reacting to each other, such as giving up and retrying in step, so they are busy but make no progress."
+    },
+    {
+      "front": "What is starvation?",
+      "back": "One thread waits indefinitely because others keep getting the lock first. A fair lock serves waiting threads in order."
+    },
+    {
+      "front": "How do you find a deadlock in a running Java program?",
+      "back": "Take a thread dump with jstack or jcmd Thread.print, or call ThreadMXBean.findDeadlockedThreads() from code."
+    }
+  ],
+  "decorator": [
+    {
+      "front": "What does the Decorator pattern do?",
+      "back": "It wraps an object in another object with the same interface, adding behavior in layers without changing the wrapped class."
+    },
+    {
+      "front": "Which two relationships does a decorator have with its interface?",
+      "back": "It implements the interface (is a) and holds a field of that interface (has a)."
+    },
+    {
+      "front": "In a decorator's method, what comes first?",
+      "back": "Asking the wrapped object. Then the layer adds its own part; skipping the call drops every layer inside."
+    },
+    {
+      "front": "Name a decorator in java.io.",
+      "back": "BufferedReader wrapping any Reader, or BufferedInputStream and DataInputStream, which extend FilterInputStream."
+    },
+    {
+      "front": "Decorator versus Adapter?",
+      "back": "A decorator keeps the interface and adds behavior. An adapter changes the interface so a class fits where it otherwise could not."
+    },
+    {
+      "front": "Decorator versus Proxy?",
+      "back": "A decorator adds behavior and the client stacks it. A proxy controls access to one real object, often lazily or with a cache."
+    },
+    {
+      "front": "When is a list of extras better than decorators?",
+      "back": "When the extras are only data, such as a name and a price, that must be shown, edited or saved."
+    }
+  ],
+  "dependency-injection": [
+    {
+      "front": "What is dependency injection?",
+      "back": "Giving an object its collaborators from outside, usually through its constructor, instead of letting it create them."
+    },
+    {
+      "front": "What is a composition root?",
+      "back": "The one place, usually Main, that creates the objects and wires them together into an object graph."
+    },
+    {
+      "front": "Why is constructor injection the default?",
+      "back": "The object is complete from the start, its fields can be final, and its constructor lists every dependency."
+    },
+    {
+      "front": "How do you test code that depends on the current time?",
+      "back": "Inject a java.time.Clock; in tests, pass Clock.fixed(...) or Clock.offset(...)."
+    },
+    {
+      "front": "Should a service create an Order with new inside a method?",
+      "back": "Yes. Values built from the call’s data are fine to create; inject collaborators that reach outside or that tests must swap."
+    },
+    {
+      "front": "What does a container such as Spring add?",
+      "back": "It calls the constructors for you at startup, matching parameters by type. The classes stay the same."
+    }
+  ],
+  "design-by-contract": [
+    {
+      "front": "What is a precondition?",
+      "back": "What must be true before a call, such as at least one cup. The caller is responsible for it; the method checks it."
+    },
+    {
+      "front": "What is a postcondition?",
+      "back": "What the method promises after a valid call, such as the order being paid and the change never negative."
+    },
+    {
+      "front": "What is an invariant?",
+      "back": "A rule that is true of an object after every public call, such as an amount owed between zero and the limit."
+    },
+    {
+      "front": "IllegalArgumentException or IllegalStateException?",
+      "back": "Argument: the value is wrong for this call. State: the object is in the wrong state for it, such as paying twice."
+    },
+    {
+      "front": "What does fail fast mean?",
+      "back": "Detect a broken rule at the first moment, in the first lines of the method, before any state changes."
+    },
+    {
+      "front": "Why not validate input with assert?",
+      "back": "Assertions are off unless switched on with -ea, so the check disappears in production."
+    },
+    {
+      "front": "A precondition fails. Whose bug is it?",
+      "back": "The caller's. A failed postcondition or invariant is a bug in the method or the class."
+    }
+  ],
+  "design-patterns-intro": [
+    {
+      "front": "What three parts describe a design pattern?",
+      "back": "Its intent (the problem it solves), its structure (the classes and arrows) and its participants (the role each class plays)."
+    },
+    {
+      "front": "What are the three families of classic patterns?",
+      "back": "Creational (making objects), structural (fitting objects together) and behavioral (sharing the work between objects)."
+    },
+    {
+      "front": "How many patterns does the Gang of Four book describe?",
+      "back": "Twenty-three: five creational, seven structural and eleven behavioral."
+    },
+    {
+      "front": "What is pattern-itis?",
+      "back": "Using patterns because they exist rather than because the problem needs them, so the code gains classes and loses clarity."
+    },
+    {
+      "front": "When should you reach for a pattern?",
+      "back": "When its problem is in your code today and nothing simpler, such as an enum or a parameter, solves it."
+    },
+    {
+      "front": "Why does intent matter more than structure?",
+      "back": "Different patterns can share a structure, as Strategy and State do. Only the intent tells you which one you are using, and why."
+    }
+  ],
+  "designing-api": [
+    {
+      "front": "Where do the public methods of a service come from?",
+      "back": "From the use cases: one method for each thing the driver needs, named for it."
+    },
+    {
+      "front": "What is command-query separation?",
+      "back": "A method either changes state (a command) or answers a question (a query), not both."
+    },
+    {
+      "front": "When may a command return a value?",
+      "back": "When it returns what it just created, such as a new id. It should not return computed state."
+    },
+    {
+      "front": "What should a lookup that may find nothing return?",
+      "back": "An Optional, never null."
+    },
+    {
+      "front": "How should a method report a broken rule?",
+      "back": "Throw a specific unchecked exception, such as UnknownUserException, rather than return false or -1."
+    },
+    {
+      "front": "Why not return the internal list?",
+      "back": "Callers could change it and skip your rules. Return an unmodifiable copy or answer a narrower question."
+    }
+  ],
+  "dip": [
+    {
+      "front": "State the Dependency Inversion Principle.",
+      "back": "High-level modules should not depend on low-level modules; both depend on abstractions. Abstractions should not depend on details; details depend on abstractions."
+    },
+    {
+      "front": "What is 'inverted' in dependency inversion?",
+      "back": "The source-code dependency: the detail now points at an interface the policy owns, against the flow of control."
+    },
+    {
+      "front": "Who should own and shape the interface?",
+      "back": "The high-level policy that uses it, in its own words, such as save(Order) rather than insertRow(table, values)."
+    },
+    {
+      "front": "Is injecting a concrete class enough to follow the principle?",
+      "back": "No. The parameter’s type still names the detail."
+    },
+    {
+      "front": "Which dependencies are worth inverting?",
+      "back": "Ones that cross a boundary to something volatile or slow: databases, networks, files, clocks and vendors."
+    },
+    {
+      "front": "Give a JDK example of dependency inversion.",
+      "back": "JDBC: code uses the Connection and ResultSet interfaces, and each database vendor’s driver implements them."
+    }
+  ],
+  "domain-events": [
+    {
+      "front": "What is a domain event?",
+      "back": "An immutable record of something that happened in the business, named in the past tense, such as MemberJoined or OrderPlaced."
+    },
+    {
+      "front": "What does an in-process event bus do?",
+      "back": "It keeps handlers per event type and calls every handler for an event when someone publishes it, so publishers and listeners never reference each other."
+    },
+    {
+      "front": "Event bus versus Observer?",
+      "back": "With Observer, each subject keeps its own listener list. A bus is one hub: publishers and listeners know only the bus and the event types."
+    },
+    {
+      "front": "When should a step not be an event listener?",
+      "back": "When it must succeed for the action to count, such as charging a card. Call it directly, so a failure stops the action."
+    },
+    {
+      "front": "When should a service publish its event?",
+      "back": "After the change is validated and saved, so the event states a fact."
+    },
+    {
+      "front": "What is the main cost of an event bus?",
+      "back": "It is harder to follow: you find what an action sets off by searching for subscribers, not by reading one method."
+    },
+    {
+      "front": "What does a synchronous bus mean for a slow listener?",
+      "back": "It runs inside the publishing call, on the same thread, so it slows down every caller."
+    }
+  ],
+  "dry-kiss-yagni": [
+    {
+      "front": "What does DRY stand for, and what does it really ask?",
+      "back": "Don't repeat yourself: each piece of knowledge has one authoritative home. It is about knowledge, not identical text."
+    },
+    {
+      "front": "What is KISS?",
+      "back": "Keep it simple: choose the simplest design that meets today's needs."
+    },
+    {
+      "front": "What is YAGNI?",
+      "back": "You aren't gonna need it: build no feature or flexibility until a real requirement needs it."
+    },
+    {
+      "front": "State the rule of three.",
+      "back": "Write it once, copy it the second time and note it, and extract a shared home the third time."
+    },
+    {
+      "front": "Two methods look the same but change for different reasons. Merge them?",
+      "back": "No. That is coincidental duplication, and merging couples two unrelated rules."
+    },
+    {
+      "front": "DRY and KISS conflict. Which usually wins?",
+      "back": "KISS. Duplication is cheaper than the wrong abstraction, such as a shared method full of flags."
+    },
+    {
+      "front": "Name the smell that YAGNI prevents.",
+      "back": "Speculative generality: interfaces with one implementation, factories for one product, options nobody reads."
+    }
+  ],
+  "encapsulate-what-varies": [
+    {
+      "front": "What does encapsulate what varies mean?",
+      "back": "Find the parts that change, separate them from the parts that stay the same, and hide each behind a stable boundary."
+    },
+    {
+      "front": "What is the best evidence of what varies?",
+      "back": "The change history and the requirements: code that keeps changing, and variants already listed."
+    },
+    {
+      "front": "Only a value differs between variants. What do you use?",
+      "back": "A parameter, a constant or a table, not a class per variant."
+    },
+    {
+      "front": "Behavior differs and new variants keep coming. What do you use?",
+      "back": "An interface with one class per variant, so a new variant is a new class and nothing else changes."
+    },
+    {
+      "front": "What is the camera mount in this lesson's code?",
+      "back": "The `OrderChannel` interface. Checkout and the barista ticket attach to it, and any channel fits."
+    },
+    {
+      "front": "Which smell signals a missed chance to encapsulate what varies?",
+      "back": "The same switch on a type code in several classes, so each new variant edits them all."
+    },
+    {
+      "front": "What does encapsulating something that never varies cost?",
+      "back": "An extra interface and an extra hop for every reader, with no change it ever makes cheaper."
+    }
+  ],
+  "encapsulation": [
+    {
+      "front": "What is encapsulation?",
+      "back": "Keeping an object's data private and changing it only through methods that protect its rules."
+    },
+    {
+      "front": "What is an invariant?",
+      "back": "A rule that is always true for an object, such as 'a gift card's balance is never negative'."
+    },
+    {
+      "front": "Why is a public setter almost as bad as a public field?",
+      "back": "It accepts any value without asking why, so callers can still break the rules."
+    },
+    {
+      "front": "Name the four access levels, narrowest first.",
+      "back": "private (the class), package-private (the package), protected (the package plus subclasses), public (everyone)."
+    },
+    {
+      "front": "How do you make a member package-private?",
+      "back": "Write no access modifier at all. It is then visible to every class in the same package."
+    },
+    {
+      "front": "Check first or change first?",
+      "back": "Check first, change last, so a refused operation leaves the object exactly as it was."
+    },
+    {
+      "front": "How does encapsulation help when a rule changes?",
+      "back": "The rule lives in one class, so a new rule such as a $500 cap is one edit instead of one per caller."
+    }
+  ],
+  "entities-live": [
+    {
+      "front": "How do you find candidate classes live?",
+      "back": "Write the requirements as sentences, underline the nouns, then cross off attributes, rules and actors outside the system."
+    },
+    {
+      "front": "When does a relationship become a class?",
+      "back": "When it has data or a lifecycle of its own, like a loan with a due date linking a member and a copy."
+    },
+    {
+      "front": "Book or BookCopy: which one goes out on a loan?",
+      "back": "BookCopy, the physical copy. Book holds the details that all its copies share."
+    },
+    {
+      "front": "Composition or aggregation for a library and its members?",
+      "back": "Aggregation: members are registered with the library but exist without it."
+    },
+    {
+      "front": "Why think aloud while modeling?",
+      "back": "The interviewer grades your reasons, and hearing them lets them steer you before a wrong choice costs minutes."
+    },
+    {
+      "front": "Why start with one-way associations?",
+      "back": "Two-way links must be kept in sync. Add the reverse only when a use case needs it."
+    }
+  ],
+  "entities-value-objects": [
+    {
+      "front": "Entity or value object: what is the difference?",
+      "back": "An entity is tracked by an identity that lasts while its data changes. A value object is defined only by its values."
+    },
+    {
+      "front": "Why is a double wrong for money?",
+      "back": "Binary floating point cannot store most decimal fractions exactly: 1.10 + 1.10 + 1.10 is 3.3000000000000003."
+    },
+    {
+      "front": "How should an entity implement equals?",
+      "back": "By its stable id only, never by fields that change."
+    },
+    {
+      "front": "How do you change a value object?",
+      "back": "You do not. You create a new one, as in balance = balance.minus(amount)."
+    },
+    {
+      "front": "What is an anemic domain model?",
+      "back": "Domain classes that are only data with getters and setters, while the rules sit in services."
+    },
+    {
+      "front": "When do you need a domain service?",
+      "back": "When a rule needs two or more entities equally and belongs to none of them. Keep it stateless."
+    },
+    {
+      "front": "Why compare BigDecimal amounts with compareTo?",
+      "back": "equals also compares scale, so 2.0 and 2.00 are not equal. compareTo compares only the value."
+    }
+  ],
+  "enums-with-behavior": [
+    {
+      "front": "What can an enum constant carry?",
+      "back": "Fields set through a private constructor, plus methods. Each constant is a single object created when the enum class is initialized."
+    },
+    {
+      "front": "What is a constant-specific body?",
+      "back": "Code inside one constant that overrides a method, such as GREEN { Light next() { return YELLOW; } }."
+    },
+    {
+      "front": "Why prefer a switch expression without a default for per-constant rules?",
+      "back": "The compiler requires a case for every constant, so adding one without a rule is a compile error instead of a silent default."
+    },
+    {
+      "front": "In what order do EnumSet and EnumMap iterate?",
+      "back": "In declaration order: not insertion order, and not alphabetical order."
+    },
+    {
+      "front": "Why can't PLACED's constructor take EnumSet.of(PAID)?",
+      "back": "Constants are created in declaration order, so PAID does not exist yet. Build the set in a method or a static block."
+    },
+    {
+      "front": "Why should you never save ordinal()?",
+      "back": "Inserting or reordering constants changes every ordinal. Save name() or a stable code field instead."
+    },
+    {
+      "front": "Enum state machine or State pattern?",
+      "back": "An enum when states differ in a few small rules; the State pattern when each state needs a lot of its own behavior."
+    }
+  ],
+  "equals-hashcode": [
+    {
+      "front": "What does == compare for objects?",
+      "back": "References: it is true only when both sides point at the same object."
+    },
+    {
+      "front": "What is the rule linking equals and hashCode?",
+      "back": "If a.equals(b) is true, a.hashCode() must equal b.hashCode(). Unequal objects may share a hash code."
+    },
+    {
+      "front": "Why is equals(Point other) a bug?",
+      "back": "It overloads equals instead of overriding equals(Object). HashMap and HashSet only call equals(Object)."
+    },
+    {
+      "front": "What happens to HashMap.get when hashCode is not overridden?",
+      "back": "Equal keys usually land in different buckets, so get returns null."
+    },
+    {
+      "front": "Why should hash keys be immutable?",
+      "back": "The bucket is fixed when the entry is stored. Changing a field used by hashCode strands the entry in the wrong bucket."
+    },
+    {
+      "front": "What does a record generate?",
+      "back": "A canonical constructor, accessors, and equals, hashCode and toString based on all its components."
+    },
+    {
+      "front": "Is `return 42;` a legal hashCode?",
+      "back": "Yes: equal objects get equal hashes. It is very slow, because every key shares one bucket."
+    }
+  ],
+  "error-handling": [
+    {
+      "front": "Validation error or domain error: how do you tell them apart?",
+      "back": "A validation error can be rejected by reading the request alone; a domain error is a valid request the business refuses right now."
+    },
+    {
+      "front": "Why put a feature’s exceptions under one base class?",
+      "back": "Callers can catch every failure of the feature in one place, or pick out each kind on its own."
+    },
+    {
+      "front": "Where should an exception be caught?",
+      "back": "Where something useful can be done about it, usually the driver or a screen. Services throw and let it pass."
+    },
+    {
+      "front": "What is exception translation?",
+      "back": "Catching a low-level exception at a layer boundary and throwing one from your own family, with the original as its cause."
+    },
+    {
+      "front": "What makes an error message useful?",
+      "back": "It says what was wrong, the value received and what is allowed: \"Party size must be 1 to 8, got 12\"."
+    },
+    {
+      "front": "Why is catch (Exception e) a red flag?",
+      "back": "It catches bugs along with the expected failures, so real problems hide behind polite messages."
+    },
+    {
+      "front": "Why does the specific catch block come before the general one?",
+      "back": "Java runs the first block that matches, and javac rejects a specific block placed after its base."
+    }
+  ],
+  "exceptions": [
+    {
+      "front": "Checked or unchecked: what is the difference?",
+      "back": "A checked exception (Exception but not RuntimeException) must be caught or declared; an unchecked one (RuntimeException and its subclasses) need not be."
+    },
+    {
+      "front": "When should a custom exception be unchecked?",
+      "back": "When it reports a broken rule or bad input the caller could have avoided, such as redeeming with too few stamps."
+    },
+    {
+      "front": "Where should an exception be caught?",
+      "back": "At the layer that can act on it, usually the outermost one, such as the till, a controller or the driver."
+    },
+    {
+      "front": "Throw, or return Optional?",
+      "back": "Optional when finding nothing is a normal answer; an exception when a rule is broken or the input is invalid."
+    },
+    {
+      "front": "What does try-with-resources guarantee?",
+      "back": "close() runs as the block exits, whether it finishes or throws, and before any catch block runs."
+    },
+    {
+      "front": "What is failing fast?",
+      "back": "Rejecting invalid input at once, such as a negative stamp count in the constructor, so the error shows up where it starts."
+    },
+    {
+      "front": "Why pass the original exception as the cause when you wrap it?",
+      "back": "So the stack trace still shows the root failure. Without it, the real reason is lost."
+    }
+  ],
+  "explaining-choices": [
+    {
+      "front": "What are the three parts of a design explanation?",
+      "back": "The decision, the force behind it (what varies, or which requirement asks for it), and what it buys for the next change."
+    },
+    {
+      "front": "Complete the template: \"I'm using X here because Y…\"",
+      "back": "\"…varies independently of Z\", then what that buys: \"so a new Y is one new class, and Z doesn't change.\""
+    },
+    {
+      "front": "How do you mention a pattern you chose not to use?",
+      "back": "\"I considered X, but Y, so I went with Z\", plus what would change your mind."
+    },
+    {
+      "front": "Which skipped patterns are worth mentioning?",
+      "back": "Only those the problem seems to invite, such as a Singleton for the one parking lot, or one a later part may need."
+    },
+    {
+      "front": "What is the four-beat trade-off template?",
+      "back": "\"I chose A over B; A costs X; I accept that because Y; if Z changed, I would switch to B.\""
+    },
+    {
+      "front": "Why are \"flexible\" and \"best practice\" weak reasons?",
+      "back": "They name no force from the problem, so the interviewer cannot tell whether you understood why the choice fits."
+    }
+  ],
+  "explicit-locks": [
+    {
+      "front": "Where do lock() and unlock() go?",
+      "back": "lock() just before try, and unlock() first thing in finally, so an exception can never leave the lock held."
+    },
+    {
+      "front": "What does tryLock(50, MILLISECONDS) do when the lock stays busy?",
+      "back": "It returns false after 50 ms. The thread does not hold the lock, so it must not touch the guarded data or call unlock()."
+    },
+    {
+      "front": "What does a fair lock promise, and what does it cost?",
+      "back": "Waiting threads get the lock in arrival order, so none starves. It is slower, which is why ReentrantLock is unfair by default."
+    },
+    {
+      "front": "Why must await() sit in a while loop?",
+      "back": "A thread can wake up and find the state changed again, or wake for no reason at all, so it checks again before acting."
+    },
+    {
+      "front": "Who can hold a ReadWriteLock at the same time?",
+      "back": "Any number of readers, or one writer with no readers."
+    },
+    {
+      "front": "Can a thread upgrade a read lock to a write lock?",
+      "back": "No: it would wait for itself forever. Release the read lock, take the write lock, and check the state again. Downgrading from write to read is allowed."
+    },
+    {
+      "front": "When is a ReadWriteLock worth it?",
+      "back": "When reads far outnumber writes and each read takes a little while. Otherwise a plain lock is simpler and often faster."
+    }
+  ],
+  "extension-points": [
+    {
+      "front": "What is an extension point?",
+      "back": "A place a design leaves open on purpose, such as an interface plus a registry, so new behavior plugs in without editing existing code."
+    },
+    {
+      "front": "Why Map<String, Supplier<T>> instead of Map<String, T>?",
+      "back": "Each lookup gets a new object, so objects that keep state for one use, like a receipt being written, are never shared."
+    },
+    {
+      "front": "When is Map<K, T> enough?",
+      "back": "When the strategies are stateless, so one shared object can serve every caller."
+    },
+    {
+      "front": "Enum keys or string keys?",
+      "back": "Enum keys in an EnumMap for a closed set known at compile time; string keys when names come from configuration or plugins."
+    },
+    {
+      "front": "What should a registry do with an unknown key?",
+      "back": "Fail, ideally at startup, with a message that names the known keys. Never fall back to a silent default."
+    },
+    {
+      "front": "Where do the registrations go?",
+      "back": "In the composition root, one line per variant, so the registry class itself never changes."
+    },
+    {
+      "front": "Name a registry of makers in the JDK.",
+      "back": "MessageDigest.getInstance(\"SHA-256\") finds an algorithm by name and returns a new object on every call."
+    }
+  ],
+  "facade": [
+    {
+      "front": "What does the Facade pattern do?",
+      "back": "It gives a subsystem one simple entry point, so callers make one call and the facade runs the steps in order."
+    },
+    {
+      "front": "Do the subsystem classes know about the facade?",
+      "back": "No. They stay plain classes, and callers may still use them directly."
+    },
+    {
+      "front": "Facade versus Adapter?",
+      "back": "An adapter makes one class fit an interface callers expect. A facade defines a new, simpler interface over several classes."
+    },
+    {
+      "front": "Facade versus Mediator?",
+      "back": "A facade is one-way: callers use it and the parts never call it. A mediator sits between peers that call it and reach each other through it."
+    },
+    {
+      "front": "How does a facade go wrong?",
+      "back": "It collects rules and features until it is a god class, or it hands out its parts so callers skip it."
+    },
+    {
+      "front": "Name a facade in the Java Development Kit (JDK).",
+      "back": "Files.readString(path), which opens, decodes and closes a file in one call, or URL.openStream()."
+    }
+  ],
+  "factory-method": [
+    {
+      "front": "What does it mean to separate creation from use?",
+      "back": "Code that uses an object depends only on its interface, while one other place decides which class to build and how."
+    },
+    {
+      "front": "What is a simple factory?",
+      "back": "One class or static method that picks and builds the right concrete class, often from a type code."
+    },
+    {
+      "front": "What is the Factory Method pattern?",
+      "back": "A creator class calls its own creation method, and each subclass overrides that method to choose the product."
+    },
+    {
+      "front": "Name three things a static factory method can do that a constructor cannot.",
+      "back": "Have a descriptive name, return a cached object, and return a hidden subtype chosen by its arguments."
+    },
+    {
+      "front": "Factory Method versus Abstract Factory?",
+      "back": "Factory Method makes one product through an overridable method. Abstract Factory is an object that makes a whole family of matching products."
+    },
+    {
+      "front": "Name a Factory Method in the JDK.",
+      "back": "Collection.iterator(): each collection decides which Iterator class to create."
+    },
+    {
+      "front": "Why should a constructor never call an overridable factory method?",
+      "back": "The subclass's override runs before the subclass's own fields are set, so it can see nulls and zeros."
+    }
+  ],
+  "flyweight": [
+    {
+      "front": "What problem does the Flyweight pattern solve?",
+      "back": "Huge numbers of similar objects, each carrying its own copy of the same data. The shared part moves into a few objects that everyone references."
+    },
+    {
+      "front": "Intrinsic versus extrinsic state?",
+      "back": "Intrinsic: the same for every object of a kind, and shared, such as a drink’s icon. Extrinsic: differs per object or moment, and kept by the context or passed in, such as the customer."
+    },
+    {
+      "front": "Why must a flyweight be immutable?",
+      "back": "Every user holds the same object, so one change would show up everywhere."
+    },
+    {
+      "front": "What does the flyweight factory do?",
+      "back": "It caches one flyweight per key and returns the cached one on every later request, so nobody creates copies with new."
+    },
+    {
+      "front": "Which values does Integer.valueOf always cache?",
+      "back": "-128 to 127. That is why == on two boxed 100s is true and on two boxed 1000s is false."
+    },
+    {
+      "front": "Flyweight versus Singleton?",
+      "back": "A Singleton has one instance in total. A flyweight factory has one instance per key, such as one per drink."
+    },
+    {
+      "front": "When is Flyweight not worth it?",
+      "back": "When there are only a few dozen objects, or when nobody has measured a memory problem."
+    }
+  ],
+  "framework": [
+    {
+      "front": "List the ten phases of the interview framework.",
+      "back": "Clarify, entities, relationships, public API, class diagram, patterns, code, edge cases and concurrency, extensions, tests."
+    },
+    {
+      "front": "When should coding start in a 60-minute round?",
+      "back": "By about minute 26. The six design phases take 26 minutes, and code gets the next 22."
+    },
+    {
+      "front": "Where do the extra minutes of a 90-minute round go?",
+      "back": "Mostly to code (46 minutes instead of 22), then to edge cases and tests. The design phases stay about the same."
+    },
+    {
+      "front": "What does the public API phase produce?",
+      "back": "The methods a driver calls, with parameters, return types and the errors they throw: one per core use case."
+    },
+    {
+      "front": "What do you do when Part 2 arrives mid-round?",
+      "back": "Run a short loop: clarify what changes, adjust the API, find the classes it touches, code it, and rerun the old tests."
+    },
+    {
+      "front": "The interviewer asks for code before your diagram is done. What do you do?",
+      "back": "Follow them, write the core classes, and note the skipped phases so you can return to them."
+    },
+    {
+      "front": "How does an OOD discussion mock shift the framework?",
+      "back": "More time on the class diagram and your reasons: only 12 of its 45 minutes are code, and working code is a bonus."
+    }
+  ],
+  "generics": [
+    {
+      "front": "What does a type parameter do?",
+      "back": "It is a placeholder, such as T in Menu<T>, filled in by a type argument when the class is used, so the compiler can check every call."
+    },
+    {
+      "front": "Why write T extends MenuItem?",
+      "back": "A bounded type parameter accepts only MenuItem types, and in return the code may call MenuItem methods on any T."
+    },
+    {
+      "front": "What does PECS stand for?",
+      "back": "Producer Extends, Consumer Super: ? extends T for a collection you only read from, ? super T for one you only write into."
+    },
+    {
+      "front": "Is a List<Drink> a List<MenuItem>?",
+      "back": "No. Generics are invariant, or code could add a pastry to a list of drinks. Use List<? extends MenuItem> to read."
+    },
+    {
+      "front": "What is type erasure?",
+      "back": "The compiler checks generic types, then removes them, so at run time Menu<Drink> and Menu<Pastry> are one Menu class."
+    },
+    {
+      "front": "Name three things erasure rules out.",
+      "back": "new T(), new T[10], and instanceof Menu<Drink>."
+    },
+    {
+      "front": "Why is a Table's id an Integer, not an int?",
+      "back": "Type arguments must be reference types, so the interface is Identifiable<Integer>. Java boxes int values automatically."
+    }
+  ],
+  "how-to-use": [
+    {
+      "front": "What does Run tests run?",
+      "back": "It compiles your code, then runs the visible tests and the design checks. Submit adds the hidden tests."
+    },
+    {
+      "front": "When does View solution unlock?",
+      "back": "After your first test run on the exercise."
+    },
+    {
+      "front": "What are Blueprint's Leitner intervals?",
+      "back": "Boxes 1 to 6 bring a card back after 1, 2, 4, 7, 15 and 30 days. A miss sends the card back to box 1."
+    },
+    {
+      "front": "When is a lesson mastered?",
+      "back": "Its exercise passes every hidden test, your best quiz score is at least 80%, and its flashcards have reached an interval of a week or more."
+    },
+    {
+      "front": "What does the placement quiz do?",
+      "back": "It asks 12 Java questions. Module 1 lessons you answer correctly are marked known, and they stay open for review."
+    },
+    {
+      "front": "How do problems test extensibility?",
+      "back": "They come in two or three parts, and each new part is a requirement your earlier design has to absorb."
+    }
+  ],
+  "immutability-records": [
+    {
+      "front": "What makes a class immutable?",
+      "back": "A final class, private final fields, values checked in the constructor, collections copied into unmodifiable lists, and no setters."
+    },
+    {
+      "front": "Why do immutable objects never need defensive copies?",
+      "back": "Nobody can change them, so sharing a reference is as safe as sharing a copy."
+    },
+    {
+      "front": "What does a record generate?",
+      "back": "Private final fields, a canonical constructor, accessors, and equals, hashCode and toString."
+    },
+    {
+      "front": "What is a compact constructor?",
+      "back": "A record constructor with no parameter list. It checks or replaces the parameters before Java assigns the fields."
+    },
+    {
+      "front": "Is a record with a List component immutable?",
+      "back": "Only if the compact constructor copies the list with List.copyOf; otherwise the caller can still change it."
+    },
+    {
+      "front": "What does total.add(tip) do to a BigDecimal called total?",
+      "back": "Nothing. BigDecimal is immutable: add returns a new BigDecimal, which you must keep."
+    },
+    {
+      "front": "LocalDate or java.util.Date: which is safe to share?",
+      "back": "LocalDate, which is immutable. Date has setters, so a class that stores one must copy it."
+    }
+  ],
+  "inheritance-polymorphism": [
+    {
+      "front": "Overloading versus overriding?",
+      "back": "Overloading: same name, different parameters, picked by the compiler. Overriding: same signature in a subclass, picked at run time from the object."
+    },
+    {
+      "front": "What is dynamic dispatch?",
+      "back": "Choosing which override runs from the object's actual class at run time, not from the variable's declared type."
+    },
+    {
+      "front": "What does super.steps() do inside an override?",
+      "back": "It calls the parent class's version of steps(), even though this class overrides it."
+    },
+    {
+      "front": "What must a subclass constructor do first?",
+      "back": "Call a parent constructor with super(...), or another constructor of its own with this(...). Java inserts super() if you write neither."
+    },
+    {
+      "front": "What does final mean on a class and on a method?",
+      "back": "A final class cannot be extended. A final method cannot be overridden."
+    },
+    {
+      "front": "Drink order = new Latte(); which overload does serve(order) call?",
+      "back": "serve(Drink). Overloads are chosen from the static type, Drink, not from the object."
+    },
+    {
+      "front": "Are static methods dispatched at run time?",
+      "back": "No. A subclass's static method hides the parent's, and the static type decides which one runs."
+    }
+  ],
+  "isp": [
+    {
+      "front": "State the Interface Segregation Principle.",
+      "back": "No client should be forced to depend on methods it does not use."
+    },
+    {
+      "front": "What is a role interface?",
+      "back": "A small interface named after one job a client needs, such as PickupQueue."
+    },
+    {
+      "front": "Can one class implement several role interfaces?",
+      "back": "Yes. InMemoryOrderStore implements OrderIntake, PickupQueue and TakingsReport at once."
+    },
+    {
+      "front": "Name two signs of a fat interface.",
+      "back": "Test fakes that throw for methods nobody calls, and implementations that pretend to support something they cannot."
+    },
+    {
+      "front": "Why do one-method interfaces help testing?",
+      "back": "They are functional interfaces, so a lambda can stand in for the real object."
+    },
+    {
+      "front": "How are interface segregation and Liskov substitution connected?",
+      "back": "A fat interface forces implementers to refuse methods, and a refused method breaks substitution."
+    }
+  ],
+  "iterator": [
+    {
+      "front": "What does the Iterator pattern do?",
+      "back": "It gives callers a separate cursor object that walks a collection one element at a time, without exposing how the elements are stored."
+    },
+    {
+      "front": "Iterable versus Iterator?",
+      "back": "Iterable is the collection side, with one method, iterator(). Iterator is the cursor, with hasNext() and next()."
+    },
+    {
+      "front": "Why return a new iterator on every call?",
+      "back": "Each loop needs its own position, so two loops, or a nested loop, can walk the collection at once."
+    },
+    {
+      "front": "What is a fail-fast iterator?",
+      "back": "One that throws ConcurrentModificationException as soon as it notices the collection changed other than through itself."
+    },
+    {
+      "front": "How do you remove items safely while iterating?",
+      "back": "Through Iterator.remove(), or with removeIf; never through the collection inside a for-each loop."
+    },
+    {
+      "front": "What does a for-each loop compile to?",
+      "back": "A call to iterator(), then hasNext() and next() until hasNext() returns false."
+    },
+    {
+      "front": "Which JDK iterator never throws ConcurrentModificationException?",
+      "back": "The CopyOnWriteArrayList iterator: it walks a snapshot taken when it was created."
+    }
+  ],
+  "java-workspace": [
+    {
+      "front": "What does javac do?",
+      "back": "It compiles .java source files into .class bytecode, and reports compile errors with a file and a line."
+    },
+    {
+      "front": "Which compile error should you fix first?",
+      "back": "The first one. Later errors are often side effects of it."
+    },
+    {
+      "front": "In \"expected: <450> but was: <400>\", which value came from your code?",
+      "back": "400, the actual value. Expected is what the test wanted."
+    },
+    {
+      "front": "What are the three parts of a clear test?",
+      "back": "Arrange the objects, act by calling the behavior, then assert the result."
+    },
+    {
+      "front": "How do packages relate to folders?",
+      "back": "Each dot is a folder boundary: package dailygrind.receipt lives in dailygrind/receipt."
+    },
+    {
+      "front": "What does Export project download?",
+      "back": "A Gradle project zip: classes in src/main/java, visible tests and design checks in src/test/java, and JUnit set up for IntelliJ IDEA."
+    }
+  ],
+  "lambdas-streams": [
+    {
+      "front": "What is a functional interface?",
+      "back": "An interface with exactly one abstract method, such as Predicate or Comparator. A lambda or a method reference can implement it."
+    },
+    {
+      "front": "Function, Predicate, Supplier, Consumer: what does each do?",
+      "back": "Function turns T into R, Predicate answers yes or no about a T, Supplier makes a T from nothing, and Consumer accepts a T and returns nothing."
+    },
+    {
+      "front": "Name the four kinds of method reference.",
+      "back": "Static (Integer::parseInt), bound to an object (System.out::println), unbound (Order::customer) and constructor (TreeSet::new)."
+    },
+    {
+      "front": "When does a stream pipeline actually run?",
+      "back": "Only when a terminal operation, such as toList, count or forEach, asks for results. Intermediate operations are lazy."
+    },
+    {
+      "front": "Why must captured local variables be effectively final?",
+      "back": "The lambda captures their value and may run later or on another thread. Use count, sum or collect instead of changing a counter."
+    },
+    {
+      "front": "When does a loop read better than a stream?",
+      "back": "When the work stops early, throws checked exceptions, or updates several variables at once."
+    },
+    {
+      "front": "What is the classic form of stream.toList()?",
+      "back": "collect(Collectors.toList()), for Java 8 to 15. toList() returns an unmodifiable list; Collectors.toList() makes no promise."
+    }
+  ],
+  "layers": [
+    {
+      "front": "What are the six parts of interview code, top to bottom?",
+      "back": "A driver (Main), a service, repositories and strategies, the model, plus exceptions that any layer may throw."
+    },
+    {
+      "front": "Which way do dependencies point in a layered design?",
+      "back": "Toward the model. Upper layers use lower ones; a lower layer never calls up."
+    },
+    {
+      "front": "Where does printing belong?",
+      "back": "In the driver. Services return values and throw exceptions, so tests and other drivers can use them."
+    },
+    {
+      "front": "What may the model depend on?",
+      "back": "The Java library and the app’s exceptions. Nothing else in the app."
+    },
+    {
+      "front": "What does an architecture test check?",
+      "back": "Rules about which classes may depend on which, such as \"the model uses no other layer\", run as an ordinary test, for example with ArchUnit."
+    },
+    {
+      "front": "Why can’t ArchUnit see a borrowed int constant?",
+      "back": "javac copies the value of a static final constant into the class that uses it, so no reference is left in the bytecode to check."
+    },
+    {
+      "front": "How does a layered design take on a website as a second front end?",
+      "back": "The website is another driver calling the same service. Nothing below the driver changes."
+    }
+  ],
+  "level-expectations": [
+    {
+      "front": "What must an entry-level candidate show?",
+      "back": "Clean object-oriented code that works: classes with one job, private state, validated input, and a driver or tests that run."
+    },
+    {
+      "front": "What does a mid-level candidate add?",
+      "back": "Principles and patterns with reasons, interfaces at the real variation points, and basic thread safety when state is shared."
+    },
+    {
+      "front": "What does a senior candidate add?",
+      "back": "Trade-offs said out loud, concurrency in depth, API design, and driving the session."
+    },
+    {
+      "front": "What does driving the session mean?",
+      "back": "Proposing the plan, checking the time at each phase, and deciding what to code, what to cut and what to leave as a sentence."
+    },
+    {
+      "front": "Why can't trade-off talk rescue a broken core?",
+      "back": "Each level includes the bars below it, so code that never ran or exposes public mutable state fails the entry bar at any level."
+    },
+    {
+      "front": "What is entry level called at Google, Meta and Amazon?",
+      "back": "L3 at Google, E3 at Meta and SDE I at Amazon. Names differ by company, so check the level of the role."
+    }
+  ],
+  "lsp": [
+    {
+      "front": "State the Liskov Substitution Principle.",
+      "back": "Objects of a subtype must work anywhere the parent type is expected, keeping every promise of its contract."
+    },
+    {
+      "front": "Can a subtype strengthen a precondition?",
+      "back": "No. It may accept more than its parent, never less."
+    },
+    {
+      "front": "Can a subtype weaken a postcondition?",
+      "back": "No. It must deliver at least what the parent promises."
+    },
+    {
+      "front": "Why is Square extends Rectangle a classic violation?",
+      "back": "Rectangle promises that setWidth leaves the height alone; a square cannot keep that promise."
+    },
+    {
+      "front": "What is a refused bequest?",
+      "back": "A subclass that refuses part of what it inherits, by throwing or by doing nothing."
+    },
+    {
+      "front": "What signals a substitution problem in calling code?",
+      "back": "instanceof checks on subclasses in code that should only know the parent."
+    }
+  ],
+  "mediator": [
+    {
+      "front": "What problem does the Mediator pattern solve?",
+      "back": "Many objects calling each other directly, in a web. A mediator sits in the middle, and each object talks only to it."
+    },
+    {
+      "front": "What is a colleague in the Mediator pattern?",
+      "back": "One of the objects that talk through the mediator. It knows the mediator and none of the other colleagues."
+    },
+    {
+      "front": "Where do the coordination rules live?",
+      "back": "In the mediator: which colleagues react to which event, and how."
+    },
+    {
+      "front": "Mediator versus Observer?",
+      "back": "Observer broadcasts from one subject to every listener; a mediator routes messages among many colleagues by its rules, in both directions."
+    },
+    {
+      "front": "Mediator versus Facade?",
+      "back": "A facade is a front door to a subsystem that does not know it; colleagues know their mediator and talk to it."
+    },
+    {
+      "front": "What is the main risk of a mediator?",
+      "back": "It can grow into a god class. Keep it to coordination and split it by area."
+    },
+    {
+      "front": "Name a mediator in the JDK.",
+      "back": "javax.swing.ButtonGroup: radio buttons never reference each other, and the group deselects the others when one is selected."
+    }
+  ],
+  "memento": [
+    {
+      "front": "What problem does the Memento pattern solve?",
+      "back": "Saving and restoring an object’s state, for undo or rollback, without exposing its fields to the code that keeps the history."
+    },
+    {
+      "front": "Name the three roles in Memento.",
+      "back": "The originator saves and restores itself, the memento holds the saved state, and the caretaker keeps mementos without reading them."
+    },
+    {
+      "front": "How do you make a memento opaque in Java?",
+      "back": "Nest it in the originator as a final class with private fields and a private constructor. Only the outer class can read it."
+    },
+    {
+      "front": "Why not use a record as a memento?",
+      "back": "Its accessors are public, so any class could read the saved state."
+    },
+    {
+      "front": "What must a snapshot do with a mutable list?",
+      "back": "Copy it, for example with List.copyOf. Otherwise later changes to the original show up in the snapshot."
+    },
+    {
+      "front": "Memento versus Command for undo?",
+      "back": "Memento stores the whole state; Command stores the change and its inverse. Memento is simpler, Command uses less memory."
+    },
+    {
+      "front": "Name a Memento in the JDK.",
+      "back": "javax.swing.undo.StateEditable, which stores and restores its own state for a StateEdit. Serializable classes with writeObject and readObject work the same way."
+    }
+  ],
+  "minimizing-mutability": [
+    {
+      "front": "Why are immutable objects safe to share?",
+      "back": "Nobody can change them after construction, so no owner can surprise another."
+    },
+    {
+      "front": "What does copying a List of mutable objects copy?",
+      "back": "Only the references. Both lists still share the same element objects."
+    },
+    {
+      "front": "How does an immutable OrderLine change its quantity?",
+      "back": "It does not. withQuantity returns a new line, and the order swaps it into its own list."
+    },
+    {
+      "front": "What should replace setStatus?",
+      "back": "Named methods such as pay() and cancel() that check the current status before they change it."
+    },
+    {
+      "front": "How do you measure mutability?",
+      "back": "Count the ways outside code can change an object, then shrink that list."
+    },
+    {
+      "front": "When is mutability still the right choice?",
+      "back": "For things that really change, such as an order’s status, or a local builder, kept small and behind methods."
+    },
+    {
+      "front": "Why are immutable objects thread-safe?",
+      "back": "Their final fields never change after construction, so there is nothing for threads to race on."
+    }
+  ],
+  "multiplicity": [
+    {
+      "front": "What do 1, 0..1, * and 1..* mean?",
+      "back": "Exactly one, zero or one, zero or more, and one or more objects at that end of the link."
+    },
+    {
+      "front": "How does 0..1 look in Java?",
+      "back": "A private field that may be null, exposed through a getter that returns Optional."
+    },
+    {
+      "front": "How do you enforce 1..* in Java?",
+      "back": "Take the first element in the constructor and refuse any removal that would empty the collection."
+    },
+    {
+      "front": "What does an open arrowhead on an association mean?",
+      "back": "Navigability: the class at the tail holds a reference to the class at the head. Without it, the link is two-way or undecided."
+    },
+    {
+      "front": "What does a two-way link cost?",
+      "back": "Two references to keep in step, a dependency cycle between the classes, and code such as toString that can recurse forever."
+    },
+    {
+      "front": "How do you keep a two-way link consistent?",
+      "back": "Give it one owning side whose methods update both ends, and keep the other side's setter package-private."
+    },
+    {
+      "front": "With a one-way link, how do you travel the other way?",
+      "back": "Ask a class that sees every object, such as a repository, for example ordersOf(customer)."
+    }
+  ],
+  "naming": [
+    {
+      "front": "What makes a name intention-revealing?",
+      "back": "It says what the thing holds, does or answers, so the reader never has to open its code to find out."
+    },
+    {
+      "front": "What is a magic number?",
+      "back": "A bare literal whose meaning lives in the author’s head. Replace it with a named constant."
+    },
+    {
+      "front": "Name three noise words.",
+      "back": "Manager, Data, Info, Helper, Processor: they make names longer without adding meaning."
+    },
+    {
+      "front": "How should a boolean query be named?",
+      "back": "As a yes-or-no question: `isPaid()`, `hasFreeDrink()`, `canCover(amount)`."
+    },
+    {
+      "front": "When is a one-letter name fine?",
+      "back": "In a tiny scope where its meaning is obvious, such as `i` in a short loop or `e` for a caught exception."
+    },
+    {
+      "front": "Comment or rename?",
+      "back": "If a comment explains what a variable holds, rename the variable and delete the comment. Keep comments for the why."
+    },
+    {
+      "front": "What does \"one word per idea\" mean?",
+      "back": "Use the same domain word for the same idea in every class: stamp everywhere, never point in one class and punch in another."
+    }
+  ],
+  "new-requirements": [
+    {
+      "front": "When does a decision deserve an interface in Part 1?",
+      "back": "When the prompt names two or more versions, or a clarifying answer says one is coming. Otherwise keep it plain, in one place."
+    },
+    {
+      "front": "What is speculative generality?",
+      "back": "Abstractions built for needs nobody has, such as an interface with one class and no second version in sight."
+    },
+    {
+      "front": "What are the steps when Part 2 arrives?",
+      "back": "Restate and clarify, rerun the old tests, refactor to make room, run the tests, add the new code with tests, then run everything."
+    },
+    {
+      "front": "Why refactor before adding the new behavior?",
+      "back": "So structure changes and behavior changes are separate steps, and a failing test points at exactly one of them."
+    },
+    {
+      "front": "An old test fails after your Part 2 change. When is editing it right?",
+      "back": "Only when the requirement it checks has changed, and you say so out loud."
+    },
+    {
+      "front": "What does Part 2 of a bank problem often do?",
+      "back": "Turns one thing into several: one floor into many, one algorithm into a choice, one sink into several sinks."
+    },
+    {
+      "front": "Which cheap Part 1 choices pay off later?",
+      "back": "Keeping each decision in one method or class, and recording data the next part will need, such as a ticket's entry time."
+    }
+  ],
+  "null-object-optional": [
+    {
+      "front": "What is a null object?",
+      "back": "An object that implements the expected interface with neutral, do-nothing behavior, standing in for a missing collaborator so callers need no null checks."
+    },
+    {
+      "front": "When is Optional the right choice?",
+      "back": "As the return type of a lookup that may find nothing, when each caller must decide what absence means."
+    },
+    {
+      "front": "Why is orElse(null) a smell?",
+      "back": "It turns a safe Optional straight back into null, so the next caller is back to null checks."
+    },
+    {
+      "front": "orElse versus orElseGet?",
+      "back": "orElse always evaluates its argument; orElseGet calls its supplier only when the Optional is empty."
+    },
+    {
+      "front": "When should you not use a null object?",
+      "back": "When absence is an error, such as a missing payment. Fail fast instead of silently doing nothing."
+    },
+    {
+      "front": "Name a null object in the JDK.",
+      "back": "OutputStream.nullOutputStream() and Writer.nullWriter(), which discard everything, and Collections.emptyList()."
+    }
+  ],
+  "object-pool": [
+    {
+      "front": "What does an object pool do?",
+      "back": "It keeps a fixed set of expensive objects and lends them out, taking each one back for the next caller."
+    },
+    {
+      "front": "When is pooling worth it?",
+      "back": "When creating the object is slow or limited outside your program, such as a connection or a thread."
+    },
+    {
+      "front": "What does a pool's semaphore do?",
+      "back": "It holds one permit per object. acquire() takes one or waits; release() gives one back and wakes a waiting caller."
+    },
+    {
+      "front": "Why does a pool need a lock as well as a semaphore?",
+      "back": "The semaphore only counts. Two callers holding permits must still not take the same idle object."
+    },
+    {
+      "front": "Where does giveBack belong?",
+      "back": "In a finally block, so the object comes back even when the work throws."
+    },
+    {
+      "front": "Name a pool in the JDK.",
+      "back": "ThreadPoolExecutor, behind Executors.newFixedThreadPool, which reuses a fixed set of worker threads."
+    },
+    {
+      "front": "Why reject an object given back twice?",
+      "back": "Each giveBack releases a permit. A double return would create a permit with no object behind it."
+    }
+  ],
+  "observer": [
+    {
+      "front": "What problem does the Observer pattern solve?",
+      "back": "One object must tell several others about its changes without depending on them. It keeps a list of listeners behind an interface and calls each one."
+    },
+    {
+      "front": "Subject versus observer?",
+      "back": "The subject is the object that changes and keeps the list. Observers subscribe to it and get called on each change."
+    },
+    {
+      "front": "Push versus pull?",
+      "back": "Push sends the changed data with the call. Pull only signals a change, and each observer asks the subject for what it needs."
+    },
+    {
+      "front": "What is a lapsed listener?",
+      "back": "A listener nobody unsubscribed. The subject still refers to it, so it keeps getting events and can never be garbage collected."
+    },
+    {
+      "front": "Why notify over a copy of the listener list?",
+      "back": "So a listener can unsubscribe during the loop without a ConcurrentModificationException."
+    },
+    {
+      "front": "What happens when one listener throws?",
+      "back": "In a plain loop, the listeners after it are skipped. Catch per listener, or deliver on an executor."
+    },
+    {
+      "front": "Name an Observer in the JDK.",
+      "back": "PropertyChangeSupport with PropertyChangeListener, or Flow.Publisher and Flow.Subscriber. java.util.Observable is deprecated."
+    }
+  ],
+  "ocp": [
+    {
+      "front": "What does the Open/Closed Principle say?",
+      "back": "Code should be open for extension but closed for modification: add behavior with new code, not by editing code that works."
+    },
+    {
+      "front": "What is a variation point?",
+      "back": "A place where behavior is expected to vary, named by an interface so new variants can plug in."
+    },
+    {
+      "front": "What is the switch-on-type smell?",
+      "back": "Choosing behavior by switching on a type code. Every new type means editing every switch."
+    },
+    {
+      "front": "Where does a new variant get wired in?",
+      "back": "In the composition root, usually Main or a factory: the one place that names concrete classes."
+    },
+    {
+      "front": "When is a plain enum better than an interface?",
+      "back": "When the set is closed and stable, such as cup sizes. An interface would add classes and buy nothing."
+    },
+    {
+      "front": "What does an open design make harder?",
+      "back": "Adding a new operation: a new method on the interface edits every implementation."
+    }
+  ],
+  "optimistic-pessimistic": [
+    {
+      "front": "What is pessimistic locking?",
+      "back": "Taking a lock before editing and holding it until you finish, so nobody else can change the data meanwhile."
+    },
+    {
+      "front": "What is optimistic locking?",
+      "back": "Editing without a lock, then saving only if the data is still at the version you started from."
+    },
+    {
+      "front": "What does a version number protect against?",
+      "back": "Lost updates. A save that names an old version would overwrite someone else’s change, so it is refused."
+    },
+    {
+      "front": "Why write an optimistic save with compareAndSet?",
+      "back": "Checking the version and writing are two steps; compareAndSet does both as one atomic step, so nobody can save in between."
+    },
+    {
+      "front": "What must a retry loop do after a failed compareAndSet?",
+      "back": "Read the fresh value and reapply the change to it, never save the stale result again."
+    },
+    {
+      "front": "When does pessimistic locking win?",
+      "back": "When writers collide constantly, or when a change has side effects that must not run twice."
+    },
+    {
+      "front": "Does compareAndSet compare with == or with equals?",
+      "back": "With ==. It swaps only if the current reference is the very object you expected."
+    }
+  ],
+  "packages": [
+    {
+      "front": "What does `package dailygrind.orders.model;` do?",
+      "back": "It puts the class in that package, makes its full name dailygrind.orders.model.Order, and means the file belongs in dailygrind/orders/model."
+    },
+    {
+      "front": "What is the convention for package names?",
+      "back": "All lowercase, dot-separated, from general to specific, usually starting with a reversed domain: com.dailygrind.orders.service."
+    },
+    {
+      "front": "How many public top-level classes may one file have?",
+      "back": "At most one, and the file must be named after it."
+    },
+    {
+      "front": "What does package-private mean for a class?",
+      "back": "It has no access modifier, so only classes in the same package can use it. Sub-packages and parent packages do not count."
+    },
+    {
+      "front": "What are the five standard packages for interview code?",
+      "back": "model, repository, strategy, service and exception."
+    },
+    {
+      "front": "Which way should dependencies point?",
+      "back": "Toward the model: the service uses repository, strategy and model, and the model uses nothing else in the app."
+    },
+    {
+      "front": "How can a test check package rules?",
+      "back": "With ArchUnit, for example: no classes in ..model.. should depend on classes in ..service..."
+    }
+  ],
+  "producer-consumer": [
+    {
+      "front": "What is the producer–consumer pattern?",
+      "back": "Producer threads put work into a shared queue and consumer threads take it out, so each side runs at its own pace."
+    },
+    {
+      "front": "What do put and take do on a BlockingQueue?",
+      "back": "put adds an item and waits while the queue is full; take removes the oldest item and waits while it is empty."
+    },
+    {
+      "front": "What is backpressure?",
+      "back": "A full queue slowing its producers down, so a slow consumer sets the pace instead of letting work pile up."
+    },
+    {
+      "front": "What is a poison pill?",
+      "back": "A special item put on the queue last that tells a consumer to stop. It waits behind every real item, so nothing queued is skipped."
+    },
+    {
+      "front": "Two consumers share one queue. How many poison pills?",
+      "back": "Two. Each consumer takes one pill and stops."
+    },
+    {
+      "front": "offer versus put on a full queue?",
+      "back": "offer returns false at once, or after its timeout; put waits until there is room."
+    },
+    {
+      "front": "Why loop with while around wait()?",
+      "back": "A thread can wake while its condition is still false, so it must check again before it goes on."
+    },
+    {
+      "front": "Name a producer–consumer in the Java standard library.",
+      "back": "ThreadPoolExecutor: submitting puts tasks on its BlockingQueue work queue, and worker threads take them off."
+    }
+  ],
+  "program-to-interface": [
+    {
+      "front": "What does 'program to an interface' mean?",
+      "back": "Declare fields, parameters, variables and return types by the role you need, not by the class that provides it."
+    },
+    {
+      "front": "Where should the concrete class name appear?",
+      "back": "Where the object is created, ideally in one composition root."
+    },
+    {
+      "front": "What decides which methods you may call, and which code runs?",
+      "back": "The declared (static) type decides what you may call; the runtime type decides which code runs."
+    },
+    {
+      "front": "Which parameter type does a method that only loops need?",
+      "back": "Iterable: anything a for-each loop can walk."
+    },
+    {
+      "front": "When is a concrete declaration fine?",
+      "back": "When the code needs something only that class offers, and for value types such as String and LocalDate."
+    },
+    {
+      "front": "Why return List instead of ArrayList?",
+      "back": "Callers cannot depend on ArrayList, so you can return List.copyOf(...) or switch implementations later."
+    }
+  ],
+  "prototype": [
+    {
+      "front": "What does the Prototype pattern do?",
+      "back": "It makes new objects by copying a ready-made one, the prototype, instead of building each one from scratch."
+    },
+    {
+      "front": "Shallow copy versus deep copy?",
+      "back": "A shallow copy shares the objects the original points to. A deep copy also copies every mutable object it reaches."
+    },
+    {
+      "front": "Is new ArrayList<>(list) a deep copy?",
+      "back": "No. It is a new list holding the same element objects: a shallow copy."
+    },
+    {
+      "front": "What is a copy constructor?",
+      "back": "A constructor that takes an object of its own class and copies its state, deeply for the mutable parts."
+    },
+    {
+      "front": "Why avoid Cloneable?",
+      "back": "clone() skips constructors, is shallow by default, needs a cast and a checked exception, and cannot reassign final fields."
+    },
+    {
+      "front": "Which fields can a copy share safely?",
+      "back": "Immutable ones, such as String, and primitives, which are copied by value anyway."
+    },
+    {
+      "front": "What is a prototype registry?",
+      "back": "A map from names to ready-made objects that hands out copies, such as CateringPackages.copyOf(\"Team breakfast\")."
+    }
+  ],
+  "proxy": [
+    {
+      "front": "What does a proxy do?",
+      "back": "It stands in for another object with the same interface and controls how calls reach it."
+    },
+    {
+      "front": "Name the four classic kinds of proxy.",
+      "back": "Virtual (create late), protection (check permissions), caching (save answers) and remote (call across the network)."
+    },
+    {
+      "front": "Proxy versus Decorator?",
+      "back": "The same shape. A proxy controls access and returns what the real object would; a decorator adds behavior and changes the result."
+    },
+    {
+      "front": "What is the main risk of a caching proxy?",
+      "back": "Stale answers. Give entries a time to live, or clear them when the source changes."
+    },
+    {
+      "front": "What does java.lang.reflect.Proxy do?",
+      "back": "It builds a proxy class at run time for the interfaces you name and routes every call to one InvocationHandler."
+    },
+    {
+      "front": "Name a protection proxy in the Java Development Kit (JDK).",
+      "back": "Collections.unmodifiableList: reads go through, and writes throw UnsupportedOperationException."
+    },
+    {
+      "front": "How do you test expiry in a caching proxy?",
+      "back": "Inject a Clock and move it forward in the test. Never sleep."
+    }
+  ],
+  "public-api": [
+    {
+      "front": "What is command-query separation?",
+      "back": "A method either changes state (a command, returning void) or answers a question (a query, with no side effects), not both."
+    },
+    {
+      "front": "Why avoid boolean flag parameters?",
+      "back": "A call like add(order, true) cannot be read without looking up the method, and the method does two jobs. Use two named methods or an enum."
+    },
+    {
+      "front": "Optional or exception?",
+      "back": "Optional when \"nothing\" is a normal answer to a lookup; an exception when a command cannot be carried out or a rule is broken."
+    },
+    {
+      "front": "What should a method return instead of null when there are no results?",
+      "back": "An empty collection, such as List.of()."
+    },
+    {
+      "front": "Name two advantages of static factory methods.",
+      "back": "They have names, and they can validate, return a cached instance or return a subtype."
+    },
+    {
+      "front": "Name a JDK method that breaks command-query separation on purpose.",
+      "back": "Queue.poll, which removes and returns the head in one atomic step. Iterator.next and Map.put do the same."
+    },
+    {
+      "front": "What does a small public surface buy you?",
+      "back": "Fewer promises to keep: everything private can change freely without breaking callers."
+    }
+  ],
+  "race-conditions": [
+    {
+      "front": "What is a race condition?",
+      "back": "A bug whose result depends on how threads happen to interleave, such as two tills both writing 42."
+    },
+    {
+      "front": "Why is count++ not thread-safe?",
+      "back": "It is three steps: read, add, write. Another thread can write between the read and the write, and one update is lost."
+    },
+    {
+      "front": "What is check-then-act?",
+      "back": "Testing a condition, then acting on it. Another thread can change the condition in between, like two tills selling the last croissant."
+    },
+    {
+      "front": "Does volatile fix count++?",
+      "back": "No. volatile makes writes visible, but two threads can still read the same value before either writes."
+    },
+    {
+      "front": "Two ways to make count++ atomic?",
+      "back": "An AtomicInteger with incrementAndGet(), or a synchronized method around cups++."
+    },
+    {
+      "front": "How do you expose a race in a test?",
+      "back": "Start several threads together with a latch, have each do many operations on the shared object, check the total, and repeat the test many times."
+    },
+    {
+      "front": "Where should a compound action live?",
+      "back": "Inside the class that owns the state, so there is one place to make it atomic."
+    }
+  ],
+  "refactoring-safely": [
+    {
+      "front": "What is a refactoring?",
+      "back": "A change to the structure of code that keeps its behavior the same, so the code is easier to understand and change."
+    },
+    {
+      "front": "What is a characterization test?",
+      "back": "A test that pins what code does today, odd results included, so a refactoring cannot change it unnoticed."
+    },
+    {
+      "front": "How do you find the expected value for a characterization test?",
+      "back": "Assert a value you know is wrong, run the test, and copy the real value from the failure message."
+    },
+    {
+      "front": "The tests turn red after a small step. What now?",
+      "back": "Undo the step and take a smaller one, instead of debugging forward."
+    },
+    {
+      "front": "Why use the IDE to rename or extract a method?",
+      "back": "An automated refactoring updates every use at once and checks names, so it cannot slip in a typo."
+    },
+    {
+      "front": "What are the two hats?",
+      "back": "Kent Beck’s rule: while refactoring, never change behavior; while changing behavior, do not restructure."
+    },
+    {
+      "front": "What is legacy code, in Michael Feathers’ words?",
+      "back": "Code without tests."
+    }
+  ],
+  "references-aliasing": [
+    {
+      "front": "What does a variable of a class type hold?",
+      "back": "A reference to an object on the heap, not the object itself."
+    },
+    {
+      "front": "What does b = a copy when a is a List?",
+      "back": "The reference. Both variables now point at the same list, which is called aliasing."
+    },
+    {
+      "front": "Is Java pass-by-value or pass-by-reference?",
+      "back": "Always pass-by-value. For an object, the value that gets copied is the reference."
+    },
+    {
+      "front": "Does a final field make its list unchangeable?",
+      "back": "No. final stops the field from pointing at another list; the list itself can still change."
+    },
+    {
+      "front": "What is a defensive copy?",
+      "back": "A copy made when data enters or leaves an object, so outside code cannot change its state."
+    },
+    {
+      "front": "Collections.unmodifiableList versus List.copyOf?",
+      "back": "The first is a read-only view that shows later changes to the list behind it. The second is an unmodifiable copy that never changes."
+    },
+    {
+      "front": "What do == and equals ask about two lists?",
+      "back": "== asks whether they are the same object. equals asks whether they hold equal elements in the same order."
+    }
+  ],
+  "relationships": [
+    {
+      "front": "How does an association look in Java?",
+      "back": "A field that points at another object and lasts as long as the object holding it. UML: a solid line, with an open arrowhead for direction."
+    },
+    {
+      "front": "Aggregation versus composition, in Java terms?",
+      "back": "Aggregation: the parts come in from outside and may be shared. Composition: the whole creates its parts and never hands them out."
+    },
+    {
+      "front": "Which end of the line gets the diamond?",
+      "back": "The whole. Hollow for aggregation, filled for composition."
+    },
+    {
+      "front": "How does a dependency look in Java?",
+      "back": "A parameter or local variable used during one call and not stored. UML: a dashed line with an open arrowhead."
+    },
+    {
+      "front": "Inheritance versus realization in UML?",
+      "back": "Both end in a hollow triangle at the parent. Inheritance (extends) is a solid line; realization (implements) is dashed."
+    },
+    {
+      "front": "What is the is-a test?",
+      "back": "Inherit only if the child is truly a kind of the parent. A barista is not a kind of espresso machine, so Barista should borrow one."
+    },
+    {
+      "front": "Which relationship should you prefer when in doubt?",
+      "back": "The weakest one that works: dependency, then association, then aggregation, then composition."
+    }
+  ],
+  "replace-conditionals": [
+    {
+      "front": "What is a type code?",
+      "back": "A field, such as a string or enum, that says what kind of thing an object is, so other code branches on it."
+    },
+    {
+      "front": "When is a switch on a type a smell?",
+      "back": "When the same switch repeats in several places, so every new type means editing all of them."
+    },
+    {
+      "front": "What does Replace Conditional with Polymorphism do?",
+      "back": "It moves each case of a type switch into an override on the matching class, so dynamic dispatch picks the behavior."
+    },
+    {
+      "front": "Where does the one remaining switch belong?",
+      "back": "In a factory at the edge, which turns outside codes into objects and fails fast on unknown ones."
+    },
+    {
+      "front": "A status changes during an object’s life. Subclasses or State?",
+      "back": "State. An object cannot change its class, but it can swap a state object held in a field."
+    },
+    {
+      "front": "Why is an instanceof chain no better than the switch?",
+      "back": "It is the same type check in different syntax, repeated wherever it is needed."
+    },
+    {
+      "front": "What does polymorphism make costly?",
+      "back": "Adding an operation: a new method on the interface means an edit in every class."
+    }
+  ],
+  "repositories": [
+    {
+      "front": "What is a repository?",
+      "back": "An object that stores and finds one kind of domain object, behind an interface in the domain’s own words, so callers never see how the objects are kept."
+    },
+    {
+      "front": "Why not build an ID from map.size() + 1?",
+      "back": "After a delete the size shrinks, so an old ID comes back and the next save replaces a live object."
+    },
+    {
+      "front": "How do you make nextId() safe for several threads?",
+      "back": "Count with an AtomicLong and call incrementAndGet(), which reads, adds and writes as one step. A synchronized method also works."
+    },
+    {
+      "front": "What should findById return?",
+      "back": "An Optional, empty when nothing has that ID, so every caller has to handle the missing case."
+    },
+    {
+      "front": "Why do a repository’s list methods return copies?",
+      "back": "So callers cannot change the stored data behind the repository’s back."
+    },
+    {
+      "front": "Why keep an in-memory repository when production uses a database?",
+      "back": "Tests and demos use it as a fast fake, and the services cannot tell the difference."
+    },
+    {
+      "front": "Which map suits an in-memory repository shared by threads?",
+      "back": "ConcurrentHashMap, which allows safe reads and writes from many threads at once."
+    }
+  ],
+  "requirements-to-objects": [
+    {
+      "front": "What is noun and verb analysis?",
+      "back": "Underlining the nouns in requirements as candidate classes and the verbs as candidate methods. It gives a starting list, not the design."
+    },
+    {
+      "front": "Candidate class or real class: what is the test?",
+      "back": "A real class has data and behavior of its own. Otherwise the candidate is an attribute, an enum value, an actor or nothing."
+    },
+    {
+      "front": "Attribute or class?",
+      "back": "A single value, such as a price or a name, is an attribute. It becomes a class when it gains rules, travels with other fields, or needs an identity."
+    },
+    {
+      "front": "Why model a drink size as an enum, not a String?",
+      "back": "The set is closed: an enum rejects typos at compile time and keeps each size’s price step in one place."
+    },
+    {
+      "front": "Name three limits of noun analysis.",
+      "back": "It misses classes hidden in relationships (OrderLine), it is fooled by synonyms, and it over-produces nouns such as counter or system."
+    },
+    {
+      "front": "Is an actor a class?",
+      "back": "Usually not. An actor uses the system from outside; it becomes a class only if the system must remember data about it."
+    },
+    {
+      "front": "How do you check a first model?",
+      "back": "Walk a use case through it: every step needs an owner, and every class needs a job."
+    }
+  ],
+  "responsibilities": [
+    {
+      "front": "What is a responsibility in a design?",
+      "back": "Something a class knows or does, such as knowing its lines or computing its total."
+    },
+    {
+      "front": "Information expert, in one sentence?",
+      "back": "Give a responsibility to the class that already has the information needed to carry it out."
+    },
+    {
+      "front": "Creator, in one sentence?",
+      "back": "Let a class create the objects it contains, records, closely uses, or has the data to build."
+    },
+    {
+      "front": "Controller, in one sentence?",
+      "back": "The first object past the user interface that receives a system request and delegates the work."
+    },
+    {
+      "front": "What goes on a CRC card?",
+      "back": "The class name, its responsibilities (what it knows and does), and its collaborators (the classes it works with)."
+    },
+    {
+      "front": "What is feature envy?",
+      "back": "A method more interested in another class's data than its own: it calls that class's getters and does the math itself."
+    },
+    {
+      "front": "Why not expose order.getLines() as a mutable list?",
+      "back": "Outsiders can add or remove lines without the order’s rules, so totals and other invariants break silently."
+    }
+  ],
+  "round-styles": [
+    {
+      "front": "What does an OOD discussion round expect at the end?",
+      "back": "A clear class diagram, the key classes and methods, and a reason for each choice. Working code is a bonus."
+    },
+    {
+      "front": "What marks a machine coding round?",
+      "back": "Ninety minutes or more in an IDE, a modular program that runs, and a demo or tests. It is judged on correctness, extensibility and readability."
+    },
+    {
+      "front": "What does a code design round test?",
+      "back": "Designing and implementing one component, then extending it as requirements arrive, so each change lands as new code."
+    },
+    {
+      "front": "What does a practical multi-part round test?",
+      "back": "A realistic problem in parts that build on each other. Each part must pass, and clean code matters as much as passing cases."
+    },
+    {
+      "front": "What does a data-structure design round test?",
+      "back": "One class with performance guarantees, such as O(1) operations, and your explanation of the costs and choices."
+    },
+    {
+      "front": "How do you tell code design from practical multi-part?",
+      "back": "By emphasis: code design rewards shaping one component for change; multi-part rewards passing each part while keeping the code clean."
+    },
+    {
+      "front": "How should you read \"commonly reported at\" lists?",
+      "back": "As patterns from candidate reports that vary by team, level and year, never as a promise that a company asks a specific question."
+    }
+  ],
+  "sealed-pattern-matching": [
+    {
+      "front": "What does `sealed ... permits A, B` mean?",
+      "back": "Only A and B may implement or extend the type. Any other class that tries is a compile error."
+    },
+    {
+      "front": "How must a permitted subtype be declared?",
+      "back": "final, sealed or non-sealed. Records and enums are implicitly final."
+    },
+    {
+      "front": "Why pair sealed interfaces with records?",
+      "back": "Each record holds exactly its case's data, is immutable, and gets equals, hashCode and toString for free."
+    },
+    {
+      "front": "In Java 17, which switches must be exhaustive?",
+      "back": "Switch expressions, such as one over an enum without a default. Pattern switches over sealed types are checked from Java 21."
+    },
+    {
+      "front": "Why avoid default in a switch over a closed set?",
+      "back": "The default silently handles new cases, so the compiler can no longer point at code that needs updating."
+    },
+    {
+      "front": "Sealed interface or enum?",
+      "back": "Enum: the same fields and one instance per case. Sealed plus records: different data per case, or many instances."
+    },
+    {
+      "front": "What does `result instanceof Declined declined` do?",
+      "back": "It tests the type and, if it matches, declares declined as a Declined, with no cast."
+    }
+  ],
+  "sequence-diagrams": [
+    {
+      "front": "What is a lifeline?",
+      "back": "The dashed vertical line under a participant: that object over time, with time flowing downward."
+    },
+    {
+      "front": "How are synchronous and asynchronous messages drawn?",
+      "back": "Both are solid lines. Synchronous has a filled arrowhead and the caller waits; asynchronous has an open arrowhead and the caller moves on."
+    },
+    {
+      "front": "How is a return drawn?",
+      "back": "A dashed arrow back to the caller, often labeled with the returned value."
+    },
+    {
+      "front": "What does an activation bar show?",
+      "back": "When an object is busy handling a call, including while it waits on the calls it makes."
+    },
+    {
+      "front": "Staircase versus fork: what does each shape say?",
+      "back": "Staircase: each class calls the next, so control is scattered. Fork: one coordinator calls each collaborator, so the sequence lives in one method."
+    },
+    {
+      "front": "How do you test the order of calls?",
+      "back": "Give every collaborator a fake that appends to one shared log, run the use case, and compare the log with the diagram's messages."
+    },
+    {
+      "front": "What does asynchronous mean in Java code?",
+      "back": "The work is handed off to a queue, an executor or another thread, and the call returns before the work is done."
+    }
+  ],
+  "service-layer": [
+    {
+      "front": "What does a service method do?",
+      "back": "It runs one use case: fetch what it needs, ask the domain objects to decide, then save, call outside systems and notify, in order."
+    },
+    {
+      "front": "Where do business rules belong?",
+      "back": "On the domain objects they are about, such as Booking.refundCents, or in a strategy when the rule varies."
+    },
+    {
+      "front": "What is an anemic domain model?",
+      "back": "Domain objects with data but no behavior, so every rule lives in services and gets copied between them."
+    },
+    {
+      "front": "Why check every rule before changing anything?",
+      "back": "So a use case that fails stops cleanly, with nothing half done."
+    },
+    {
+      "front": "Why keep a service stateless?",
+      "back": "One instance serves every request; per-request data lives in local variables, never in fields."
+    },
+    {
+      "front": "How do you test a service?",
+      "back": "With an in-memory repository and simple fakes, often lambdas, that record what the service asked them to do."
+    }
+  ],
+  "singleton": [
+    {
+      "front": "What two things does the Singleton pattern promise?",
+      "back": "Exactly one instance of a class, and one global way to reach it, usually a static getInstance()."
+    },
+    {
+      "front": "Why can an unguarded lazy getInstance() build two instances?",
+      "back": "Two threads can both read null before either one writes the field, so both build an instance."
+    },
+    {
+      "front": "How does the holder idiom stay lazy and thread-safe without a lock?",
+      "back": "A nested class holds the instance. The JVM initializes that class once, on first use, and makes other threads wait."
+    },
+    {
+      "front": "Why does double-checked locking need volatile?",
+      "back": "Without it, another thread may see the reference before the constructor has finished and use a half-built object."
+    },
+    {
+      "front": "Which singleton form does Effective Java recommend?",
+      "back": "A single-element enum: short, thread-safe, and safe from serialization and reflection."
+    },
+    {
+      "front": "Why do singletons make testing hard?",
+      "back": "Their state carries over between tests, and callers fetch them inside methods, so a test cannot pass in a fake."
+    },
+    {
+      "front": "What is the usual alternative to a Singleton?",
+      "back": "Create one instance in the composition root and inject it through constructors."
+    }
+  ],
+  "sinking-mistakes": [
+    {
+      "front": "What is a god class?",
+      "back": "A class that knows and does too much, so almost every change touches it. Split it by reason to change."
+    },
+    {
+      "front": "What is an anemic model?",
+      "back": "Domain classes with only data, getters and setters, while another class makes every decision for them."
+    },
+    {
+      "front": "Why is extending ArrayList for reuse a mistake?",
+      "back": "Every public ArrayList method comes along, including add(int, E), addAll and set, which skip your checks."
+    },
+    {
+      "front": "What is pattern stuffing?",
+      "back": "Adding patterns to look skilled rather than to solve a problem the requirements create, such as a Singleton by reflex."
+    },
+    {
+      "front": "Why is a public final List still public mutable state?",
+      "back": "final stops the field from pointing at another list, but callers can still add to and remove from the list itself."
+    },
+    {
+      "front": "How do you handle invalid input in a design round?",
+      "back": "Guard clauses at the top of each public method, with a clear exception for each broken rule, never a silent return."
+    },
+    {
+      "front": "Which process mistakes sink working designs?",
+      "back": "No driver or tests, compiling only at the end, and running out of time before the core flow works."
+    }
+  ],
+  "small-methods": [
+    {
+      "front": "What is a guard clause?",
+      "back": "A check at the top of a method that returns or throws at once when the method cannot go on."
+    },
+    {
+      "front": "How do you flatten a nested if pyramid?",
+      "back": "Invert each condition into a guard clause that exits early. The happy path moves to the bottom, unindented."
+    },
+    {
+      "front": "What does Extract Method do?",
+      "back": "Moves a block of code into its own method, named for what the block does, and calls it."
+    },
+    {
+      "front": "Which hint says a block should be extracted?",
+      "back": "A comment explaining what the block does. Extract the block and let the comment become the name."
+    },
+    {
+      "front": "What is the opposite of `size <= 12`?",
+      "back": "`size > 12`. Getting this wrong is the classic bug when flattening."
+    },
+    {
+      "front": "How long should a method be?",
+      "back": "Usually under about 15 lines, doing one thing at one level of detail. Length is a symptom, not the rule."
+    },
+    {
+      "front": "Why are early returns safe in Java?",
+      "back": "try-with-resources and finally blocks run on every exit, including an early return."
+    }
+  ],
+  "specification-interpreter": [
+    {
+      "front": "What is a specification?",
+      "back": "A business rule as an object with one yes-or-no method, isSatisfiedBy, that can be combined with and, or and not."
+    },
+    {
+      "front": "What problem does Specification solve?",
+      "back": "Filter or eligibility rules that combine in many ways. Without it you write a method per combination."
+    },
+    {
+      "front": "What does the Interpreter pattern do?",
+      "back": "It represents each rule of a small language as a class, so a sentence becomes a tree of objects that evaluates itself."
+    },
+    {
+      "front": "Terminal versus nonterminal expression?",
+      "back": "A terminal expression is a leaf, such as PriceBelow. A nonterminal expression holds other expressions, such as And or Not."
+    },
+    {
+      "front": "What does a.or(b).and(c) build?",
+      "back": "(a OR b) AND c. Method calls build the tree in the order written; AND does not bind tighter."
+    },
+    {
+      "front": "Name a Specification and an Interpreter in the JDK.",
+      "back": "Predicate, with and, or and negate. And java.util.regex.Pattern, which parses a regular expression into nodes that a Matcher runs."
+    }
+  ],
+  "srp": [
+    {
+      "front": "What does the Single Responsibility Principle say?",
+      "back": "A class should have one reason to change: it answers to one group of people."
+    },
+    {
+      "front": "How do you find a class's reasons to change?",
+      "back": "For each part, ask who would request a change to it. Different people means different reasons."
+    },
+    {
+      "front": "Name three signs of mixed responsibilities.",
+      "back": "Method groups that share no fields, a description that needs \"and\", and tests that need setup unrelated to what they check."
+    },
+    {
+      "front": "Why can a shared private helper be dangerous?",
+      "back": "When two responsibilities share it, a change made for one silently changes the other."
+    },
+    {
+      "front": "Is a coordinator like Till.checkout an SRP violation?",
+      "back": "No. Running the steps in order is its one job, and it changes only when the workflow changes."
+    },
+    {
+      "front": "When does splitting go too far?",
+      "back": "When the pieces always change together for the same person, as with one class per method."
+    }
+  ],
+  "state": [
+    {
+      "front": "What problem does the State pattern solve?",
+      "back": "An object whose reaction to the same request depends on its current stage. Each stage becomes a class, and the object delegates to the current one."
+    },
+    {
+      "front": "In the State pattern, who picks the next state?",
+      "back": "Usually the current state, by returning it. The context only stores what comes back."
+    },
+    {
+      "front": "State versus Strategy, in one sentence?",
+      "back": "Strategy: the caller picks the behavior from outside. State: the object switches its own behavior as events arrive."
+    },
+    {
+      "front": "Why can’t an enum constant hold a paid order’s refund amount?",
+      "back": "Each enum constant is one shared object, so every order in that stage would see the same value."
+    },
+    {
+      "front": "What does a final state override?",
+      "back": "Nothing. Every request falls through to the interface’s defaults and is rejected."
+    },
+    {
+      "front": "When is an enum-based state machine the better choice?",
+      "back": "When stages hold no data and differ only in the moves they allow, or the set is small and closed."
+    },
+    {
+      "front": "What does a new request cost in the State pattern?",
+      "back": "A new method on the state interface, plus an override in every state that accepts it."
+    }
+  ],
+  "state-diagrams": [
+    {
+      "front": "What does a state diagram show?",
+      "back": "The states an object can be in, the events that move it between them, and the guard and action on each transition."
+    },
+    {
+      "front": "How do you read `seat [party fits] / page a server`?",
+      "back": "Event seat; the move happens only if the guard \"party fits\" is true; paging a server is the action done during the move."
+    },
+    {
+      "front": "What should code do with an event the current state does not allow?",
+      "back": "Throw an IllegalStateException that names the event and the state, and leave the state unchanged."
+    },
+    {
+      "front": "Why is one status field better than several boolean flags?",
+      "back": "n flags allow 2^n combinations, most of them impossible. An enum holds only the real states."
+    },
+    {
+      "front": "In what order does an event method work?",
+      "back": "Check the state, check the guard, run the action, then move to the target state."
+    },
+    {
+      "front": "What do the filled dot and the bullseye mean?",
+      "back": "The filled dot points at the initial state. The bullseye is a final state: the life cycle is over and no event moves it again."
+    },
+    {
+      "front": "Name a JDK class with a state machine inside.",
+      "back": "Thread: getState() returns a Thread.State, and calling start() twice throws IllegalThreadStateException."
+    }
+  ],
+  "strategy": [
+    {
+      "front": "What problem does the Strategy pattern solve?",
+      "back": "Several versions of one algorithm that change independently of the code using them. Each version goes in its own class behind one interface."
+    },
+    {
+      "front": "In Strategy, who chooses which strategy to use?",
+      "back": "The caller or configuration, usually once, at construction. The class that uses the strategy never chooses it."
+    },
+    {
+      "front": "Strategy versus State, in one sentence?",
+      "back": "Strategy: the caller picks the behavior. State: the object switches its own behavior as its state changes."
+    },
+    {
+      "front": "When is a lambda enough for a strategy?",
+      "back": "When the interface has one method and the rule is short. Give it a class once it needs a name, state or its own tests."
+    },
+    {
+      "front": "Name two Strategy examples in the JDK.",
+      "back": "A Comparator passed to List.sort, and a RejectedExecutionHandler such as CallerRunsPolicy given to a ThreadPoolExecutor."
+    },
+    {
+      "front": "What is the red flag when choosing a strategy?",
+      "back": "Picking it with an if/else chain inside the class that uses it. Move the choice to a factory or a Map registry."
+    },
+    {
+      "front": "How do you test code that uses Strategy?",
+      "back": "Test each strategy alone with plain unit tests, and test the context class with a stub strategy, often a lambda."
+    }
+  ],
+  "synchronized": [
+    {
+      "front": "What does synchronized guarantee?",
+      "back": "Mutual exclusion: one thread at a time holds the object’s intrinsic lock. Releasing it also makes that thread’s writes visible to the next holder."
+    },
+    {
+      "front": "Which lock does a synchronized instance method take?",
+      "back": "The intrinsic lock of this, the object it was called on. A static synchronized method takes the class object’s lock."
+    },
+    {
+      "front": "What does reentrant mean?",
+      "back": "The holder can take the lock again without blocking itself. The JVM counts the holds and frees the lock at zero."
+    },
+    {
+      "front": "Can two synchronized methods run at once on one object?",
+      "back": "No. They share the object’s single lock, so one waits for the other."
+    },
+    {
+      "front": "Why lock a method that only reads?",
+      "back": "Without the lock, a reader may see a stale or half-finished state; the lock also makes writes visible."
+    },
+    {
+      "front": "What should never happen while holding a lock?",
+      "back": "Slow work, such as printing or network calls, and calls into code you do not control."
+    },
+    {
+      "front": "What must never be used as a lock?",
+      "back": "A field that gets reassigned, a boxed number or a string literal: threads end up locking different objects, or share yours with unrelated code."
+    }
+  ],
+  "tell-dont-ask": [
+    {
+      "front": "What does tell, don't ask mean?",
+      "back": "Tell an object what you want done, instead of pulling out its data and deciding for it."
+    },
+    {
+      "front": "State the Law of Demeter.",
+      "back": "A method talks only to its own object, its parameters, objects it creates and its fields, never to objects returned by them."
+    },
+    {
+      "front": "Is a stream pipeline a Demeter violation?",
+      "back": "No. Each call returns a new object meant for the next call, and no internals are exposed."
+    },
+    {
+      "front": "Does splitting a getter chain into local variables fix it?",
+      "back": "No. The caller still knows and uses the stranger."
+    },
+    {
+      "front": "What is the cost of following Demeter?",
+      "back": "Forwarding methods. Many of them hint that the behavior, or the dependency, belongs somewhere else."
+    },
+    {
+      "front": "Why does tell, don't ask make testing easier?",
+      "back": "The caller depends on one method of one collaborator, so a test can pass in a simple fake."
+    }
+  ],
+  "template-method": [
+    {
+      "front": "What does the Template Method pattern do?",
+      "back": "It writes a fixed sequence of steps once, in a final method of a base class, and lets subclasses fill in the steps that differ."
+    },
+    {
+      "front": "Abstract step versus hook?",
+      "back": "An abstract step has no body, so every subclass must write it. A hook has a default body, so overriding it is optional."
+    },
+    {
+      "front": "Why is the template method final?",
+      "back": "So no subclass can reorder or skip the steps."
+    },
+    {
+      "front": "What is the Hollywood Principle?",
+      "back": "\"Don’t call us, we’ll call you\": the base class calls the subclass’s steps, never the other way round."
+    },
+    {
+      "front": "Template Method versus Strategy, in one sentence?",
+      "back": "Template Method varies steps through inheritance, fixed when the class is picked; Strategy varies them through composition, swappable at run time."
+    },
+    {
+      "front": "Name a Template Method in the JDK.",
+      "back": "AbstractList: implement get and size, and it builds iterator, indexOf, contains, equals and hashCode on them."
+    },
+    {
+      "front": "Why should the steps be protected, not public?",
+      "back": "So callers can run only the template method, never a single step out of order."
+    }
+  ],
+  "testing-concurrency": [
+    {
+      "front": "Why does one passing run of a concurrency test prove little?",
+      "back": "A race appears only in some interleavings, and each run samples just one. Repeat the test, and force known races with latches."
+    },
+    {
+      "front": "What is a starting gate in a concurrent test?",
+      "back": "A CountDownLatch(1) that every thread waits on. The test counts it down, so all threads start at once and really overlap."
+    },
+    {
+      "front": "Why put a timeout on every wait in a test?",
+      "back": "So a deadlock fails the test quickly instead of hanging the build."
+    },
+    {
+      "front": "What happens to an assertion that fails in a worker thread?",
+      "back": "It ends that thread only. The test thread never sees it, so collect failures and assert on the test thread."
+    },
+    {
+      "front": "What is a flaky test?",
+      "back": "One that passes on some runs and fails on others with no code change, often because it depends on thread timing."
+    },
+    {
+      "front": "What is a choreographed concurrency test?",
+      "back": "One that pauses a thread at a chosen point with a latch, does the conflicting step, then releases it, so the race happens on every run."
+    },
+    {
+      "front": "Why make test threads daemon threads?",
+      "back": "A stuck daemon thread cannot keep the test process alive, and leftover threads from failed runs do not pile up."
+    }
+  ],
+  "testing-demoing": [
+    {
+      "front": "What should you test first in a machine coding round?",
+      "back": "The main flow end to end, then each rule with an edge, such as the last valid day and the day after."
+    },
+    {
+      "front": "How do you make time controllable in tests and demos?",
+      "back": "Inject a java.time.Clock. Use Clock.fixed for a moment that stands still, and a fake clock you can advance when time must pass."
+    },
+    {
+      "front": "What does a seeded Random give you?",
+      "back": "The same sequence of numbers on every run, because the Random algorithm is specified exactly. Demos and tests become repeatable."
+    },
+    {
+      "front": "What is a fake object?",
+      "back": "A test double with a small working implementation, such as an in-memory repository or a clock you can move forward."
+    },
+    {
+      "front": "What makes a good driver?",
+      "back": "It runs the main flows in order and prints a short story in plain words, with the same output on every run."
+    },
+    {
+      "front": "How can tests serve as the demo?",
+      "back": "Their display names read like the requirements, and a green run proves each one in seconds."
+    },
+    {
+      "front": "Why not Thread.sleep in a test?",
+      "back": "It makes tests slow and flaky, and it cannot wait a week. A fake clock jumps exactly to the moment you need."
+    }
+  ],
+  "testing-design": [
+    {
+      "front": "What are the three parts of a unit test?",
+      "back": "Arrange the objects, act with one call, and assert on the result."
+    },
+    {
+      "front": "What makes a good test name?",
+      "back": "It states the behavior, such as \"a declined card asks for another card\", so a failure explains itself."
+    },
+    {
+      "front": "What is a test double?",
+      "back": "Any stand-in for a real collaborator in a test, such as a stub, a fake or a mock."
+    },
+    {
+      "front": "Fake or mock: what is the difference?",
+      "back": "A fake is a small working version you check by results; a mock fails the test unless the expected calls happen."
+    },
+    {
+      "front": "Why depend on an interface instead of the real terminal?",
+      "back": "The interface is a seam: tests hand in a fake, production hands in the real thing, and the class cannot tell."
+    },
+    {
+      "front": "What does mutation testing check?",
+      "back": "That your tests notice planted bugs: every mutant should make at least one test fail."
+    },
+    {
+      "front": "Why is calling LocalDate.now() inside a class hard to test?",
+      "back": "The test cannot choose the date. Take a Clock instead, and pass Clock.fixed in tests."
+    }
+  ],
+  "thread-safe-classes": [
+    {
+      "front": "Which fields of a class need a lock?",
+      "back": "Only fields that are both shared between threads and changed after construction. Make the rest immutable or confine them to one thread."
+    },
+    {
+      "front": "What is thread confinement?",
+      "back": "Keeping an object reachable by only one thread, so it needs no lock, such as a sale counter inside a till that one thread runs."
+    },
+    {
+      "front": "What is lock granularity?",
+      "back": "How much state one lock covers. One lock for a whole service is coarse; one lock per show is fine-grained."
+    },
+    {
+      "front": "What is lock striping?",
+      "back": "A fixed array of locks, with each key guarded by the lock its hash code picks. It bounds memory when there are too many keys for a lock each."
+    },
+    {
+      "front": "Why should a thread-safe class take its own locks?",
+      "back": "So callers cannot forget them, guarded state never leaks, and the locking can change in one place."
+    },
+    {
+      "front": "How do you create a per-key object lazily and safely?",
+      "back": "ConcurrentHashMap.computeIfAbsent: it looks, creates and stores as one atomic step, so every thread gets the same object."
+    },
+    {
+      "front": "Why is putIfAbsent(key, new Object()) wasteful?",
+      "back": "Its argument is created on every call, even when the key is already there. computeIfAbsent creates only when needed."
+    }
+  ],
+  "threads-executors": [
+    {
+      "front": "Runnable versus Callable?",
+      "back": "Runnable.run() returns nothing and cannot throw checked exceptions. Callable.call() returns a value and may throw."
+    },
+    {
+      "front": "What does start() do that run() does not?",
+      "back": "start() creates a new thread, which then calls run(). Calling run() yourself runs the job on the current thread."
+    },
+    {
+      "front": "What is a thread pool?",
+      "back": "A set of reusable worker threads that take tasks from a queue, so a program does not start a thread per task."
+    },
+    {
+      "front": "What does Future.get() do?",
+      "back": "Waits for the task to finish and returns its result, or throws ExecutionException wrapping the exception the task threw."
+    },
+    {
+      "front": "shutdown() versus shutdownNow()?",
+      "back": "shutdown() refuses new tasks and lets queued ones finish. shutdownNow() interrupts running tasks and returns those that never started."
+    },
+    {
+      "front": "Why inject the ExecutorService?",
+      "back": "So the composition root decides how the work runs, such as the pool size, and tests can pass a pool of their own."
+    },
+    {
+      "front": "When do virtual threads help?",
+      "back": "From Java 21, for many tasks that mostly block on input and output: one cheap virtual thread per task."
+    }
+  ],
+  "time-pressure": [
+    {
+      "front": "What is a walking skeleton?",
+      "back": "The thinnest version of the system that runs end to end: the main classes wired together with a driver, even while the logic is still fake."
+    },
+    {
+      "front": "How often should you compile in a timed round?",
+      "back": "Every few minutes, after each small step, so each error points at the lines you just wrote."
+    },
+    {
+      "front": "What comes first: the core flow or the extras?",
+      "back": "The core flow. Extras only count once the main use case runs end to end."
+    },
+    {
+      "front": "Why use an in-memory repository in an interview?",
+      "back": "It keeps the round on the design, runs instantly in tests, and sits behind an interface a database could implement later."
+    },
+    {
+      "front": "What makes a driver readable?",
+      "back": "It reads like the use cases: one printed line per step, in a fixed order, refusals included."
+    },
+    {
+      "front": "Time is almost up and Part 2 is half done. What do you do?",
+      "back": "Make sure everything compiles and the driver runs, stub what is missing, and say what you would do next."
+    }
+  ],
+  "uml-class-diagrams": [
+    {
+      "front": "What are the three compartments of a UML class box?",
+      "back": "The name, the fields and the methods, from top to bottom."
+    },
+    {
+      "front": "What do + - # ~ mean?",
+      "back": "Public, private, protected and package-private."
+    },
+    {
+      "front": "How does UML show a static member?",
+      "back": "Underlined."
+    },
+    {
+      "front": "How does UML show an abstract class or method?",
+      "back": "Its name in italics, often with «abstract» above a class name."
+    },
+    {
+      "front": "How does UML mark an interface?",
+      "back": "With the stereotype «interface» above its name."
+    },
+    {
+      "front": "How is a generic class drawn?",
+      "back": "With its type parameters by the name, such as Menu<T extends MenuItem>; standard UML uses a small dashed box at the top-right corner."
+    },
+    {
+      "front": "Why is an underlined field that can change a warning sign?",
+      "back": "It is one value shared by every object and every thread, so any code can change it for everyone."
+    }
+  ],
+  "visibility-volatile": [
+    {
+      "front": "Why might a thread never see another thread’s write?",
+      "back": "Without a happens-before edge, Java promises nothing: the compiler may keep a copy in a register, and caches may delay the write."
+    },
+    {
+      "front": "What does volatile guarantee?",
+      "back": "Every read sees the latest write to that field, and everything the writer did before the write becomes visible too."
+    },
+    {
+      "front": "What does volatile not guarantee?",
+      "back": "Atomicity. count++ on a volatile field still loses updates."
+    },
+    {
+      "front": "Name three happens-before edges.",
+      "back": "Unlocking then locking the same monitor; a volatile write then a read of it; Thread.start() and Thread.join()."
+    },
+    {
+      "front": "Why are final fields safe to share?",
+      "back": "Once the constructor finishes, any thread that sees the object sees its final fields set, provided this did not escape."
+    },
+    {
+      "front": "What is safe publication?",
+      "back": "Handing an object to other threads so they see it fully built: final fields, a volatile or atomic reference, or a lock."
+    },
+    {
+      "front": "Does Thread.sleep fix a visibility bug?",
+      "back": "No. It can hide one for a while; only a happens-before edge fixes it."
+    }
+  ],
+  "visitor": [
+    {
+      "front": "What problem does the Visitor pattern solve?",
+      "back": "Adding many operations to a fixed set of types without editing those types each time. Each operation becomes a visitor class."
+    },
+    {
+      "front": "What is double dispatch?",
+      "back": "Choosing the code from the runtime types of two objects. In Visitor, accept dispatches on the element, then visit dispatches on the visitor."
+    },
+    {
+      "front": "Why can’t you call visitor.visit(component) directly?",
+      "back": "Java chooses overloads from the static type at compile time, and there is no visit method for the general MenuComponent type."
+    },
+    {
+      "front": "What does Visitor make expensive?",
+      "back": "Adding a new element type: the visitor interface and every visitor must change."
+    },
+    {
+      "front": "When does a sealed type with a switch replace Visitor?",
+      "back": "In Java 21, when you own the type hierarchy. The switch checks that every case is covered, with no accept methods."
+    },
+    {
+      "front": "Name a Visitor in the JDK.",
+      "back": "FileVisitor with Files.walkFileTree, and ElementVisitor in the annotation processing API."
+    }
+  ],
+  "what-is-lld": [
+    {
+      "front": "What does high-level design decide?",
+      "back": "The services, data stores and connections of a whole system: the city plan."
+    },
+    {
+      "front": "What does low-level design decide?",
+      "back": "The classes, interfaces and code inside one component: the floor plan and its wiring."
+    },
+    {
+      "front": "Name the seven areas interviewers evaluate in a low-level design round.",
+      "back": "Clarifying, modeling, principles, patterns with reasons, working code, extensibility and concurrency."
+    },
+    {
+      "front": "What should you do in the first minutes of a round?",
+      "back": "Ask clarifying questions about users, scope and limits, and confirm you are designing the classes inside one service."
+    },
+    {
+      "front": "When does a design pattern belong in your answer?",
+      "back": "When something in the problem varies, and you can say in one sentence why the pattern fits."
+    },
+    {
+      "front": "Why keep data in memory in a first low-level design answer?",
+      "back": "It keeps the round on the design. A repository interface lets a database version plug in later."
+    }
+  ],
+  "why-concurrency": [
+    {
+      "front": "Why does concurrency show up in low-level design interviews?",
+      "back": "Real systems serve many users at once on many threads, and those threads share the same service objects."
+    },
+    {
+      "front": "What is shared mutable state?",
+      "back": "Data that several threads can reach and that can change. It is where race conditions come from."
+    },
+    {
+      "front": "Name two ways to make state safe without a lock.",
+      "back": "Confine it to one thread, or make it immutable."
+    },
+    {
+      "front": "Does final make a field thread-safe?",
+      "back": "No. It fixes the reference. A final HashMap can still change underneath, and threads can race on it."
+    },
+    {
+      "front": "What is a critical section?",
+      "back": "Code that reads or changes shared mutable state and must be run by one thread at a time, usually under a lock."
+    },
+    {
+      "front": "What does an entry-level answer on concurrency show?",
+      "back": "It points at the shared state and makes each check and its update one synchronized step."
+    },
+    {
+      "front": "What does a senior answer add?",
+      "back": "Contention, failures and several servers, where a database constraint, not a lock in memory, keeps bookings unique."
+    }
+  ]
+}

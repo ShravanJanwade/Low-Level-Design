@@ -1,0 +1,8 @@
+{
+  "mainClass": "dailygrind.prices.Main",
+  "unchangedFiles": [
+    "dailygrind/prices/PriceService.java",
+    "dailygrind/prices/SupplierPriceService.java",
+    "dailygrind/prices/UnknownItemException.java"
+  ]
+}

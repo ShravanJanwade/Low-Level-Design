@@ -1,0 +1,4 @@
+{
+  "mainClass": "texteditor.Main",
+  "unchangedFiles": ["texteditor/command/EditCommand.java"]
+}

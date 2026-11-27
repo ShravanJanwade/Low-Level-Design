@@ -1,0 +1,119 @@
+{
+  "exercises": {
+    "facade-checkout": {
+      "meta": {
+        "mainClass": "dailygrind.checkout.Main",
+        "unchangedFiles": [
+          "dailygrind/checkout/Inventory.java",
+          "dailygrind/checkout/PaymentGateway.java",
+          "dailygrind/checkout/Notifier.java",
+          "dailygrind/checkout/Receipt.java",
+          "dailygrind/checkout/OutOfStockException.java",
+          "dailygrind/checkout/PaymentDeclinedException.java"
+        ]
+      },
+      "starter": [
+        {
+          "path": "dailygrind/checkout/CheckoutFacade.java",
+          "source": "package dailygrind.checkout;\n\n/** One entry point for placing an order: stock, payment and the customer's message, in the right order. */\npublic final class CheckoutFacade {\n    public CheckoutFacade(Inventory inventory, PaymentGateway payments, Notifier notifier) {\n        throw new UnsupportedOperationException(\"Keep the inventory, payments and notifier in final fields\");\n    }\n\n    /**\n     * Reserves the item, charges the card and tells the customer. A sold-out item throws\n     * OutOfStockException before any charge; a declined card puts the item back and rethrows.\n     */\n    public Receipt placeOrder(String customer, String item, long priceCents, String card) {\n        throw new UnsupportedOperationException(\"Reserve the item, charge the card, then message the customer\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/Inventory.java",
+          "source": "package dailygrind.checkout;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Stock on hand for each menu item. */\npublic final class Inventory {\n    private final Map<String, Integer> stock = new HashMap<>();\n\n    public void restock(String item, int count) {\n        Objects.requireNonNull(item, \"item\");\n        if (count <= 0) {\n            throw new IllegalArgumentException(\"count must be positive\");\n        }\n        stock.merge(item, count, Integer::sum);\n    }\n\n    public int count(String item) {\n        return stock.getOrDefault(item, 0);\n    }\n\n    public boolean isAvailable(String item) {\n        return count(item) > 0;\n    }\n\n    public void reserve(String item) {\n        if (!isAvailable(item)) {\n            throw new OutOfStockException(item);\n        }\n        stock.merge(item, -1, Integer::sum);\n    }\n\n    public void release(String item) {\n        stock.merge(item, 1, Integer::sum);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/Kiosk.java",
+          "source": "package dailygrind.checkout;\n\nimport java.util.Objects;\n\n/** The self-service kiosk. Today it runs every checkout step itself. */\npublic final class Kiosk {\n    private final Inventory inventory;\n    private final PaymentGateway payments;\n    private final Notifier notifier;\n\n    public Kiosk(Inventory inventory, PaymentGateway payments, Notifier notifier) {\n        this.inventory = Objects.requireNonNull(inventory, \"inventory\");\n        this.payments = Objects.requireNonNull(payments, \"payments\");\n        this.notifier = Objects.requireNonNull(notifier, \"notifier\");\n    }\n\n    public String order(String customer, String item, long priceCents, String card) {\n        if (!inventory.isAvailable(item)) {\n            return \"Sorry, \" + item + \" is sold out\";\n        }\n        inventory.reserve(item);\n        try {\n            String paymentId = payments.charge(card, priceCents);\n            notifier.send(customer, \"your \" + item + \" is being made\");\n            return \"Paid \" + paymentId;\n        } catch (PaymentDeclinedException e) {\n            return \"Card declined\"; // the reserved item never goes back on the shelf\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/Main.java",
+          "source": "package dailygrind.checkout;\n\n/** Sells two lattes at the kiosk; the second card is declined. */\npublic class Main {\n    public static void main(String[] args) {\n        Inventory inventory = new Inventory();\n        inventory.restock(\"latte\", 2);\n        PaymentGateway payments = new PaymentGateway();\n        payments.addCard(\"card-ana\", 1_000);\n        payments.addCard(\"card-ben\", 100);\n        Notifier notifier = new Notifier();\n\n        Kiosk kiosk = new Kiosk(inventory, payments, notifier);\n        System.out.println(kiosk.order(\"ana\", \"latte\", 450, \"card-ana\"));\n        System.out.println(kiosk.order(\"ben\", \"latte\", 450, \"card-ben\"));\n        System.out.println(\"lattes left: \" + inventory.count(\"latte\"));\n        System.out.println(notifier.sent());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/Notifier.java",
+          "source": "package dailygrind.checkout;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Sends messages to customers' phones and keeps a copy of each one. */\npublic final class Notifier {\n    private final List<String> sent = new ArrayList<>();\n\n    public void send(String customer, String message) {\n        sent.add(customer + \": \" + message);\n    }\n\n    public List<String> sent() {\n        return List.copyOf(sent);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/OutOfStockException.java",
+          "source": "package dailygrind.checkout;\n\n/** Thrown when an order asks for an item that has run out. */\npublic class OutOfStockException extends RuntimeException {\n    public OutOfStockException(String item) {\n        super(item + \" is sold out\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/PaymentDeclinedException.java",
+          "source": "package dailygrind.checkout;\n\n/** Thrown when a card cannot pay for an order. */\npublic class PaymentDeclinedException extends RuntimeException {\n    public PaymentDeclinedException(String card) {\n        super(\"card \" + card + \" was declined\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/PaymentGateway.java",
+          "source": "package dailygrind.checkout;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Charges Daily Grind gift cards; a card without enough balance is declined. */\npublic final class PaymentGateway {\n    private final Map<String, Long> balances = new HashMap<>();\n    private int nextPayment = 1;\n\n    public void addCard(String card, long balanceCents) {\n        Objects.requireNonNull(card, \"card\");\n        if (balanceCents < 0) {\n            throw new IllegalArgumentException(\"balance must not be negative\");\n        }\n        balances.put(card, balanceCents);\n    }\n\n    public long balanceCents(String card) {\n        return balances.getOrDefault(card, 0L);\n    }\n\n    public String charge(String card, long cents) {\n        long balance = balanceCents(card);\n        if (cents > balance) {\n            throw new PaymentDeclinedException(card);\n        }\n        balances.put(card, balance - cents);\n        return \"PAY-\" + nextPayment++;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/Receipt.java",
+          "source": "package dailygrind.checkout;\n\nimport java.util.Objects;\n\n/** Proof of a paid order: the payment id, the item and what it cost. */\npublic record Receipt(String paymentId, String item, long priceCents) {\n    public Receipt {\n        Objects.requireNonNull(paymentId, \"paymentId\");\n        Objects.requireNonNull(item, \"item\");\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"price must not be negative\");\n        }\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/checkout/CheckoutFacade.java",
+          "source": "package dailygrind.checkout;\n\nimport java.util.Objects;\n\n/** One entry point for placing an order: stock, payment and the customer's message, in the right order. */\npublic final class CheckoutFacade {\n    private final Inventory inventory;\n    private final PaymentGateway payments;\n    private final Notifier notifier;\n\n    public CheckoutFacade(Inventory inventory, PaymentGateway payments, Notifier notifier) {\n        this.inventory = Objects.requireNonNull(inventory, \"inventory\");\n        this.payments = Objects.requireNonNull(payments, \"payments\");\n        this.notifier = Objects.requireNonNull(notifier, \"notifier\");\n    }\n\n    /**\n     * Reserves the item, charges the card and tells the customer. A sold-out item throws\n     * OutOfStockException before any charge; a declined card puts the item back and rethrows.\n     */\n    public Receipt placeOrder(String customer, String item, long priceCents, String card) {\n        inventory.reserve(item);\n        String paymentId;\n        try {\n            paymentId = payments.charge(card, priceCents);\n        } catch (PaymentDeclinedException e) {\n            inventory.release(item);\n            throw e;\n        }\n        notifier.send(customer, \"your \" + item + \" is being made\");\n        return new Receipt(paymentId, item, priceCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/Inventory.java",
+          "source": "package dailygrind.checkout;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Stock on hand for each menu item. */\npublic final class Inventory {\n    private final Map<String, Integer> stock = new HashMap<>();\n\n    public void restock(String item, int count) {\n        Objects.requireNonNull(item, \"item\");\n        if (count <= 0) {\n            throw new IllegalArgumentException(\"count must be positive\");\n        }\n        stock.merge(item, count, Integer::sum);\n    }\n\n    public int count(String item) {\n        return stock.getOrDefault(item, 0);\n    }\n\n    public boolean isAvailable(String item) {\n        return count(item) > 0;\n    }\n\n    public void reserve(String item) {\n        if (!isAvailable(item)) {\n            throw new OutOfStockException(item);\n        }\n        stock.merge(item, -1, Integer::sum);\n    }\n\n    public void release(String item) {\n        stock.merge(item, 1, Integer::sum);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/Kiosk.java",
+          "source": "package dailygrind.checkout;\n\nimport java.util.Objects;\n\n/** The self-service kiosk. It places every order through the checkout facade. */\npublic final class Kiosk {\n    private final CheckoutFacade checkout;\n\n    public Kiosk(CheckoutFacade checkout) {\n        this.checkout = Objects.requireNonNull(checkout, \"checkout\");\n    }\n\n    public String order(String customer, String item, long priceCents, String card) {\n        try {\n            return \"Paid \" + checkout.placeOrder(customer, item, priceCents, card).paymentId();\n        } catch (OutOfStockException e) {\n            return \"Sorry, \" + item + \" is sold out\";\n        } catch (PaymentDeclinedException e) {\n            return \"Card declined\";\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/Main.java",
+          "source": "package dailygrind.checkout;\n\n/** Sells two lattes at the kiosk; the second card is declined and its latte goes back on the shelf. */\npublic class Main {\n    public static void main(String[] args) {\n        Inventory inventory = new Inventory();\n        inventory.restock(\"latte\", 2);\n        PaymentGateway payments = new PaymentGateway();\n        payments.addCard(\"card-ana\", 1_000);\n        payments.addCard(\"card-ben\", 100);\n        Notifier notifier = new Notifier();\n\n        Kiosk kiosk = new Kiosk(new CheckoutFacade(inventory, payments, notifier));\n        System.out.println(kiosk.order(\"ana\", \"latte\", 450, \"card-ana\"));\n        System.out.println(kiosk.order(\"ben\", \"latte\", 450, \"card-ben\"));\n        System.out.println(\"lattes left: \" + inventory.count(\"latte\"));\n        System.out.println(notifier.sent());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/Notifier.java",
+          "source": "package dailygrind.checkout;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Sends messages to customers' phones and keeps a copy of each one. */\npublic final class Notifier {\n    private final List<String> sent = new ArrayList<>();\n\n    public void send(String customer, String message) {\n        sent.add(customer + \": \" + message);\n    }\n\n    public List<String> sent() {\n        return List.copyOf(sent);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/OutOfStockException.java",
+          "source": "package dailygrind.checkout;\n\n/** Thrown when an order asks for an item that has run out. */\npublic class OutOfStockException extends RuntimeException {\n    public OutOfStockException(String item) {\n        super(item + \" is sold out\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/PaymentDeclinedException.java",
+          "source": "package dailygrind.checkout;\n\n/** Thrown when a card cannot pay for an order. */\npublic class PaymentDeclinedException extends RuntimeException {\n    public PaymentDeclinedException(String card) {\n        super(\"card \" + card + \" was declined\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/PaymentGateway.java",
+          "source": "package dailygrind.checkout;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Charges Daily Grind gift cards; a card without enough balance is declined. */\npublic final class PaymentGateway {\n    private final Map<String, Long> balances = new HashMap<>();\n    private int nextPayment = 1;\n\n    public void addCard(String card, long balanceCents) {\n        Objects.requireNonNull(card, \"card\");\n        if (balanceCents < 0) {\n            throw new IllegalArgumentException(\"balance must not be negative\");\n        }\n        balances.put(card, balanceCents);\n    }\n\n    public long balanceCents(String card) {\n        return balances.getOrDefault(card, 0L);\n    }\n\n    public String charge(String card, long cents) {\n        long balance = balanceCents(card);\n        if (cents > balance) {\n            throw new PaymentDeclinedException(card);\n        }\n        balances.put(card, balance - cents);\n        return \"PAY-\" + nextPayment++;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/checkout/Receipt.java",
+          "source": "package dailygrind.checkout;\n\nimport java.util.Objects;\n\n/** Proof of a paid order: the payment id, the item and what it cost. */\npublic record Receipt(String paymentId, String item, long priceCents) {\n    public Receipt {\n        Objects.requireNonNull(paymentId, \"paymentId\");\n        Objects.requireNonNull(item, \"item\");\n        if (priceCents < 0) {\n            throw new IllegalArgumentException(\"price must not be negative\");\n        }\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/checkout/CheckoutFacadeTest.java",
+          "source": "package dailygrind.checkout;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.util.List;\nimport org.junit.jupiter.api.BeforeEach;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"CheckoutFacade\")\nclass CheckoutFacadeTest {\n    private final Inventory inventory = new Inventory();\n    private final PaymentGateway payments = new PaymentGateway();\n    private final Notifier notifier = new Notifier();\n\n    @BeforeEach\n    void stockTheCafe() {\n        inventory.restock(\"latte\", 1);\n        payments.addCard(\"card-ana\", 1_000);\n        payments.addCard(\"card-ben\", 100);\n    }\n\n    @Test\n    @DisplayName(\"a paid order returns a receipt with the payment id, item and price\")\n    void paidOrderReturnsReceipt() {\n        Receipt receipt = checkout().placeOrder(\"ana\", \"latte\", 450, \"card-ana\");\n        assertEquals(new Receipt(\"PAY-1\", \"latte\", 450), receipt);\n    }\n\n    @Test\n    @DisplayName(\"a paid order takes the item out of stock\")\n    void paidOrderTakesStock() {\n        checkout().placeOrder(\"ana\", \"latte\", 450, \"card-ana\");\n        assertEquals(0, inventory.count(\"latte\"));\n    }\n\n    @Test\n    @DisplayName(\"a paid order tells the customer their drink is being made\")\n    void paidOrderNotifiesCustomer() {\n        checkout().placeOrder(\"ana\", \"latte\", 450, \"card-ana\");\n        assertEquals(List.of(\"ana: your latte is being made\"), notifier.sent());\n    }\n\n    @Test\n    @DisplayName(\"a sold-out item is refused before the card is charged\")\n    void soldOutItemIsRefused() {\n        CheckoutFacade checkout = checkout();\n        assertThrows(OutOfStockException.class, () -> checkout.placeOrder(\"ana\", \"mocha\", 480, \"card-ana\"));\n        assertEquals(1_000, payments.balanceCents(\"card-ana\"));\n    }\n\n    @Test\n    @DisplayName(\"a declined card puts the item back in stock\")\n    void declinedCardReleasesStock() {\n        CheckoutFacade checkout = checkout();\n        assertThrows(PaymentDeclinedException.class, () -> checkout.placeOrder(\"ben\", \"latte\", 450, \"card-ben\"));\n        assertEquals(1, inventory.count(\"latte\"));\n    }\n\n    private CheckoutFacade checkout() {\n        return new CheckoutFacade(inventory, payments, notifier);\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/checkout/CheckoutFacadeHiddenTest.java",
+          "source": "package dailygrind.checkout;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport org.junit.jupiter.api.BeforeEach;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"CheckoutFacade, hidden cases\")\nclass CheckoutFacadeHiddenTest {\n    private final Inventory inventory = new Inventory();\n    private final PaymentGateway payments = new PaymentGateway();\n    private final Notifier notifier = new Notifier();\n\n    @BeforeEach\n    void stockTheCafe() {\n        inventory.restock(\"latte\", 2);\n        payments.addCard(\"card-ana\", 1_000);\n        payments.addCard(\"card-ben\", 100);\n    }\n\n    @Test\n    @DisplayName(\"a declined card sends no message\")\n    void declinedCardSendsNothing() {\n        CheckoutFacade checkout = checkout();\n        assertThrows(PaymentDeclinedException.class, () -> checkout.placeOrder(\"ben\", \"latte\", 450, \"card-ben\"));\n        assertTrue(notifier.sent().isEmpty());\n    }\n\n    @Test\n    @DisplayName(\"a sold-out item sends no message\")\n    void soldOutSendsNothing() {\n        CheckoutFacade checkout = checkout();\n        assertThrows(OutOfStockException.class, () -> checkout.placeOrder(\"ana\", \"mocha\", 480, \"card-ana\"));\n        assertTrue(notifier.sent().isEmpty());\n    }\n\n    @Test\n    @DisplayName(\"each paid order gets its own payment id\")\n    void separatePaymentIds() {\n        CheckoutFacade checkout = checkout();\n        assertEquals(\"PAY-1\", checkout.placeOrder(\"ana\", \"latte\", 450, \"card-ana\").paymentId());\n        assertEquals(\"PAY-2\", checkout.placeOrder(\"ana\", \"latte\", 450, \"card-ana\").paymentId());\n    }\n\n    @Test\n    @DisplayName(\"the card is charged the item's price\")\n    void chargesThePrice() {\n        checkout().placeOrder(\"ana\", \"latte\", 450, \"card-ana\");\n        assertEquals(550, payments.balanceCents(\"card-ana\"));\n    }\n\n    @Test\n    @DisplayName(\"the last item in stock can be sold only once\")\n    void lastItemSellsOnce() {\n        inventory.reserve(\"latte\");\n        CheckoutFacade checkout = checkout();\n        checkout.placeOrder(\"ana\", \"latte\", 450, \"card-ana\");\n        assertThrows(OutOfStockException.class, () -> checkout.placeOrder(\"ana\", \"latte\", 450, \"card-ana\"));\n    }\n\n    @Test\n    @DisplayName(\"the facade refuses to start without its parts\")\n    void rejectsMissingPart() {\n        assertThrows(NullPointerException.class, () -> new CheckoutFacade(null, payments, notifier));\n    }\n\n    private CheckoutFacade checkout() {\n        return new CheckoutFacade(inventory, payments, notifier);\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/checkout/CheckoutDesignTest.java",
+          "source": "package dailygrind.checkout;\n\nimport static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport java.lang.reflect.Field;\nimport java.lang.reflect.Modifier;\nimport java.util.Arrays;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass CheckoutDesignTest {\n    @Test\n    @DisplayName(\"Kiosk places orders through a CheckoutFacade field\")\n    void kioskHoldsTheFacade() {\n        boolean holdsFacade = Arrays.stream(Kiosk.class.getDeclaredFields())\n                .anyMatch(field -> field.getType() == CheckoutFacade.class);\n        assertTrue(holdsFacade, \"Give Kiosk a CheckoutFacade field and pass the facade to its constructor\");\n    }\n\n    @Test\n    @DisplayName(\"Kiosk no longer talks to Inventory, PaymentGateway or Notifier\")\n    void kioskSkipsTheSubsystem() {\n        JavaClasses classes = new ClassFileImporter().importPackagesOf(Kiosk.class);\n        noClasses()\n                .that().haveSimpleName(\"Kiosk\")\n                .should().dependOnClassesThat().haveNameMatching(\"dailygrind\\\\.checkout\\\\.(Inventory|PaymentGateway|Notifier)\")\n                .because(\"the kiosk should know one class, the facade, and let it run the steps\")\n                .check(classes);\n    }\n\n    @Test\n    @DisplayName(\"CheckoutFacade keeps the inventory, payments and notifier in final fields\")\n    void facadeHoldsItsParts() {\n        List<Class<?>> parts = List.of(Inventory.class, PaymentGateway.class, Notifier.class);\n        for (Class<?> part : parts) {\n            Field field = Arrays.stream(CheckoutFacade.class.getDeclaredFields())\n                    .filter(f -> f.getType() == part)\n                    .findFirst()\n                    .orElse(null);\n            assertTrue(field != null, \"CheckoutFacade needs a field of type \" + part.getSimpleName());\n            assertTrue(Modifier.isFinal(field.getModifiers()), \"Make the \" + part.getSimpleName() + \" field final\");\n        }\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.checkout.Main",
+      "solutionStdout": "Paid PAY-1\nCard declined\nlattes left: 1\n[ana: your latte is being made]\n",
+      "verified": true,
+      "starterFailures": 14,
+      "solutionTests": {
+        "total": 14,
+        "passed": 14
+      }
+    }
+  }
+}

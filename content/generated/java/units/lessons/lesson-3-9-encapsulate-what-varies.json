@@ -1,0 +1,220 @@
+{
+  "units": {
+    "lessons/lesson-3-9-encapsulate-what-varies/after": {
+      "files": [
+        {
+          "path": "dailygrind/channels/BaristaTicket.java",
+          "source": "package dailygrind.channels;\n\n/** The ticket the barista reads: how many drinks, and what to serve them in. */\npublic final class BaristaTicket {\n    public String print(Order order) {\n        return \"Serve \" + order.drinks() + \" in \" + order.channel().packaging();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/ChannelTest.java",
+          "source": "package dailygrind.channels;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Order channels\")\nclass ChannelTest {\n    @Test\n    @DisplayName(\"to-go orders pay 25 cents for each paper cup\")\n    void toGoFee() {\n        assertEquals(950, new Checkout().totalCents(new Order(2, 900, new ToGo())));\n    }\n\n    @Test\n    @DisplayName(\"delivery orders travel in a sealed bag\")\n    void deliveryTicket() {\n        Order order = new Order(2, 900, new Delivery());\n        assertEquals(\"Serve 2 in paper cups in a sealed bag\", new BaristaTicket().print(order));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/Checkout.java",
+          "source": "package dailygrind.channels;\n\n/** Totals an order. The fee comes from the channel; the adding up stays the same. */\npublic final class Checkout {\n    public long totalCents(Order order) {\n        return order.drinksCents() + order.channel().feeCents(order.drinks());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/Delivery.java",
+          "source": "package dailygrind.channels;\n\n/** Delivery by courier: one flat fee, and the cups travel in a sealed bag. */\npublic final class Delivery implements OrderChannel {\n    private static final long DELIVERY_FEE_CENTS = 299;\n\n    @Override\n    public long feeCents(int drinks) {\n        return DELIVERY_FEE_CENTS;\n    }\n\n    @Override\n    public String packaging() {\n        return \"paper cups in a sealed bag\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/ForHere.java",
+          "source": "package dailygrind.channels;\n\n/** Drinking in the café: no fee, and the drinks come in mugs. */\npublic final class ForHere implements OrderChannel {\n    @Override\n    public long feeCents(int drinks) {\n        return 0;\n    }\n\n    @Override\n    public String packaging() {\n        return \"mugs\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/Order.java",
+          "source": "package dailygrind.channels;\n\nimport java.util.Objects;\n\n/** An order: how many drinks, what they cost, and the channel the customer orders through. */\npublic record Order(int drinks, long drinksCents, OrderChannel channel) {\n    public Order {\n        if (drinks <= 0) {\n            throw new IllegalArgumentException(\"An order needs at least one drink\");\n        }\n        Objects.requireNonNull(channel, \"channel\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/OrderChannel.java",
+          "source": "package dailygrind.channels;\n\n/** One way to order. Everything that differs from channel to channel lives behind this interface. */\npublic interface OrderChannel {\n    /** The fee this channel adds for the given number of drinks, in cents. */\n    long feeCents(int drinks);\n\n    /** What the barista serves the drinks in. */\n    String packaging();\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/ToGo.java",
+          "source": "package dailygrind.channels;\n\n/** Taking drinks away: a fee for each paper cup. */\npublic final class ToGo implements OrderChannel {\n    private static final long CUP_FEE_CENTS = 25;\n\n    @Override\n    public long feeCents(int drinks) {\n        return CUP_FEE_CENTS * drinks;\n    }\n\n    @Override\n    public String packaging() {\n        return \"paper cups\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-3-9-encapsulate-what-varies/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/channels/BaristaTicket.java",
+          "source": "package dailygrind.channels;\n\n/** The ticket the barista reads: how many drinks, and what to serve them in. */\npublic final class BaristaTicket {\n    public String print(Order order) {\n        return \"Serve \" + order.drinks() + \" in \" + order.channel().packaging();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/Catering.java",
+          "source": "package dailygrind.channels;\n\n/** Office catering: one flat service fee, and the coffee goes out in thermal carafes. */\npublic final class Catering implements OrderChannel {\n    private static final long SERVICE_FEE_CENTS = 500;\n\n    @Override\n    public long feeCents(int drinks) {\n        return SERVICE_FEE_CENTS;\n    }\n\n    @Override\n    public String packaging() {\n        return \"thermal carafes\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/CateringTest.java",
+          "source": "package dailygrind.channels;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Catering orders\")\nclass CateringTest {\n    @Test\n    @DisplayName(\"catering adds one 500-cent service fee\")\n    void cateringFee() {\n        assertEquals(5_900, new Checkout().totalCents(new Order(12, 5_400, new Catering())));\n    }\n\n    @Test\n    @DisplayName(\"catering coffee goes out in thermal carafes\")\n    void cateringTicket() {\n        Order order = new Order(12, 5_400, new Catering());\n        assertEquals(\"Serve 12 in thermal carafes\", new BaristaTicket().print(order));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/ChannelTest.java",
+          "source": "package dailygrind.channels;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Order channels\")\nclass ChannelTest {\n    @Test\n    @DisplayName(\"to-go orders pay 25 cents for each paper cup\")\n    void toGoFee() {\n        assertEquals(950, new Checkout().totalCents(new Order(2, 900, new ToGo())));\n    }\n\n    @Test\n    @DisplayName(\"delivery orders travel in a sealed bag\")\n    void deliveryTicket() {\n        Order order = new Order(2, 900, new Delivery());\n        assertEquals(\"Serve 2 in paper cups in a sealed bag\", new BaristaTicket().print(order));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/Checkout.java",
+          "source": "package dailygrind.channels;\n\n/** Totals an order. The fee comes from the channel; the adding up stays the same. */\npublic final class Checkout {\n    public long totalCents(Order order) {\n        return order.drinksCents() + order.channel().feeCents(order.drinks());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/Delivery.java",
+          "source": "package dailygrind.channels;\n\n/** Delivery by courier: one flat fee, and the cups travel in a sealed bag. */\npublic final class Delivery implements OrderChannel {\n    private static final long DELIVERY_FEE_CENTS = 299;\n\n    @Override\n    public long feeCents(int drinks) {\n        return DELIVERY_FEE_CENTS;\n    }\n\n    @Override\n    public String packaging() {\n        return \"paper cups in a sealed bag\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/ForHere.java",
+          "source": "package dailygrind.channels;\n\n/** Drinking in the café: no fee, and the drinks come in mugs. */\npublic final class ForHere implements OrderChannel {\n    @Override\n    public long feeCents(int drinks) {\n        return 0;\n    }\n\n    @Override\n    public String packaging() {\n        return \"mugs\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/Order.java",
+          "source": "package dailygrind.channels;\n\nimport java.util.Objects;\n\n/** An order: how many drinks, what they cost, and the channel the customer orders through. */\npublic record Order(int drinks, long drinksCents, OrderChannel channel) {\n    public Order {\n        if (drinks <= 0) {\n            throw new IllegalArgumentException(\"An order needs at least one drink\");\n        }\n        Objects.requireNonNull(channel, \"channel\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/OrderChannel.java",
+          "source": "package dailygrind.channels;\n\n/** One way to order. Everything that differs from channel to channel lives behind this interface. */\npublic interface OrderChannel {\n    /** The fee this channel adds for the given number of drinks, in cents. */\n    long feeCents(int drinks);\n\n    /** What the barista serves the drinks in. */\n    String packaging();\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/ToGo.java",
+          "source": "package dailygrind.channels;\n\n/** Taking drinks away: a fee for each paper cup. */\npublic final class ToGo implements OrderChannel {\n    private static final long CUP_FEE_CENTS = 25;\n\n    @Override\n    public long feeCents(int drinks) {\n        return CUP_FEE_CENTS * drinks;\n    }\n\n    @Override\n    public String packaging() {\n        return \"paper cups\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-3-9-encapsulate-what-varies/before": {
+      "files": [
+        {
+          "path": "dailygrind/channels/BaristaTicket.java",
+          "source": "package dailygrind.channels;\n\n/** The ticket the barista reads: how many drinks, and what to serve them in. */\npublic class BaristaTicket {\n    public String print(Order order) {\n        String packaging = switch (order.channel()) {\n            case \"HERE\" -> \"mugs\";\n            case \"TO_GO\" -> \"paper cups\";\n            case \"DELIVERY\" -> \"paper cups in a sealed bag\";\n            default -> throw new IllegalArgumentException(\"Unknown channel: \" + order.channel());\n        };\n        return \"Serve \" + order.drinks() + \" in \" + packaging;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/ChannelTest.java",
+          "source": "package dailygrind.channels;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Order channels\")\nclass ChannelTest {\n    @Test\n    @DisplayName(\"to-go orders pay 25 cents for each paper cup\")\n    void toGoFee() {\n        assertEquals(950, new Checkout().totalCents(new Order(2, 900, \"TO_GO\")));\n    }\n\n    @Test\n    @DisplayName(\"delivery orders travel in a sealed bag\")\n    void deliveryTicket() {\n        Order order = new Order(2, 900, \"DELIVERY\");\n        assertEquals(\"Serve 2 in paper cups in a sealed bag\", new BaristaTicket().print(order));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/Checkout.java",
+          "source": "package dailygrind.channels;\n\n/** Totals an order, adding the fee for the way the customer orders. */\npublic class Checkout {\n    public long totalCents(Order order) {\n        long fee = switch (order.channel()) {\n            case \"HERE\" -> 0;\n            case \"TO_GO\" -> 25L * order.drinks();\n            case \"DELIVERY\" -> 299;\n            default -> throw new IllegalArgumentException(\"Unknown channel: \" + order.channel());\n        };\n        return order.drinksCents() + fee;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/Order.java",
+          "source": "package dailygrind.channels;\n\nimport java.util.Set;\n\n/** An order: how many drinks, what they cost, and how the customer orders it. */\npublic record Order(int drinks, long drinksCents, String channel) {\n    private static final Set<String> CHANNELS = Set.of(\"HERE\", \"TO_GO\", \"DELIVERY\");\n\n    public Order {\n        if (drinks <= 0) {\n            throw new IllegalArgumentException(\"An order needs at least one drink\");\n        }\n        if (!CHANNELS.contains(channel)) {\n            throw new IllegalArgumentException(\"Unknown channel: \" + channel);\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-3-9-encapsulate-what-varies/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/channels/BaristaTicket.java",
+          "source": "package dailygrind.channels;\n\n/** The ticket the barista reads: how many drinks, and what to serve them in. */\npublic class BaristaTicket {\n    public String print(Order order) {\n        String packaging = switch (order.channel()) {\n            case \"HERE\" -> \"mugs\";\n            case \"TO_GO\" -> \"paper cups\";\n            case \"DELIVERY\" -> \"paper cups in a sealed bag\";\n            case \"CATERING\" -> \"thermal carafes\";\n            default -> throw new IllegalArgumentException(\"Unknown channel: \" + order.channel());\n        };\n        return \"Serve \" + order.drinks() + \" in \" + packaging;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/CateringTest.java",
+          "source": "package dailygrind.channels;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Catering orders\")\nclass CateringTest {\n    @Test\n    @DisplayName(\"catering adds one 500-cent service fee\")\n    void cateringFee() {\n        assertEquals(5_900, new Checkout().totalCents(new Order(12, 5_400, \"CATERING\")));\n    }\n\n    @Test\n    @DisplayName(\"catering coffee goes out in thermal carafes\")\n    void cateringTicket() {\n        Order order = new Order(12, 5_400, \"CATERING\");\n        assertEquals(\"Serve 12 in thermal carafes\", new BaristaTicket().print(order));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/ChannelTest.java",
+          "source": "package dailygrind.channels;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Order channels\")\nclass ChannelTest {\n    @Test\n    @DisplayName(\"to-go orders pay 25 cents for each paper cup\")\n    void toGoFee() {\n        assertEquals(950, new Checkout().totalCents(new Order(2, 900, \"TO_GO\")));\n    }\n\n    @Test\n    @DisplayName(\"delivery orders travel in a sealed bag\")\n    void deliveryTicket() {\n        Order order = new Order(2, 900, \"DELIVERY\");\n        assertEquals(\"Serve 2 in paper cups in a sealed bag\", new BaristaTicket().print(order));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/Checkout.java",
+          "source": "package dailygrind.channels;\n\n/** Totals an order, adding the fee for the way the customer orders. */\npublic class Checkout {\n    public long totalCents(Order order) {\n        long fee = switch (order.channel()) {\n            case \"HERE\" -> 0;\n            case \"TO_GO\" -> 25L * order.drinks();\n            case \"DELIVERY\" -> 299;\n            case \"CATERING\" -> 500;\n            default -> throw new IllegalArgumentException(\"Unknown channel: \" + order.channel());\n        };\n        return order.drinksCents() + fee;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/Order.java",
+          "source": "package dailygrind.channels;\n\nimport java.util.Set;\n\n/** An order: how many drinks, what they cost, and how the customer orders it. */\npublic record Order(int drinks, long drinksCents, String channel) {\n    private static final Set<String> CHANNELS = Set.of(\"HERE\", \"TO_GO\", \"DELIVERY\", \"CATERING\");\n\n    public Order {\n        if (drinks <= 0) {\n            throw new IllegalArgumentException(\"An order needs at least one drink\");\n        }\n        if (!CHANNELS.contains(channel)) {\n            throw new IllegalArgumentException(\"Unknown channel: \" + channel);\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-3-9-encapsulate-what-varies/example": {
+      "files": [
+        {
+          "path": "dailygrind/channels/BaristaTicket.java",
+          "source": "package dailygrind.channels;\n\n/** The ticket the barista reads: how many drinks, and what to serve them in. */\npublic final class BaristaTicket {\n    public String print(Order order) {\n        return \"Serve \" + order.drinks() + \" in \" + order.channel().packaging();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/Checkout.java",
+          "source": "package dailygrind.channels;\n\n/** Totals an order. The fee comes from the channel; the adding up stays the same. */\npublic final class Checkout {\n    public long totalCents(Order order) {\n        return order.drinksCents() + order.channel().feeCents(order.drinks());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/Delivery.java",
+          "source": "package dailygrind.channels;\n\n/** Delivery by courier: one flat fee, and the cups travel in a sealed bag. */\npublic final class Delivery implements OrderChannel {\n    private static final long DELIVERY_FEE_CENTS = 299;\n\n    @Override\n    public long feeCents(int drinks) {\n        return DELIVERY_FEE_CENTS;\n    }\n\n    @Override\n    public String packaging() {\n        return \"paper cups in a sealed bag\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/ForHere.java",
+          "source": "package dailygrind.channels;\n\n/** Drinking in the café: no fee, and the drinks come in mugs. */\npublic final class ForHere implements OrderChannel {\n    @Override\n    public long feeCents(int drinks) {\n        return 0;\n    }\n\n    @Override\n    public String packaging() {\n        return \"mugs\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/Main.java",
+          "source": "package dailygrind.channels;\n\nimport java.util.List;\n\n/** One order per channel, all handled by the same Checkout and BaristaTicket. */\npublic class Main {\n    public static void main(String[] args) {\n        Checkout checkout = new Checkout();\n        BaristaTicket ticket = new BaristaTicket();\n        List<OrderChannel> channels = List.of(new ForHere(), new ToGo(), new Delivery());\n\n        for (OrderChannel channel : channels) {\n            Order order = new Order(2, 900, channel);\n            System.out.println(ticket.print(order) + \", total \" + checkout.totalCents(order) + \" cents\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/Order.java",
+          "source": "package dailygrind.channels;\n\nimport java.util.Objects;\n\n/** An order: how many drinks, what they cost, and the channel the customer orders through. */\npublic record Order(int drinks, long drinksCents, OrderChannel channel) {\n    public Order {\n        if (drinks <= 0) {\n            throw new IllegalArgumentException(\"An order needs at least one drink\");\n        }\n        Objects.requireNonNull(channel, \"channel\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/OrderChannel.java",
+          "source": "package dailygrind.channels;\n\n/** One way to order. Everything that differs from channel to channel lives behind this interface. */\npublic interface OrderChannel {\n    /** The fee this channel adds for the given number of drinks, in cents. */\n    long feeCents(int drinks);\n\n    /** What the barista serves the drinks in. */\n    String packaging();\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/ToGo.java",
+          "source": "package dailygrind.channels;\n\n/** Taking drinks away: a fee for each paper cup. */\npublic final class ToGo implements OrderChannel {\n    private static final long CUP_FEE_CENTS = 25;\n\n    @Override\n    public long feeCents(int drinks) {\n        return CUP_FEE_CENTS * drinks;\n    }\n\n    @Override\n    public String packaging() {\n        return \"paper cups\";\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.channels.Main",
+      "stdout": "Serve 2 in mugs, total 900 cents\nServe 2 in paper cups, total 950 cents\nServe 2 in paper cups in a sealed bag, total 1199 cents\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-3-9-encapsulate-what-varies/pain": {
+      "files": [
+        {
+          "path": "dailygrind/channels/BaristaTicket.java",
+          "source": "package dailygrind.channels;\n\n/** The ticket the barista reads: how many drinks, and what to serve them in. */\npublic class BaristaTicket {\n    public String print(Order order) {\n        String packaging = switch (order.channel()) {\n            case \"HERE\" -> \"mugs\";\n            case \"TO_GO\" -> \"paper cups\";\n            case \"DELIVERY\" -> \"paper cups in a sealed bag\";\n            default -> throw new IllegalArgumentException(\"Unknown channel: \" + order.channel());\n        };\n        return \"Serve \" + order.drinks() + \" in \" + packaging;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/Checkout.java",
+          "source": "package dailygrind.channels;\n\n/** Totals an order, adding the fee for the way the customer orders. */\npublic class Checkout {\n    public long totalCents(Order order) {\n        long fee = switch (order.channel()) {\n            case \"HERE\" -> 0;\n            case \"TO_GO\" -> 25L * order.drinks();\n            case \"DELIVERY\" -> 299;\n            default -> throw new IllegalArgumentException(\"Unknown channel: \" + order.channel());\n        };\n        return order.drinksCents() + fee;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/Main.java",
+          "source": "package dailygrind.channels;\n\n/** One order per channel, then a typo that fails only when the order is placed. */\npublic class Main {\n    public static void main(String[] args) {\n        Checkout checkout = new Checkout();\n        BaristaTicket ticket = new BaristaTicket();\n        for (String channel : new String[] {\"HERE\", \"TO_GO\", \"DELIVERY\"}) {\n            Order order = new Order(2, 900, channel);\n            System.out.println(ticket.print(order) + \", total \" + checkout.totalCents(order) + \" cents\");\n        }\n\n        try {\n            new Order(2, 900, \"TO-GO\");\n        } catch (IllegalArgumentException e) {\n            System.out.println(e.getMessage());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/channels/Order.java",
+          "source": "package dailygrind.channels;\n\nimport java.util.Set;\n\n/** An order: how many drinks, what they cost, and how the customer orders it. */\npublic record Order(int drinks, long drinksCents, String channel) {\n    private static final Set<String> CHANNELS = Set.of(\"HERE\", \"TO_GO\", \"DELIVERY\");\n\n    public Order {\n        if (drinks <= 0) {\n            throw new IllegalArgumentException(\"An order needs at least one drink\");\n        }\n        if (!CHANNELS.contains(channel)) {\n            throw new IllegalArgumentException(\"Unknown channel: \" + channel);\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.channels.Main",
+      "stdout": "Serve 2 in mugs, total 900 cents\nServe 2 in paper cups, total 950 cents\nServe 2 in paper cups in a sealed bag, total 1199 cents\nUnknown channel: TO-GO\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

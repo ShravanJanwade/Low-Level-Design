@@ -1,0 +1,9 @@
+{
+  "mainClass": "onlineauction.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 },
+  "unchangedFiles": [
+    "onlineauction/ManualClock.java",
+    "onlineauction/strategy/IncrementPolicy.java",
+    "onlineauction/service/AuctionListener.java"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "files": [
+    {
+      "path": "demo/Adder.java",
+      "role": "main",
+      "source": "package demo;\n\npublic final class Adder {\n  public int add(int a, int b) {\n    return a + b;\n  }\n}\n"
+    },
+    {
+      "path": "demo/AdderTest.java",
+      "role": "test",
+      "source": "package demo;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\nclass AdderTest {\n  @Test\n  @DisplayName(\"adds two numbers\")\n  void adds() {\n    assertEquals(4, new Adder().add(2, 2));\n  }\n}\n"
+    }
+  ]
+}

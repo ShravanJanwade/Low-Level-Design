@@ -1,0 +1,8 @@
+{
+  "mainClass": "elevator.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 },
+  "unchangedFiles": [
+    "elevator/strategy/DispatchStrategy.java",
+    "elevator/strategy/SchedulingStrategy.java"
+  ]
+}

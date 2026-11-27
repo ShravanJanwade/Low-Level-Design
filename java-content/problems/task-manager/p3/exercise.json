@@ -1,0 +1,8 @@
+{
+  "mainClass": "taskmanager.Main",
+  "unchangedFiles": [
+    "taskmanager/ManualClock.java",
+    "taskmanager/command/TaskCommand.java",
+    "taskmanager/model/ActivityEntry.java"
+  ]
+}

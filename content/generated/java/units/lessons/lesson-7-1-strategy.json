@@ -1,0 +1,254 @@
+{
+  "units": {
+    "lessons/lesson-7-1-strategy/after": {
+      "files": [
+        {
+          "path": "dailygrind/pricing/Checkout.java",
+          "source": "package dailygrind.pricing;\n\nimport java.util.Objects;\n\n/** Totals an order with whichever pricing rule it was given. */\npublic final class Checkout {\n    private final PricingStrategy pricing;\n\n    public Checkout(PricingStrategy pricing) {\n        this.pricing = Objects.requireNonNull(pricing, \"pricing\");\n    }\n\n    public long totalCents(long subtotalCents) {\n        if (subtotalCents < 0) {\n            throw new IllegalArgumentException(\"subtotal must not be negative\");\n        }\n        return pricing.apply(subtotalCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/CheckoutTest.java",
+          "source": "package dailygrind.pricing;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Checkout\")\nclass CheckoutTest {\n    @Test\n    @DisplayName(\"uses the strategy it was given\")\n    void usesItsStrategy() {\n        assertEquals(250, new Checkout(subtotal -> subtotal / 2).totalCents(500));\n    }\n\n    @Test\n    @DisplayName(\"rejects a negative subtotal\")\n    void rejectsNegativeSubtotal() {\n        Checkout checkout = new Checkout(subtotal -> subtotal);\n        assertThrows(IllegalArgumentException.class, () -> checkout.totalCents(-1));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/HappyHourPricing.java",
+          "source": "package dailygrind.pricing;\n\n/** Happy hour: 20% off the subtotal. */\npublic final class HappyHourPricing implements PricingStrategy {\n    @Override\n    public long apply(long subtotalCents) {\n        return subtotalCents * 80 / 100; // 20% off, rounded down\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/HappyHourPricingTest.java",
+          "source": "package dailygrind.pricing;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"HappyHourPricing\")\nclass HappyHourPricingTest {\n    @Test\n    @DisplayName(\"takes 20% off\")\n    void takesTwentyPercentOff() {\n        assertEquals(400, new HappyHourPricing().apply(500));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/PricingStrategy.java",
+          "source": "package dailygrind.pricing;\n\n/** A rule that turns an order's subtotal into the price the customer pays. */\npublic interface PricingStrategy {\n    long apply(long subtotalCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/StudentPricing.java",
+          "source": "package dailygrind.pricing;\n\n/** Student discount: one dollar off, never below zero. */\npublic final class StudentPricing implements PricingStrategy {\n    private static final long DISCOUNT_CENTS = 100;\n\n    @Override\n    public long apply(long subtotalCents) {\n        return Math.max(subtotalCents - DISCOUNT_CENTS, 0);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/StudentPricingTest.java",
+          "source": "package dailygrind.pricing;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"StudentPricing\")\nclass StudentPricingTest {\n    @Test\n    @DisplayName(\"takes one dollar off\")\n    void takesOneDollarOff() {\n        assertEquals(400, new StudentPricing().apply(500));\n    }\n\n    @Test\n    @DisplayName(\"never goes below zero\")\n    void neverBelowZero() {\n        assertEquals(0, new StudentPricing().apply(50));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 5,
+        "passed": 5
+      }
+    },
+    "lessons/lesson-7-1-strategy/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/pricing/Checkout.java",
+          "source": "package dailygrind.pricing;\n\nimport java.util.Objects;\n\n/** Totals an order with whichever pricing rule it was given. */\npublic final class Checkout {\n    private final PricingStrategy pricing;\n\n    public Checkout(PricingStrategy pricing) {\n        this.pricing = Objects.requireNonNull(pricing, \"pricing\");\n    }\n\n    public long totalCents(long subtotalCents) {\n        if (subtotalCents < 0) {\n            throw new IllegalArgumentException(\"subtotal must not be negative\");\n        }\n        return pricing.apply(subtotalCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/CheckoutTest.java",
+          "source": "package dailygrind.pricing;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Checkout\")\nclass CheckoutTest {\n    @Test\n    @DisplayName(\"uses the strategy it was given\")\n    void usesItsStrategy() {\n        assertEquals(250, new Checkout(subtotal -> subtotal / 2).totalCents(500));\n    }\n\n    @Test\n    @DisplayName(\"rejects a negative subtotal\")\n    void rejectsNegativeSubtotal() {\n        Checkout checkout = new Checkout(subtotal -> subtotal);\n        assertThrows(IllegalArgumentException.class, () -> checkout.totalCents(-1));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/HappyHourPricing.java",
+          "source": "package dailygrind.pricing;\n\n/** Happy hour: 20% off the subtotal. */\npublic final class HappyHourPricing implements PricingStrategy {\n    @Override\n    public long apply(long subtotalCents) {\n        return subtotalCents * 80 / 100; // 20% off, rounded down\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/HappyHourPricingTest.java",
+          "source": "package dailygrind.pricing;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"HappyHourPricing\")\nclass HappyHourPricingTest {\n    @Test\n    @DisplayName(\"takes 20% off\")\n    void takesTwentyPercentOff() {\n        assertEquals(400, new HappyHourPricing().apply(500));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/PricingStrategy.java",
+          "source": "package dailygrind.pricing;\n\n/** A rule that turns an order's subtotal into the price the customer pays. */\npublic interface PricingStrategy {\n    long apply(long subtotalCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/StudentPricing.java",
+          "source": "package dailygrind.pricing;\n\n/** Student discount: one dollar off, never below zero. */\npublic final class StudentPricing implements PricingStrategy {\n    private static final long DISCOUNT_CENTS = 100;\n\n    @Override\n    public long apply(long subtotalCents) {\n        return Math.max(subtotalCents - DISCOUNT_CENTS, 0);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/StudentPricingTest.java",
+          "source": "package dailygrind.pricing;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"StudentPricing\")\nclass StudentPricingTest {\n    @Test\n    @DisplayName(\"takes one dollar off\")\n    void takesOneDollarOff() {\n        assertEquals(400, new StudentPricing().apply(500));\n    }\n\n    @Test\n    @DisplayName(\"never goes below zero\")\n    void neverBelowZero() {\n        assertEquals(0, new StudentPricing().apply(50));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/WeekendPricing.java",
+          "source": "package dailygrind.pricing;\n\n/** Weekend promotion: 15% off the subtotal. */\npublic final class WeekendPricing implements PricingStrategy {\n    @Override\n    public long apply(long subtotalCents) {\n        return subtotalCents * 85 / 100; // 15% off, rounded down\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/WeekendPricingTest.java",
+          "source": "package dailygrind.pricing;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"WeekendPricing\")\nclass WeekendPricingTest {\n    @Test\n    @DisplayName(\"takes 15% off\")\n    void takesFifteenPercentOff() {\n        assertEquals(425, new WeekendPricing().apply(500));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 6,
+        "passed": 6
+      }
+    },
+    "lessons/lesson-7-1-strategy/before": {
+      "files": [
+        {
+          "path": "dailygrind/pricing/PriceCalculator.java",
+          "source": "package dailygrind.pricing;\n\n/** Prices an order. Every promotion's rule lives inside this one method. */\npublic class PriceCalculator {\n    public long totalCents(long subtotalCents, String promo) {\n        if (promo.equals(\"HAPPY_HOUR\")) {\n            return subtotalCents * 80 / 100;\n        } else if (promo.equals(\"STUDENT\")) {\n            return Math.max(subtotalCents - 100, 0);\n        }\n        return subtotalCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/PriceCalculatorTest.java",
+          "source": "package dailygrind.pricing;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"PriceCalculator\")\nclass PriceCalculatorTest {\n    private final PriceCalculator calculator = new PriceCalculator();\n\n    @Test\n    @DisplayName(\"happy hour takes 20% off\")\n    void happyHour() {\n        assertEquals(400, calculator.totalCents(500, \"HAPPY_HOUR\"));\n    }\n\n    @Test\n    @DisplayName(\"students get one dollar off\")\n    void student() {\n        assertEquals(400, calculator.totalCents(500, \"STUDENT\"));\n    }\n\n    @Test\n    @DisplayName(\"an unknown promotion charges the full price\")\n    void unknownPromotion() {\n        assertEquals(500, calculator.totalCents(500, \"NONE\"));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-7-1-strategy/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/pricing/PriceCalculator.java",
+          "source": "package dailygrind.pricing;\n\n/** Prices an order. Every promotion's rule lives inside this one method. */\npublic class PriceCalculator {\n    public long totalCents(long subtotalCents, String promo) {\n        if (promo.equals(\"HAPPY_HOUR\")) {\n            return subtotalCents * 80 / 100;\n        } else if (promo.equals(\"STUDENT\")) {\n            return Math.max(subtotalCents - 100, 0);\n        } else if (promo.equals(\"WEEKEND\")) {\n            return subtotalCents * 85 / 100;\n        }\n        return subtotalCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/PriceCalculatorTest.java",
+          "source": "package dailygrind.pricing;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"PriceCalculator\")\nclass PriceCalculatorTest {\n    private final PriceCalculator calculator = new PriceCalculator();\n\n    @Test\n    @DisplayName(\"happy hour takes 20% off\")\n    void happyHour() {\n        assertEquals(400, calculator.totalCents(500, \"HAPPY_HOUR\"));\n    }\n\n    @Test\n    @DisplayName(\"students get one dollar off\")\n    void student() {\n        assertEquals(400, calculator.totalCents(500, \"STUDENT\"));\n    }\n\n    @Test\n    @DisplayName(\"weekends take 15% off\")\n    void weekend() {\n        assertEquals(425, calculator.totalCents(500, \"WEEKEND\"));\n    }\n\n    @Test\n    @DisplayName(\"an unknown promotion charges the full price\")\n    void unknownPromotion() {\n        assertEquals(500, calculator.totalCents(500, \"NONE\"));\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-7-1-strategy/deeper-enum": {
+      "files": [
+        {
+          "path": "dailygrind/pricing/Main.java",
+          "source": "package dailygrind.pricing;\n\n/** Enum strategies, a method reference, and the anonymous-class form from before Java 8. */\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(Promotion.valueOf(\"HAPPY_HOUR\").apply(500));\n\n        PricingStrategy roundDown = Main::roundDownToDollar;\n        System.out.println(roundDown.apply(1_299));\n\n        PricingStrategy classic = new PricingStrategy() {\n            @Override\n            public long apply(long subtotalCents) {\n                return subtotalCents;\n            }\n        };\n        System.out.println(classic.apply(500));\n    }\n\n    private static long roundDownToDollar(long subtotalCents) {\n        return subtotalCents / 100 * 100;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/PricingStrategy.java",
+          "source": "package dailygrind.pricing;\n\n/** A rule that turns an order's subtotal into the price the customer pays. */\npublic interface PricingStrategy {\n    long apply(long subtotalCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/Promotion.java",
+          "source": "package dailygrind.pricing;\n\n/** A closed set of promotions as enum constants, each with its own rule. */\npublic enum Promotion implements PricingStrategy {\n    HAPPY_HOUR {\n        @Override\n        public long apply(long subtotalCents) {\n            return subtotalCents * 80 / 100;\n        }\n    },\n    STUDENT {\n        @Override\n        public long apply(long subtotalCents) {\n            return Math.max(subtotalCents - 100, 0);\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.pricing.Main",
+      "stdout": "400\n1200\n500\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-7-1-strategy/deeper-registry": {
+      "files": [
+        {
+          "path": "dailygrind/pricing/Checkout.java",
+          "source": "package dailygrind.pricing;\n\nimport java.util.Objects;\n\n/** Totals an order with whichever pricing rule it was given. */\npublic final class Checkout {\n    private final PricingStrategy pricing;\n\n    public Checkout(PricingStrategy pricing) {\n        this.pricing = Objects.requireNonNull(pricing, \"pricing\");\n    }\n\n    public long totalCents(long subtotalCents) {\n        if (subtotalCents < 0) {\n            throw new IllegalArgumentException(\"subtotal must not be negative\");\n        }\n        return pricing.apply(subtotalCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/HappyHourPricing.java",
+          "source": "package dailygrind.pricing;\n\n/** Happy hour: 20% off the subtotal. */\npublic final class HappyHourPricing implements PricingStrategy {\n    @Override\n    public long apply(long subtotalCents) {\n        return subtotalCents * 80 / 100; // 20% off, rounded down\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/Main.java",
+          "source": "package dailygrind.pricing;\n\nimport java.util.Map;\n\n/** Wires every promotion in one place, then looks rules up by code. */\npublic class Main {\n    public static void main(String[] args) {\n        PromotionRegistry promotions = new PromotionRegistry(Map.of(\n                \"HAPPY_HOUR\", new HappyHourPricing(),\n                \"STUDENT\", new StudentPricing()));\n\n        PricingStrategy student = promotions.find(\"STUDENT\").orElseThrow();\n        System.out.println(new Checkout(student).totalCents(500));\n        System.out.println(promotions.find(\"HAPY_HOUR\").isPresent()); // a typo is caught, not charged\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/PricingStrategy.java",
+          "source": "package dailygrind.pricing;\n\n/** A rule that turns an order's subtotal into the price the customer pays. */\npublic interface PricingStrategy {\n    long apply(long subtotalCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/PromotionRegistry.java",
+          "source": "package dailygrind.pricing;\n\nimport java.util.Map;\nimport java.util.Optional;\n\n/** Finds the pricing rule for a promo code, so no class needs an if/else over codes. */\npublic final class PromotionRegistry {\n    private final Map<String, PricingStrategy> byCode;\n\n    public PromotionRegistry(Map<String, PricingStrategy> byCode) {\n        this.byCode = Map.copyOf(byCode);\n    }\n\n    public Optional<PricingStrategy> find(String code) {\n        return Optional.ofNullable(byCode.get(code));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/StudentPricing.java",
+          "source": "package dailygrind.pricing;\n\n/** Student discount: one dollar off, never below zero. */\npublic final class StudentPricing implements PricingStrategy {\n    private static final long DISCOUNT_CENTS = 100;\n\n    @Override\n    public long apply(long subtotalCents) {\n        return Math.max(subtotalCents - DISCOUNT_CENTS, 0);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.pricing.Main",
+      "stdout": "400\nfalse\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-7-1-strategy/example": {
+      "files": [
+        {
+          "path": "dailygrind/pricing/Checkout.java",
+          "source": "package dailygrind.pricing;\n\nimport java.util.Objects;\n\n/** Totals an order with whichever pricing rule it was given. */\npublic final class Checkout {\n    private final PricingStrategy pricing;\n\n    public Checkout(PricingStrategy pricing) {\n        this.pricing = Objects.requireNonNull(pricing, \"pricing\");\n    }\n\n    public long totalCents(long subtotalCents) {\n        if (subtotalCents < 0) {\n            throw new IllegalArgumentException(\"subtotal must not be negative\");\n        }\n        return pricing.apply(subtotalCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/HappyHourPricing.java",
+          "source": "package dailygrind.pricing;\n\n/** Happy hour: 20% off the subtotal. */\npublic final class HappyHourPricing implements PricingStrategy {\n    @Override\n    public long apply(long subtotalCents) {\n        return subtotalCents * 80 / 100; // 20% off, rounded down\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/Main.java",
+          "source": "package dailygrind.pricing;\n\n/** Runs the same checkout code with two different pricing strategies. */\npublic class Main {\n    public static void main(String[] args) {\n        Checkout happyHour = new Checkout(new HappyHourPricing());\n        System.out.println(happyHour.totalCents(500)); // 400\n\n        PricingStrategy regular = subtotal -> subtotal; // a lambda is a strategy too\n        System.out.println(new Checkout(regular).totalCents(500)); // 500\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/PricingStrategy.java",
+          "source": "package dailygrind.pricing;\n\n/** A rule that turns an order's subtotal into the price the customer pays. */\npublic interface PricingStrategy {\n    long apply(long subtotalCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/StudentPricing.java",
+          "source": "package dailygrind.pricing;\n\n/** Student discount: one dollar off, never below zero. */\npublic final class StudentPricing implements PricingStrategy {\n    private static final long DISCOUNT_CENTS = 100;\n\n    @Override\n    public long apply(long subtotalCents) {\n        return Math.max(subtotalCents - DISCOUNT_CENTS, 0);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.pricing.Main",
+      "stdout": "400\n500\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-7-1-strategy/pain": {
+      "files": [
+        {
+          "path": "dailygrind/pricing/Main.java",
+          "source": "package dailygrind.pricing;\n\n/** Prints three prices with the original calculator, including one with a typo. */\npublic class Main {\n    public static void main(String[] args) {\n        PriceCalculator calculator = new PriceCalculator();\n        System.out.println(calculator.totalCents(500, \"HAPPY_HOUR\"));\n        System.out.println(calculator.totalCents(500, \"STUDENT\"));\n        System.out.println(calculator.totalCents(500, \"HAPY_HOUR\")); // the typo charges full price\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/PriceCalculator.java",
+          "source": "package dailygrind.pricing;\n\n/** Prices an order. Every promotion's rule lives inside this one method. */\npublic class PriceCalculator {\n    public long totalCents(long subtotalCents, String promo) {\n        if (promo.equals(\"HAPPY_HOUR\")) {\n            return subtotalCents * 80 / 100;\n        } else if (promo.equals(\"STUDENT\")) {\n            return Math.max(subtotalCents - 100, 0);\n        } else if (promo.equals(\"LOYALTY\")) {\n            return subtotalCents * 90 / 100;\n        }\n        return subtotalCents;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.pricing.Main",
+      "stdout": "400\n400\n500\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-7-1-strategy/quiz-spot": {
+      "files": [
+        {
+          "path": "dailygrind/pricing/Checkout.java",
+          "source": "package dailygrind.pricing;\n\n/** Uses strategies, but still picks one with an if/else on promo codes. */\npublic final class Checkout {\n    private final String promo;\n\n    public Checkout(String promo) {\n        this.promo = promo;\n    }\n\n    public long totalCents(long subtotalCents) {\n        PricingStrategy pricing;\n        if (promo.equals(\"HAPPY_HOUR\")) {\n            pricing = new HappyHourPricing();\n        } else {\n            pricing = new StudentPricing();\n        }\n        return pricing.apply(subtotalCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/HappyHourPricing.java",
+          "source": "package dailygrind.pricing;\n\n/** Happy hour: 20% off the subtotal. */\npublic final class HappyHourPricing implements PricingStrategy {\n    @Override\n    public long apply(long subtotalCents) {\n        return subtotalCents * 80 / 100; // 20% off, rounded down\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/PricingStrategy.java",
+          "source": "package dailygrind.pricing;\n\n/** A rule that turns an order's subtotal into the price the customer pays. */\npublic interface PricingStrategy {\n    long apply(long subtotalCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/pricing/StudentPricing.java",
+          "source": "package dailygrind.pricing;\n\n/** Student discount: one dollar off, never below zero. */\npublic final class StudentPricing implements PricingStrategy {\n    private static final long DISCOUNT_CENTS = 100;\n\n    @Override\n    public long apply(long subtotalCents) {\n        return Math.max(subtotalCents - DISCOUNT_CENTS, 0);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

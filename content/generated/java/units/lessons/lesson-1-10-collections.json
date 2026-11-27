@@ -1,0 +1,192 @@
+{
+  "units": {
+    "lessons/lesson-1-10-collections/after": {
+      "files": [
+        {
+          "path": "dailygrind/bar/BaristaQueue.java",
+          "source": "package dailygrind.bar;\n\nimport java.util.ArrayDeque;\nimport java.util.ArrayList;\nimport java.util.Deque;\nimport java.util.List;\nimport java.util.Optional;\n\n/** Tickets waiting at the bar. Callers ask for what they need; the collection stays private. */\npublic class BaristaQueue {\n    private final Deque<Ticket> waiting = new ArrayDeque<>();\n\n    public void add(Ticket ticket) {\n        waiting.offer(ticket);\n    }\n\n    public Optional<Ticket> next() {\n        return Optional.ofNullable(waiting.poll());\n    }\n\n    public List<Ticket> upNext(int count) {\n        List<Ticket> next = new ArrayList<>();\n        for (Ticket ticket : waiting) {\n            if (next.size() == count) {\n                break;\n            }\n            next.add(ticket);\n        }\n        return next;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/BaristaQueueTest.java",
+          "source": "package dailygrind.bar;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Barista queue\")\nclass BaristaQueueTest {\n    @Test\n    @DisplayName(\"tickets are made in arrival order\")\n    void arrivalOrder() {\n        BaristaQueue queue = new BaristaQueue();\n        queue.add(new Ticket(41, \"latte\", false));\n        queue.add(new Ticket(42, \"mocha\", false));\n        assertEquals(41, queue.next().orElseThrow().number());\n    }\n\n    @Test\n    @DisplayName(\"the screen shows the next tickets\")\n    void screen() {\n        BaristaQueue queue = new BaristaQueue();\n        queue.add(new Ticket(41, \"latte\", false));\n        queue.add(new Ticket(42, \"mocha\", false));\n        queue.add(new Ticket(43, \"tea\", false));\n        assertEquals(List.of(new Ticket(41, \"latte\", false), new Ticket(42, \"mocha\", false)), new PickupScreen().upNext(queue, 2));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/PickupScreen.java",
+          "source": "package dailygrind.bar;\n\nimport java.util.List;\n\n/** Shows the next few tickets above the bar. It never sees which collection the queue uses. */\npublic class PickupScreen {\n    public List<Ticket> upNext(BaristaQueue queue, int count) {\n        return queue.upNext(count);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/Ticket.java",
+          "source": "package dailygrind.bar;\n\nimport java.util.Objects;\n\n/** One order ticket at the bar. Numbers go up as orders arrive; rush tickets come from the app. */\npublic record Ticket(int number, String drink, boolean rush) {\n    public Ticket {\n        Objects.requireNonNull(drink, \"drink\");\n    }\n\n    @Override\n    public String toString() {\n        return \"#\" + number + \" \" + drink + (rush ? \" (rush)\" : \"\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-1-10-collections/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/bar/BaristaQueue.java",
+          "source": "package dailygrind.bar;\n\nimport java.util.ArrayList;\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.Optional;\nimport java.util.PriorityQueue;\nimport java.util.Queue;\n\n/** Tickets waiting at the bar. Callers ask for what they need; the collection stays private. */\npublic class BaristaQueue {\n    private static final Comparator<Ticket> NEXT_UP =\n            Comparator.comparing(Ticket::rush).reversed().thenComparingInt(Ticket::number);\n\n    private final Queue<Ticket> waiting = new PriorityQueue<>(NEXT_UP);\n\n    public void add(Ticket ticket) {\n        waiting.offer(ticket);\n    }\n\n    public Optional<Ticket> next() {\n        return Optional.ofNullable(waiting.poll());\n    }\n\n    public List<Ticket> upNext(int count) {\n        List<Ticket> sorted = new ArrayList<>(waiting);\n        sorted.sort(NEXT_UP);\n        return sorted.subList(0, Math.min(count, sorted.size()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/BaristaQueueTest.java",
+          "source": "package dailygrind.bar;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Barista queue\")\nclass BaristaQueueTest {\n    @Test\n    @DisplayName(\"tickets are made in arrival order\")\n    void arrivalOrder() {\n        BaristaQueue queue = new BaristaQueue();\n        queue.add(new Ticket(41, \"latte\", false));\n        queue.add(new Ticket(42, \"mocha\", false));\n        assertEquals(41, queue.next().orElseThrow().number());\n    }\n\n    @Test\n    @DisplayName(\"the screen shows the next tickets\")\n    void screen() {\n        BaristaQueue queue = new BaristaQueue();\n        queue.add(new Ticket(41, \"latte\", false));\n        queue.add(new Ticket(42, \"mocha\", false));\n        queue.add(new Ticket(43, \"tea\", false));\n        assertEquals(List.of(new Ticket(41, \"latte\", false), new Ticket(42, \"mocha\", false)), new PickupScreen().upNext(queue, 2));\n    }\n\n    @Test\n    @DisplayName(\"rush tickets are made first, in arrival order\")\n    void rushFirst() {\n        BaristaQueue queue = new BaristaQueue();\n        queue.add(new Ticket(41, \"latte\", false));\n        queue.add(new Ticket(42, \"mocha\", true));\n        queue.add(new Ticket(43, \"tea\", true));\n        assertEquals(42, queue.next().orElseThrow().number());\n        assertEquals(43, queue.next().orElseThrow().number());\n        assertEquals(41, queue.next().orElseThrow().number());\n    }\n\n    @Test\n    @DisplayName(\"the screen shows rush tickets first\")\n    void screenShowsRushFirst() {\n        BaristaQueue queue = new BaristaQueue();\n        queue.add(new Ticket(41, \"latte\", false));\n        queue.add(new Ticket(42, \"mocha\", true));\n        assertEquals(List.of(new Ticket(42, \"mocha\", true), new Ticket(41, \"latte\", false)), new PickupScreen().upNext(queue, 2));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/PickupScreen.java",
+          "source": "package dailygrind.bar;\n\nimport java.util.List;\n\n/** Shows the next few tickets above the bar. It never sees which collection the queue uses. */\npublic class PickupScreen {\n    public List<Ticket> upNext(BaristaQueue queue, int count) {\n        return queue.upNext(count);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/Ticket.java",
+          "source": "package dailygrind.bar;\n\nimport java.util.Objects;\n\n/** One order ticket at the bar. Numbers go up as orders arrive; rush tickets come from the app. */\npublic record Ticket(int number, String drink, boolean rush) {\n    public Ticket {\n        Objects.requireNonNull(drink, \"drink\");\n    }\n\n    @Override\n    public String toString() {\n        return \"#\" + number + \" \" + drink + (rush ? \" (rush)\" : \"\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-1-10-collections/before": {
+      "files": [
+        {
+          "path": "dailygrind/bar/BaristaQueue.java",
+          "source": "package dailygrind.bar;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Tickets waiting at the bar, kept in an ArrayList that the screen reads directly. */\npublic class BaristaQueue {\n    private final List<Ticket> tickets = new ArrayList<>();\n\n    public void add(Ticket ticket) {\n        tickets.add(ticket);\n    }\n\n    public Ticket next() {\n        return tickets.remove(0);\n    }\n\n    public List<Ticket> tickets() {\n        return tickets;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/BaristaQueueTest.java",
+          "source": "package dailygrind.bar;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Barista queue\")\nclass BaristaQueueTest {\n    @Test\n    @DisplayName(\"tickets are made in arrival order\")\n    void arrivalOrder() {\n        BaristaQueue queue = new BaristaQueue();\n        queue.add(new Ticket(41, \"latte\", false));\n        queue.add(new Ticket(42, \"mocha\", false));\n        assertEquals(41, queue.next().number());\n    }\n\n    @Test\n    @DisplayName(\"the screen shows the next tickets\")\n    void screen() {\n        BaristaQueue queue = new BaristaQueue();\n        queue.add(new Ticket(41, \"latte\", false));\n        queue.add(new Ticket(42, \"mocha\", false));\n        queue.add(new Ticket(43, \"tea\", false));\n        assertEquals(List.of(new Ticket(41, \"latte\", false), new Ticket(42, \"mocha\", false)), new PickupScreen().upNext(queue, 2));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/PickupScreen.java",
+          "source": "package dailygrind.bar;\n\nimport java.util.List;\n\n/** Shows the next few tickets above the bar. */\npublic class PickupScreen {\n    public List<Ticket> upNext(BaristaQueue queue, int count) {\n        List<Ticket> all = queue.tickets();\n        return all.subList(0, Math.min(count, all.size()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/Ticket.java",
+          "source": "package dailygrind.bar;\n\nimport java.util.Objects;\n\n/** One order ticket at the bar. Numbers go up as orders arrive; rush tickets come from the app. */\npublic record Ticket(int number, String drink, boolean rush) {\n    public Ticket {\n        Objects.requireNonNull(drink, \"drink\");\n    }\n\n    @Override\n    public String toString() {\n        return \"#\" + number + \" \" + drink + (rush ? \" (rush)\" : \"\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-1-10-collections/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/bar/BaristaQueue.java",
+          "source": "package dailygrind.bar;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Tickets waiting at the bar, kept in an ArrayList that the screen reads directly. */\npublic class BaristaQueue {\n    private final List<Ticket> tickets = new ArrayList<>();\n\n    public void add(Ticket ticket) {\n        tickets.add(ticket);\n    }\n\n    public Ticket next() {\n        for (int i = 0; i < tickets.size(); i++) {\n            if (tickets.get(i).rush()) {\n                return tickets.remove(i);\n            }\n        }\n        return tickets.remove(0);\n    }\n\n    public List<Ticket> tickets() {\n        return tickets;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/BaristaQueueTest.java",
+          "source": "package dailygrind.bar;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Barista queue\")\nclass BaristaQueueTest {\n    @Test\n    @DisplayName(\"tickets are made in arrival order\")\n    void arrivalOrder() {\n        BaristaQueue queue = new BaristaQueue();\n        queue.add(new Ticket(41, \"latte\", false));\n        queue.add(new Ticket(42, \"mocha\", false));\n        assertEquals(41, queue.next().number());\n    }\n\n    @Test\n    @DisplayName(\"the screen shows the next tickets\")\n    void screen() {\n        BaristaQueue queue = new BaristaQueue();\n        queue.add(new Ticket(41, \"latte\", false));\n        queue.add(new Ticket(42, \"mocha\", false));\n        queue.add(new Ticket(43, \"tea\", false));\n        assertEquals(List.of(new Ticket(41, \"latte\", false), new Ticket(42, \"mocha\", false)), new PickupScreen().upNext(queue, 2));\n    }\n\n    @Test\n    @DisplayName(\"rush tickets are made first, in arrival order\")\n    void rushFirst() {\n        BaristaQueue queue = new BaristaQueue();\n        queue.add(new Ticket(41, \"latte\", false));\n        queue.add(new Ticket(42, \"mocha\", true));\n        queue.add(new Ticket(43, \"tea\", true));\n        assertEquals(42, queue.next().number());\n        assertEquals(43, queue.next().number());\n        assertEquals(41, queue.next().number());\n    }\n\n    @Test\n    @DisplayName(\"the screen shows rush tickets first\")\n    void screenShowsRushFirst() {\n        BaristaQueue queue = new BaristaQueue();\n        queue.add(new Ticket(41, \"latte\", false));\n        queue.add(new Ticket(42, \"mocha\", true));\n        assertEquals(List.of(new Ticket(42, \"mocha\", true), new Ticket(41, \"latte\", false)), new PickupScreen().upNext(queue, 2));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/PickupScreen.java",
+          "source": "package dailygrind.bar;\n\nimport java.util.ArrayList;\nimport java.util.Comparator;\nimport java.util.List;\n\n/** Shows the next few tickets above the bar. */\npublic class PickupScreen {\n    public List<Ticket> upNext(BaristaQueue queue, int count) {\n        List<Ticket> all = new ArrayList<>(queue.tickets());\n        all.sort(Comparator.comparing(Ticket::rush).reversed());\n        return all.subList(0, Math.min(count, all.size()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/Ticket.java",
+          "source": "package dailygrind.bar;\n\nimport java.util.Objects;\n\n/** One order ticket at the bar. Numbers go up as orders arrive; rush tickets come from the app. */\npublic record Ticket(int number, String drink, boolean rush) {\n    public Ticket {\n        Objects.requireNonNull(drink, \"drink\");\n    }\n\n    @Override\n    public String toString() {\n        return \"#\" + number + \" \" + drink + (rush ? \" (rush)\" : \"\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-1-10-collections/deeper-classic": {
+      "files": [
+        {
+          "path": "dailygrind/bar/BaristaQueue.java",
+          "source": "package dailygrind.bar;\n\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.Comparator;\nimport java.util.Iterator;\nimport java.util.List;\nimport java.util.PriorityQueue;\nimport java.util.Queue;\n\n/** The same queue in the classic style: an anonymous Comparator and an explicit Iterator. */\npublic final class BaristaQueue {\n    private static final Comparator<Ticket> NEXT_UP =\n            new Comparator<Ticket>() {\n                @Override\n                public int compare(Ticket a, Ticket b) {\n                    if (a.rush() != b.rush()) {\n                        return a.rush() ? -1 : 1;\n                    }\n                    return Integer.compare(a.number(), b.number());\n                }\n            };\n\n    private final Queue<Ticket> waiting = new PriorityQueue<Ticket>(11, NEXT_UP);\n\n    public void add(Ticket ticket) {\n        waiting.offer(ticket);\n    }\n\n    public boolean cancel(int number) {\n        Iterator<Ticket> it = waiting.iterator();\n        while (it.hasNext()) {\n            if (it.next().number() == number) {\n                it.remove(); // removing through the iterator is safe\n                return true;\n            }\n        }\n        return false;\n    }\n\n    public List<Ticket> upNext(int count) {\n        List<Ticket> sorted = new ArrayList<Ticket>(waiting);\n        Collections.sort(sorted, NEXT_UP);\n        return Collections.unmodifiableList(sorted.subList(0, Math.min(count, sorted.size())));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/Ticket.java",
+          "source": "package dailygrind.bar;\n\nimport java.util.Objects;\n\n/** Ticket as a classic final class, for Java versions before records. */\npublic final class Ticket {\n    private final int number;\n    private final String drink;\n    private final boolean rush;\n\n    public Ticket(int number, String drink, boolean rush) {\n        this.number = number;\n        this.drink = Objects.requireNonNull(drink, \"drink\");\n        this.rush = rush;\n    }\n\n    public int number() {\n        return number;\n    }\n\n    public String drink() {\n        return drink;\n    }\n\n    public boolean rush() {\n        return rush;\n    }\n\n    @Override\n    public boolean equals(Object other) {\n        if (this == other) {\n            return true;\n        }\n        if (!(other instanceof Ticket)) {\n            return false;\n        }\n        Ticket that = (Ticket) other;\n        return number == that.number && rush == that.rush && drink.equals(that.drink);\n    }\n\n    @Override\n    public int hashCode() {\n        return Objects.hash(number, drink, rush);\n    }\n\n    @Override\n    public String toString() {\n        return \"#\" + number + \" \" + drink + (rush ? \" (rush)\" : \"\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-10-collections/deeper-lru": {
+      "files": [
+        {
+          "path": "dailygrind/bar/Main.java",
+          "source": "package dailygrind.bar;\n\n/** Four drinks through a three-button cache. */\npublic class Main {\n    public static void main(String[] args) {\n        RecentDrinks recent = new RecentDrinks();\n        recent.put(\"latte\", 450L);\n        recent.put(\"mocha\", 475L);\n        recent.put(\"tea\", 300L);\n        recent.get(\"latte\"); // using latte makes it the most recent\n        recent.put(\"flat white\", 425L); // a fourth drink pushes out the least recent\n        System.out.println(recent.keySet());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/RecentDrinks.java",
+          "source": "package dailygrind.bar;\n\nimport java.util.LinkedHashMap;\nimport java.util.Map;\n\n/** The till's quick buttons: the three drinks used most recently. The least recent drops out. */\npublic final class RecentDrinks extends LinkedHashMap<String, Long> {\n    private static final int CAPACITY = 3;\n\n    public RecentDrinks() {\n        super(16, 0.75f, true); // true: iterate in access order, least recently used first\n    }\n\n    @Override\n    protected boolean removeEldestEntry(Map.Entry<String, Long> eldest) {\n        return size() > CAPACITY;\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.bar.Main",
+      "stdout": "[tea, latte, flat white]\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-10-collections/example": {
+      "files": [
+        {
+          "path": "dailygrind/bar/BaristaQueue.java",
+          "source": "package dailygrind.bar;\n\nimport java.util.ArrayList;\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.PriorityQueue;\nimport java.util.Queue;\n\n/** Tickets waiting at the bar. Rush tickets come first; within each group, the lower number first. */\npublic final class BaristaQueue {\n    static final Comparator<Ticket> NEXT_UP =\n            Comparator.comparing(Ticket::rush).reversed().thenComparingInt(Ticket::number);\n\n    private final Queue<Ticket> waiting = new PriorityQueue<>(NEXT_UP);\n\n    public void add(Ticket ticket) {\n        waiting.offer(Objects.requireNonNull(ticket, \"ticket\"));\n    }\n\n    public Optional<Ticket> next() {\n        return Optional.ofNullable(waiting.poll());\n    }\n\n    public boolean cancel(int number) {\n        return waiting.removeIf(ticket -> ticket.number() == number);\n    }\n\n    /** A PriorityQueue does not iterate in priority order, so the screen gets a sorted copy. */\n    public List<Ticket> upNext(int count) {\n        List<Ticket> sorted = new ArrayList<>(waiting);\n        sorted.sort(NEXT_UP);\n        return List.copyOf(sorted.subList(0, Math.min(count, sorted.size())));\n    }\n\n    public int size() {\n        return waiting.size();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/Main.java",
+          "source": "package dailygrind.bar;\n\n/** A morning rush: two regular tickets, then two rush tickets from the app. */\npublic class Main {\n    public static void main(String[] args) {\n        BaristaQueue queue = new BaristaQueue();\n        queue.add(new Ticket(41, \"latte\", false));\n        queue.add(new Ticket(42, \"mocha\", false));\n        queue.add(new Ticket(43, \"flat white\", true));\n        queue.add(new Ticket(44, \"tea\", true));\n\n        System.out.println(\"Up next: \" + queue.upNext(3));\n        System.out.println(\"Cancelled #42: \" + queue.cancel(42));\n        while (queue.size() > 0) {\n            System.out.println(\"Making \" + queue.next().orElseThrow());\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/Ticket.java",
+          "source": "package dailygrind.bar;\n\nimport java.util.Objects;\n\n/** One order ticket at the bar. Numbers go up as orders arrive; rush tickets come from the app. */\npublic record Ticket(int number, String drink, boolean rush) {\n    public Ticket {\n        Objects.requireNonNull(drink, \"drink\");\n    }\n\n    @Override\n    public String toString() {\n        return \"#\" + number + \" \" + drink + (rush ? \" (rush)\" : \"\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.bar.Main",
+      "stdout": "Up next: [#43 flat white (rush), #44 tea (rush), #41 latte]\nCancelled #42: true\nMaking #43 flat white (rush)\nMaking #44 tea (rush)\nMaking #41 latte\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-1-10-collections/pain": {
+      "files": [
+        {
+          "path": "dailygrind/bar/BaristaQueue.java",
+          "source": "package dailygrind.bar;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Tickets waiting at the bar, kept in an ArrayList in arrival order. */\npublic class BaristaQueue {\n    private final List<Ticket> tickets = new ArrayList<>();\n\n    public void add(Ticket ticket) {\n        tickets.add(ticket);\n    }\n\n    /** Hands the oldest ticket to a barista. */\n    public Ticket next() {\n        return tickets.remove(0); // shifts every other ticket one place left\n    }\n\n    /** The pickup screen reads the list directly. */\n    public List<Ticket> tickets() {\n        return tickets;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/Main.java",
+          "source": "package dailygrind.bar;\n\n/** Two regular orders, then a rush order from the app. */\npublic class Main {\n    public static void main(String[] args) {\n        BaristaQueue queue = new BaristaQueue();\n        queue.add(new Ticket(41, \"latte\", false));\n        queue.add(new Ticket(42, \"mocha\", false));\n        queue.add(new Ticket(43, \"flat white\", true));\n\n        System.out.println(\"Up next: \" + new PickupScreen().upNext(queue, 3));\n        System.out.println(\"Making \" + queue.next());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/PickupScreen.java",
+          "source": "package dailygrind.bar;\n\nimport java.util.List;\n\n/** Shows the next few tickets above the bar. */\npublic class PickupScreen {\n    public List<Ticket> upNext(BaristaQueue queue, int count) {\n        List<Ticket> all = queue.tickets();\n        return all.subList(0, Math.min(count, all.size()));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/Ticket.java",
+          "source": "package dailygrind.bar;\n\nimport java.util.Objects;\n\n/** One order ticket at the bar. Numbers go up as orders arrive; rush tickets come from the app. */\npublic record Ticket(int number, String drink, boolean rush) {\n    public Ticket {\n        Objects.requireNonNull(drink, \"drink\");\n    }\n\n    @Override\n    public String toString() {\n        return \"#\" + number + \" \" + drink + (rush ? \" (rush)\" : \"\");\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.bar.Main",
+      "stdout": "Up next: [#41 latte, #42 mocha, #43 flat white (rush)]\nMaking #41 latte\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

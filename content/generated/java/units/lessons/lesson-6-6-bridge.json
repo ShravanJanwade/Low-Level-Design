@@ -1,0 +1,268 @@
+{
+  "units": {
+    "lessons/lesson-6-6-bridge/after": {
+      "files": [
+        {
+          "path": "dailygrind/reports/CsvFormat.java",
+          "source": "package dailygrind.reports;\n\n/** Comma-separated values for the accountant's spreadsheet. */\npublic final class CsvFormat implements ReportFormat {\n    private static final String SEPARATOR = \",\";\n\n    @Override\n    public String title(String name) {\n        return \"item\" + SEPARATOR + \"count\"; // CSV has no title line: its first row names the columns\n    }\n\n    @Override\n    public String row(String label, long count) {\n        return label + SEPARATOR + count;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/CsvFormatTest.java",
+          "source": "package dailygrind.reports;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"CsvFormat\")\nclass CsvFormatTest {\n    private final ReportFormat csv = new CsvFormat();\n\n    @Test\n    @DisplayName(\"opens with a row that names the columns\")\n    void headerRow() {\n        assertEquals(\"item,count\", csv.title(\"Sales\"));\n    }\n\n    @Test\n    @DisplayName(\"separates the label and the count with a comma\")\n    void row() {\n        assertEquals(\"Latte,2\", csv.row(\"Latte\", 2));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/PlainTextFormat.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.Locale;\n\n/** Plain text for the till screen: a capitalized title and \"label: count\" rows. */\npublic final class PlainTextFormat implements ReportFormat {\n    @Override\n    public String title(String name) {\n        return name.toUpperCase(Locale.ROOT);\n    }\n\n    @Override\n    public String row(String label, long count) {\n        return label + \": \" + count;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/Report.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.Objects;\n\n/** The abstraction side of the bridge: a report that writes itself through the format it holds. */\npublic abstract class Report {\n    private final ReportFormat format;\n\n    protected Report(ReportFormat format) {\n        this.format = Objects.requireNonNull(format, \"format\");\n    }\n\n    /** The whole report, built only from the format's title and rows. */\n    public abstract String render();\n\n    /** The implementor this report writes through. Subclasses never learn which one it is. */\n    protected final ReportFormat format() {\n        return format;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/ReportFormat.java",
+          "source": "package dailygrind.reports;\n\n/** The implementor side of the bridge: how each piece of a report is written. */\npublic interface ReportFormat {\n    /** The opening line of a report. */\n    String title(String name);\n\n    /** One labeled number, such as a drink and the cups sold. */\n    String row(String label, long count);\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/SalesReport.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.List;\n\n/** Cups sold per drink, with a total at the end, in whatever format it is given. */\npublic final class SalesReport extends Report {\n    private final List<Tally> sales;\n\n    public SalesReport(ReportFormat format, List<Tally> sales) {\n        super(format);\n        this.sales = List.copyOf(sales);\n    }\n\n    @Override\n    public String render() {\n        StringBuilder out = new StringBuilder(format().title(\"Sales\"));\n        long total = 0;\n        for (Tally sale : sales) {\n            out.append('\\n').append(format().row(sale.item(), sale.count()));\n            total += sale.count();\n        }\n        return out.append('\\n').append(format().row(\"Total\", total)).toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/SalesReportTest.java",
+          "source": "package dailygrind.reports;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"SalesReport\")\nclass SalesReportTest {\n    @Test\n    @DisplayName(\"lists each drink and the total cups\")\n    void listsDrinksAndTotal() {\n        Report report = new SalesReport(new PlainTextFormat(), List.of(new Tally(\"Latte\", 2), new Tally(\"Mocha\", 1)));\n        assertEquals(\"SALES\\nLatte: 2\\nMocha: 1\\nTotal: 3\", report.render());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/StockReport.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.List;\n\n/** Units left per ingredient, flagging anything at or below the reorder level. */\npublic final class StockReport extends Report {\n    private static final long REORDER_LEVEL = 3;\n\n    private final List<Tally> stock;\n\n    public StockReport(ReportFormat format, List<Tally> stock) {\n        super(format);\n        this.stock = List.copyOf(stock);\n    }\n\n    @Override\n    public String render() {\n        StringBuilder out = new StringBuilder(format().title(\"Stock\"));\n        for (Tally item : stock) {\n            String label = item.count() <= REORDER_LEVEL ? item.item() + \" (reorder)\" : item.item();\n            out.append('\\n').append(format().row(label, item.count()));\n        }\n        return out.toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/StockReportTest.java",
+          "source": "package dailygrind.reports;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"StockReport\")\nclass StockReportTest {\n    @Test\n    @DisplayName(\"flags items at or below the reorder level\")\n    void flagsLowStock() {\n        Report report = new StockReport(new PlainTextFormat(), List.of(new Tally(\"Oat milk\", 3), new Tally(\"Beans\", 9)));\n        assertEquals(\"STOCK\\nOat milk (reorder): 3\\nBeans: 9\", report.render());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/Tally.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.Objects;\n\n/** One line of a report: an item and how many, such as cups sold or units left. */\npublic record Tally(String item, long count) {\n    public Tally {\n        Objects.requireNonNull(item, \"item\");\n        if (count < 0) {\n            throw new IllegalArgumentException(\"count must not be negative\");\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-6-6-bridge/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/reports/CsvFormat.java",
+          "source": "package dailygrind.reports;\n\n/** Comma-separated values for the accountant's spreadsheet. */\npublic final class CsvFormat implements ReportFormat {\n    private static final String SEPARATOR = \";\";\n\n    @Override\n    public String title(String name) {\n        return \"item\" + SEPARATOR + \"count\"; // CSV has no title line: its first row names the columns\n    }\n\n    @Override\n    public String row(String label, long count) {\n        return label + SEPARATOR + count;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/CsvFormatTest.java",
+          "source": "package dailygrind.reports;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"CsvFormat\")\nclass CsvFormatTest {\n    private final ReportFormat csv = new CsvFormat();\n\n    @Test\n    @DisplayName(\"opens with a row that names the columns\")\n    void headerRow() {\n        assertEquals(\"item;count\", csv.title(\"Sales\"));\n    }\n\n    @Test\n    @DisplayName(\"separates the label and the count with a semicolon\")\n    void row() {\n        assertEquals(\"Latte;2\", csv.row(\"Latte\", 2));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/PlainTextFormat.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.Locale;\n\n/** Plain text for the till screen: a capitalized title and \"label: count\" rows. */\npublic final class PlainTextFormat implements ReportFormat {\n    @Override\n    public String title(String name) {\n        return name.toUpperCase(Locale.ROOT);\n    }\n\n    @Override\n    public String row(String label, long count) {\n        return label + \": \" + count;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/Report.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.Objects;\n\n/** The abstraction side of the bridge: a report that writes itself through the format it holds. */\npublic abstract class Report {\n    private final ReportFormat format;\n\n    protected Report(ReportFormat format) {\n        this.format = Objects.requireNonNull(format, \"format\");\n    }\n\n    /** The whole report, built only from the format's title and rows. */\n    public abstract String render();\n\n    /** The implementor this report writes through. Subclasses never learn which one it is. */\n    protected final ReportFormat format() {\n        return format;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/ReportFormat.java",
+          "source": "package dailygrind.reports;\n\n/** The implementor side of the bridge: how each piece of a report is written. */\npublic interface ReportFormat {\n    /** The opening line of a report. */\n    String title(String name);\n\n    /** One labeled number, such as a drink and the cups sold. */\n    String row(String label, long count);\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/SalesReport.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.List;\n\n/** Cups sold per drink, with a total at the end, in whatever format it is given. */\npublic final class SalesReport extends Report {\n    private final List<Tally> sales;\n\n    public SalesReport(ReportFormat format, List<Tally> sales) {\n        super(format);\n        this.sales = List.copyOf(sales);\n    }\n\n    @Override\n    public String render() {\n        StringBuilder out = new StringBuilder(format().title(\"Sales\"));\n        long total = 0;\n        for (Tally sale : sales) {\n            out.append('\\n').append(format().row(sale.item(), sale.count()));\n            total += sale.count();\n        }\n        return out.append('\\n').append(format().row(\"Total\", total)).toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/SalesReportTest.java",
+          "source": "package dailygrind.reports;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"SalesReport\")\nclass SalesReportTest {\n    @Test\n    @DisplayName(\"lists each drink and the total cups\")\n    void listsDrinksAndTotal() {\n        Report report = new SalesReport(new PlainTextFormat(), List.of(new Tally(\"Latte\", 2), new Tally(\"Mocha\", 1)));\n        assertEquals(\"SALES\\nLatte: 2\\nMocha: 1\\nTotal: 3\", report.render());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/StockReport.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.List;\n\n/** Units left per ingredient, flagging anything at or below the reorder level. */\npublic final class StockReport extends Report {\n    private static final long REORDER_LEVEL = 3;\n\n    private final List<Tally> stock;\n\n    public StockReport(ReportFormat format, List<Tally> stock) {\n        super(format);\n        this.stock = List.copyOf(stock);\n    }\n\n    @Override\n    public String render() {\n        StringBuilder out = new StringBuilder(format().title(\"Stock\"));\n        for (Tally item : stock) {\n            String label = item.count() <= REORDER_LEVEL ? item.item() + \" (reorder)\" : item.item();\n            out.append('\\n').append(format().row(label, item.count()));\n        }\n        return out.toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/StockReportTest.java",
+          "source": "package dailygrind.reports;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"StockReport\")\nclass StockReportTest {\n    @Test\n    @DisplayName(\"flags items at or below the reorder level\")\n    void flagsLowStock() {\n        Report report = new StockReport(new PlainTextFormat(), List.of(new Tally(\"Oat milk\", 3), new Tally(\"Beans\", 9)));\n        assertEquals(\"STOCK\\nOat milk (reorder): 3\\nBeans: 9\", report.render());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/Tally.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.Objects;\n\n/** One line of a report: an item and how many, such as cups sold or units left. */\npublic record Tally(String item, long count) {\n    public Tally {\n        Objects.requireNonNull(item, \"item\");\n        if (count < 0) {\n            throw new IllegalArgumentException(\"count must not be negative\");\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-6-6-bridge/before": {
+      "files": [
+        {
+          "path": "dailygrind/reports/Report.java",
+          "source": "package dailygrind.reports;\n\n/** A closing report the till can show on screen or export for the accountant. */\npublic interface Report {\n    String render();\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/SalesCsvReport.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.List;\n\n/** Cups sold per drink, as comma-separated values for the accountant. */\npublic final class SalesCsvReport implements Report {\n    private final List<Tally> sales;\n\n    public SalesCsvReport(List<Tally> sales) {\n        this.sales = List.copyOf(sales);\n    }\n\n    @Override\n    public String render() {\n        StringBuilder out = new StringBuilder(\"item,count\");\n        long total = 0;\n        for (Tally sale : sales) {\n            out.append('\\n').append(sale.item()).append(',').append(sale.count());\n            total += sale.count();\n        }\n        return out.append(\"\\nTotal,\").append(total).toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/SalesReportsTest.java",
+          "source": "package dailygrind.reports;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Sales reports\")\nclass SalesReportsTest {\n    private final List<Tally> sales = List.of(new Tally(\"Latte\", 2), new Tally(\"Mocha\", 1));\n\n    @Test\n    @DisplayName(\"the text report lists each drink and the total cups\")\n    void textReport() {\n        assertEquals(\"SALES\\nLatte: 2\\nMocha: 1\\nTotal: 3\", new SalesTextReport(sales).render());\n    }\n\n    @Test\n    @DisplayName(\"the CSV report lists each drink and the total cups\")\n    void csvReport() {\n        assertEquals(\"item,count\\nLatte,2\\nMocha,1\\nTotal,3\", new SalesCsvReport(sales).render());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/SalesTextReport.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.List;\n\n/** Cups sold per drink, as plain text for the till screen. */\npublic final class SalesTextReport implements Report {\n    private final List<Tally> sales;\n\n    public SalesTextReport(List<Tally> sales) {\n        this.sales = List.copyOf(sales);\n    }\n\n    @Override\n    public String render() {\n        StringBuilder out = new StringBuilder(\"SALES\");\n        long total = 0;\n        for (Tally sale : sales) {\n            out.append('\\n').append(sale.item()).append(\": \").append(sale.count());\n            total += sale.count();\n        }\n        return out.append(\"\\nTotal: \").append(total).toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/StockCsvReport.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.List;\n\n/** Units left per ingredient, as comma-separated values, flagging anything to reorder. */\npublic final class StockCsvReport implements Report {\n    private static final long REORDER_LEVEL = 3;\n\n    private final List<Tally> stock;\n\n    public StockCsvReport(List<Tally> stock) {\n        this.stock = List.copyOf(stock);\n    }\n\n    @Override\n    public String render() {\n        StringBuilder out = new StringBuilder(\"item,count\");\n        for (Tally item : stock) {\n            String label = item.count() <= REORDER_LEVEL ? item.item() + \" (reorder)\" : item.item();\n            out.append('\\n').append(label).append(',').append(item.count());\n        }\n        return out.toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/StockReportsTest.java",
+          "source": "package dailygrind.reports;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Stock reports\")\nclass StockReportsTest {\n    private final List<Tally> stock = List.of(new Tally(\"Oat milk\", 3), new Tally(\"Beans\", 9));\n\n    @Test\n    @DisplayName(\"the text report flags items at or below the reorder level\")\n    void textReport() {\n        assertEquals(\"STOCK\\nOat milk (reorder): 3\\nBeans: 9\", new StockTextReport(stock).render());\n    }\n\n    @Test\n    @DisplayName(\"the CSV report flags items at or below the reorder level\")\n    void csvReport() {\n        assertEquals(\"item,count\\nOat milk (reorder),3\\nBeans,9\", new StockCsvReport(stock).render());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/StockTextReport.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.List;\n\n/** Units left per ingredient, as plain text, flagging anything to reorder. */\npublic final class StockTextReport implements Report {\n    private static final long REORDER_LEVEL = 3;\n\n    private final List<Tally> stock;\n\n    public StockTextReport(List<Tally> stock) {\n        this.stock = List.copyOf(stock);\n    }\n\n    @Override\n    public String render() {\n        StringBuilder out = new StringBuilder(\"STOCK\");\n        for (Tally item : stock) {\n            String label = item.count() <= REORDER_LEVEL ? item.item() + \" (reorder)\" : item.item();\n            out.append('\\n').append(label).append(\": \").append(item.count());\n        }\n        return out.toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/Tally.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.Objects;\n\n/** One line of a report: an item and how many, such as cups sold or units left. */\npublic record Tally(String item, long count) {\n    public Tally {\n        Objects.requireNonNull(item, \"item\");\n        if (count < 0) {\n            throw new IllegalArgumentException(\"count must not be negative\");\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-6-6-bridge/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/reports/Report.java",
+          "source": "package dailygrind.reports;\n\n/** A closing report the till can show on screen or export for the accountant. */\npublic interface Report {\n    String render();\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/SalesCsvReport.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.List;\n\n/** Cups sold per drink, as comma-separated values for the accountant. */\npublic final class SalesCsvReport implements Report {\n    private final List<Tally> sales;\n\n    public SalesCsvReport(List<Tally> sales) {\n        this.sales = List.copyOf(sales);\n    }\n\n    @Override\n    public String render() {\n        StringBuilder out = new StringBuilder(\"item;count\");\n        long total = 0;\n        for (Tally sale : sales) {\n            out.append('\\n').append(sale.item()).append(';').append(sale.count());\n            total += sale.count();\n        }\n        return out.append(\"\\nTotal;\").append(total).toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/SalesReportsTest.java",
+          "source": "package dailygrind.reports;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Sales reports\")\nclass SalesReportsTest {\n    private final List<Tally> sales = List.of(new Tally(\"Latte\", 2), new Tally(\"Mocha\", 1));\n\n    @Test\n    @DisplayName(\"the text report lists each drink and the total cups\")\n    void textReport() {\n        assertEquals(\"SALES\\nLatte: 2\\nMocha: 1\\nTotal: 3\", new SalesTextReport(sales).render());\n    }\n\n    @Test\n    @DisplayName(\"the CSV report lists each drink and the total cups\")\n    void csvReport() {\n        assertEquals(\"item;count\\nLatte;2\\nMocha;1\\nTotal;3\", new SalesCsvReport(sales).render());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/SalesTextReport.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.List;\n\n/** Cups sold per drink, as plain text for the till screen. */\npublic final class SalesTextReport implements Report {\n    private final List<Tally> sales;\n\n    public SalesTextReport(List<Tally> sales) {\n        this.sales = List.copyOf(sales);\n    }\n\n    @Override\n    public String render() {\n        StringBuilder out = new StringBuilder(\"SALES\");\n        long total = 0;\n        for (Tally sale : sales) {\n            out.append('\\n').append(sale.item()).append(\": \").append(sale.count());\n            total += sale.count();\n        }\n        return out.append(\"\\nTotal: \").append(total).toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/StockCsvReport.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.List;\n\n/** Units left per ingredient, as comma-separated values, flagging anything to reorder. */\npublic final class StockCsvReport implements Report {\n    private static final long REORDER_LEVEL = 3;\n\n    private final List<Tally> stock;\n\n    public StockCsvReport(List<Tally> stock) {\n        this.stock = List.copyOf(stock);\n    }\n\n    @Override\n    public String render() {\n        StringBuilder out = new StringBuilder(\"item;count\");\n        for (Tally item : stock) {\n            String label = item.count() <= REORDER_LEVEL ? item.item() + \" (reorder)\" : item.item();\n            out.append('\\n').append(label).append(';').append(item.count());\n        }\n        return out.toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/StockReportsTest.java",
+          "source": "package dailygrind.reports;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Stock reports\")\nclass StockReportsTest {\n    private final List<Tally> stock = List.of(new Tally(\"Oat milk\", 3), new Tally(\"Beans\", 9));\n\n    @Test\n    @DisplayName(\"the text report flags items at or below the reorder level\")\n    void textReport() {\n        assertEquals(\"STOCK\\nOat milk (reorder): 3\\nBeans: 9\", new StockTextReport(stock).render());\n    }\n\n    @Test\n    @DisplayName(\"the CSV report flags items at or below the reorder level\")\n    void csvReport() {\n        assertEquals(\"item;count\\nOat milk (reorder);3\\nBeans;9\", new StockCsvReport(stock).render());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/StockTextReport.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.List;\n\n/** Units left per ingredient, as plain text, flagging anything to reorder. */\npublic final class StockTextReport implements Report {\n    private static final long REORDER_LEVEL = 3;\n\n    private final List<Tally> stock;\n\n    public StockTextReport(List<Tally> stock) {\n        this.stock = List.copyOf(stock);\n    }\n\n    @Override\n    public String render() {\n        StringBuilder out = new StringBuilder(\"STOCK\");\n        for (Tally item : stock) {\n            String label = item.count() <= REORDER_LEVEL ? item.item() + \" (reorder)\" : item.item();\n            out.append('\\n').append(label).append(\": \").append(item.count());\n        }\n        return out.toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/Tally.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.Objects;\n\n/** One line of a report: an item and how many, such as cups sold or units left. */\npublic record Tally(String item, long count) {\n    public Tally {\n        Objects.requireNonNull(item, \"item\");\n        if (count < 0) {\n            throw new IllegalArgumentException(\"count must not be negative\");\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 4,
+        "passed": 4
+      }
+    },
+    "lessons/lesson-6-6-bridge/example": {
+      "files": [
+        {
+          "path": "dailygrind/reports/CsvFormat.java",
+          "source": "package dailygrind.reports;\n\n/** Comma-separated values for the accountant's spreadsheet. */\npublic final class CsvFormat implements ReportFormat {\n    private static final String SEPARATOR = \",\";\n\n    @Override\n    public String title(String name) {\n        return \"item\" + SEPARATOR + \"count\"; // CSV has no title line: its first row names the columns\n    }\n\n    @Override\n    public String row(String label, long count) {\n        return label + SEPARATOR + count;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/Main.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.List;\n\n/** Pairs two reports with two formats: four combinations from four classes. */\npublic class Main {\n    public static void main(String[] args) {\n        List<Tally> sales = List.of(new Tally(\"Latte\", 42), new Tally(\"Mocha\", 17));\n        List<Tally> stock = List.of(new Tally(\"Oat milk\", 2), new Tally(\"Espresso beans\", 9));\n        ReportFormat screen = new PlainTextFormat();\n        ReportFormat spreadsheet = new CsvFormat();\n\n        System.out.println(new SalesReport(screen, sales).render());\n        System.out.println(new SalesReport(spreadsheet, sales).render());\n        System.out.println(new StockReport(spreadsheet, stock).render());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/PlainTextFormat.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.Locale;\n\n/** Plain text for the till screen: a capitalized title and \"label: count\" rows. */\npublic final class PlainTextFormat implements ReportFormat {\n    @Override\n    public String title(String name) {\n        return name.toUpperCase(Locale.ROOT);\n    }\n\n    @Override\n    public String row(String label, long count) {\n        return label + \": \" + count;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/Report.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.Objects;\n\n/** The abstraction side of the bridge: a report that writes itself through the format it holds. */\npublic abstract class Report {\n    private final ReportFormat format;\n\n    protected Report(ReportFormat format) {\n        this.format = Objects.requireNonNull(format, \"format\");\n    }\n\n    /** The whole report, built only from the format's title and rows. */\n    public abstract String render();\n\n    /** The implementor this report writes through. Subclasses never learn which one it is. */\n    protected final ReportFormat format() {\n        return format;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/ReportFormat.java",
+          "source": "package dailygrind.reports;\n\n/** The implementor side of the bridge: how each piece of a report is written. */\npublic interface ReportFormat {\n    /** The opening line of a report. */\n    String title(String name);\n\n    /** One labeled number, such as a drink and the cups sold. */\n    String row(String label, long count);\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/SalesReport.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.List;\n\n/** Cups sold per drink, with a total at the end, in whatever format it is given. */\npublic final class SalesReport extends Report {\n    private final List<Tally> sales;\n\n    public SalesReport(ReportFormat format, List<Tally> sales) {\n        super(format);\n        this.sales = List.copyOf(sales);\n    }\n\n    @Override\n    public String render() {\n        StringBuilder out = new StringBuilder(format().title(\"Sales\"));\n        long total = 0;\n        for (Tally sale : sales) {\n            out.append('\\n').append(format().row(sale.item(), sale.count()));\n            total += sale.count();\n        }\n        return out.append('\\n').append(format().row(\"Total\", total)).toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/StockReport.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.List;\n\n/** Units left per ingredient, flagging anything at or below the reorder level. */\npublic final class StockReport extends Report {\n    private static final long REORDER_LEVEL = 3;\n\n    private final List<Tally> stock;\n\n    public StockReport(ReportFormat format, List<Tally> stock) {\n        super(format);\n        this.stock = List.copyOf(stock);\n    }\n\n    @Override\n    public String render() {\n        StringBuilder out = new StringBuilder(format().title(\"Stock\"));\n        for (Tally item : stock) {\n            String label = item.count() <= REORDER_LEVEL ? item.item() + \" (reorder)\" : item.item();\n            out.append('\\n').append(format().row(label, item.count()));\n        }\n        return out.toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/Tally.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.Objects;\n\n/** One line of a report: an item and how many, such as cups sold or units left. */\npublic record Tally(String item, long count) {\n    public Tally {\n        Objects.requireNonNull(item, \"item\");\n        if (count < 0) {\n            throw new IllegalArgumentException(\"count must not be negative\");\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.reports.Main",
+      "stdout": "SALES\nLatte: 42\nMocha: 17\nTotal: 59\nitem,count\nLatte,42\nMocha,17\nTotal,59\nitem,count\nOat milk (reorder),2\nEspresso beans,9\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-6-6-bridge/pain": {
+      "files": [
+        {
+          "path": "dailygrind/reports/Main.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.List;\n\n/** Prints two of today's four reports: one class for every report-and-format pair. */\npublic class Main {\n    public static void main(String[] args) {\n        List<Tally> sales = List.of(new Tally(\"Latte\", 42), new Tally(\"Mocha\", 17));\n        List<Tally> stock = List.of(new Tally(\"Oat milk\", 2), new Tally(\"Espresso beans\", 9));\n\n        System.out.println(new SalesTextReport(sales).render());\n        System.out.println(new StockCsvReport(stock).render());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/Report.java",
+          "source": "package dailygrind.reports;\n\n/** A closing report the till can show on screen or export for the accountant. */\npublic interface Report {\n    String render();\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/SalesCsvReport.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.List;\n\n/** Cups sold per drink, as comma-separated values for the accountant. */\npublic final class SalesCsvReport implements Report {\n    private final List<Tally> sales;\n\n    public SalesCsvReport(List<Tally> sales) {\n        this.sales = List.copyOf(sales);\n    }\n\n    @Override\n    public String render() {\n        StringBuilder out = new StringBuilder(\"item,count\");\n        long total = 0;\n        for (Tally sale : sales) {\n            out.append('\\n').append(sale.item()).append(',').append(sale.count());\n            total += sale.count();\n        }\n        return out.append(\"\\nTotal,\").append(total).toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/SalesTextReport.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.List;\n\n/** Cups sold per drink, as plain text for the till screen. */\npublic final class SalesTextReport implements Report {\n    private final List<Tally> sales;\n\n    public SalesTextReport(List<Tally> sales) {\n        this.sales = List.copyOf(sales);\n    }\n\n    @Override\n    public String render() {\n        StringBuilder out = new StringBuilder(\"SALES\");\n        long total = 0;\n        for (Tally sale : sales) {\n            out.append('\\n').append(sale.item()).append(\": \").append(sale.count());\n            total += sale.count();\n        }\n        return out.append(\"\\nTotal: \").append(total).toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/StockCsvReport.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.List;\n\n/** Units left per ingredient, as comma-separated values, flagging anything to reorder. */\npublic final class StockCsvReport implements Report {\n    private static final long REORDER_LEVEL = 3;\n\n    private final List<Tally> stock;\n\n    public StockCsvReport(List<Tally> stock) {\n        this.stock = List.copyOf(stock);\n    }\n\n    @Override\n    public String render() {\n        StringBuilder out = new StringBuilder(\"item,count\");\n        for (Tally item : stock) {\n            String label = item.count() <= REORDER_LEVEL ? item.item() + \" (reorder)\" : item.item();\n            out.append('\\n').append(label).append(',').append(item.count());\n        }\n        return out.toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/StockTextReport.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.List;\n\n/** Units left per ingredient, as plain text, flagging anything to reorder. */\npublic final class StockTextReport implements Report {\n    private static final long REORDER_LEVEL = 3;\n\n    private final List<Tally> stock;\n\n    public StockTextReport(List<Tally> stock) {\n        this.stock = List.copyOf(stock);\n    }\n\n    @Override\n    public String render() {\n        StringBuilder out = new StringBuilder(\"STOCK\");\n        for (Tally item : stock) {\n            String label = item.count() <= REORDER_LEVEL ? item.item() + \" (reorder)\" : item.item();\n            out.append('\\n').append(label).append(\": \").append(item.count());\n        }\n        return out.toString();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/reports/Tally.java",
+          "source": "package dailygrind.reports;\n\nimport java.util.Objects;\n\n/** One line of a report: an item and how many, such as cups sold or units left. */\npublic record Tally(String item, long count) {\n    public Tally {\n        Objects.requireNonNull(item, \"item\");\n        if (count < 0) {\n            throw new IllegalArgumentException(\"count must not be negative\");\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.reports.Main",
+      "stdout": "SALES\nLatte: 42\nMocha: 17\nTotal: 59\nitem,count\nOat milk (reorder),2\nEspresso beans,9\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "mainClass": "dailygrind.notify.Main",
+  "unchangedFiles": ["dailygrind/notify/Channel.java"]
+}

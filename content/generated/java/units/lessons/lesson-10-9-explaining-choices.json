@@ -1,0 +1,54 @@
+{
+  "units": {
+    "lessons/lesson-10-9-explaining-choices/logger-choices": {
+      "files": [
+        {
+          "path": "logger/ConsoleSink.java",
+          "source": "package logger;\n\nimport java.util.Objects;\n\n/** Prints each line to standard output, after a short label. */\npublic final class ConsoleSink implements Sink {\n    private final String label;\n\n    public ConsoleSink(String label) {\n        this.label = Objects.requireNonNull(label, \"label\");\n    }\n\n    @Override\n    public void write(String line) {\n        System.out.println(label + \" | \" + line);\n    }\n}\n"
+        },
+        {
+          "path": "logger/Formatter.java",
+          "source": "package logger;\n\n/** Turns a record into one line of text. Formats vary independently of where the lines go. */\npublic interface Formatter {\n    String format(LogRecord record);\n}\n"
+        },
+        {
+          "path": "logger/JsonFormatter.java",
+          "source": "package logger;\n\n/** One JSON object per line, for tools that read logs. */\npublic final class JsonFormatter implements Formatter {\n    @Override\n    public String format(LogRecord record) {\n        return \"{\\\"level\\\":\\\"\" + record.level() + \"\\\",\\\"message\\\":\\\"\" + escape(record.message()) + \"\\\"}\";\n    }\n\n    private static String escape(String text) {\n        return text.replace(\"\\\\\", \"\\\\\\\\\").replace(\"\\\"\", \"\\\\\\\"\");\n    }\n}\n"
+        },
+        {
+          "path": "logger/Level.java",
+          "source": "package logger;\n\n/** How serious a log message is. */\npublic enum Level {\n    INFO,\n    WARN,\n    ERROR\n}\n"
+        },
+        {
+          "path": "logger/Logger.java",
+          "source": "package logger;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** Sends each message to every output; an output pairs any formatter with any sink. */\npublic final class Logger {\n    private final List<Output> outputs = new ArrayList<>();\n\n    public void addOutput(Formatter formatter, Sink sink) {\n        outputs.add(new Output(formatter, sink));\n    }\n\n    public void log(Level level, String message) {\n        LogRecord record = new LogRecord(level, message);\n        for (Output output : outputs) {\n            output.sink().write(output.formatter().format(record));\n        }\n    }\n\n    /** One pairing of a format and a destination. */\n    private record Output(Formatter formatter, Sink sink) {\n        Output {\n            Objects.requireNonNull(formatter, \"formatter\");\n            Objects.requireNonNull(sink, \"sink\");\n        }\n    }\n}\n"
+        },
+        {
+          "path": "logger/LogRecord.java",
+          "source": "package logger;\n\nimport java.util.Objects;\n\n/** One message to log, with its level. */\npublic record LogRecord(Level level, String message) {\n    public LogRecord {\n        Objects.requireNonNull(level, \"level\");\n        Objects.requireNonNull(message, \"message\");\n    }\n}\n"
+        },
+        {
+          "path": "logger/Main.java",
+          "source": "package logger;\n\n/** One logger: plain text to the console, and JSON to an audit file kept in memory. */\npublic final class Main {\n    public static void main(String[] args) {\n        MemorySink auditFile = new MemorySink();\n        Logger logger = new Logger();\n        logger.addOutput(new PlainFormatter(), new ConsoleSink(\"console\"));\n        logger.addOutput(new JsonFormatter(), auditFile);\n\n        logger.log(Level.WARN, \"disk almost full\");\n        logger.log(Level.ERROR, \"payment service down\");\n\n        System.out.println(\"audit file holds \" + auditFile.lines().size() + \" lines:\");\n        auditFile.lines().forEach(System.out::println);\n    }\n}\n"
+        },
+        {
+          "path": "logger/MemorySink.java",
+          "source": "package logger;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Keeps lines in memory: a stand-in for a log file in demos and tests. */\npublic final class MemorySink implements Sink {\n    private final List<String> lines = new ArrayList<>();\n\n    @Override\n    public void write(String line) {\n        lines.add(line);\n    }\n\n    public List<String> lines() {\n        return List.copyOf(lines);\n    }\n}\n"
+        },
+        {
+          "path": "logger/PlainFormatter.java",
+          "source": "package logger;\n\n/** The level, then the message: \"WARN disk almost full\". */\npublic final class PlainFormatter implements Formatter {\n    @Override\n    public String format(LogRecord record) {\n        return record.level() + \" \" + record.message();\n    }\n}\n"
+        },
+        {
+          "path": "logger/Sink.java",
+          "source": "package logger;\n\n/** Where formatted lines go. Sinks vary independently of how the lines are formatted. */\npublic interface Sink {\n    void write(String line);\n}\n"
+        }
+      ],
+      "mainClass": "logger.Main",
+      "stdout": "console | WARN disk almost full\nconsole | ERROR payment service down\naudit file holds 2 lines:\n{\"level\":\"WARN\",\"message\":\"disk almost full\"}\n{\"level\":\"ERROR\",\"message\":\"payment service down\"}\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

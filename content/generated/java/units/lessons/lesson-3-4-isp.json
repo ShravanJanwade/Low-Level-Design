@@ -1,0 +1,268 @@
+{
+  "units": {
+    "lessons/lesson-3-4-isp/after": {
+      "files": [
+        {
+          "path": "dailygrind/orders/BackOffice.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** The end-of-day report. It only ever reads the day's numbers. */\npublic class BackOffice {\n    private final TakingsReport report;\n\n    public BackOffice(TakingsReport report) {\n        this.report = Objects.requireNonNull(report, \"report\");\n    }\n\n    public String dailyReport() {\n        return \"Takings: \" + report.takingsCents() + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/BackOfficeTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"BackOffice\")\nclass BackOfficeTest {\n    @Test\n    @DisplayName(\"reports the day's takings\")\n    void reportsTakings() {\n        assertEquals(\"Takings: 1050 cents\", new BackOffice(() -> 1050).dailyReport());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/InMemoryOrderStore.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** The day's orders, kept in memory. One class that plays all three roles. */\npublic class InMemoryOrderStore implements OrderIntake, PickupQueue, TakingsReport {\n    private final List<String> drinks = new ArrayList<>();\n    private long takingsCents;\n\n    @Override\n    public void place(String drink, long priceCents) {\n        drinks.add(Objects.requireNonNull(drink, \"drink\"));\n        takingsCents += priceCents;\n    }\n\n    @Override\n    public List<String> waiting() {\n        return List.copyOf(drinks);\n    }\n\n    @Override\n    public long takingsCents() {\n        return takingsCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderIntake.java",
+          "source": "package dailygrind.orders;\n\n/** The till's view of the orders: it only places them. */\npublic interface OrderIntake {\n    void place(String drink, long priceCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/PickupQueue.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.List;\n\n/** The pickup screen's view of the orders: the drinks waiting to be collected. */\npublic interface PickupQueue {\n    List<String> waiting();\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/PickupScreen.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** The screen over the pickup counter. It depends on the one role it uses. */\npublic class PickupScreen {\n    private final PickupQueue queue;\n\n    public PickupScreen(PickupQueue queue) {\n        this.queue = Objects.requireNonNull(queue, \"queue\");\n    }\n\n    public String render() {\n        return \"Waiting: \" + String.join(\", \", queue.waiting());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/PickupScreenTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"PickupScreen\")\nclass PickupScreenTest {\n    @Test\n    @DisplayName(\"lists the drinks that are waiting\")\n    void listsWaiting() {\n        assertEquals(\"Waiting: latte, mocha\", new PickupScreen(() -> List.of(\"latte\", \"mocha\")).render());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/TakingsReport.java",
+          "source": "package dailygrind.orders;\n\n/** The back office's view of the orders: the day's numbers. */\npublic interface TakingsReport {\n    long takingsCents();\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Till.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** Takes orders at the counter. It depends on the one role it uses. */\npublic class Till {\n    private final OrderIntake intake;\n\n    public Till(OrderIntake intake) {\n        this.intake = Objects.requireNonNull(intake, \"intake\");\n    }\n\n    public void order(String drink, long priceCents) {\n        intake.place(drink, priceCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/TillTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Till\")\nclass TillTest {\n    @Test\n    @DisplayName(\"passes each order to the store\")\n    void placesOrders() {\n        List<String> placed = new ArrayList<>();\n        new Till((drink, priceCents) -> placed.add(drink)).order(\"latte\", 450);\n        assertEquals(List.of(\"latte\"), placed);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-3-4-isp/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/orders/BackOffice.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** The end-of-day report. It only ever reads the day's numbers. */\npublic class BackOffice {\n    private final TakingsReport report;\n\n    public BackOffice(TakingsReport report) {\n        this.report = Objects.requireNonNull(report, \"report\");\n    }\n\n    public String dailyReport() {\n        return \"Takings: \" + report.takingsCents() + \" cents from \" + report.orderCount() + \" orders\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/BackOfficeTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"BackOffice\")\nclass BackOfficeTest {\n    @Test\n    @DisplayName(\"reports the day's takings and order count\")\n    void reportsTakings() {\n        TakingsReport day =\n                new TakingsReport() {\n                    @Override\n                    public long takingsCents() {\n                        return 1050;\n                    }\n\n                    @Override\n                    public int orderCount() {\n                        return 2;\n                    }\n                };\n        assertEquals(\"Takings: 1050 cents from 2 orders\", new BackOffice(day).dailyReport());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/InMemoryOrderStore.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** The day's orders, kept in memory. One class that plays all three roles. */\npublic class InMemoryOrderStore implements OrderIntake, PickupQueue, TakingsReport {\n    private final List<String> drinks = new ArrayList<>();\n    private long takingsCents;\n\n    @Override\n    public void place(String drink, long priceCents) {\n        drinks.add(Objects.requireNonNull(drink, \"drink\"));\n        takingsCents += priceCents;\n    }\n\n    @Override\n    public List<String> waiting() {\n        return List.copyOf(drinks);\n    }\n\n    @Override\n    public long takingsCents() {\n        return takingsCents;\n    }\n\n    @Override\n    public int orderCount() {\n        return drinks.size();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderIntake.java",
+          "source": "package dailygrind.orders;\n\n/** The till's view of the orders: it only places them. */\npublic interface OrderIntake {\n    void place(String drink, long priceCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/PickupQueue.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.List;\n\n/** The pickup screen's view of the orders: the drinks waiting to be collected. */\npublic interface PickupQueue {\n    List<String> waiting();\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/PickupScreen.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** The screen over the pickup counter. It depends on the one role it uses. */\npublic class PickupScreen {\n    private final PickupQueue queue;\n\n    public PickupScreen(PickupQueue queue) {\n        this.queue = Objects.requireNonNull(queue, \"queue\");\n    }\n\n    public String render() {\n        return \"Waiting: \" + String.join(\", \", queue.waiting());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/PickupScreenTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"PickupScreen\")\nclass PickupScreenTest {\n    @Test\n    @DisplayName(\"lists the drinks that are waiting\")\n    void listsWaiting() {\n        assertEquals(\"Waiting: latte, mocha\", new PickupScreen(() -> List.of(\"latte\", \"mocha\")).render());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/TakingsReport.java",
+          "source": "package dailygrind.orders;\n\n/** The back office's view of the orders: the day's numbers. */\npublic interface TakingsReport {\n    long takingsCents();\n\n    int orderCount();\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Till.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** Takes orders at the counter. It depends on the one role it uses. */\npublic class Till {\n    private final OrderIntake intake;\n\n    public Till(OrderIntake intake) {\n        this.intake = Objects.requireNonNull(intake, \"intake\");\n    }\n\n    public void order(String drink, long priceCents) {\n        intake.place(drink, priceCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/TillTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Till\")\nclass TillTest {\n    @Test\n    @DisplayName(\"passes each order to the store\")\n    void placesOrders() {\n        List<String> placed = new ArrayList<>();\n        new Till((drink, priceCents) -> placed.add(drink)).order(\"latte\", 450);\n        assertEquals(List.of(\"latte\"), placed);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-3-4-isp/before": {
+      "files": [
+        {
+          "path": "dailygrind/orders/BackOffice.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** The end-of-day report. It only ever reads the day's numbers. */\npublic class BackOffice {\n    private final OrderStore store;\n\n    public BackOffice(OrderStore store) {\n        this.store = Objects.requireNonNull(store, \"store\");\n    }\n\n    public String dailyReport() {\n        return \"Takings: \" + store.takingsCents() + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/BackOfficeTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"BackOffice\")\nclass BackOfficeTest {\n    /** A fake store with a fixed day's takings. The report calls one method; the fake must write three. */\n    private static final class FixedTakings implements OrderStore {\n        @Override\n        public void place(String drink, long priceCents) {\n            throw new UnsupportedOperationException(\"not used by the report\");\n        }\n\n        @Override\n        public List<String> waiting() {\n            throw new UnsupportedOperationException(\"not used by the report\");\n        }\n\n        @Override\n        public long takingsCents() {\n            return 1050;\n        }\n    }\n\n    @Test\n    @DisplayName(\"reports the day's takings\")\n    void reportsTakings() {\n        assertEquals(\"Takings: 1050 cents\", new BackOffice(new FixedTakings()).dailyReport());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/InMemoryOrderStore.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** The day's orders, kept in memory. */\npublic class InMemoryOrderStore implements OrderStore {\n    private final List<String> drinks = new ArrayList<>();\n    private long takingsCents;\n\n    @Override\n    public void place(String drink, long priceCents) {\n        drinks.add(Objects.requireNonNull(drink, \"drink\"));\n        takingsCents += priceCents;\n    }\n\n    @Override\n    public List<String> waiting() {\n        return List.copyOf(drinks);\n    }\n\n    @Override\n    public long takingsCents() {\n        return takingsCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderStore.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.List;\n\n/** Everything any part of the café might want from the day's orders, in one interface. */\npublic interface OrderStore {\n    /** Used by the till. */\n    void place(String drink, long priceCents);\n\n    /** Used by the pickup screen. */\n    List<String> waiting();\n\n    /** Used by the back office. */\n    long takingsCents();\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/PickupScreen.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** The screen over the pickup counter. It only ever reads the waiting orders. */\npublic class PickupScreen {\n    private final OrderStore store;\n\n    public PickupScreen(OrderStore store) {\n        this.store = Objects.requireNonNull(store, \"store\");\n    }\n\n    public String render() {\n        return \"Waiting: \" + String.join(\", \", store.waiting());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/PickupScreenTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"PickupScreen\")\nclass PickupScreenTest {\n    /** A fake store with two orders waiting. The screen calls one method; the fake must write three. */\n    private static final class TwoWaiting implements OrderStore {\n        @Override\n        public void place(String drink, long priceCents) {\n            throw new UnsupportedOperationException(\"not used by the screen\");\n        }\n\n        @Override\n        public List<String> waiting() {\n            return List.of(\"latte\", \"mocha\");\n        }\n\n        @Override\n        public long takingsCents() {\n            throw new UnsupportedOperationException(\"not used by the screen\");\n        }\n    }\n\n    @Test\n    @DisplayName(\"lists the drinks that are waiting\")\n    void listsWaiting() {\n        assertEquals(\"Waiting: latte, mocha\", new PickupScreen(new TwoWaiting()).render());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Till.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** Takes orders at the counter. It only ever places them. */\npublic class Till {\n    private final OrderStore store;\n\n    public Till(OrderStore store) {\n        this.store = Objects.requireNonNull(store, \"store\");\n    }\n\n    public void order(String drink, long priceCents) {\n        store.place(drink, priceCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/TillTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Till\")\nclass TillTest {\n    /** A fake store that records orders. The till calls one method; the fake must write three. */\n    private static final class RecordingStore implements OrderStore {\n        private final List<String> placed = new ArrayList<>();\n\n        @Override\n        public void place(String drink, long priceCents) {\n            placed.add(drink);\n        }\n\n        @Override\n        public List<String> waiting() {\n            throw new UnsupportedOperationException(\"not used by the till\");\n        }\n\n        @Override\n        public long takingsCents() {\n            throw new UnsupportedOperationException(\"not used by the till\");\n        }\n    }\n\n    @Test\n    @DisplayName(\"passes each order to the store\")\n    void placesOrders() {\n        RecordingStore store = new RecordingStore();\n        new Till(store).order(\"latte\", 450);\n        assertEquals(List.of(\"latte\"), store.placed);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-3-4-isp/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/orders/BackOffice.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** The end-of-day report. It only ever reads the day's numbers. */\npublic class BackOffice {\n    private final OrderStore store;\n\n    public BackOffice(OrderStore store) {\n        this.store = Objects.requireNonNull(store, \"store\");\n    }\n\n    public String dailyReport() {\n        return \"Takings: \" + store.takingsCents() + \" cents from \" + store.orderCount() + \" orders\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/BackOfficeTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"BackOffice\")\nclass BackOfficeTest {\n    /** A fake store with a fixed day. The report calls two methods; the fake must write four. */\n    private static final class FixedDay implements OrderStore {\n        @Override\n        public void place(String drink, long priceCents) {\n            throw new UnsupportedOperationException(\"not used by the report\");\n        }\n\n        @Override\n        public List<String> waiting() {\n            throw new UnsupportedOperationException(\"not used by the report\");\n        }\n\n        @Override\n        public long takingsCents() {\n            return 1050;\n        }\n\n        @Override\n        public int orderCount() {\n            return 2;\n        }\n    }\n\n    @Test\n    @DisplayName(\"reports the day's takings and order count\")\n    void reportsTakings() {\n        assertEquals(\"Takings: 1050 cents from 2 orders\", new BackOffice(new FixedDay()).dailyReport());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/InMemoryOrderStore.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** The day's orders, kept in memory. */\npublic class InMemoryOrderStore implements OrderStore {\n    private final List<String> drinks = new ArrayList<>();\n    private long takingsCents;\n\n    @Override\n    public void place(String drink, long priceCents) {\n        drinks.add(Objects.requireNonNull(drink, \"drink\"));\n        takingsCents += priceCents;\n    }\n\n    @Override\n    public List<String> waiting() {\n        return List.copyOf(drinks);\n    }\n\n    @Override\n    public long takingsCents() {\n        return takingsCents;\n    }\n\n    @Override\n    public int orderCount() {\n        return drinks.size();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderStore.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.List;\n\n/** Everything any part of the café might want from the day's orders, in one interface. */\npublic interface OrderStore {\n    /** Used by the till. */\n    void place(String drink, long priceCents);\n\n    /** Used by the pickup screen. */\n    List<String> waiting();\n\n    /** Used by the back office. */\n    long takingsCents();\n\n    /** Used by the back office. */\n    int orderCount();\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/PickupScreen.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** The screen over the pickup counter. It only ever reads the waiting orders. */\npublic class PickupScreen {\n    private final OrderStore store;\n\n    public PickupScreen(OrderStore store) {\n        this.store = Objects.requireNonNull(store, \"store\");\n    }\n\n    public String render() {\n        return \"Waiting: \" + String.join(\", \", store.waiting());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/PickupScreenTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"PickupScreen\")\nclass PickupScreenTest {\n    /** A fake store with two orders waiting. The screen calls one method; the fake must write four. */\n    private static final class TwoWaiting implements OrderStore {\n        @Override\n        public void place(String drink, long priceCents) {\n            throw new UnsupportedOperationException(\"not used by the screen\");\n        }\n\n        @Override\n        public List<String> waiting() {\n            return List.of(\"latte\", \"mocha\");\n        }\n\n        @Override\n        public long takingsCents() {\n            throw new UnsupportedOperationException(\"not used by the screen\");\n        }\n\n        @Override\n        public int orderCount() {\n            throw new UnsupportedOperationException(\"not used by the screen\");\n        }\n    }\n\n    @Test\n    @DisplayName(\"lists the drinks that are waiting\")\n    void listsWaiting() {\n        assertEquals(\"Waiting: latte, mocha\", new PickupScreen(new TwoWaiting()).render());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Till.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** Takes orders at the counter. It only ever places them. */\npublic class Till {\n    private final OrderStore store;\n\n    public Till(OrderStore store) {\n        this.store = Objects.requireNonNull(store, \"store\");\n    }\n\n    public void order(String drink, long priceCents) {\n        store.place(drink, priceCents);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/TillTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Till\")\nclass TillTest {\n    /** A fake store that records orders. The till calls one method; the fake must write four. */\n    private static final class RecordingStore implements OrderStore {\n        private final List<String> placed = new ArrayList<>();\n\n        @Override\n        public void place(String drink, long priceCents) {\n            placed.add(drink);\n        }\n\n        @Override\n        public List<String> waiting() {\n            throw new UnsupportedOperationException(\"not used by the till\");\n        }\n\n        @Override\n        public long takingsCents() {\n            throw new UnsupportedOperationException(\"not used by the till\");\n        }\n\n        @Override\n        public int orderCount() {\n            throw new UnsupportedOperationException(\"not used by the till\");\n        }\n    }\n\n    @Test\n    @DisplayName(\"passes each order to the store\")\n    void placesOrders() {\n        RecordingStore store = new RecordingStore();\n        new Till(store).order(\"latte\", 450);\n        assertEquals(List.of(\"latte\"), store.placed);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-3-4-isp/example": {
+      "files": [
+        {
+          "path": "dailygrind/orders/BackOffice.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** The end-of-day report. It only ever reads the day's numbers. */\npublic class BackOffice {\n    private final TakingsReport report;\n\n    public BackOffice(TakingsReport report) {\n        this.report = Objects.requireNonNull(report, \"report\");\n    }\n\n    public String dailyReport() {\n        return \"Takings: \" + report.takingsCents() + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/InMemoryOrderStore.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** The day's orders, kept in memory. One class that plays all three roles. */\npublic class InMemoryOrderStore implements OrderIntake, PickupQueue, TakingsReport {\n    private final List<String> drinks = new ArrayList<>();\n    private long takingsCents;\n\n    @Override\n    public void place(String drink, long priceCents) {\n        drinks.add(Objects.requireNonNull(drink, \"drink\"));\n        takingsCents += priceCents;\n    }\n\n    @Override\n    public List<String> waiting() {\n        return List.copyOf(drinks);\n    }\n\n    @Override\n    public long takingsCents() {\n        return takingsCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.List;\n\n/** One morning: one store plays three roles, and a training screen needs no store at all. */\npublic class Main {\n    public static void main(String[] args) {\n        InMemoryOrderStore store = new InMemoryOrderStore();\n        Till till = new Till(store);\n\n        till.order(\"latte\", 450);\n        till.order(\"mocha\", 600);\n        System.out.println(new PickupScreen(store).render());\n        System.out.println(new BackOffice(store).dailyReport());\n\n        PickupQueue training = () -> List.of(\"flat white\");\n        System.out.println(\"training screen: \" + new PickupScreen(training).render());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderIntake.java",
+          "source": "package dailygrind.orders;\n\n/** The till's view of the orders: it only places them. */\npublic interface OrderIntake {\n    void place(String drink, long priceCents);\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/PickupQueue.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.List;\n\n/** The pickup screen's view of the orders: the drinks waiting to be collected. */\npublic interface PickupQueue {\n    List<String> waiting();\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/PickupScreen.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** The screen over the pickup counter. It depends on the one role it uses. */\npublic class PickupScreen {\n    private final PickupQueue queue;\n\n    public PickupScreen(PickupQueue queue) {\n        this.queue = Objects.requireNonNull(queue, \"queue\");\n    }\n\n    public String render() {\n        return \"Waiting: \" + String.join(\", \", queue.waiting());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/TakingsReport.java",
+          "source": "package dailygrind.orders;\n\n/** The back office's view of the orders: the day's numbers. */\npublic interface TakingsReport {\n    long takingsCents();\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Till.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** Takes orders at the counter. It depends on the one role it uses. */\npublic class Till {\n    private final OrderIntake intake;\n\n    public Till(OrderIntake intake) {\n        this.intake = Objects.requireNonNull(intake, \"intake\");\n    }\n\n    public void order(String drink, long priceCents) {\n        intake.place(drink, priceCents);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "Waiting: latte, mocha\nTakings: 1050 cents\ntraining screen: Waiting: flat white\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-3-4-isp/pain": {
+      "files": [
+        {
+          "path": "dailygrind/orders/BackOffice.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** The end-of-day report. It only ever reads the day's numbers. */\npublic class BackOffice {\n    private final OrderStore store;\n\n    public BackOffice(OrderStore store) {\n        this.store = Objects.requireNonNull(store, \"store\");\n    }\n\n    public String dailyReport() {\n        return \"Takings: \" + store.takingsCents() + \" cents\";\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/InMemoryOrderStore.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** The day's orders, kept in memory. */\npublic class InMemoryOrderStore implements OrderStore {\n    private final List<String> drinks = new ArrayList<>();\n    private long takingsCents;\n\n    @Override\n    public void place(String drink, long priceCents) {\n        drinks.add(Objects.requireNonNull(drink, \"drink\"));\n        takingsCents += priceCents;\n    }\n\n    @Override\n    public List<String> waiting() {\n        return List.copyOf(drinks);\n    }\n\n    @Override\n    public long takingsCents() {\n        return takingsCents;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Main.java",
+          "source": "package dailygrind.orders;\n\n/** One morning: two orders at the till, the pickup screen, and the back-office report. */\npublic class Main {\n    public static void main(String[] args) {\n        InMemoryOrderStore store = new InMemoryOrderStore();\n        Till till = new Till(store);\n\n        till.order(\"latte\", 450);\n        till.order(\"mocha\", 600);\n        System.out.println(new PickupScreen(store).render());\n        System.out.println(new BackOffice(store).dailyReport());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/OrderStore.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.List;\n\n/** Everything any part of the café might want from the day's orders, in one interface. */\npublic interface OrderStore {\n    /** Used by the till. */\n    void place(String drink, long priceCents);\n\n    /** Used by the pickup screen. */\n    List<String> waiting();\n\n    /** Used by the back office. */\n    long takingsCents();\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/PickupScreen.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** The screen over the pickup counter. It only ever reads the waiting orders. */\npublic class PickupScreen {\n    private final OrderStore store;\n\n    public PickupScreen(OrderStore store) {\n        this.store = Objects.requireNonNull(store, \"store\");\n    }\n\n    public String render() {\n        return \"Waiting: \" + String.join(\", \", store.waiting());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/PickupScreenTest.java",
+          "source": "package dailygrind.orders;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"PickupScreen\")\nclass PickupScreenTest {\n    /** A fake store with two orders waiting. The screen calls one method; the fake must write three. */\n    private static final class TwoWaiting implements OrderStore {\n        @Override\n        public void place(String drink, long priceCents) {\n            throw new UnsupportedOperationException(\"not used by the screen\");\n        }\n\n        @Override\n        public List<String> waiting() {\n            return List.of(\"latte\", \"mocha\");\n        }\n\n        @Override\n        public long takingsCents() {\n            throw new UnsupportedOperationException(\"not used by the screen\");\n        }\n    }\n\n    @Test\n    @DisplayName(\"lists the drinks that are waiting\")\n    void listsWaiting() {\n        assertEquals(\"Waiting: latte, mocha\", new PickupScreen(new TwoWaiting()).render());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/orders/Till.java",
+          "source": "package dailygrind.orders;\n\nimport java.util.Objects;\n\n/** Takes orders at the counter. It only ever places them. */\npublic class Till {\n    private final OrderStore store;\n\n    public Till(OrderStore store) {\n        this.store = Objects.requireNonNull(store, \"store\");\n    }\n\n    public void order(String drink, long priceCents) {\n        store.place(drink, priceCents);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.orders.Main",
+      "stdout": "Waiting: latte, mocha\nTakings: 1050 cents\n",
+      "tests": {
+        "total": 1,
+        "passed": 1
+      }
+    }
+  }
+}

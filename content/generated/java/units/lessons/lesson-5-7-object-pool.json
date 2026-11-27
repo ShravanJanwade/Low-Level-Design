@@ -1,0 +1,218 @@
+{
+  "units": {
+    "lessons/lesson-5-7-object-pool/after": {
+      "files": [
+        {
+          "path": "dailygrind/loyalty/ConnectionPool.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.ArrayDeque;\nimport java.util.Deque;\nimport java.util.HashSet;\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.Set;\nimport java.util.concurrent.Semaphore;\nimport java.util.function.Supplier;\n\n/** Lends a fixed number of loyalty connections to tills and takes them back for the next one. */\npublic final class ConnectionPool {\n    private final Semaphore permits;\n    private final Deque<LoyaltyConnection> idle = new ArrayDeque<>(); // guarded by this\n    private final Set<LoyaltyConnection> leased = new HashSet<>(); // guarded by this\n\n    public ConnectionPool(int size, Supplier<LoyaltyConnection> opener) {\n        if (size < 1) {\n            throw new IllegalArgumentException(\"a pool needs at least one connection\");\n        }\n        Objects.requireNonNull(opener, \"opener\");\n        for (int i = 0; i < size; i++) {\n            idle.addLast(opener.get());\n        }\n        this.permits = new Semaphore(size, true);\n    }\n\n    /** Waits until a connection is free, then lends it out. */\n    public LoyaltyConnection lease() throws InterruptedException {\n        permits.acquire();\n        return take();\n    }\n\n    /** Lends a connection only if one is free right now. */\n    public Optional<LoyaltyConnection> tryLease() {\n        return permits.tryAcquire() ? Optional.of(take()) : Optional.empty();\n    }\n\n    /** Takes a connection back, so the next till can reuse it. */\n    public void giveBack(LoyaltyConnection connection) {\n        synchronized (this) {\n            if (!leased.remove(connection)) {\n                throw new IllegalArgumentException(\"not leased from this pool\");\n            }\n            idle.addFirst(connection);\n        }\n        permits.release();\n    }\n\n    public synchronized int available() {\n        return idle.size();\n    }\n\n    private synchronized LoyaltyConnection take() {\n        LoyaltyConnection connection = idle.removeFirst();\n        leased.add(connection);\n        return connection;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyConnection.java",
+          "source": "package dailygrind.loyalty;\n\n/** One open connection to the loyalty server: slow to open, cheap to use again. */\npublic final class LoyaltyConnection {\n    private final LoyaltyServer server;\n    private final int id;\n\n    LoyaltyConnection(LoyaltyServer server, int id) {\n        this.server = server;\n        this.id = id;\n    }\n\n    public int id() {\n        return id;\n    }\n\n    public void addStamp(String customer) {\n        server.addStamp(customer);\n    }\n\n    public int stamps(String customer) {\n        return server.stamps(customer);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyServer.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Stands in for the remote loyalty server. Opening a connection is the expensive part. */\npublic final class LoyaltyServer {\n    private final Map<String, Integer> stamps = new HashMap<>(); // guarded by this\n    private int opened; // guarded by this\n\n    public synchronized LoyaltyConnection connect() {\n        opened++;\n        return new LoyaltyConnection(this, opened);\n    }\n\n    public synchronized int opened() {\n        return opened;\n    }\n\n    public synchronized int stamps(String customer) {\n        return stamps.getOrDefault(customer, 0);\n    }\n\n    synchronized void addStamp(String customer) {\n        stamps.merge(Objects.requireNonNull(customer, \"customer\"), 1, Integer::sum);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyTest.java",
+          "source": "package dailygrind.loyalty;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Loyalty stamps\")\nclass LoyaltyTest {\n    @Test\n    @DisplayName(\"each visit adds one stamp\")\n    void visitsAddStamps() throws InterruptedException {\n        LoyaltyServer server = new LoyaltyServer();\n        ConnectionPool pool = new ConnectionPool(2, server::connect);\n        Till till = new Till(pool);\n\n        till.recordVisit(\"Maya\");\n        till.recordVisit(\"Maya\");\n\n        assertEquals(2, new RewardsBoard(pool).stampsFor(\"Maya\"));\n    }\n\n    @Test\n    @DisplayName(\"a customer with no visits has no stamps\")\n    void noVisits() throws InterruptedException {\n        LoyaltyServer server = new LoyaltyServer();\n\n        assertEquals(0, new RewardsBoard(new ConnectionPool(1, server::connect)).stampsFor(\"Lee\"));\n    }\n\n    @Test\n    @DisplayName(\"a hundred visits reuse the same two connections\")\n    void reusesConnections() throws InterruptedException {\n        LoyaltyServer server = new LoyaltyServer();\n        Till till = new Till(new ConnectionPool(2, server::connect));\n\n        for (int visit = 0; visit < 100; visit++) {\n            till.recordVisit(\"Sam\");\n        }\n\n        assertEquals(2, server.opened());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/RewardsBoard.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.Objects;\n\n/** Shows customers how many stamps they have collected, using a borrowed connection. */\npublic final class RewardsBoard {\n    private final ConnectionPool pool;\n\n    public RewardsBoard(ConnectionPool pool) {\n        this.pool = Objects.requireNonNull(pool, \"pool\");\n    }\n\n    public int stampsFor(String customer) throws InterruptedException {\n        LoyaltyConnection connection = pool.lease();\n        try {\n            return connection.stamps(customer);\n        } finally {\n            pool.giveBack(connection);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Till.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.Objects;\n\n/** Records a loyalty stamp for each sale, on a connection borrowed from the pool. */\npublic final class Till {\n    private final ConnectionPool pool;\n\n    public Till(ConnectionPool pool) {\n        this.pool = Objects.requireNonNull(pool, \"pool\");\n    }\n\n    public void recordVisit(String customer) throws InterruptedException {\n        LoyaltyConnection connection = pool.lease();\n        try {\n            connection.addStamp(customer);\n        } finally {\n            pool.giveBack(connection);\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-5-7-object-pool/after-changed": {
+      "files": [
+        {
+          "path": "dailygrind/loyalty/ConnectionPool.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.ArrayDeque;\nimport java.util.Deque;\nimport java.util.HashSet;\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.Set;\nimport java.util.concurrent.Semaphore;\nimport java.util.function.Supplier;\n\n/** Lends a fixed number of loyalty connections to tills and takes them back for the next one. */\npublic final class ConnectionPool {\n    private final Semaphore permits;\n    private final Deque<LoyaltyConnection> idle = new ArrayDeque<>(); // guarded by this\n    private final Set<LoyaltyConnection> leased = new HashSet<>(); // guarded by this\n\n    public ConnectionPool(int size, Supplier<LoyaltyConnection> opener) {\n        if (size < 1) {\n            throw new IllegalArgumentException(\"a pool needs at least one connection\");\n        }\n        Objects.requireNonNull(opener, \"opener\");\n        for (int i = 0; i < size; i++) {\n            idle.addLast(opener.get());\n        }\n        this.permits = new Semaphore(size, true);\n    }\n\n    /** Waits until a connection is free, then lends it out. */\n    public LoyaltyConnection lease() throws InterruptedException {\n        permits.acquire();\n        return take();\n    }\n\n    /** Lends a connection only if one is free right now. */\n    public Optional<LoyaltyConnection> tryLease() {\n        return permits.tryAcquire() ? Optional.of(take()) : Optional.empty();\n    }\n\n    /** Takes a connection back, so the next till can reuse it. */\n    public void giveBack(LoyaltyConnection connection) {\n        synchronized (this) {\n            if (!leased.remove(connection)) {\n                throw new IllegalArgumentException(\"not leased from this pool\");\n            }\n            idle.addFirst(connection);\n        }\n        permits.release();\n    }\n\n    public synchronized int available() {\n        return idle.size();\n    }\n\n    private synchronized LoyaltyConnection take() {\n        LoyaltyConnection connection = idle.removeFirst();\n        leased.add(connection);\n        return connection;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyConnection.java",
+          "source": "package dailygrind.loyalty;\n\n/** One open connection to the loyalty server: slow to open, cheap to use again. */\npublic final class LoyaltyConnection {\n    private final LoyaltyServer server;\n    private final int id;\n\n    LoyaltyConnection(LoyaltyServer server, int id) {\n        this.server = server;\n        this.id = id;\n    }\n\n    public int id() {\n        return id;\n    }\n\n    public void addStamp(String customer) {\n        server.addStamp(customer);\n    }\n\n    public int stamps(String customer) {\n        return server.stamps(customer);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyServer.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Stands in for the remote loyalty server. Opening a connection is the expensive part. */\npublic final class LoyaltyServer {\n    private final String apiKey;\n    private final Map<String, Integer> stamps = new HashMap<>(); // guarded by this\n    private int opened; // guarded by this\n\n    public LoyaltyServer(String apiKey) {\n        this.apiKey = Objects.requireNonNull(apiKey, \"apiKey\");\n    }\n\n    public synchronized LoyaltyConnection connect(String key) {\n        if (!apiKey.equals(key)) {\n            throw new IllegalArgumentException(\"wrong API key\");\n        }\n        opened++;\n        return new LoyaltyConnection(this, opened);\n    }\n\n    public synchronized int opened() {\n        return opened;\n    }\n\n    public synchronized int stamps(String customer) {\n        return stamps.getOrDefault(customer, 0);\n    }\n\n    synchronized void addStamp(String customer) {\n        stamps.merge(Objects.requireNonNull(customer, \"customer\"), 1, Integer::sum);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyTest.java",
+          "source": "package dailygrind.loyalty;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Loyalty stamps\")\nclass LoyaltyTest {\n    private static final String KEY = \"daily-grind-key\";\n\n    @Test\n    @DisplayName(\"each visit adds one stamp\")\n    void visitsAddStamps() throws InterruptedException {\n        LoyaltyServer server = new LoyaltyServer(KEY);\n        ConnectionPool pool = new ConnectionPool(2, () -> server.connect(KEY));\n        Till till = new Till(pool);\n\n        till.recordVisit(\"Maya\");\n        till.recordVisit(\"Maya\");\n\n        assertEquals(2, new RewardsBoard(pool).stampsFor(\"Maya\"));\n    }\n\n    @Test\n    @DisplayName(\"a customer with no visits has no stamps\")\n    void noVisits() throws InterruptedException {\n        LoyaltyServer server = new LoyaltyServer(KEY);\n        ConnectionPool pool = new ConnectionPool(1, () -> server.connect(KEY));\n\n        assertEquals(0, new RewardsBoard(pool).stampsFor(\"Lee\"));\n    }\n\n    @Test\n    @DisplayName(\"a hundred visits reuse the same two connections\")\n    void reusesConnections() throws InterruptedException {\n        LoyaltyServer server = new LoyaltyServer(KEY);\n        Till till = new Till(new ConnectionPool(2, () -> server.connect(KEY)));\n\n        for (int visit = 0; visit < 100; visit++) {\n            till.recordVisit(\"Sam\");\n        }\n\n        assertEquals(2, server.opened());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/RewardsBoard.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.Objects;\n\n/** Shows customers how many stamps they have collected, using a borrowed connection. */\npublic final class RewardsBoard {\n    private final ConnectionPool pool;\n\n    public RewardsBoard(ConnectionPool pool) {\n        this.pool = Objects.requireNonNull(pool, \"pool\");\n    }\n\n    public int stampsFor(String customer) throws InterruptedException {\n        LoyaltyConnection connection = pool.lease();\n        try {\n            return connection.stamps(customer);\n        } finally {\n            pool.giveBack(connection);\n        }\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Till.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.Objects;\n\n/** Records a loyalty stamp for each sale, on a connection borrowed from the pool. */\npublic final class Till {\n    private final ConnectionPool pool;\n\n    public Till(ConnectionPool pool) {\n        this.pool = Objects.requireNonNull(pool, \"pool\");\n    }\n\n    public void recordVisit(String customer) throws InterruptedException {\n        LoyaltyConnection connection = pool.lease();\n        try {\n            connection.addStamp(customer);\n        } finally {\n            pool.giveBack(connection);\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 3,
+        "passed": 3
+      }
+    },
+    "lessons/lesson-5-7-object-pool/before": {
+      "files": [
+        {
+          "path": "dailygrind/loyalty/LoyaltyConnection.java",
+          "source": "package dailygrind.loyalty;\n\n/** One open connection to the loyalty server: slow to open, cheap to use again. */\npublic final class LoyaltyConnection {\n    private final LoyaltyServer server;\n    private final int id;\n\n    LoyaltyConnection(LoyaltyServer server, int id) {\n        this.server = server;\n        this.id = id;\n    }\n\n    public int id() {\n        return id;\n    }\n\n    public void addStamp(String customer) {\n        server.addStamp(customer);\n    }\n\n    public int stamps(String customer) {\n        return server.stamps(customer);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyServer.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Stands in for the remote loyalty server. Opening a connection is the expensive part. */\npublic final class LoyaltyServer {\n    private final Map<String, Integer> stamps = new HashMap<>(); // guarded by this\n    private int opened; // guarded by this\n\n    public synchronized LoyaltyConnection connect() {\n        opened++;\n        return new LoyaltyConnection(this, opened);\n    }\n\n    public synchronized int opened() {\n        return opened;\n    }\n\n    public synchronized int stamps(String customer) {\n        return stamps.getOrDefault(customer, 0);\n    }\n\n    synchronized void addStamp(String customer) {\n        stamps.merge(Objects.requireNonNull(customer, \"customer\"), 1, Integer::sum);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyTest.java",
+          "source": "package dailygrind.loyalty;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Loyalty stamps\")\nclass LoyaltyTest {\n    @Test\n    @DisplayName(\"each visit adds one stamp\")\n    void visitsAddStamps() {\n        LoyaltyServer server = new LoyaltyServer();\n        Till till = new Till(server);\n\n        till.recordVisit(\"Maya\");\n        till.recordVisit(\"Maya\");\n\n        assertEquals(2, new RewardsBoard(server).stampsFor(\"Maya\"));\n    }\n\n    @Test\n    @DisplayName(\"a customer with no visits has no stamps\")\n    void noVisits() {\n        assertEquals(0, new RewardsBoard(new LoyaltyServer()).stampsFor(\"Lee\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/RewardsBoard.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.Objects;\n\n/** Shows customers how many stamps they have collected. */\npublic final class RewardsBoard {\n    private final LoyaltyServer server;\n\n    public RewardsBoard(LoyaltyServer server) {\n        this.server = Objects.requireNonNull(server, \"server\");\n    }\n\n    public int stampsFor(String customer) {\n        LoyaltyConnection connection = server.connect();\n        return connection.stamps(customer);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Till.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.Objects;\n\n/** Records a loyalty stamp for each sale. */\npublic final class Till {\n    private final LoyaltyServer server;\n\n    public Till(LoyaltyServer server) {\n        this.server = Objects.requireNonNull(server, \"server\");\n    }\n\n    public void recordVisit(String customer) {\n        LoyaltyConnection connection = server.connect();\n        connection.addStamp(customer);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-5-7-object-pool/before-changed": {
+      "files": [
+        {
+          "path": "dailygrind/loyalty/LoyaltyConnection.java",
+          "source": "package dailygrind.loyalty;\n\n/** One open connection to the loyalty server: slow to open, cheap to use again. */\npublic final class LoyaltyConnection {\n    private final LoyaltyServer server;\n    private final int id;\n\n    LoyaltyConnection(LoyaltyServer server, int id) {\n        this.server = server;\n        this.id = id;\n    }\n\n    public int id() {\n        return id;\n    }\n\n    public void addStamp(String customer) {\n        server.addStamp(customer);\n    }\n\n    public int stamps(String customer) {\n        return server.stamps(customer);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyServer.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Stands in for the remote loyalty server. Opening a connection is the expensive part. */\npublic final class LoyaltyServer {\n    private final String apiKey;\n    private final Map<String, Integer> stamps = new HashMap<>(); // guarded by this\n    private int opened; // guarded by this\n\n    public LoyaltyServer(String apiKey) {\n        this.apiKey = Objects.requireNonNull(apiKey, \"apiKey\");\n    }\n\n    public synchronized LoyaltyConnection connect(String key) {\n        if (!apiKey.equals(key)) {\n            throw new IllegalArgumentException(\"wrong API key\");\n        }\n        opened++;\n        return new LoyaltyConnection(this, opened);\n    }\n\n    public synchronized int opened() {\n        return opened;\n    }\n\n    public synchronized int stamps(String customer) {\n        return stamps.getOrDefault(customer, 0);\n    }\n\n    synchronized void addStamp(String customer) {\n        stamps.merge(Objects.requireNonNull(customer, \"customer\"), 1, Integer::sum);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyTest.java",
+          "source": "package dailygrind.loyalty;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Loyalty stamps\")\nclass LoyaltyTest {\n    private static final String KEY = \"daily-grind-key\";\n\n    @Test\n    @DisplayName(\"each visit adds one stamp\")\n    void visitsAddStamps() {\n        LoyaltyServer server = new LoyaltyServer(KEY);\n        Till till = new Till(server, KEY);\n\n        till.recordVisit(\"Maya\");\n        till.recordVisit(\"Maya\");\n\n        assertEquals(2, new RewardsBoard(server, KEY).stampsFor(\"Maya\"));\n    }\n\n    @Test\n    @DisplayName(\"a customer with no visits has no stamps\")\n    void noVisits() {\n        assertEquals(0, new RewardsBoard(new LoyaltyServer(KEY), KEY).stampsFor(\"Lee\"));\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/RewardsBoard.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.Objects;\n\n/** Shows customers how many stamps they have collected. */\npublic final class RewardsBoard {\n    private final LoyaltyServer server;\n    private final String apiKey;\n\n    public RewardsBoard(LoyaltyServer server, String apiKey) {\n        this.server = Objects.requireNonNull(server, \"server\");\n        this.apiKey = Objects.requireNonNull(apiKey, \"apiKey\");\n    }\n\n    public int stampsFor(String customer) {\n        LoyaltyConnection connection = server.connect(apiKey);\n        return connection.stamps(customer);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Till.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.Objects;\n\n/** Records a loyalty stamp for each sale. */\npublic final class Till {\n    private final LoyaltyServer server;\n    private final String apiKey;\n\n    public Till(LoyaltyServer server, String apiKey) {\n        this.server = Objects.requireNonNull(server, \"server\");\n        this.apiKey = Objects.requireNonNull(apiKey, \"apiKey\");\n    }\n\n    public void recordVisit(String customer) {\n        LoyaltyConnection connection = server.connect(apiKey);\n        connection.addStamp(customer);\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 2,
+        "passed": 2
+      }
+    },
+    "lessons/lesson-5-7-object-pool/example": {
+      "files": [
+        {
+          "path": "dailygrind/loyalty/ConnectionPool.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.ArrayDeque;\nimport java.util.Deque;\nimport java.util.HashSet;\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.Set;\nimport java.util.concurrent.Semaphore;\nimport java.util.function.Supplier;\n\n/** Lends a fixed number of loyalty connections to tills and takes them back for the next one. */\npublic final class ConnectionPool {\n    private final Semaphore permits;\n    private final Deque<LoyaltyConnection> idle = new ArrayDeque<>(); // guarded by this\n    private final Set<LoyaltyConnection> leased = new HashSet<>(); // guarded by this\n\n    public ConnectionPool(int size, Supplier<LoyaltyConnection> opener) {\n        if (size < 1) {\n            throw new IllegalArgumentException(\"a pool needs at least one connection\");\n        }\n        Objects.requireNonNull(opener, \"opener\");\n        for (int i = 0; i < size; i++) {\n            idle.addLast(opener.get());\n        }\n        this.permits = new Semaphore(size, true);\n    }\n\n    /** Waits until a connection is free, then lends it out. */\n    public LoyaltyConnection lease() throws InterruptedException {\n        permits.acquire();\n        return take();\n    }\n\n    /** Lends a connection only if one is free right now. */\n    public Optional<LoyaltyConnection> tryLease() {\n        return permits.tryAcquire() ? Optional.of(take()) : Optional.empty();\n    }\n\n    /** Takes a connection back, so the next till can reuse it. */\n    public void giveBack(LoyaltyConnection connection) {\n        synchronized (this) {\n            if (!leased.remove(connection)) {\n                throw new IllegalArgumentException(\"not leased from this pool\");\n            }\n            idle.addFirst(connection);\n        }\n        permits.release();\n    }\n\n    public synchronized int available() {\n        return idle.size();\n    }\n\n    private synchronized LoyaltyConnection take() {\n        LoyaltyConnection connection = idle.removeFirst();\n        leased.add(connection);\n        return connection;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyConnection.java",
+          "source": "package dailygrind.loyalty;\n\n/** One open connection to the loyalty server: slow to open, cheap to use again. */\npublic final class LoyaltyConnection {\n    private final LoyaltyServer server;\n    private final int id;\n\n    LoyaltyConnection(LoyaltyServer server, int id) {\n        this.server = server;\n        this.id = id;\n    }\n\n    public int id() {\n        return id;\n    }\n\n    public void addStamp(String customer) {\n        server.addStamp(customer);\n    }\n\n    public int stamps(String customer) {\n        return server.stamps(customer);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyServer.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Stands in for the remote loyalty server. Opening a connection is the expensive part. */\npublic final class LoyaltyServer {\n    private final Map<String, Integer> stamps = new HashMap<>(); // guarded by this\n    private int opened; // guarded by this\n\n    public synchronized LoyaltyConnection connect() {\n        opened++;\n        return new LoyaltyConnection(this, opened);\n    }\n\n    public synchronized int opened() {\n        return opened;\n    }\n\n    public synchronized int stamps(String customer) {\n        return stamps.getOrDefault(customer, 0);\n    }\n\n    synchronized void addStamp(String customer) {\n        stamps.merge(Objects.requireNonNull(customer, \"customer\"), 1, Integer::sum);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Main.java",
+          "source": "package dailygrind.loyalty;\n\n/** Leases and returns two pooled connections, then runs a hundred sales on them. */\npublic class Main {\n    public static void main(String[] args) throws InterruptedException {\n        LoyaltyServer server = new LoyaltyServer();\n        ConnectionPool pool = new ConnectionPool(2, server::connect);\n        System.out.println(\"Opened at start: \" + server.opened());\n\n        LoyaltyConnection first = pool.lease();\n        LoyaltyConnection second = pool.lease();\n        System.out.println(\"Free after two leases: \" + pool.available());\n        System.out.println(\"A third till gets one right now: \" + pool.tryLease().isPresent());\n\n        pool.giveBack(first);\n        LoyaltyConnection again = pool.lease();\n        System.out.println(\"Reused connection #\" + again.id() + \": \" + (again == first));\n        pool.giveBack(again);\n        pool.giveBack(second);\n\n        Till till = new Till(pool);\n        for (int sale = 0; sale < 100; sale++) {\n            till.recordVisit(\"Maya\");\n        }\n        int stamps = server.stamps(\"Maya\");\n        System.out.println(\"Maya has \" + stamps + \" stamps; opened \" + server.opened() + \" connections\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Till.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.Objects;\n\n/** Records a loyalty stamp for each sale, on a connection borrowed from the pool. */\npublic final class Till {\n    private final ConnectionPool pool;\n\n    public Till(ConnectionPool pool) {\n        this.pool = Objects.requireNonNull(pool, \"pool\");\n    }\n\n    public void recordVisit(String customer) throws InterruptedException {\n        LoyaltyConnection connection = pool.lease();\n        try {\n            connection.addStamp(customer);\n        } finally {\n            pool.giveBack(connection);\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.loyalty.Main",
+      "stdout": "Opened at start: 2\nFree after two leases: 0\nA third till gets one right now: false\nReused connection #1: true\nMaya has 100 stamps; opened 2 connections\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-5-7-object-pool/pain": {
+      "files": [
+        {
+          "path": "dailygrind/loyalty/LoyaltyConnection.java",
+          "source": "package dailygrind.loyalty;\n\n/** One open connection to the loyalty server: slow to open, cheap to use again. */\npublic final class LoyaltyConnection {\n    private final LoyaltyServer server;\n    private final int id;\n\n    LoyaltyConnection(LoyaltyServer server, int id) {\n        this.server = server;\n        this.id = id;\n    }\n\n    public int id() {\n        return id;\n    }\n\n    public void addStamp(String customer) {\n        server.addStamp(customer);\n    }\n\n    public int stamps(String customer) {\n        return server.stamps(customer);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyServer.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Stands in for the remote loyalty server. Opening a connection is the expensive part. */\npublic final class LoyaltyServer {\n    private final Map<String, Integer> stamps = new HashMap<>(); // guarded by this\n    private int opened; // guarded by this\n\n    public synchronized LoyaltyConnection connect() {\n        opened++;\n        return new LoyaltyConnection(this, opened);\n    }\n\n    public synchronized int opened() {\n        return opened;\n    }\n\n    public synchronized int stamps(String customer) {\n        return stamps.getOrDefault(customer, 0);\n    }\n\n    synchronized void addStamp(String customer) {\n        stamps.merge(Objects.requireNonNull(customer, \"customer\"), 1, Integer::sum);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Main.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.List;\n\n/** Rings up five sales and looks up one customer's stamps. */\npublic class Main {\n    public static void main(String[] args) {\n        LoyaltyServer server = new LoyaltyServer();\n        Till till = new Till(server);\n        RewardsBoard board = new RewardsBoard(server);\n\n        for (String customer : List.of(\"Maya\", \"Sam\", \"Maya\", \"Lee\", \"Maya\")) {\n            till.recordVisit(customer);\n        }\n        System.out.println(\"Maya has \" + board.stampsFor(\"Maya\") + \" stamps\");\n        System.out.println(\"Connections opened: \" + server.opened());\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/RewardsBoard.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.Objects;\n\n/** Shows customers how many stamps they have collected. */\npublic final class RewardsBoard {\n    private final LoyaltyServer server;\n\n    public RewardsBoard(LoyaltyServer server) {\n        this.server = Objects.requireNonNull(server, \"server\");\n    }\n\n    public int stampsFor(String customer) {\n        LoyaltyConnection connection = server.connect();\n        return connection.stamps(customer);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Till.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.Objects;\n\n/** Records a loyalty stamp for each sale. */\npublic final class Till {\n    private final LoyaltyServer server;\n\n    public Till(LoyaltyServer server) {\n        this.server = Objects.requireNonNull(server, \"server\");\n    }\n\n    public void recordVisit(String customer) {\n        LoyaltyConnection connection = server.connect();\n        connection.addStamp(customer);\n    }\n}\n"
+        }
+      ],
+      "mainClass": "dailygrind.loyalty.Main",
+      "stdout": "Maya has 3 stamps\nConnections opened: 6\n",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "lessons/lesson-5-7-object-pool/quiz-spot": {
+      "files": [
+        {
+          "path": "dailygrind/loyalty/ConnectionPool.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.ArrayDeque;\nimport java.util.Deque;\nimport java.util.HashSet;\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.Set;\nimport java.util.concurrent.Semaphore;\nimport java.util.function.Supplier;\n\n/** Lends a fixed number of loyalty connections to tills and takes them back for the next one. */\npublic final class ConnectionPool {\n    private final Semaphore permits;\n    private final Deque<LoyaltyConnection> idle = new ArrayDeque<>(); // guarded by this\n    private final Set<LoyaltyConnection> leased = new HashSet<>(); // guarded by this\n\n    public ConnectionPool(int size, Supplier<LoyaltyConnection> opener) {\n        if (size < 1) {\n            throw new IllegalArgumentException(\"a pool needs at least one connection\");\n        }\n        Objects.requireNonNull(opener, \"opener\");\n        for (int i = 0; i < size; i++) {\n            idle.addLast(opener.get());\n        }\n        this.permits = new Semaphore(size, true);\n    }\n\n    /** Waits until a connection is free, then lends it out. */\n    public LoyaltyConnection lease() throws InterruptedException {\n        permits.acquire();\n        return take();\n    }\n\n    /** Lends a connection only if one is free right now. */\n    public Optional<LoyaltyConnection> tryLease() {\n        return permits.tryAcquire() ? Optional.of(take()) : Optional.empty();\n    }\n\n    /** Takes a connection back, so the next till can reuse it. */\n    public void giveBack(LoyaltyConnection connection) {\n        synchronized (this) {\n            if (!leased.remove(connection)) {\n                throw new IllegalArgumentException(\"not leased from this pool\");\n            }\n            idle.addFirst(connection);\n        }\n        permits.release();\n    }\n\n    public synchronized int available() {\n        return idle.size();\n    }\n\n    private synchronized LoyaltyConnection take() {\n        LoyaltyConnection connection = idle.removeFirst();\n        leased.add(connection);\n        return connection;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyConnection.java",
+          "source": "package dailygrind.loyalty;\n\n/** One open connection to the loyalty server: slow to open, cheap to use again. */\npublic final class LoyaltyConnection {\n    private final LoyaltyServer server;\n    private final int id;\n\n    LoyaltyConnection(LoyaltyServer server, int id) {\n        this.server = server;\n        this.id = id;\n    }\n\n    public int id() {\n        return id;\n    }\n\n    public void addStamp(String customer) {\n        server.addStamp(customer);\n    }\n\n    public int stamps(String customer) {\n        return server.stamps(customer);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/LoyaltyServer.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Stands in for the remote loyalty server. Opening a connection is the expensive part. */\npublic final class LoyaltyServer {\n    private final Map<String, Integer> stamps = new HashMap<>(); // guarded by this\n    private int opened; // guarded by this\n\n    public synchronized LoyaltyConnection connect() {\n        opened++;\n        return new LoyaltyConnection(this, opened);\n    }\n\n    public synchronized int opened() {\n        return opened;\n    }\n\n    public synchronized int stamps(String customer) {\n        return stamps.getOrDefault(customer, 0);\n    }\n\n    synchronized void addStamp(String customer) {\n        stamps.merge(Objects.requireNonNull(customer, \"customer\"), 1, Integer::sum);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/loyalty/Till.java",
+          "source": "package dailygrind.loyalty;\n\nimport java.util.Objects;\n\n/** A till that borrows pooled connections, carelessly. */\npublic final class Till {\n    private final ConnectionPool pool;\n\n    public Till(ConnectionPool pool) {\n        this.pool = Objects.requireNonNull(pool, \"pool\");\n    }\n\n    public void recordVisit(String customer) throws InterruptedException {\n        LoyaltyConnection connection = pool.lease();\n        connection.addStamp(customer);\n        pool.giveBack(connection);\n    }\n\n    public int stampsFor(String customer) throws InterruptedException {\n        LoyaltyConnection connection = pool.lease();\n        pool.giveBack(connection);\n        return connection.stamps(customer);\n    }\n\n    public void recordVisits(String customer, int visits) throws InterruptedException {\n        LoyaltyConnection connection = pool.lease();\n        try {\n            for (int visit = 0; visit < visits; visit++) {\n                connection.addStamp(customer);\n            }\n        } finally {\n            pool.giveBack(connection);\n        }\n    }\n}\n"
+        }
+      ],
+      "mainClass": null,
+      "stdout": "",
+      "tests": {
+        "total": 0,
+        "passed": 0
+      }
+    }
+  }
+}

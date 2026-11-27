@@ -1,0 +1,87 @@
+{
+  "exercises": {
+    "tell-dont-ask-getter-chain": {
+      "meta": {
+        "mainClass": "dailygrind.bar.Main"
+      },
+      "starter": [
+        {
+          "path": "dailygrind/bar/Barista.java",
+          "source": "package dailygrind.bar;\n\n/** Makes espresso drinks, reaching through the machine to its grinder, hopper and counter. */\npublic class Barista {\n    private static final int GRAMS_PER_SHOT = 18;\n\n    public void makeEspresso(EspressoMachine machine) {\n        pullShot(machine);\n    }\n\n    public void makeDoppio(EspressoMachine machine) {\n        pullShot(machine);\n        pullShot(machine);\n    }\n\n    private void pullShot(EspressoMachine machine) {\n        BeanHopper hopper = machine.getGrinder().getHopper();\n        if (hopper.getGrams() < GRAMS_PER_SHOT) {\n            throw new IllegalStateException(\"Refill the beans before pulling a shot\");\n        }\n        hopper.setGrams(hopper.getGrams() - GRAMS_PER_SHOT);\n        machine.getCounter().setShots(machine.getCounter().getShots() + 1);\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/BeanHopper.java",
+          "source": "package dailygrind.bar;\n\n/** The container of coffee beans on top of the grinder, measured in grams. */\npublic class BeanHopper {\n    private int grams;\n\n    public BeanHopper(int grams) {\n        this.grams = grams;\n    }\n\n    public int getGrams() {\n        return grams;\n    }\n\n    public void setGrams(int grams) {\n        this.grams = grams;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/EspressoMachine.java",
+          "source": "package dailygrind.bar;\n\n/** The espresso machine: a grinder with its bean hopper, and a shot counter. */\npublic class EspressoMachine {\n    private final Grinder grinder;\n    private final ShotCounter counter = new ShotCounter();\n\n    public EspressoMachine(int beanGrams) {\n        this.grinder = new Grinder(new BeanHopper(beanGrams));\n    }\n\n    public Grinder getGrinder() {\n        return grinder;\n    }\n\n    public ShotCounter getCounter() {\n        return counter;\n    }\n\n    public int beanGramsLeft() {\n        return grinder.getHopper().getGrams();\n    }\n\n    public int shotsPulled() {\n        return counter.getShots();\n    }\n\n    /** Grinds one shot's beans and counts the shot. */\n    public void pullShot() {\n        throw new UnsupportedOperationException(\n                \"Move the shot logic here from Barista, and tell the parts what to do\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/Grinder.java",
+          "source": "package dailygrind.bar;\n\n/** Grinds beans from its hopper. */\npublic class Grinder {\n    private final BeanHopper hopper;\n\n    public Grinder(BeanHopper hopper) {\n        this.hopper = hopper;\n    }\n\n    public BeanHopper getHopper() {\n        return hopper;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/Main.java",
+          "source": "package dailygrind.bar;\n\n/** A morning at the bar: one espresso and one doppio from a machine with 100 grams of beans. */\npublic class Main {\n    public static void main(String[] args) {\n        EspressoMachine machine = new EspressoMachine(100);\n        Barista barista = new Barista();\n        barista.makeEspresso(machine);\n        barista.makeDoppio(machine);\n        System.out.println(\"shots: \" + machine.shotsPulled() + \", beans left: \" + machine.beanGramsLeft() + \" g\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/ShotCounter.java",
+          "source": "package dailygrind.bar;\n\n/** Counts the shots a machine has pulled, so the team knows when to service it. */\npublic class ShotCounter {\n    private int shots;\n\n    public int getShots() {\n        return shots;\n    }\n\n    public void setShots(int shots) {\n        this.shots = shots;\n    }\n}\n"
+        }
+      ],
+      "solution": [
+        {
+          "path": "dailygrind/bar/Barista.java",
+          "source": "package dailygrind.bar;\n\n/** Makes espresso drinks by telling the machine to pull shots. */\npublic final class Barista {\n    public void makeEspresso(EspressoMachine machine) {\n        machine.pullShot();\n    }\n\n    public void makeDoppio(EspressoMachine machine) {\n        machine.pullShot();\n        machine.pullShot();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/BeanHopper.java",
+          "source": "package dailygrind.bar;\n\n/** The container of coffee beans on top of the grinder, measured in grams. */\npublic final class BeanHopper {\n    private int grams;\n\n    public BeanHopper(int grams) {\n        if (grams < 0) {\n            throw new IllegalArgumentException(\"A hopper cannot hold less than nothing\");\n        }\n        this.grams = grams;\n    }\n\n    public int grams() {\n        return grams;\n    }\n\n    public void use(int gramsNeeded) {\n        if (gramsNeeded > grams) {\n            throw new IllegalStateException(\"Refill the beans before pulling a shot\");\n        }\n        grams -= gramsNeeded;\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/EspressoMachine.java",
+          "source": "package dailygrind.bar;\n\n/** The espresso machine: a grinder with its bean hopper, and a shot counter. */\npublic final class EspressoMachine {\n    private static final int GRAMS_PER_SHOT = 18;\n\n    private final Grinder grinder;\n    private final ShotCounter counter = new ShotCounter();\n\n    public EspressoMachine(int beanGrams) {\n        this.grinder = new Grinder(new BeanHopper(beanGrams));\n    }\n\n    public int beanGramsLeft() {\n        return grinder.beanGramsLeft();\n    }\n\n    public int shotsPulled() {\n        return counter.shots();\n    }\n\n    /** Grinds one shot's beans and counts the shot. */\n    public void pullShot() {\n        grinder.grind(GRAMS_PER_SHOT);\n        counter.count();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/Grinder.java",
+          "source": "package dailygrind.bar;\n\nimport java.util.Objects;\n\n/** Grinds beans from its hopper. */\npublic final class Grinder {\n    private final BeanHopper hopper;\n\n    public Grinder(BeanHopper hopper) {\n        this.hopper = Objects.requireNonNull(hopper, \"hopper\");\n    }\n\n    public void grind(int grams) {\n        hopper.use(grams);\n    }\n\n    public int beanGramsLeft() {\n        return hopper.grams();\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/Main.java",
+          "source": "package dailygrind.bar;\n\n/** A morning at the bar: one espresso and one doppio from a machine with 100 grams of beans. */\npublic class Main {\n    public static void main(String[] args) {\n        EspressoMachine machine = new EspressoMachine(100);\n        Barista barista = new Barista();\n        barista.makeEspresso(machine);\n        barista.makeDoppio(machine);\n        System.out.println(\"shots: \" + machine.shotsPulled() + \", beans left: \" + machine.beanGramsLeft() + \" g\");\n    }\n}\n"
+        },
+        {
+          "path": "dailygrind/bar/ShotCounter.java",
+          "source": "package dailygrind.bar;\n\n/** Counts the shots a machine has pulled, so the team knows when to service it. */\npublic final class ShotCounter {\n    private int shots;\n\n    public void count() {\n        shots++;\n    }\n\n    public int shots() {\n        return shots;\n    }\n}\n"
+        }
+      ],
+      "visibleTests": [
+        {
+          "path": "dailygrind/bar/EspressoTest.java",
+          "source": "package dailygrind.bar;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Pulling shots\")\nclass EspressoTest {\n    @Test\n    @DisplayName(\"pullShot uses 18 grams of beans\")\n    void pullShotUsesBeans() {\n        EspressoMachine machine = new EspressoMachine(100);\n        machine.pullShot();\n        assertEquals(82, machine.beanGramsLeft());\n    }\n\n    @Test\n    @DisplayName(\"pullShot counts the shot\")\n    void pullShotCounts() {\n        EspressoMachine machine = new EspressoMachine(100);\n        machine.pullShot();\n        assertEquals(1, machine.shotsPulled());\n    }\n\n    @Test\n    @DisplayName(\"a machine short of beans refuses the shot and changes nothing\")\n    void shortOfBeans() {\n        EspressoMachine machine = new EspressoMachine(10);\n        assertThrows(IllegalStateException.class, machine::pullShot);\n        assertEquals(10, machine.beanGramsLeft());\n        assertEquals(0, machine.shotsPulled());\n    }\n\n    @Test\n    @DisplayName(\"a doppio pulls two shots\")\n    void doppioPullsTwoShots() {\n        EspressoMachine machine = new EspressoMachine(100);\n        new Barista().makeDoppio(machine);\n        assertEquals(2, machine.shotsPulled());\n        assertEquals(64, machine.beanGramsLeft());\n    }\n}\n"
+        }
+      ],
+      "hiddenTests": [
+        {
+          "path": "dailygrind/bar/EspressoHiddenTest.java",
+          "source": "package dailygrind.bar;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Pulling shots, hidden cases\")\nclass EspressoHiddenTest {\n    @Test\n    @DisplayName(\"exactly 18 grams is enough for one last shot\")\n    void exactlyEnough() {\n        EspressoMachine machine = new EspressoMachine(18);\n        machine.pullShot();\n        assertEquals(0, machine.beanGramsLeft());\n    }\n\n    @Test\n    @DisplayName(\"an espresso pulls one shot\")\n    void espressoPullsOneShot() {\n        EspressoMachine machine = new EspressoMachine(50);\n        new Barista().makeEspresso(machine);\n        assertEquals(1, machine.shotsPulled());\n        assertEquals(32, machine.beanGramsLeft());\n    }\n\n    @Test\n    @DisplayName(\"a refused espresso is not counted\")\n    void refusedShotNotCounted() {\n        EspressoMachine machine = new EspressoMachine(17);\n        assertThrows(IllegalStateException.class, () -> new Barista().makeEspresso(machine));\n        assertEquals(0, machine.shotsPulled());\n        assertEquals(17, machine.beanGramsLeft());\n    }\n\n    @Test\n    @DisplayName(\"two machines keep their own beans and counts\")\n    void machinesAreSeparate() {\n        EspressoMachine front = new EspressoMachine(100);\n        EspressoMachine back = new EspressoMachine(100);\n        front.pullShot();\n        assertEquals(100, back.beanGramsLeft());\n        assertEquals(0, back.shotsPulled());\n    }\n\n    @Test\n    @DisplayName(\"five shots use 90 grams\")\n    void fiveShots() {\n        EspressoMachine machine = new EspressoMachine(100);\n        for (int shot = 0; shot < 5; shot++) {\n            machine.pullShot();\n        }\n        assertEquals(10, machine.beanGramsLeft());\n        assertEquals(5, machine.shotsPulled());\n    }\n}\n"
+        }
+      ],
+      "designChecks": [
+        {
+          "path": "dailygrind/bar/TellDontAskDesignTest.java",
+          "source": "package dailygrind.bar;\n\nimport static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\n\nimport com.tngtech.archunit.core.domain.JavaClasses;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nimport java.lang.reflect.Method;\nimport java.lang.reflect.Modifier;\nimport java.util.List;\nimport org.junit.jupiter.api.DisplayName;\nimport org.junit.jupiter.api.Test;\n\n@DisplayName(\"Design checks\")\nclass TellDontAskDesignTest {\n    private static final List<Class<?>> PARTS = List.of(Grinder.class, BeanHopper.class, ShotCounter.class);\n\n    @Test\n    @DisplayName(\"Barista talks only to EspressoMachine, not to its parts\")\n    void baristaTalksToTheMachineOnly() {\n        JavaClasses classes = new ClassFileImporter().importPackagesOf(Barista.class);\n        noClasses().that().haveSimpleName(\"Barista\")\n                .should().dependOnClassesThat().haveSimpleName(\"Grinder\")\n                .orShould().dependOnClassesThat().haveSimpleName(\"BeanHopper\")\n                .orShould().dependOnClassesThat().haveSimpleName(\"ShotCounter\")\n                .because(\"the barista should tell the machine what to do, not reach into it\")\n                .check(classes);\n    }\n\n    @Test\n    @DisplayName(\"EspressoMachine does not hand out its parts\")\n    void machineKeepsItsParts() {\n        for (Method method : EspressoMachine.class.getDeclaredMethods()) {\n            boolean isPublic = Modifier.isPublic(method.getModifiers());\n            assertFalse(\n                    isPublic && PARTS.contains(method.getReturnType()),\n                    \"Remove \" + method.getName() + \"(): callers should ask the machine, not take its parts\");\n        }\n    }\n\n    @Test\n    @DisplayName(\"The machine's parts have no setters\")\n    void partsHaveNoSetters() {\n        for (Class<?> part : PARTS) {\n            for (Method method : part.getDeclaredMethods()) {\n                boolean publicSetter =\n                        Modifier.isPublic(method.getModifiers()) && method.getName().startsWith(\"set\");\n                assertFalse(\n                        publicSetter,\n                        \"Replace \" + part.getSimpleName() + \".\" + method.getName() + \" with a method that does the job, such as use or count\");\n            }\n        }\n    }\n}\n"
+        }
+      ],
+      "solutionMainClass": "dailygrind.bar.Main",
+      "solutionStdout": "shots: 3, beans left: 46 g\n",
+      "verified": true,
+      "starterFailures": 9,
+      "solutionTests": {
+        "total": 12,
+        "passed": 12
+      }
+    }
+  }
+}

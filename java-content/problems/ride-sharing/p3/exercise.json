@@ -1,0 +1,9 @@
+{
+  "mainClass": "ridesharing.Main",
+  "repeat": { "tag": "concurrency", "runs": 50 },
+  "unchangedFiles": [
+    "ridesharing/ManualClock.java",
+    "ridesharing/strategy/MatchingStrategy.java",
+    "ridesharing/strategy/SurgePricing.java"
+  ]
+}
