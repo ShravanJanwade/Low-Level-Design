@@ -1,0 +1,41 @@
+# Render Blueprint for the Blueprint LLD Java runner. The web app goes on Vercel (vercel.json).
+# In Render: New > Blueprint, pick this repository, enter RUNNER_ALLOWED_ORIGINS, then Deploy.
+# The full guide is docs/DEPLOY.md.
+#
+# These settings fit Render's free instance (512 MB of memory, 0.1 CPU): code intelligence off, one
+# run at a time, 90 seconds per run and a small service JVM. On the 1c-2g instance (2 GB, 1 CPU) or
+# larger, set plan to that instance, RUNNER_ANALYSIS to "on" and RUNNER_MAX_CONCURRENT to "2", and
+# delete RUNNER_TIMEOUT_MS and JAVA_OPTS. CI starts the image with these values and the free
+# instance's limits, and runs the smoke test against it (.github/workflows/ci.yml).
+services:
+  - type: web
+    name: blueprint-runner
+    runtime: docker
+    plan: free
+    # region: oregon is the default; ohio, virginia, frankfurt and singapore are the others.
+    dockerfilePath: ./apps/runner/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    # Rebuild only when something that goes into the image changes.
+    buildFilter:
+      paths:
+        - apps/runner/**
+        - gradle/**
+        - gradlew
+    envVars:
+      # The sites allowed to call the runner, such as https://your-app.vercel.app. Render asks for
+      # it when you create the Blueprint; change it later under the service's Environment.
+      - key: RUNNER_ALLOWED_ORIGINS
+        sync: false
+      # The code intelligence worker needs about 400 MB more than the free instance has.
+      - key: RUNNER_ANALYSIS
+        value: "off"
+      - key: RUNNER_MAX_CONCURRENT
+        value: "1"
+      # At 0.1 CPU, compiling and starting JUnit takes 10 to 40 seconds, so each run gets 90.
+      - key: RUNNER_TIMEOUT_MS
+        value: "90000"
+      # The service's own JVM: a small heap, and only the quick JIT compiler to save CPU. Learner
+      # code still runs on a normal JVM (apps/runner/src/main/java/.../ChildProcess.java).
+      - key: JAVA_OPTS
+        value: "-Xmx128m -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=32m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:+ExitOnOutOfMemoryError"

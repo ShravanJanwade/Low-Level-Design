@@ -4,15 +4,23 @@ import { CircleCheck, CircleX, Keyboard, TriangleAlert } from 'lucide-react';
 import { cn } from '@/lib/util';
 import type { CodeEditor } from './monacoSetup';
 
-export type IntelligenceState = 'on' | 'starting' | 'offline' | 'unsupported' | 'off';
+/**
+ * `disabled`: the runner has code intelligence turned off (RUNNER_ANALYSIS=off, as on small hosts);
+ * `unsupported`: the runner predates it and says nothing about it.
+ */
+export type IntelligenceState = 'on' | 'starting' | 'offline' | 'disabled' | 'unsupported' | 'off';
 
 const STATE_TEXT: Record<IntelligenceState, string> = {
   on: 'Code intelligence on',
   starting: 'Code intelligence starting',
   offline: 'Code intelligence needs the runner',
+  disabled: 'Code intelligence is off on this runner',
   unsupported: 'This runner has no code intelligence; update it',
   off: 'Code intelligence off in Settings',
 };
+
+/** Only the states a learner can do something about are shown as problems. */
+const NEUTRAL_STATES: ReadonlySet<IntelligenceState> = new Set(['on', 'starting', 'disabled']);
 
 type Shortcut = { keys: string; what: string };
 
@@ -118,7 +126,7 @@ export const EditorStatusBar = memo(function EditorStatusBar({
           </>
         )}
       </button>
-      <span className={cn(intelligence === 'on' ? 'text-graphite' : intelligence === 'starting' ? 'text-graphite' : 'text-alert')} aria-live="polite">
+      <span className={cn(NEUTRAL_STATES.has(intelligence) ? 'text-graphite' : 'text-alert')} aria-live="polite">
         {STATE_TEXT[intelligence]}
       </span>
       <span className="ml-auto tabular-nums">{position ? `Ln ${position.line}, Col ${position.column}` : ''}</span>

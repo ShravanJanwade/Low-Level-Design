@@ -4,6 +4,8 @@ on:
   push:
   pull_request:
 
+# The jobs run side by side, so one failing can't hide another: the web app builds and tests
+# without the Java job, and the render job runs the runner image the way Render's free instance does.
 jobs:
   java:
     name: Java content and runner
@@ -18,7 +20,11 @@ jobs:
       - name: Verify java-content and test the runner
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon verifyContent runnerTest
+          ./gradlew --no-daemon --continue verifyContent runnerTest
+      # Job logs need a GitHub sign-in; annotations show on the run's page to anyone.
+      - name: Show failed tests and content as annotations
+        if: failure()
+        run: node tools/ci-annotate.mjs
       - name: Upload the verification report
         if: always()
         uses: actions/upload-artifact@v4
@@ -29,6 +35,21 @@ jobs:
 
   web:
     name: Web app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      # The same install and build as Vercel (vercel.json).
+      - run: npm run build
+
+  content:
+    name: Content matches the verified Java
     runs-on: ubuntu-latest
     needs: java
     steps:
@@ -44,14 +65,10 @@ jobs:
           path: java-content/build/verification
       - run: npm ci
       - run: npm run content:check
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
 
   docker:
     name: Docker images and sandbox smoke test
     runs-on: ubuntu-latest
-    needs: java
     steps:
       - uses: actions/checkout@v4
       - name: Build the images
@@ -68,3 +85,27 @@ jobs:
       - name: Stop the containers
         if: always()
         run: docker compose down
+
+  render:
+    name: Runner on a Render free instance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Render's free instance: 512 MB, a tenth of a CPU, PORT=10000, and the settings in render.yaml.
+      - name: Start the runner the way Render's free instance runs it
+        run: |
+          docker build -f apps/runner/Dockerfile -t blueprint-runner .
+          yq -r '.services[0].envVars[] | select(has("value")) | .key + "=" + .value' render.yaml > render.env
+          cat render.env
+          docker run -d --name render-free --memory=512m --memory-swap=512m --cpus=0.1 \
+            -p 127.0.0.1:10000:10000 -e PORT=10000 -e RUNNER_ALLOWED_ORIGINS=http://localhost:5173 \
+            --env-file render.env blueprint-runner
+      - name: Smoke-test it
+        run: sh apps/runner/smoke/smoke.sh http://127.0.0.1:10000
+      - name: Show its logs and peak memory
+        if: always()
+        run: |
+          docker logs render-free || true
+          echo "Out of memory: $(docker inspect -f '{{.State.OOMKilled}}' render-free 2>/dev/null)"
+          docker exec render-free sh -c 'echo "Peak memory: $(( $(cat /sys/fs/cgroup/memory.peak) / 1048576 )) MB of 512"' || true
+          docker rm -f render-free || true

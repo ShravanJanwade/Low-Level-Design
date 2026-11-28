@@ -20,7 +20,7 @@ RUN if ! command -v setpriv >/dev/null; then \
 COPY --from=build /src/apps/runner/build/install/runner /opt/runner
 # The service starts as root with only SETUID, SETGID and KILL (see docker-compose.yml) and runs
 # every child JVM as "sandbox". Only /tmp is written, so the container can run read-only.
-# It listens on 8787, or on PORT when a hosting platform (Railway, Render, Cloud Run) sets one.
+# It listens on 8787, or on PORT when a hosting platform (Render, Fly.io, Cloud Run) sets one.
 ENV RUNNER_HOST=0.0.0.0 \
     RUNNER_SANDBOX_USER=sandbox \
     RUNNER_WORK_DIR=/tmp/blueprint-runner

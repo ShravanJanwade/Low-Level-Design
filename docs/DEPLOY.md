@@ -5,7 +5,7 @@ Blueprint LLD has two parts, and they deploy to different places:
 | Part | What it is | Where it runs |
 | --- | --- | --- |
 | Web app (`apps/web`) | A static site: React built by Vite into `apps/web/dist` | **Vercel** (`vercel.json`), or any static host |
-| Runner (`apps/runner`) | A Java service that compiles and runs code in sandboxed JVMs, plus the code intelligence worker | **Railway** (`railway.json`), another container host, or each learner's own computer |
+| Runner (`apps/runner`) | A Java service that compiles and runs code in sandboxed JVMs, plus the code intelligence worker | **Render** (`render.yaml`), another container host, or each learner's own computer |
 
 The runner can't run on Vercel. Vercel Functions have no JDK, can't keep a process running between
 requests, and stop after a time limit. The runner needs all three: javac, a JVM per run, and a
@@ -32,7 +32,8 @@ intelligence need a runner.
 
 Every push to GitHub then deploys again. The generated content (`content/generated/`) is committed,
 so the build needs no JDK. The build type-checks the app and its content but not the tests, which
-`npm run typecheck` and `npm test` cover.
+`npm run typecheck` and `npm test` cover. Vercel builds from the files in Git with the same commands
+as the `web` job in CI, so when that job passes, the Vercel build does too.
 
 ### Point the app at a shared runner
 
@@ -40,45 +41,69 @@ Until a learner changes it in **Settings**, the app looks for a runner at `http:
 (the runner on their own computer). For a shared runner:
 
 1. In Vercel, open **Project Settings**, **Environment Variables**.
-2. Add `VITE_RUNNER_URL` with the runner's address, such as `https://your-runner.up.railway.app`.
+2. Add `VITE_RUNNER_URL` with the runner's address, such as `https://blueprint-runner.onrender.com`.
 3. Redeploy. Vite writes the address into the build, so a change needs a new deployment.
 
 Learners can still change the address in Settings.
 
-## 2. Put the runner on Railway (recommended)
+## 2. Put the runner on Render
 
-[Railway](https://railway.com) builds a Docker image straight from GitHub. `railway.json` at the
-repository root tells it how:
+[Render](https://render.com) builds the runner's Docker image straight from GitHub, and its free
+instance is enough for one learner at a time. `render.yaml` at the repository root is a Render
+Blueprint that holds every setting:
 
-- build `apps/runner/Dockerfile`, with the repository root as the build context;
-- rebuild only when runner files change;
-- check `/health` before switching to a new version, and restart the service if it crashes.
+- build `apps/runner/Dockerfile`, with the repository root as the build context, and rebuild only
+  when runner files change;
+- check `/health` before switching to a new version;
+- stay inside the free instance's 512 MB and 0.1 CPU: code intelligence off, one run at a time,
+  90 seconds per run and a small JVM for the service. Measured, the service and one test run peak
+  at about 200 MB.
 
 Steps:
 
-1. In Railway, choose **New Project**, then **Deploy from GitHub repo**, and pick the repository.
-   The first build takes a few minutes: it downloads Gradle, JUnit and the formatter.
-2. In the service's **Variables**, add `RUNNER_ALLOWED_ORIGINS` with your Vercel address, such as
+1. In Render, choose **New**, then **Blueprint**, and connect the GitHub repository. Render reads
+   `render.yaml` and lists one web service, `blueprint-runner`, on the free instance type.
+2. Render asks for `RUNNER_ALLOWED_ORIGINS`. Enter your Vercel address, such as
    `https://your-app.vercel.app`. To allow Vercel's preview deployments too, add a pattern after a
    comma: `https://your-app.vercel.app,https://your-app-*.vercel.app`.
-3. In **Settings**, **Networking**, choose **Generate Domain**. Railway gives the service an HTTPS
-   address such as `https://your-runner.up.railway.app`. The runner listens on the port Railway
-   provides.
-4. Open `https://your-runner.up.railway.app/health`. It should show `"ok":true` and
-   `"analysis":true`.
+3. Confirm. The first build takes a few minutes: it downloads Gradle, JUnit and the formatter.
+4. Open the service. Its address is at the top of the page, such as
+   `https://blueprint-runner.onrender.com`. Add `/health` to the address and open it. It should show
+   `"ok":true` and `"analysis":false`.
 5. Set `VITE_RUNNER_URL` to that address in Vercel and redeploy the web app.
 
-Things to know:
+To change a setting later, edit `render.yaml` and push, and Render applies the file again. Change
+`RUNNER_ALLOWED_ORIGINS` on the service's **Environment** page instead: Render asks for it only once.
 
-- **Memory.** The service, the code intelligence worker and one run use about 1.5 GB at their
-  peak. Railway gives a service what it needs, up to your plan's limit.
-- **Cost.** Railway bills for the memory and CPU the service actually uses. To pay almost nothing
-  while nobody uses it, turn on **Serverless** in the service's settings. The first request after a
-  quiet spell then waits about 20 seconds while the runner starts.
-- **Network access.** Learner programs can reach the internet, because Railway gives every container
-  network access. Each run still stops after 10 seconds.
+What the free instance means:
+
+- **Speed.** A tenth of a CPU makes each run or test take about 10 to 40 seconds, where a laptop
+  takes a second or two.
+- **Sleep.** After 15 minutes without requests, Render stops the service, and the next request
+  wakes it in about a minute. The app says so and checks again every few seconds until it answers.
+  Pages that show the runner's status check it every 15 seconds while they are open and visible, so
+  the service sleeps once nobody has them open.
+- **Code intelligence.** Off. Completion, live errors and quick fixes need a worker that uses about
+  400 MB more than the free instance has. The editor says "Code intelligence is off on this runner",
+  and running, testing and formatting still work.
+- **Free hours.** The free plan includes 750 instance hours a month per workspace, more than one
+  service running all month needs. A sleeping service uses none.
+- **Network access.** Learner programs can reach the internet, because Render gives every service
+  network access. Each run still stops at its time limit.
 - **Sandbox user.** At startup the runner checks that it can drop each run to the unprivileged
   `sandbox` user. If the host doesn't allow it, the log says so and runs use the service's own user.
+- **Tested in CI.** The workflow's `render` job starts the image with the free instance's memory and
+  CPU limits and the values in `render.yaml`, then runs the smoke test against it.
+
+For more speed or for code intelligence, set `plan` in `render.yaml` to a paid instance type:
+
+| Instance type | Memory and CPU | What you get |
+| --- | --- | --- |
+| `free` | 512 MB, 0.1 CPU | Slow runs, sleeps when idle, no code intelligence |
+| `0.5c-512mb`, $7 a month | 512 MB, 0.5 CPU | Runs take a few seconds and the service never sleeps. Still no code intelligence |
+| `1c-2g`, $25 a month | 2 GB, 1 CPU | Everything. Set `RUNNER_ANALYSIS` to `on` and `RUNNER_MAX_CONCURRENT` to `2`, and delete `RUNNER_TIMEOUT_MS` and `JAVA_OPTS` |
+
+The prices are Render's list prices in November 2026.
 
 Before you share the address, read [Before you open a runner to the internet](#before-you-open-a-runner-to-the-internet).
 
@@ -87,7 +112,7 @@ Before you share the address, read [Before you open a runner to the internet](#b
 ### Each learner's computer
 
 There's no server to run or secure, and each learner's code stays on their machine. Learners
-install Node 20+ and a JDK 17+ (or Docker), as in the README. Don't set `VITE_RUNNER_URL` in this
+install Node 22.22+ and a JDK 17+ (or Docker), as in the README. Don't set `VITE_RUNNER_URL` in this
 case.
 
 The runner accepts requests only from pages on localhost unless told otherwise. So learners start it
@@ -143,13 +168,14 @@ Steps:
 5. Check it: `apps/runner/smoke/smoke.sh https://runner.example.com` (it needs curl and jq) runs a
    program, a test and a completion.
 
-### Fly.io, Render or Google Cloud Run
+### Fly.io, Railway or Google Cloud Run
 
 - **Build.** Use `apps/runner/Dockerfile`, with the repository root as the build context.
-- **Run.** Give the service about 2 GB of memory and set `RUNNER_ALLOWED_ORIGINS`. The runner
-  listens on the platform's `PORT`, or on 8787 when there is none (set Fly.io's `internal_port` to
-  8787). These platforms provide HTTPS themselves.
-- **Render's plans.** The free plan and the 512 MB plan are too small; use one with 2 GB.
+- **Run.** Give the service about 2 GB of memory and set `RUNNER_ALLOWED_ORIGINS`. With only 512 MB,
+  also copy the free-instance settings from `render.yaml`: `RUNNER_ANALYSIS`,
+  `RUNNER_MAX_CONCURRENT`, `RUNNER_TIMEOUT_MS` and `JAVA_OPTS`.
+- **Port and HTTPS.** The runner listens on the platform's `PORT`, or on 8787 when there is none
+  (set Fly.io's `internal_port` to 8787). These platforms provide HTTPS themselves.
 
 ## Runner settings
 
@@ -158,8 +184,9 @@ Steps:
 | `RUNNER_ALLOWED_ORIGINS` | pages on localhost | The sites that may call the runner, comma-separated. A `*` inside a host matches letters, digits and hyphens, never a dot |
 | `PORT` or `RUNNER_PORT` | `8787` | The port to listen on; hosting platforms set `PORT` |
 | `RUNNER_MAX_CONCURRENT` | `2` | How many programs run at once; the rest wait up to 20 s |
-| `RUNNER_TIMEOUT_MS` | `10000` | The time limit for one run |
+| `RUNNER_TIMEOUT_MS` | `10000` | The time limit for one run, compiling included |
 | `RUNNER_ANALYSIS` | `on` | `off` turns off code intelligence and saves about 400 MB of memory |
+| `JAVA_OPTS` | none | Extra options for the service's own JVM, such as a smaller heap. Runs keep their own fixed settings |
 | `RUNNER_SANDBOX_USER` | `sandbox` in Docker | The user each run drops to; empty keeps the service's own user |
 | `BLUEPRINT_AI_REVIEW` | `off` | Keep it off on a shared runner |
 
@@ -175,15 +202,20 @@ Steps:
 
 ## Troubleshooting
 
-- **The Vercel build fails with `Cannot find module 'vitest'` in `content/content.test.ts`.** That
-  came from building with `apps/web` as the root directory before the build skipped the tests.
-  Push the current code and redeploy.
+- **The Vercel build fails with `[UNRESOLVED_IMPORT]` for `gradlew?raw` in `exportProject.ts`.**
+  The app puts the Gradle wrapper into exported projects, and an earlier `.vercelignore` kept those
+  files from Vercel. The current code has no `.vercelignore`: push it and redeploy. Don't add one
+  back, so that Vercel builds the same files as CI.
 - **Reloading a page shows Vercel's 404.** The deployment didn't use a `vercel.json`. The project's
   root directory must be the repository root or `apps/web`, not another folder.
 - **The app says the runner isn't answering.** Two things to check:
   - The runner's `/health` address opens in a browser tab.
   - `RUNNER_ALLOWED_ORIGINS` matches the address in your browser exactly: the scheme, the host and
     any port, without a path or a trailing slash. Redeploy the runner after changing it.
+- **On Render, the app says the runner isn't answering, then works a minute later.** The free
+  instance was asleep, and the first request woke it.
+- **Runs on Render stop with a time-out.** A tenth of a CPU was too slow for that program. Raise
+  `RUNNER_TIMEOUT_MS` in `render.yaml`, or choose a faster instance type.
 - **The browser console shows mixed content errors.** An https page can't call a plain-http runner;
   only localhost is exempt. Use the runner's https address.
 - **Runs fail with `setpriv` errors.** Set `RUNNER_SANDBOX_USER` to an empty value. Runs then use the

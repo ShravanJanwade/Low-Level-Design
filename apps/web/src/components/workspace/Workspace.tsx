@@ -164,7 +164,9 @@ export function Workspace({ spec }: { spec: WorkspaceSpec }) {
         ? 'starting'
         : health.health?.analysis === true
           ? 'on'
-          : 'unsupported';
+          : health.health?.analysis === false
+            ? 'disabled'
+            : 'unsupported';
   const liveOn = intelligence === 'on' && live !== null;
   const liveProblems = useMemo<Diagnostic[] | null>(
     () =>

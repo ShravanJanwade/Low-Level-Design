@@ -16,6 +16,6 @@
     "runner": "node tools/gradlew.mjs -p apps/runner run"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.22.0"
   }
 }

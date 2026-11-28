@@ -10,7 +10,11 @@ export function RunnerStatusLine({ className }: { className?: string }) {
   const url = useSettings((s) => s.runnerUrl);
   return (
     <div className={cn('text-ui', className)} aria-live="polite">
-      {status === 'checking' && <p className="text-graphite">Checking {url}…</p>}
+      {status === 'checking' && (
+        <p className="text-graphite">
+          Checking {url}…{runnerHelp(url).kind === 'remote' && ' A runner on a free hosting plan takes about a minute to wake up.'}
+        </p>
+      )}
       {status === 'online' && (
         <p className="text-ink">
           <span className="mr-2 inline-block size-2 rounded-full bg-success align-middle" aria-hidden />
@@ -43,7 +47,14 @@ export function RunnerStatusLine({ className }: { className?: string }) {
 function OfflineAdvice({ url }: { url: string }) {
   const help = runnerHelp(url);
   const code = 'inline-code [overflow-wrap:anywhere]';
-  if (help.kind === 'remote') return <>The code runner isn't answering right now.</>;
+  if (help.kind === 'remote') {
+    return (
+      <>
+        The code runner isn't answering yet. A runner on a free hosting plan sleeps when nobody uses it and takes about a minute to
+        wake up, so this page keeps checking.
+      </>
+    );
+  }
   if (help.kind === 'hostedPage') {
     return (
       <>

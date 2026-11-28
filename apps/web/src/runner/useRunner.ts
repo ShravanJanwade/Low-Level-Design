@@ -1,11 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSettings } from '@/store/settings';
+import { isLocalAddress } from './address';
 import { HttpJavaRunner, RunnerOfflineError, type JavaRunner } from './JavaRunner';
 import type { RunMode, RunRequest, RunResult, RunnerHealth } from './types';
 
 export type RunnerStatus = 'checking' | 'online' | 'offline';
 
 const HEALTH_POLL_MS = 15_000;
+/** A hosted runner that was asleep wakes in about a minute, so look again sooner while it's away. */
+const WAKING_POLL_MS = 5_000;
+
+/** How long to wait before the next health check, given whether the last one reached the runner. */
+export function nextHealthCheckMs(online: boolean, runnerUrl: string): number {
+  return online || isLocalAddress(runnerUrl) ? HEALTH_POLL_MS : WAKING_POLL_MS;
+}
 
 /** The configured runner, rebuilt when the address setting changes. */
 export function useJavaRunner(): JavaRunner {
@@ -13,8 +21,14 @@ export function useJavaRunner(): JavaRunner {
   return useMemo(() => new HttpJavaRunner(url), [url]);
 }
 
-/** Polls /health while mounted, so the UI can say whether the runner is up. */
+/**
+ * Polls /health while mounted, so the UI can say whether the runner is up. One check runs at a time
+ * and the next is scheduled when it settles, since a hosted runner can take seconds to answer. No
+ * checks run while the page is hidden, so a runner on a free plan can go to sleep when nobody is
+ * looking; the page checks again as soon as it is shown.
+ */
 export function useRunnerHealth(): { status: RunnerStatus; health: RunnerHealth | null; recheck: () => void } {
+  const url = useSettings((s) => s.runnerUrl);
   const runner = useJavaRunner();
   const [status, setStatus] = useState<RunnerStatus>('checking');
   const [health, setHealth] = useState<RunnerHealth | null>(null);
@@ -22,27 +36,33 @@ export function useRunnerHealth(): { status: RunnerStatus; health: RunnerHealth 
 
   useEffect(() => {
     let alive = true;
-    const check = () => {
-      runner
-        .health()
-        .then((h) => {
-          if (!alive) return;
-          setHealth(h);
-          setStatus(h.ok ? 'online' : 'offline');
-        })
-        .catch(() => {
-          if (!alive) return;
-          setHealth(null);
-          setStatus('offline');
-        });
+    let inFlight = false;
+    let timer: number | undefined;
+    const settle = (result: RunnerHealth | null) => {
+      inFlight = false;
+      if (!alive) return;
+      const online = result?.ok === true;
+      setHealth(result);
+      setStatus(online ? 'online' : 'offline');
+      timer = window.setTimeout(check, nextHealthCheckMs(online, url));
     };
+    const check = () => {
+      window.clearTimeout(timer);
+      if (inFlight || document.visibilityState === 'hidden') return;
+      inFlight = true;
+      runner.health().then(settle, () => settle(null));
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') check();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     check();
-    const timer = window.setInterval(check, HEALTH_POLL_MS);
     return () => {
       alive = false;
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [runner, tick]);
+  }, [runner, url, tick]);
 
   const recheck = useCallback(() => {
     setStatus('checking');

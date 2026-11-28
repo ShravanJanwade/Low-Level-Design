@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
-# Smoke-tests a running runner: health, one run, one test request and one completion.
+# Smoke-tests a running runner: health, one run, one test request and, when the runner has code
+# intelligence on, one completion.
 # Usage: apps/runner/smoke/smoke.sh [base-url]   (default http://127.0.0.1:8787; needs curl and jq)
 set -eu
 BASE="${1:-http://127.0.0.1:8787}"
@@ -13,8 +14,9 @@ done
 
 echo "health:"; curl -fsS "$BASE/health" | tee /dev/stderr | jq -e '.ok == true' >/dev/null
 
+# A runner on a small host, such as Render's free instance, needs tens of seconds per request.
 post() {
-  curl -fsS -X POST -H 'Content-Type: application/json' -H 'Origin: http://localhost:5173' \
+  curl -fsS --max-time 180 -X POST -H 'Content-Type: application/json' -H 'Origin: http://localhost:5173' \
     --data-binary "@$DIR/$1" "$BASE/$2"
 }
 
@@ -25,8 +27,13 @@ echo; echo "test:"
 post test-request.json test | tee /dev/stderr \
   | jq -e '.status == "ok" and .summary.passed == 1 and .tests[0].displayName == "adds two numbers"' >/dev/null
 
-echo; echo "analysis:"
-post analysis-request.json analysis | tee /dev/stderr \
-  | jq -e '.status == "ok" and ([.items[].label] | index("size")) != null' >/dev/null
+echo
+if curl -fsS "$BASE/health" | jq -e '.analysis == true' >/dev/null; then
+  echo "analysis:"
+  post analysis-request.json analysis | tee /dev/stderr \
+    | jq -e '.status == "ok" and ([.items[].label] | index("size")) != null' >/dev/null
+else
+  echo "analysis: skipped, code intelligence is off on this runner (RUNNER_ANALYSIS=off)"
+fi
 
 echo; echo "Smoke test passed."

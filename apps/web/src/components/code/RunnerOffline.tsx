@@ -31,7 +31,8 @@ export function RunnerOffline({ url, className }: { url: string; className?: str
       )}
       {help.kind === 'remote' && (
         <p>
-          <strong>The code runner isn't answering.</strong> It may be restarting, so try again in a minute.
+          <strong>The code runner isn't answering.</strong> If it runs on a free hosting plan, it sleeps when nobody uses it and takes
+          about a minute to wake up. It may also be restarting. Try again in a minute.
         </p>
       )}
       <p className="mt-1 text-graphite">

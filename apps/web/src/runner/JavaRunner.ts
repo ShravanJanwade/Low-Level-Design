@@ -1,3 +1,4 @@
+import { isLocalAddress } from './address';
 import type { AnalysisFailure, AnalysisRequest, FormatResult, ReviewRequest, ReviewResult, ReviewStatus, RunMode, RunRequest, RunResult, RunnerHealth } from './types';
 
 /**
@@ -26,30 +27,42 @@ export class RunnerOfflineError extends Error {
   }
 }
 
-const REQUEST_TIMEOUT_MS = 45_000;
 /** The worker's first answer includes its warm-up; later ones take tens of milliseconds. */
 const ANALYSIS_TIMEOUT_MS = 30_000;
-const HEALTH_TIMEOUT_MS = 3_000;
 /** A careful review of several files can take a minute or two. */
 const REVIEW_TIMEOUT_MS = 5 * 60_000;
 
+/** How long the app waits for /health, and for a run, test or format request. */
+export type RunnerTimeouts = { health: number; request: number };
+
+/**
+ * A runner on this computer answers at once. A hosted one may be on a small plan (Render's free
+ * instance has a tenth of a CPU, so one run takes 10 to 40 seconds) and may be asleep, which adds
+ * about a minute while it wakes; a health check can also wait behind a run for the same CPU.
+ */
+export function runnerTimeouts(baseUrl: string): RunnerTimeouts {
+  return isLocalAddress(baseUrl) ? { health: 3_000, request: 45_000 } : { health: 20_000, request: 180_000 };
+}
+
 export class HttpJavaRunner implements JavaRunner {
   private readonly baseUrl: string;
+  private readonly timeouts: RunnerTimeouts;
 
   constructor(baseUrl: string) {
     this.baseUrl = baseUrl.replace(/\/+$/, '');
+    this.timeouts = runnerTimeouts(this.baseUrl);
   }
 
   health(): Promise<RunnerHealth> {
-    return this.request<RunnerHealth>('GET', '/health', undefined, HEALTH_TIMEOUT_MS);
+    return this.request<RunnerHealth>('GET', '/health', undefined, this.timeouts.health);
   }
 
   execute(mode: RunMode, request: RunRequest): Promise<RunResult> {
-    return this.request<RunResult>('POST', `/${mode}`, request, REQUEST_TIMEOUT_MS);
+    return this.request<RunResult>('POST', `/${mode}`, request, this.timeouts.request);
   }
 
   format(source: string): Promise<FormatResult> {
-    return this.request<FormatResult>('POST', '/format', { source }, REQUEST_TIMEOUT_MS);
+    return this.request<FormatResult>('POST', '/format', { source }, this.timeouts.request);
   }
 
   review(request: ReviewRequest): Promise<ReviewResult> {
@@ -62,7 +75,7 @@ export class HttpJavaRunner implements JavaRunner {
 
   /** A runner from before the review existed answers 404 with no aiReview field, which reads as off. */
   async reviewStatus(): Promise<ReviewStatus> {
-    const status = await this.request<Partial<ReviewStatus>>('GET', '/review', undefined, HEALTH_TIMEOUT_MS);
+    const status = await this.request<Partial<ReviewStatus>>('GET', '/review', undefined, this.timeouts.health);
     return { aiReview: status.aiReview === true, model: status.model ?? null };
   }
 
