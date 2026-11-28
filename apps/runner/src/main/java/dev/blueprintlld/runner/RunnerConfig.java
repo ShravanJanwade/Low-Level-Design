@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -12,7 +13,8 @@ import java.util.stream.Stream;
  * Runner settings, read once at startup from environment variables and system properties.
  *
  * @param host the address to bind ({@code RUNNER_HOST}, default 127.0.0.1)
- * @param port the port to listen on ({@code RUNNER_PORT}, default 8787)
+ * @param port the port to listen on ({@code RUNNER_PORT}, else {@code PORT} as hosting platforms
+ *     set it, default 8787)
  * @param origins which browser origins may call the runner ({@code RUNNER_ALLOWED_ORIGINS})
  * @param maxConcurrent how many runs execute at once ({@code RUNNER_MAX_CONCURRENT}, default 2)
  * @param sandboxClasspath the child JVM's classpath ({@code RUNNER_SANDBOX_CLASSPATH})
@@ -38,7 +40,7 @@ record RunnerConfig(
   static RunnerConfig fromEnvironment() {
     return new RunnerConfig(
         env("RUNNER_HOST", "127.0.0.1"),
-        Integer.parseInt(env("RUNNER_PORT", "8787")),
+        Integer.parseInt(env("RUNNER_PORT", env("PORT", "8787"))),
         AllowedOrigins.parse(env("RUNNER_ALLOWED_ORIGINS", null)),
         Integer.parseInt(env("RUNNER_MAX_CONCURRENT", "2")),
         findSandboxClasspath(),
@@ -62,7 +64,37 @@ record RunnerConfig(
           + "child processes run as the service's own user.");
       return null;
     }
+    if (!canSwitchTo(requested)) {
+      System.err.println("RUNNER_SANDBOX_USER is " + requested + ", but this host doesn't allow switching to it "
+          + "(setpriv failed), so child processes run as the service's own user. A Docker container needs "
+          + "the SETUID and SETGID capabilities for the switch.");
+      return null;
+    }
     return requested;
+  }
+
+  /**
+   * Whether setpriv can drop to {@code user} here, with the flags every run uses. Some hosting
+   * platforms remove the capabilities it needs; finding out at startup beats failing every run.
+   */
+  private static boolean canSwitchTo(String user) {
+    try {
+      Process probe = new ProcessBuilder("setpriv", "--reuid=" + user, "--regid=" + user, "--clear-groups",
+          "--no-new-privs", "--inh-caps=-all", "true")
+          .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+          .redirectError(ProcessBuilder.Redirect.DISCARD)
+          .start();
+      if (!probe.waitFor(10, TimeUnit.SECONDS)) {
+        probe.destroyForcibly();
+        return false;
+      }
+      return probe.exitValue() == 0;
+    } catch (IOException e) {
+      return false;
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      return false;
+    }
   }
 
   private static Path findJavaBinary() {

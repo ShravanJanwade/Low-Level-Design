@@ -20,3 +20,6 @@ java-content/build/
 # so the web app builds without a JDK. CI checks that it matches the verified sources.
 # The metadata generator keeps its own Vite cache.
 node_modules/.vite-content-meta/
+
+# TypeScript build state, recreated by every build.
+*.tsbuildinfo

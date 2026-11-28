@@ -76,12 +76,13 @@ the code sandbox can't reach it. [`apps/runner/API.md`](./apps/runner/API.md) de
 
 ## Deploy
 
-The web app is a static site, and `vercel.json` sets it up for Vercel: import the repository, or run
-`vercel --prod` from the repository root. The runner can't run on Vercel (it needs a JDK and
-long-running processes). Learners run it on their own computer, allowing your site with
-`RUNNER_ALLOWED_ORIGINS`, or you run one shared runner on a server with Docker and point the app at
-it with `VITE_RUNNER_URL`. [`docs/DEPLOY.md`](./docs/DEPLOY.md) has the steps, the settings and what
-to check before you open a runner to the internet.
+The web app goes on **Vercel**: import the GitHub repository, with the repository root or `apps/web`
+as the root directory; `vercel.json` sets the rest. The runner can't run on Vercel (it needs a JDK
+and long-running processes), so it goes on **Railway**, which builds `apps/runner/Dockerfile` from
+GitHub using `railway.json`. Point the web app at it with `VITE_RUNNER_URL`. Learners can also run
+the runner on their own computers, or you can host it on a Docker server.
+[`docs/DEPLOY.md`](./docs/DEPLOY.md) has the steps, the settings and what to check before you open
+a runner to the internet.
 
 ## Layout
 

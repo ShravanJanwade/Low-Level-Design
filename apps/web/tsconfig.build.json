@@ -1,0 +1,8 @@
+{
+  // What the production build type-checks: the app and its content, without the tests. The tests
+  // are checked by `npm run typecheck` and run by Vitest. Leaving them out keeps the build working
+  // wherever the test tools were installed (Vercel installs inside apps/web when that is the
+  // project's root directory, and content/ can't see packages there).
+  "extends": "./tsconfig.json",
+  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "../../content/**/*.test.ts"]
+}
